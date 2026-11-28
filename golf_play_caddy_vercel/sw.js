@@ -1,13 +1,15 @@
 // SmartCaddie Pro Service Worker
 // 目的: アプリ本体と地図タイルをキャッシュし、山間部など電波の弱い現場でも地図が真っ白にならないようにする。
 // データ系API (コース同期・気象・Overpass) は絶対にキャッシュしない (古いデータを掴ませない)。
-const CACHE_VERSION = 'smartcaddie-v23';
+const CACHE_VERSION = 'smartcaddie-v24';
 const TILE_CACHE = 'smartcaddie-tiles-v1';
 const TILE_MAX = 1500; // タイルキャッシュの上限 (古いものから捨てる) ※事前ダウンロード分を保持できるよう拡張
+// v24: Leafletを自前同梱 (vendor/leaflet/) したため初回インストール時に同時プリキャッシュする
+const PRECACHE_URLS = ['./', './index.html', './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css', './vendor/leaflet/images/layers.png', './vendor/leaflet/images/layers-2x.png', './vendor/leaflet/images/marker-icon.png', './vendor/leaflet/images/marker-icon-2x.png', './vendor/leaflet/images/marker-shadow.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(['./', './index.html'])).then(() => self.skipWaiting())
+    caches.open(CACHE_VERSION).then((cache) => cache.addAll(PRECACHE_URLS)).then(() => self.skipWaiting())
   );
 });
 
