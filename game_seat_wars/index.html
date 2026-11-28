@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   SEAT WARS ― 満員電車椅子取合戦 (単一ファイル版)
-  Version: 1.5.2
+  Version: 1.5.3
   Created: 20261107
   Three.js (CDN) によるブラウザ3D FPS。音楽は Internet Archive API から情景に合うクラシックをランダム再生。
   v1.1.0 (20261107): 路線・乗車駅セレクト、十字キー/Enter操作、スマホのタッチ操作（ジョイスティック/視点ドラッグ/ボタン）を復活。
@@ -18,6 +18,7 @@
   v1.5.0 (20261119): 大改善 — スマホの視認性・操作性・没入性をマネタイズ水準へ。3Dシーンの明るさ（環境光・ヘッドランプ・床/バラスト/トンネル壁の明度）、吊り下げ駅名標、ホーム備品（ベンチ・自販機・ポスター・時計）、NPCの徘徊・首振り、窓外景色の到着前非表示、ジョイスティックの応答カーブと振動フィードバック、スキルボタンの選択・クールダウン表示、ブレーキ音。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.1 (20261121): NPCの個性と混雑の自然さ＋フェーズ①バナーの重なり修正 — NPCの体型・服装色に個体差（全7タイプがランダム出現、身長・体幅・スーツ/肌/髪色を個体ごとに jitter）、ホーム上のNPC同士が重ならないパーソナルスペース（徘徊NPCを押し出し、整列・仁王立ちは不動）、吊り下げ駅名標を下げて目的ストリップとの重なりを解消。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.2 (20261125): トンネル照明の灯具化 — ホームからベージュの長方形に見えていたトンネル照明に、暗色の筐体枠・壁への光の滲み・取付ブラケット・配線ダクトを追加し、照明器具として読めるようにした。発光面の位置・サイズは不変。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
+  v1.5.3 (20261129): NPC頭上アイコンの浮遊高さを身長連動に — 固定高さ 2.02m だった頭上アイコン（絵文字）は、背の低いNPCでは絵文字の下端が頭頂（髪を含む）に掛かり、仁王立ちマンの🧍が「頭の上に立つ小人」に見えていた。アイコン高さを体高＋0.60m とし、絵文字の下端が頭頂から15cm以上離れるようにした。アイコンの役割（仁王立ち・譲席・居眠り等の目印）・位置の意味は不変。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
 -->
 <html lang="ja">
 <head>
@@ -25,7 +26,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SEAT WARS ― 満員電車椅子取合戦</title>
 <style>
-  /* ============ SEAT WARS v1.5.2 — RUSH HOUR OPS ============
+  /* ============ SEAT WARS v1.5.3 — RUSH HOUR OPS ============
      ゼロベース刷新。旧ガラスモーフィズムを全廃し、東京の鉄道運行ボードを
      モチーフにしたフラット＆ソリッドなUIに。半透明・ぼかし・グラデーション
      は使わない。面は不透明、角は小さく、影はハードなオフセット。
@@ -189,7 +190,7 @@
     <header class="mast">
       <div class="eyebrow">TOKYO COMMUTER BATTLE<span class="eyebrow-ja">通勤サバイバル</span></div>
       <h1>SEAT WARS</h1>
-      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.2</span></div>
+      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.3</span></div>
       <p class="lede">朝の首都圏。座席は、戦場だ。一人称視点でホームの陣取りから乗車ダッシュ、下車予測の心理戦、そして着席防衛戦を戦い抜き、目的地まで生き延びろ。画面にゲージはない。視界の揺れ・心音・赤い視界が、あなたの状態を物語る。</p>
     </header>
     <section class="howto">
@@ -688,7 +689,11 @@ function spawnNPC(x,z,opts){opts=opts||{};const t=NPC_TYPES[opts.type!==undefine
  /* v1.5.1: per-NPC body variation — height/width jitter so same-type NPCs are not clones */
  g.scale.set(0.95+Math.random()*0.1,0.96+Math.random()*0.09,0.95+Math.random()*0.1);
  const rig=buildHumanoid(t);g.add(rig.g);scene.add(g);
- const ic=makeIcon();ic.s.position.y=2.02;g.add(ic.s);
+ const ic=makeIcon(); /* v1.5.3: icon floats above the head — the fixed 2.02m height put the
+   emoji's feet on the head (incl. hair) of shorter NPCs, so the guard's 🧍 read as a small
+   person standing on his head. Height = body height + 0.60m keeps the glyph's feet
+   >=0.15m clear of the hair top for every type/scale. */
+ ic.s.position.y=rig.H*g.scale.y+0.60;g.add(ic.s);
  const npc={id:npcId++,type:t,group:g,rig,bag:rig.bag,body:rig.torso,x,z,tx:x,tz:z,speed:1.1+Math.random()*0.7,
   state:opts.state||"stand",seat:-1,exitAt:99,feint:false,tellT:0,iconC:ic.c,iconTex:ic.tex,
   irrit:Math.random(),lean:0,helped:false,rival:!!opts.rival,phrase:"",
