@@ -703,20 +703,26 @@
           <div class="grid grid-cols-2 gap-2 pt-1 border-t border-[#32353d]">
             <div>
               <div class="flex justify-between text-[10px] mb-0.5">
-                <span class="text-gray-300">風速 (m/s)</span>
-                <span id="lbl-wind-spd" class="font-num font-bold text-emerald-300">0.0 m/s</span>
+                <span class="text-gray-300">風速</span>
+                <span class="flex items-center gap-1">
+                  <input id="num-wind-spd" type="number" min="0" max="15" step="0.5" value="0.0" class="inline-num-input text-emerald-300" aria-label="風速数値入力" />
+                  <span class="text-gray-300">m/s</span>
+                </span>
               </div>
               <input id="inp-wind-spd" type="range" class="blue-slider" min="0" max="15" step="0.5" value="0" />
             </div>
             <div>
               <div class="flex justify-between text-[10px] mb-0.5">
-                <span class="text-gray-300">風向 (0°追風)</span>
-                <span id="lbl-wind-dir" class="font-num font-bold text-emerald-300">180° 無風</span>
+                <span class="text-gray-300">風向</span>
+                <span class="flex items-center gap-1">
+                  <input id="num-wind-dir" type="number" min="0" max="360" step="1" value="180" class="inline-num-input text-emerald-300" aria-label="風向数値入力" />
+                  <span id="lbl-wind-dir-word" class="font-num font-bold text-emerald-300">° 無風</span>
+                </span>
               </div>
               <input id="inp-wind-dir" type="range" class="blue-slider" min="0" max="350" step="10" value="180" />
             </div>
           </div>
-            <p class="input-hint">追い風で伸びる、向かい風で落ちる。</p>
+            <p class="input-hint">0°=追い風・180°=向かい風。追い風で伸びる、向かい風で落ちる。</p>
           </div>
         </details>
 
@@ -2563,7 +2569,8 @@
     // 風の向きを打球方向に対する言葉に変換する（0°=追い風、180°=向かい風。風向ラベルと同一の定義）
     function windTypeWord() {
       if (state.windSpeedMs < 0.5) return '無風';
-      const along = Math.cos(THREE.MathUtils.degToRad(state.windDirDeg));
+      // cos(120°) は浮動小数点で -0.5 をわずかに上回るため、丸めてから境界判定する
+      const along = Math.round(Math.cos(THREE.MathUtils.degToRad(state.windDirDeg)) * 1000) / 1000;
       if (along >= 0.5) return '追い風';
       if (along <= -0.5) return '向かい風';
       return '横風';
@@ -2593,19 +2600,22 @@
       document.getElementById('hero-weather-ok').classList.toggle('show', !state.weatherFailed);
       const windWord = windTypeWord();
       const windLabel = windWord === '無風' ? '無風' : `${windWord} ${state.windSpeedMs.toFixed(1)}m/s`;
-      document.getElementById('lbl-wind-dir').textContent = `${state.windDirDeg}° ${windWord}`;
+      // 風スライダー・数値入力・風向きワードを state に同期（数値入力からの変更時もスライダーが追従する）
+      document.getElementById('inp-wind-spd').value = state.windSpeedMs;
+      document.getElementById('num-wind-spd').value = state.windSpeedMs.toFixed(1);
+      document.getElementById('inp-wind-dir').value = state.windDirDeg;
+      document.getElementById('num-wind-dir').value = state.windDirDeg;
+      document.getElementById('lbl-wind-dir-word').textContent = `° ${windWord}`;
       if (state.weatherFailed) {
         document.getElementById('meteo-temp').textContent = '気象取得失敗';
         document.getElementById('meteo-rho').textContent = 'ρ —';
         document.getElementById('meteo-wind').textContent = '風 —';
-        document.getElementById('lbl-wind-spd').textContent = `${state.windSpeedMs.toFixed(1)} m/s`;
         return;
       }
       document.getElementById('meteo-temp').textContent = `${state.tempC.toFixed(1)}°C`;
       document.getElementById('meteo-rho').textContent = `ρ ${state.airDensity.toFixed(3)}`;
       document.getElementById('meteo-wind').textContent = windLabel;
       document.getElementById('hero-weather-ok').textContent = weatherSummaryLine();
-      document.getElementById('lbl-wind-spd').textContent = `${state.windSpeedMs.toFixed(1)} m/s`;
     }
 
     // ============================================================================
@@ -3490,6 +3500,30 @@
       document.getElementById(id).addEventListener('change', () => {
         commitRefresh();
       });
+    });
+
+    // 風の直接数値入力：スライダーだけでは入れられない細かい値（風速 3.7m/s・風向 135°等）用
+    document.getElementById('num-wind-spd').addEventListener('change', (e) => {
+      const v = parseFloat(e.target.value);
+      if (!isNaN(v)) {
+        state.windSpeedMs = Math.max(0, Math.min(15, +v.toFixed(1)));
+        updateWeatherBadges();
+        recalculateAndRefreshUI(true);
+      } else {
+        updateWeatherBadges(); // 不正な値は state の値に戻す
+      }
+    });
+    document.getElementById('num-wind-dir').addEventListener('change', (e) => {
+      let v = parseFloat(e.target.value);
+      if (!isNaN(v)) {
+        v = Math.max(0, Math.min(360, Math.round(v)));
+        if (v >= 360) v = 0; // 360° は 0°（追い風）と同じ向き
+        state.windDirDeg = v;
+        updateWeatherBadges();
+        recalculateAndRefreshUI(true);
+      } else {
+        updateWeatherBadges(); // 不正な値は state の値に戻す
+      }
     });
 
     const STEP_RANGES = { impactOffset: [-24, 24], impactHeight: [-18, 18], chs: [25, 58], aoa: [-10, 10], dynamicLoft: [5, 48], clubPath: [-15, 15], faceAngle: [-15, 15] };
