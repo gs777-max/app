@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIT LAB v4.0.22 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
+<title>FIT LAB v4.0.23 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
 <meta name="description" content="絵を選ぶだけ。あなたの振りに合うドライバー（ヘッド14×シャフト115×グリップ19×ボール20）を物理アルゴリズムと2系統因果ロジックツリーで総合診断し、ベスト10でお渡しします。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -399,7 +399,7 @@ footer b{color:var(--ink2)}
 <header class="masthead">
   <div class="wrap masthead-in">
     <div class="brand">FIT LAB <span>— Driver Fitting</span></div>
-    <div class="masthead-note">2026.11 最新版 v4.0.22 ・ <b>ヘッド14 / シャフト115 / グリップ19 / ボール20</b>を収録</div>
+    <div class="masthead-note">2026.11 最新版 v4.0.23 ・ <b>ヘッド14 / シャフト115 / グリップ19 / ボール20</b>を収録</div>
     <span class="masthead-pill">診断は無料</span>
   </div>
 </header>
@@ -408,7 +408,7 @@ footer b{color:var(--ink2)}
 
   <!-- ================= HERO ================= -->
   <section class="hero">
-    <div class="kicker">Driver Total Fitting v4.0.22 · Head × Shaft × Grip × Ball Physics Engine</div>
+    <div class="kicker">Driver Total Fitting v4.0.23 · Head × Shaft × Grip × Ball Physics Engine</div>
     <h1>絵を選ぶだけ。<br>あなたの振りに合う<em>ドライバー</em>を、物理で選ぶ。</h1>
     <p class="lede">計測器の数値がなくても大丈夫です。普段の球の高さと球筋を絵で選ぶだけで、<b>ヘッド×シャフト×グリップ×ボール（コンプレッション・スピン・弾道窓）</b>まで4ギア一気通貫で物理演算し、トータル最適セッティングをベスト10でお渡しします。</p>
     <div class="hero-stats">
@@ -1061,7 +1061,7 @@ footer b{color:var(--ink2)}
 </section>
 
 <footer>
-<b>FIT LAB — Driver Total Fitting v4.0.22 (Head × Shaft × Grip × Ball)</b><br>
+<b>FIT LAB — Driver Total Fitting v4.0.23 (Head × Shaft × Grip × Ball)</b><br>
 診断結果は目安であり、購入を保証するものではありません。シャフト・ヘッドの仕様値はメーカー公表値および仕様書の範囲に基づきます。価格は表示していません。購入・試打の前に、必ず取扱店で実打確認をしてください。<br>
 データ：2026年11月時点の各メーカー公表モデル。追加シャフトの一部は仕様書の重量帯・トルク範囲からの代表値です。<br>
 © 2026 FIT LAB
@@ -2781,7 +2781,11 @@ footer b{color:var(--ink2)}
             // advanced tuning (10.5° base head + sleeve −1.0° = effective
             // 9.5°, open face); explain it here so the 10.5° prescription
             // reads as the spec's tuning, not a plain high loft.
-            + ((quadrant === QUADRANTS.I && ctx.antiLeftLevel >= 1)
+            // v4.0.23: the note asserts a −1.0° sleeve (effective 9.5°), so
+            // it fires only when the prescribed sleeve actually states
+            // −1.0° — winter + antiLeft 1 prescribes a winter sleeve
+            // instead, and a −0.75° / range sleeve cannot claim 実質9.5°.
+            + ((quadrant === QUADRANTS.I && ctx.antiLeftLevel >= 1 && sleeveLoftDelta(top1.sleeveText) === -1.0)
               ? '左ミス抑制と打ち出し角の両立のため、仕様書 §3-2 注の高等チューニング（基準ロフト10.5°ヘッドを選び、スリーブで −1.0° 立てて実質9.5°・オープンフェースにする）を適用しています。'
               : '')
             // v4.0.22: quadrant Ⅰ without Anti-Left (antiLeftLevel 0) —
@@ -2966,6 +2970,45 @@ footer b{color:var(--ink2)}
       }).join('');
     }
 
+    // v4.0.23: sleeve loft delta — the effective loft of the reference
+    // setting is head loft + sleeve loft change. Test B ("change ONLY the
+    // loft by ±1.0° via sleeve", spec §終段) must anchor at the EFFECTIVE
+    // loft: the old code used the head's stamped loft, so when the
+    // prescribed sleeve already stands the loft (quadrant Ⅰ + Anti-Left:
+    // 10.5° head + OptiFit "D / -1" = effective 9.5°, per the imp4 §3-2
+    // note), Test B offered "−1.0° → 9.5°" as if it were a change — that
+    // IS the current setting. The delta is read ONLY from what the sleeve
+    // text itself states as an explicit loft figure; a range ("LOWER
+    // (-0.75°〜-1.5°)"), a bare setting name ("D / +1", no degree) or a
+    // lie-only figure (SureFit "B1" flat -0.75°) returns null and Test B
+    // keeps the old head-loft anchor — no invented numbers. PING
+    // "フラット「-1.0°」" IS a loft change: Trajectory Tuning 2.0 "F-"
+    // = -1.0° loft, flat lie (verified 2026-11-30 against the published
+    // hosel chart: F- -1.0° loft / Flat; F+ +1.0° / Flat; F 0° / Flat).
+    function sleeveLoftDelta(sleeveText) {
+      if (!sleeveText) return null;
+      let m;
+      // Explicit "ロフト±X°" (Callaway OptiFit, Titleist SureFit)
+      m = sleeveText.match(/ロフト\s*([+-])\s*([\d.]+)°/);
+      if (m) return (m[1] === '-' ? -1 : 1) * parseFloat(m[2]);
+      // "±X° Loft/LOFT" (Srixon QTS, TaylorMade winter)
+      m = sleeveText.match(/([+-][\d.]+)°\s*[Ll][Oo][Ff][Tt]/);
+      if (m) return parseFloat(m[1]);
+      // PING quoted setting "フラット「-1.0°」" / "標準「+1.0°」" (the
+      // degree is the loft change; フラット/標準 is the lie family)
+      m = sleeveText.match(/「([+-]?[\d.]+)°」/);
+      if (m) return parseFloat(m[1]);
+      // TaylorMade single-value LOWER / HIGHER
+      m = sleeveText.match(/LOWER \((-[\d.]+)°\)/);
+      if (m) return parseFloat(m[1]);
+      m = sleeveText.match(/HIGHER \(\+([\d.]+)°\)/);
+      if (m) return parseFloat(m[1]);
+      // Titleist "(+0.75° ロフト...)" (loft figure before the word ロフト)
+      m = sleeveText.match(/\(\+([\d.]+)°\s*ロフト/);
+      if (m) return parseFloat(m[1]);
+      return null;
+    }
+
     function renderSensitivity(topPick, ctx) {
       if (!topPick) return;
       let priorityText = '① スリーブ(フェース角・ライ角) ＞ ② 先端剛性(トルク) ＞ ③ 総重量 ＞ ④ ロフト角';
@@ -2983,8 +3026,18 @@ footer b{color:var(--ink2)}
       const carryLight = (0.6 * 5.5).toFixed(1);   // HS +0.6m/s ≒ キャリー +3.3yd
       const carryHeavy = (-0.5 * 5.5).toFixed(1);  // HS -0.5m/s ≒ キャリー -2.8yd
       const loftVal = parseFloat(topPick.chosenLoft);
-      const loftDown = (loftVal - 1).toFixed(1);
-      const loftUp = (loftVal + 1).toFixed(1);
+      // v4.0.23: Test B anchors at the EFFECTIVE loft (head + sleeve delta).
+      // When the sleeve delta is unreadable (null) the old head-loft anchor
+      // is kept. effLoft is rounded to the app's one-decimal convention.
+      const sleeveDelta = sleeveLoftDelta(topPick.sleeveText);
+      const effLoft = sleeveDelta === null ? loftVal : +(loftVal + sleeveDelta).toFixed(1);
+      const loftDown = (effLoft - 1).toFixed(1);
+      const loftUp = (effLoft + 1).toFixed(1);
+      // Display for the header: show the effective loft and its breakdown
+      // only when a sleeve delta applies, so "現在 9.5°" never reads as a
+      // contradiction of imp4's "ロフト 10.5°" (head) title.
+      const testBNow = sleeveDelta === null ? topPick.chosenLoft
+        : effLoft.toFixed(1) + '°・実質：ヘッド ' + topPick.chosenLoft + '＋スリーブ ' + (sleeveDelta > 0 ? '+' : '−') + Math.abs(sleeveDelta).toFixed(1) + '°';
       const kickNow = topPick.shaft.kick;
       const kickAlt = kickNow.includes('元') ? '中元調子（Diamana PD / TOUR AD VF / VENTUS TR BLUE）'
         : (kickNow.includes('先') ? '中調子（TOUR AD GC / SPEEDER NX VIOLET）' : '元調子（VENTUS BLACK / Diamana WB）');
@@ -3015,7 +3068,7 @@ footer b{color:var(--ink2)}
         </div>
 
         <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2 text-xs">
-          <div class="font-bold text-emerald-300 text-sm">Test B：スリーブでロフトのみ ±1.0° 変えた場合（現在 ${topPick.chosenLoft}）</div>
+          <div class="font-bold text-emerald-300 text-sm">Test B：スリーブでロフトのみ ±1.0° 変えた場合（現在 ${testBNow}）</div>
           <p class="text-slate-300"><strong class="text-white">・-1.0° 立てる（${loftDown}°・オープンフェース +1.5°）：</strong> 打ち出し角 -0.8°・バックスピン -250rpm。左へのミス幅が約 8〜12yd 減少。</p>
           <p class="text-slate-300"><strong class="text-white">・+1.0° 寝かせる（${loftUp}°・クローズフェース -1.5°）：</strong> 打ち出し角 +0.8°・スピン +250rpm。キャリーが伸びるが、左へのフックリスクが増加。</p>
         </div>
