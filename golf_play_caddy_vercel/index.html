@@ -7054,6 +7054,14 @@
           updateVercelKvSyncStatus(true, vercelKvLastSyncTime);
           updateDbSyncBadge('synced');
         }
+        // ★ v24.3: 外枠は同期判定に関わらず描画する。'none' 判定（再訪端末で
+        //   クラウドと一致）では再描画が走らず、取込済みの boundary がホール
+        //   切替まで表示されない問題の修正（2026-11-30 実ブラウザ確認＋再現済み）。
+        //   boundary は表示専用で保存対象外のため、描画だけしてよい。
+        if (cloudData && cloudData.boundary && Array.isArray(cloudData.boundary.points) && cloudData.boundary.points.length >= 3
+            && currentCourse && currentCourse.id === courseId) {
+          renderCourseBoundary();
+        }
       } catch (err) {
         console.warn('Vercel KV fetch fallback (offline/local mode):', err);
         decision = 'error';
