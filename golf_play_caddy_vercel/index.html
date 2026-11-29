@@ -3673,10 +3673,28 @@
       } catch (e) { /* 境界線描画の失敗で本機能を止めない */ }
     }
 
+    let courseBoundaryLayerGroup = null;
+    // コース全体の外枠 (トップレベル boundary キー) を青い太線で描画する。
+    // ホール切替で消えないよう、ホール境界 (boundaryLayerGroup) とは別のレイヤーグループで管理する。
+    // boundary が無いコースでは何も描かず、既存の外枠は除去する（コース切替時の残像防止）。
+    function renderCourseBoundary() {
+      try {
+        if (!window.L || !map) return;
+        if (!courseBoundaryLayerGroup) courseBoundaryLayerGroup = L.layerGroup().addTo(map);
+        courseBoundaryLayerGroup.clearLayers();
+        const cid = (typeof currentCourse !== 'undefined' && currentCourse && currentCourse.id) ? currentCourse.id : null;
+        const b = cid ? lastCloudBoundaryByCourse[cid] : null;
+        const pts = b && Array.isArray(b.points) ? b.points : null;
+        if (!pts || pts.length < 3) return;
+        L.polygon(pts, { color: '#1d4ed8', weight: 3, opacity: 0.9, fill: false, interactive: false }).addTo(courseBoundaryLayerGroup);
+      } catch (e) { /* 外枠描画の失敗で本機能を止めない */ }
+    }
+
     function calculateAndRenderIpRoute() {
       const hole = holeList[currentHoleIndex];
       if (!hole) return;
       renderHoleBoundaries(hole);
+      renderCourseBoundary();
       if (hole.placeholder) { currentIpCoords = []; return; } // 仮座標では線を引かない
 
       const savedIps = loadSavedIpCoords(currentCourse.id, hole.h, currentTeeType, currentGreenSide, hole);
@@ -6710,6 +6728,9 @@
     //    クラウドレコードの combos[組合せ名].holes を、現在のサブコースに一致する節だけ適用する。
     let lastCloudCombosByCourse = {};
     let lastCloudTopHolesByCourse = {};
+    // ★ コース全体の外枠 (トップレベル boundary キー) をコースID別に保持する。
+    //   boundary は Toride のみが持つ（他コースは未登録）。表示は renderCourseBoundary() が行う。
+    let lastCloudBoundaryByCourse = {};
 
     // ★ 正準ホール照合 (v20): 校正キー・手動キーはデフォルト（トップ holes[]／主組合せ）のホール h に対して作られたもの。
     //   ローテーション（combos）では同じ h が別の物理ホールを指す（例：霞台 h=12 はトップでは霞IN H3、霞⇔筑波では筑波IN H3）。
@@ -6764,6 +6785,7 @@
       if (!cloudData) return;
       // ★ v20: 正準ホール照合のため、トップ holes[] を保持する
       if (Array.isArray(cloudData.holes)) lastCloudTopHolesByCourse[courseId] = cloudData.holes;
+      if (cloudData.boundary && Array.isArray(cloudData.boundary.points) && cloudData.boundary.points.length >= 3) lastCloudBoundaryByCourse[courseId] = cloudData.boundary;
       isApplyingCloudData = true;
       try {
         // 0. ★ 削除マークを先に適用する: 他端末での削除をこの端末にも反映し、
@@ -6972,6 +6994,7 @@
         cloudPulledCourses.add(courseId);
         if (cloudData && cloudData.combos && typeof cloudData.combos === 'object') lastCloudCombosByCourse[courseId] = cloudData.combos;
         if (cloudData && Array.isArray(cloudData.holes)) lastCloudTopHolesByCourse[courseId] = cloudData.holes;
+        if (cloudData && cloudData.boundary && Array.isArray(cloudData.boundary.points) && cloudData.boundary.points.length >= 3) lastCloudBoundaryByCourse[courseId] = cloudData.boundary;
         decision = decideVercelKvSync(courseId, cloudData, !!opts.force);
 
         // ★ 組合せ別コースで、選択中ローテーションの節がまだ端末に無く
