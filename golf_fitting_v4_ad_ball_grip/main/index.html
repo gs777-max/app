@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIT LAB v4.0.23 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
+<title>FIT LAB v4.0.24 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
 <meta name="description" content="絵を選ぶだけ。あなたの振りに合うドライバー（ヘッド14×シャフト115×グリップ19×ボール20）を物理アルゴリズムと2系統因果ロジックツリーで総合診断し、ベスト10でお渡しします。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -399,7 +399,7 @@ footer b{color:var(--ink2)}
 <header class="masthead">
   <div class="wrap masthead-in">
     <div class="brand">FIT LAB <span>— Driver Fitting</span></div>
-    <div class="masthead-note">2026.11 最新版 v4.0.23 ・ <b>ヘッド14 / シャフト115 / グリップ19 / ボール20</b>を収録</div>
+    <div class="masthead-note">2026.11 最新版 v4.0.24 ・ <b>ヘッド14 / シャフト115 / グリップ19 / ボール20</b>を収録</div>
     <span class="masthead-pill">診断は無料</span>
   </div>
 </header>
@@ -408,7 +408,7 @@ footer b{color:var(--ink2)}
 
   <!-- ================= HERO ================= -->
   <section class="hero">
-    <div class="kicker">Driver Total Fitting v4.0.23 · Head × Shaft × Grip × Ball Physics Engine</div>
+    <div class="kicker">Driver Total Fitting v4.0.24 · Head × Shaft × Grip × Ball Physics Engine</div>
     <h1>絵を選ぶだけ。<br>あなたの振りに合う<em>ドライバー</em>を、物理で選ぶ。</h1>
     <p class="lede">計測器の数値がなくても大丈夫です。普段の球の高さと球筋を絵で選ぶだけで、<b>ヘッド×シャフト×グリップ×ボール（コンプレッション・スピン・弾道窓）</b>まで4ギア一気通貫で物理演算し、トータル最適セッティングをベスト10でお渡しします。</p>
     <div class="hero-stats">
@@ -1061,7 +1061,7 @@ footer b{color:var(--ink2)}
 </section>
 
 <footer>
-<b>FIT LAB — Driver Total Fitting v4.0.23 (Head × Shaft × Grip × Ball)</b><br>
+<b>FIT LAB — Driver Total Fitting v4.0.24 (Head × Shaft × Grip × Ball)</b><br>
 診断結果は目安であり、購入を保証するものではありません。シャフト・ヘッドの仕様値はメーカー公表値および仕様書の範囲に基づきます。価格は表示していません。購入・試打の前に、必ず取扱店で実打確認をしてください。<br>
 データ：2026年11月時点の各メーカー公表モデル。追加シャフトの一部は仕様書の重量帯・トルク範囲からの代表値です。<br>
 © 2026 FIT LAB
@@ -2775,6 +2775,15 @@ footer b{color:var(--ink2)}
         improvements.push({ title: '総重量 ' + data.idealDriverTotalWeight + 'g・シャフト ' + data.idealShaftWeight + 'gに合わせる',
           desc: '振動数 ' + data.targetCpm + 'cpm に近づけます。',
           result: '総重量 ' + data.idealDriverTotalWeight + 'g・シャフト ' + data.idealShaftWeight + 'g・振動数 ' + data.targetCpm + 'cpm' });
+        // v4.0.24: gap to the max-efficiency theoretical carry — shown
+        // only when the current carry is short of it (optCarry −
+        // trueCarry > 0). Both numbers already exist in the engine; this
+        // is a difference between two engine values, not a predicted
+        // gain (v4.0.4 lesson: a carry delta from the fitting alone is
+        // honestly uncomputable). A user-entered carry at/above the
+        // theoretical value shows no gap text.
+        const carryGap = data.optCarry - data.trueCarry;
+        const carryGapText = carryGap > 0 ? '・理論キャリーまであと ' + carryGap + 'y' : '';
         improvements.push({ title: 'ロフト ' + top1.chosenLoft + 'で黄金ウィンドウへ',
           desc: '打出 ' + data.optLaunch + '°・スピン ' + data.optSpin + 'rpm を狙います。'
             // v4.0.17: spec §3-2 note — quadrant Ⅰ + Anti-Left uses the
@@ -2812,10 +2821,15 @@ footer b{color:var(--ink2)}
             // generic low_spin loft was 9.5–10.0° and contradicted it.
             + ((quadrant === QUADRANTS.II)
               ? '高スピンと高打ち出しを同時に抑えるため、仕様書 §3-2 象限Ⅱの対策（浅重心LS × 低ロフト（8〜9°））に沿って処方しています。'
+              : '')
+            // v4.0.24: the carry-gap figure is a target, not a promised
+            // gain — say so in the same item, only when the gap is shown.
+            + ((carryGap > 0)
+              ? '理論キャリーは最大効率時の目標値で、ロフト調整だけで届く数字ではありません。'
               : ''),
           result: (ctx.spinAction === 'balanced'
-            ? '打出 ' + data.optLaunch + '°・スピン ' + data.optSpin + 'rpm（今のキャリー ' + data.trueCarry + 'y）'
-            : 'スピン 約' + estSpin + 'rpm → 目標' + data.optSpin + 'rpm（今のキャリー ' + data.trueCarry + 'y）'),
+            ? '打出 ' + data.optLaunch + '°・スピン ' + data.optSpin + 'rpm（今のキャリー ' + data.trueCarry + 'y' + carryGapText + '）'
+            : 'スピン 約' + estSpin + 'rpm → 目標' + data.optSpin + 'rpm（今のキャリー ' + data.trueCarry + 'y' + carryGapText + '）'),
           teaser: true });
         improvements.push({ title: 'グリップ ' + g.grip.model + '（右手' + g.totalRightEq + '巻相当）',
           desc: (g.firedRules && g.firedRules.includes('R-BG01')) ? '左ミス抑制の相乗効果があります。' : '右手計' + g.totalRightEq + '巻相当・' + g.wrapMethodName + 'で握りを整えます。',
