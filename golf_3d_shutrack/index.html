@@ -1164,12 +1164,12 @@
     const GRAVITY = 9.80665;
 
     const CLUBS = {
-      '1W': { name: 'ドライバー', loft: 10.5, lie: 56.0, cgMm: 38, maxSmash: 1.495, horizGear: 2.36, vertGearSpin: 230, vertGearLaunch: 0.23, bulgeDegPerMm: 0.14 },
-      '3W': { name: '3W フェアウェイ', loft: 15.0, lie: 57.0, cgMm: 31, maxSmash: 1.475, horizGear: 1.85, vertGearSpin: 195, vertGearLaunch: 0.19, bulgeDegPerMm: 0.11 },
-      'UT': { name: 'ユーティリティ', loft: 21.0, lie: 58.5, cgMm: 22, maxSmash: 1.435, horizGear: 1.35, vertGearSpin: 155, vertGearLaunch: 0.15, bulgeDegPerMm: 0.08 },
-      '5I': { name: '5番アイアン', loft: 25.0, lie: 60.5, cgMm: 12, maxSmash: 1.395, horizGear: 0.75, vertGearSpin: 110, vertGearLaunch: 0.10, bulgeDegPerMm: 0.04 },
-      '7I': { name: '7番アイアン', loft: 32.0, lie: 61.5, cgMm: 10, maxSmash: 1.345, horizGear: 0.60, vertGearSpin: 95,  vertGearLaunch: 0.09, bulgeDegPerMm: 0.03 },
-      'PW': { name: 'ピッチングW', loft: 45.0, lie: 63.0, cgMm: 8,  maxSmash: 1.250, horizGear: 0.40, vertGearSpin: 75,  vertGearLaunch: 0.07, bulgeDegPerMm: 0.02 }
+      '1W': { name: 'ドライバー', loft: 10.5, lie: 56.0, cgMm: 38, maxSmash: 1.495, typAoA: 2.0, horizGear: 2.36, vertGearSpin: 230, vertGearLaunch: 0.23, bulgeDegPerMm: 0.14 },
+      '3W': { name: '3W フェアウェイ', loft: 15.0, lie: 57.0, cgMm: 31, maxSmash: 1.475, typAoA: 1.0, horizGear: 1.85, vertGearSpin: 195, vertGearLaunch: 0.19, bulgeDegPerMm: 0.11 },
+      'UT': { name: 'ユーティリティ', loft: 21.0, lie: 58.5, cgMm: 22, maxSmash: 1.435, typAoA: 0.0, horizGear: 1.35, vertGearSpin: 155, vertGearLaunch: 0.15, bulgeDegPerMm: 0.08 },
+      '5I': { name: '5番アイアン', loft: 25.0, lie: 60.5, cgMm: 12, maxSmash: 1.395, typAoA: -2.0, horizGear: 0.75, vertGearSpin: 110, vertGearLaunch: 0.10, bulgeDegPerMm: 0.04 },
+      '7I': { name: '7番アイアン', loft: 32.0, lie: 61.5, cgMm: 10, maxSmash: 1.345, typAoA: -4.0, horizGear: 0.60, vertGearSpin: 95,  vertGearLaunch: 0.09, bulgeDegPerMm: 0.03 },
+      'PW': { name: 'ピッチングW', loft: 45.0, lie: 63.0, cgMm: 8,  maxSmash: 1.250, typAoA: -5.0, horizGear: 0.40, vertGearSpin: 75,  vertGearLaunch: 0.07, bulgeDegPerMm: 0.02 }
     };
 
     const SHOT_COLORS = ['#38bdf8', '#f26522', '#a855f7', '#22c55e', '#facc15', '#ec4899'];
@@ -1246,8 +1246,24 @@
     // スピン減衰: ω(t)=ω0*exp(-0.033t)。6秒の飛翔でスピンは約82%に減衰する。
     //     文献上の目安「70m/s で約5%/秒の減衰」では約74%まで落ちるため、本実装は
     //     やや減衰が遅い。0.045 に変えても飛距離への影響は 1y 未満のため維持 (2026-11-20 検証)。
-    // バウンス/ロール係数 (0.56/0.28/0.38/0.58、減速 2.9m/s^2) はフェアウェイの
-    //     標準的な転がりを想定した校正値で、芝・グリーン条件では変わる。
+    // バウンス/ロール係数 (水平保持 0.70、垂直保持 0.35、2回目バウンス 0.38、
+    //     減速 2.0m/s^2) はフェアウェイの標準的な転がりを想定した校正値で、
+    //     芝・グリーン条件では変わる。2026-11-30 再校正 (旧 0.56/0.28/2.9)。
+    // [6] TrackMan Tour Averages — クラブ別ミート率の目安 (ドライバー 1.49、
+    //     7I 約1.35、PW 約1.25)。CLUBS.maxSmash はこれに合わせた上限値で、
+    //     typAoA はツアー平均の入射角の目安 (1W +2°/3W +1°/UT 0°/5I -2°/
+    //     7I -4°/PW -5°)。
+    //     2026-12-01 校正: loftLoss の基準をクラブ別スピンロフトに変更。
+    //     従来の一律 12°基準では 7I 真芯でも smash 1.09 (キャリー約135y)、
+    //     PW 真芯では下限 1.08 (約103y) まで落ち、ツアー平均と大きく乖離して
+    //     いた。基準を spec.loft+2.4-typAoA (ドライバーは 12°で据え置き) とし、
+    //     真芯では maxSmash に達する。超過ロフトへの減衰率 0.0098/°は維持。
+    //     変更後の真芯 (Node ハーネス検証): 7I (CHS40/AoA-4°) smash 1.345・
+    //     キャリー 175.8y、5I (CHS42/AoA-2°) smash 1.395・キャリー 207.4y、
+    //     PW (CHS36/AoA-5°) smash 1.250・キャリー 122.0y。ドライバー既定値
+    //     (233.6/262.8y) は不変。残差: 5I はツアー平均より約+10y、PW は約-10y。
+    //     打出角モデル (0.825×dynLoft) はアイアンで高め (7I 27.8° vs ツアー
+    //     約17-19°) のままで、次回以降の校正候補。
     // ----------------------------------------------------------------------------
     // ============================================================================
     // 3. CALIBRATED GOLF PHYSICS ENGINE (D-PLANE + 3D GEAR EFFECT + RK4 FLIGHT)
@@ -1267,7 +1283,13 @@
       const faceToPath = +(face - path).toFixed(1);
 
       const offCenterLoss = 0.00145 * (impX * impX) + 0.00192 * (impY * impY) + (impX < 0 ? Math.abs(impX) * 0.0018 : 0);
-      const loftLoss = Math.max(0, (spinLoft - 12.0) * 0.0098);
+      // ロフト損失: 基準をクラブ別の自然なスピンロフト (ロフト+2.4−典型AoA) にする。
+      // 従来の一律 12°基準では 7I (spinLoft≈38°) で最大 0.26 も引かれ、真芯でも
+      // ミート率 1.09・キャリー約135yまで落ち、ツアー平均 (7I 約1.35・約172y) と
+      // 大きく乖離していた。ドライバーは従来通り 12°基準 (max で据え置き)。
+      // 基準を超えたロフトへの減衰率 0.0098/°は変更なし。2026-12-01 校正。
+      const refSpinLoft = Math.max(12.0, spec.loft + 2.4 - spec.typAoA);
+      const loftLoss = Math.max(0, (spinLoft - refSpinLoft) * 0.0098);
       const smashFactor = Math.max(1.08, Math.min(spec.maxSmash, spec.maxSmash - offCenterLoss - loftLoss));
       const ballSpeed = +(chs * smashFactor).toFixed(1);
 
