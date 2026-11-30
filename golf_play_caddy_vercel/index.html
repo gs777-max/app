@@ -7237,9 +7237,18 @@
             }
             // cachedEntry があり placeholder の場合は payload.combos を送らない
             // （キー群のみ同期し、コンボはクラウドのものを保持する）
-          } else {
+          } else if (cloudPulledCourses.has(courseId)) {
+            // ★ v24.5: クラウドから一度も取得していないコースの holes は送らない。
+            //   未取得の端末の holeList はプリセット値（取手 H1 Par 4/352y 等の汚染値を
+            //   含みうる）で、そのまま送ると api/course.js が KV の holes[] を丸ごと
+            //   上書きし、公式 Par／ヤーデージを再汚染する（v24.4 残存リスク #4）。
+            //   ドラッグ座標は saveCalibratedTeePinCoord が書くキャリブレーションキー
+            //   （MERGE_GROUPS）で別途送られるため、holes を省いても編集は失われない。
+            //   取得済みなら holeList は KV 適用済み（公式値刻印あり）なので従来通り送る。
             payload.holes = holeList;
           }
+          // （未取得の場合は payload.holes を送らない。calibrations／manualHoles／ips
+          //   のキー群のみ同期し、holes[] はクラウドのものを保持する）
         }
         // ★ 個人データ (スコア/クラブ設定/ショット履歴) はコース共有レコードに混ぜない。
         //   これらは端末ローカル専用とし、共有対象は座標系データのみとする (他人の端末への混入防止)
@@ -7247,7 +7256,10 @@
         const json = await callVercelKvApi('POST', courseId, payload);
 
         setCourseCloudSyncTime(courseId, payload.updatedAt);
-        cloudPulledCourses.add(courseId);
+        // ★ v24.5: holes/combos を送らなかった保存では取得済みとみなさない。
+        //   （未取得のまま cloudPulledCourses に入れると、次回保存のガードが素通り
+        //   してプリセット holes が送られてしまう。取得済みの場合は既に入っている）
+        if (payload.holes || payload.combos) cloudPulledCourses.add(courseId);
         vercelKvLastSyncTime = payload.updatedAt;
         localStorage.setItem('smart_caddie_kv_last_sync_time', vercelKvLastSyncTime);
         updateVercelKvSyncStatus(true, vercelKvLastSyncTime);
