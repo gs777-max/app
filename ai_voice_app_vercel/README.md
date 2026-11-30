@@ -1,10 +1,14 @@
-# AIボイス — 日常ではなす相棒 (v3.8.3)
+# AIボイス — 日常ではなす相棒 (v3.8.4)
 
 Google Gemini Live API（WebSocket 双方向音声ストリーミング）を使った、リアルタイム音声対話Webアプリケーションです。Vercel へのデプロイに最適化されたサーバーレス関数アーキテクチャを採用しています。
 
 デプロイ済みサイト: https://app-aivoiceappvercel.vercel.app/
 
 ---
+
+## 今回の改修内容 (v3.8.4 セキュリティヘッダー追加、2026-12-01)
+
+本番配信にセキュリティヘッダーを追加しました（`vercel.json` の `headers` 設定：`X-Content-Type-Options: nosniff`／`Referrer-Policy: strict-origin-when-cross-origin`／`X-Frame-Options: SAMEORIGIN`）。Vercel 既定では HSTS のみで上記3つが無かったため追加したもので、表示・動作の変更なし。マイク利用のため `Permissions-Policy` は付けていません。実機ライブ音声は未検証です。
 
 ## 今回の改修内容 (v3.8.3 死にAPIキー入力欄の除去、2026-11-30)
 
