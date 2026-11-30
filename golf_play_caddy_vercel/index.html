@@ -2830,10 +2830,24 @@
       }
     }
 
+    // ★ v24.4: KV の公式 Par／ヤーデージ（officialPar / officialYard）は
+    //   KV マージ時にのみ刻む（プリセット値からは刻まない。取手のプリセット
+    //   Par／ヤーデージ自体が直線距離による汚染値のため）。
+    //   公式値があるホールは表示・推奨とも公式値を優先し、計算値での上書きをしない。
+    //   ※ 公式値は White ティー基準の登録値（KV holes[].yard）。他ティー選択時も
+    //   ヘッダーは公式値（White 基準）を表示する（v24.4 時点の仕様。ティー差分の
+    //   表示は別途検討）。
+    function hasOfficialPar(hole) { return !!(hole && typeof hole.officialPar === 'number' && Number.isFinite(hole.officialPar) && hole.officialPar > 0); }
+    function hasOfficialYard(hole) { return !!(hole && typeof hole.officialYard === 'number' && Number.isFinite(hole.officialYard) && hole.officialYard > 0); }
+    function officialParOf(hole) { return hasOfficialPar(hole) ? hole.officialPar : null; }
+    function officialYardOf(hole) { return hasOfficialYard(hole) ? hole.officialYard : null; }
+
     // ★ 全18ホールの公式ヤード値(hole.yard)を現在のティー・グリーンで完全統一同期・一括再計算
     function synchronizeAllHoleYards() {
       if (!Array.isArray(holeList) || !holeList.length) return;
       holeList.forEach(h => {
+        // ★ v24.4: 公式ヤーデージがあるホールは公式値のままにし、計算値で上書きしない
+        if (hasOfficialYard(h)) return;
         // ★ 中心線 (routePts) を持つホールは、直線距離ではなく経路長をヤードとする (ドッグレッグで公式と乖離しないため)
         if (Array.isArray(h.routePts) && h.routePts.length >= 2 && !h.manual) {
           h.yard = pathLengthYards(h.routePts);
@@ -3144,14 +3158,15 @@
         hole.calibTees[currentTeeType] = [...currentTeeCoord];
 
         markLocalModified(currentCourse.id); // ★ 自端末の更新フラグを確実に立てる
-        hole.yard = calcDistanceYards(currentTeeCoord, currentPinCoord);
+        // ★ v24.4: 公式ヤーデージがあるホールは hole.yard を計算値で上書きしない
+        if (!hasOfficialYard(hole)) hole.yard = calcDistanceYards(currentTeeCoord, currentPinCoord);
         synchronizeAllHoleYards();
         saveCalibratedTeePinCoord(currentCourse.id, hole.h, currentTeeType, currentTeeCoord, null, currentGreenSide, hole);
         showCalibrationToast(`⏳ ⚪ ${hole.h}H ティー位置を保存中 (Vercel KV同期中...)`);
         updateIpRoute();
         updateHUDAndSimulation();
         const parEl = document.getElementById('hud-current-hole-par');
-        if (parEl) parEl.innerText = `Par ${hole.par} / ${hole.yard}y`;
+        if (parEl) parEl.innerText = `Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? hole.yard}y`;
         populateHoleSelect();
         saveCourseToVercelKv(currentCourse.id);
       });
@@ -3177,7 +3192,8 @@
         hole.calibPins[currentGreenSide] = [...currentPinCoord];
 
         markLocalModified(currentCourse.id); // ★ 自端末の更新フラグを確実に立てる
-        hole.yard = calcDistanceYards(currentTeeCoord, currentPinCoord);
+        // ★ v24.4: 公式ヤーデージがあるホールは hole.yard を計算値で上書きしない
+        if (!hasOfficialYard(hole)) hole.yard = calcDistanceYards(currentTeeCoord, currentPinCoord);
         synchronizeAllHoleYards();
         saveCalibratedTeePinCoord(currentCourse.id, hole.h, currentTeeType, null, currentPinCoord, currentGreenSide, hole);
         showCalibrationToast(`⏳ 📍 ${hole.h}H (${currentGreenSide}グリーン) ピン位置を保存中 (Vercel KV同期中...)`);
@@ -3185,7 +3201,7 @@
         updateIpRoute();
         updateHUDAndSimulation();
         const parEl = document.getElementById('hud-current-hole-par');
-        if (parEl) parEl.innerText = `Par ${hole.par} / ${hole.yard}y`;
+        if (parEl) parEl.innerText = `Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? hole.yard}y`;
         populateHoleSelect();
         if (isGreenContourMode) renderGreenContourCanvas();
         saveCourseToVercelKv(currentCourse.id);
@@ -3576,7 +3592,8 @@
       hole.routePts = route;
       hole.routeSource = 'astar';
       hole._astarKey = key;
-      hole.yard = pathLengthYards(route); // ドッグレッグ分の経路長でヤードを出す
+      // ★ v24.4: 公式ヤーデージがあるホールは hole.yard を経路長で上書きしない（ルート描画自体は変えない）
+      if (!hasOfficialYard(hole)) hole.yard = pathLengthYards(route); // ドッグレッグ分の経路長でヤードを出す
       return true;
     }
 
@@ -4205,7 +4222,8 @@
 
       const holeYard = calcDistanceYards(currentTeeCoord, currentPinCoord);
       const parEl = document.getElementById('hud-current-hole-par');
-      if (parEl) parEl.innerText = `Par ${hole.par} / ${holeYard}y`;
+      // ★ v24.4: 公式 Par／ヤーデージがあるホールは公式値を優先表示する（トーストの距離は選択中ティー・グリーンの実測値のまま）
+      if (parEl) parEl.innerText = `Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? holeYard}y`;
 
       showCalibrationToast(`🟢 ${side}グリーン (${side === 'L' ? 'メイン' : 'サブ'}) に切り替えました (${holeYard}y)`);
       if (currentCourse && currentCourse.id) triggerVercelKvAutoSync(currentCourse.id);
@@ -6677,6 +6695,8 @@
 
         // ★ 全ホールのヤード値を現在のティー・グリーンで完全再計算・統一同期
         holeList.forEach(hole => {
+          // ★ v24.4: 公式ヤーデージがあるホールは公式値のままにし、計算値で上書きしない
+          if (hasOfficialYard(hole)) return;
           const pinCoord = resolvePinCoordinate(hole, currentGreenSide);
           const teeCoord = resolveTeeCoordinate(hole, currentTeeType);
           hole.yard = calcDistanceYards(teeCoord, pinCoord);
@@ -6705,7 +6725,8 @@
           const numEl = document.getElementById('hud-current-hole-num');
           if (numEl) numEl.innerText = `${hole.h}H`;
           const parEl = document.getElementById('hud-current-hole-par');
-          if (parEl) parEl.innerText = `Par ${hole.par} / ${calcDistanceYards(currentTeeCoord, currentPinCoord)}y`;
+          // ★ v24.4: 公式 Par／ヤーデージがあるホールは公式値を優先表示する
+          if (parEl) parEl.innerText = `Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? calcDistanceYards(currentTeeCoord, currentPinCoord)}y`;
           updateIpRoute();
           if (typeof updateGuideHoleInfo === 'function') updateGuideHoleInfo();
           drawYardArcs();
@@ -6851,6 +6872,11 @@
             });
             if (cHole.par) target.par = cHole.par;
             if (cHole.yard) target.yard = cHole.yard;
+            // ★ v24.4: KV の公式 Par／ヤーデージを別フィールドに刻む（プリセット値からは刻まない）。
+            //   以後の再計算・再描画で hole.yard / hole.par が計算値・手動記録値で
+            //   上書きされても、表示はこの公式値を優先できる。
+            if (typeof cHole.par === 'number' && Number.isFinite(cHole.par) && cHole.par > 0) target.officialPar = cHole.par;
+            if (typeof cHole.yard === 'number' && Number.isFinite(cHole.yard) && cHole.yard > 0) target.officialYard = cHole.yard;
             if (cHole.manual) target.manual = true;
             if (cHole.calibTees && typeof cHole.calibTees === 'object') target.calibTees = { ...cHole.calibTees };
             if (cHole.calibPins && typeof cHole.calibPins === 'object') target.calibPins = { ...cHole.calibPins };
@@ -6975,6 +7001,42 @@
       }
     }
 
+    // ★ v24.4: KV holes[] の公式 Par／ヤーデージだけを holeList へ適用する。
+    //   【原因】mergeNewerCloudKeys は calibrations/manualHoles/ips しか扱わず、
+    //   holes[] の par/yard は applyCloudDataToDevice（'apply' 判定時のみ）でしか
+    //   holeList へ届かない。再訪端末では decideVercelKvSync が 'none'
+    //   （lastSync == cloudTime）になり、KV の Par が表示に届かずプリセット値
+    //   （取手 H1 は Par 4 の汚染値）のままになる。未送信ローカル変更がある端末の
+    //   'push' 判定でも同じく届かない。これが実ブラウザで H1 が Par 4 と表示された
+    //   最有力の原因。'none'/'push' 分岐から本関数を呼んで穴を塞ぐ。
+    //   適用するのは par/yard＋official 刻印のみ。座標・routePts・キャリブレーション・
+    //   IP には触れない（ローカルの新しい編集を潰さない）。組合せ別コースでは
+    //   applyCloudDataToDevice と同じく現在の組合せの節を優先する。
+    function applyCloudHoleParYard(courseId, cloudData) {
+      if (!cloudData || !currentCourse || currentCourse.id !== courseId || !Array.isArray(holeList) || !holeList.length) return 0;
+      const comboEntry = (cloudData.combos && typeof cloudData.combos === 'object') ? cloudData.combos[currentComboKey()] : null;
+      const holesToApply = (comboEntry && Array.isArray(comboEntry.holes)) ? comboEntry.holes : cloudData.holes;
+      if (!Array.isArray(holesToApply)) return 0;
+      let changed = 0;
+      holesToApply.forEach(cHole => {
+        if (!cHole || typeof cHole.h === 'undefined') return;
+        const target = holeList.find(h => h.h === cHole.h);
+        if (!target) return;
+        if (cHole.placeholder === true && target.placeholder === false) return;
+        if (typeof cHole.par === 'number' && Number.isFinite(cHole.par) && cHole.par > 0) {
+          if (target.par !== cHole.par || target.officialPar !== cHole.par) changed++;
+          target.par = cHole.par;
+          target.officialPar = cHole.par;
+        }
+        if (typeof cHole.yard === 'number' && Number.isFinite(cHole.yard) && cHole.yard > 0) {
+          if (target.yard !== cHole.yard || target.officialYard !== cHole.yard) changed++;
+          target.yard = cHole.yard;
+          target.officialYard = cHole.yard;
+        }
+      });
+      return changed;
+    }
+
     // コース読み込み時・画面復帰時のクラウドフェッチ (GET /api/course?id={courseId})
     //   opts.force  : 端末の状態に関係なく Vercel KV の内容で取込 (手動取込ボタン)
     //   opts.noPush : 判定が push でも送信しない (送信処理側から呼ぶ場合)
@@ -7022,12 +7084,17 @@
           updateVercelKvSyncStatus(true, cloudData.updatedAt);
           updateDbSyncBadge('synced');
         } else if (decision === 'push') {
+          // ★ v24.4: 'push' 判定でも KV の公式 Par／ヤーデージだけは holeList へ適用する
+          //   （'apply' でしか holes[] が届かず、未送信ローカル変更がある端末では
+          //   KV の Par が表示に届かない。座標・キャリブレーションには触れない）。
+          const offChangedPush = applyCloudHoleParYard(courseId, cloudData);
+          let merged = 0;
           if (cloudData && vkvToMs(cloudData.updatedAt) > vkvToMs(getCourseCloudSyncTime(courseId))) {
-            const merged = mergeNewerCloudKeys(courseId, cloudData);
-            if (merged > 0) {
-              isApplyingCloudData = true;
-              try { redrawAfterCloudApply(courseId); } finally { setTimeout(() => { isApplyingCloudData = false; }, 300); }
-            }
+            merged = mergeNewerCloudKeys(courseId, cloudData);
+          }
+          if (merged > 0 || offChangedPush > 0) {
+            isApplyingCloudData = true;
+            try { redrawAfterCloudApply(courseId); } finally { setTimeout(() => { isApplyingCloudData = false; }, 300); }
           }
           updateVercelKvSyncStatus(true, vercelKvLastSyncTime);
         } else {
@@ -7038,7 +7105,14 @@
           //   取り込み、取り込んだら再描画する（'push' 分岐と同一規則）。
           if (cloudData && typeof cloudData === 'object') {
             const merged = mergeNewerCloudKeys(courseId, cloudData);
-            if (merged > 0) {
+            // ★ v24.4: 'none' 判定（再訪端末で lastSync == cloudTime）でも KV の
+            //   公式 Par／ヤーデージだけは適用する。mergeNewerCloudKeys は
+            //   calibrations/manualHoles/ips しか扱わず holes[] の par/yard は
+            //   ここでしか届かない（取手 H1 が Par 4 のままになる原因）。
+            //   なお 'none' 分岐は setCourseCloudSyncTime で lastSync を進めるため、
+            //   ここで適用しないと以後 'apply' になる機会がなく永久に届かない。
+            const offChanged = applyCloudHoleParYard(courseId, cloudData);
+            if (merged > 0 || offChanged > 0) {
               isApplyingCloudData = true;
               try { redrawAfterCloudApply(courseId); } finally { setTimeout(() => { isApplyingCloudData = false; }, 300); }
             }
@@ -7505,7 +7579,8 @@
       const numEl = document.getElementById('hud-current-hole-num');
       if (numEl) numEl.innerText = `${hole.h}H`;
       const parEl = document.getElementById('hud-current-hole-par');
-      if (parEl) parEl.innerText = `Par ${hole.par} / ${holeYard}y`;
+      // ★ v24.4: 公式 Par／ヤーデージがあるホールは公式値を優先表示する
+      if (parEl) parEl.innerText = `Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? holeYard}y`;
       const selectEl = document.getElementById('hole-quick-select');
       if (selectEl) selectEl.value = currentHoleIndex;
       const lastShotEl = document.getElementById('hud-last-shot-dist');
@@ -7771,7 +7846,8 @@
           hole.pin = [...mL.pin];
           hole.placeholder = false;
           hole.manual = true;
-          if (mL.par) hole.par = mL.par;
+          // ★ v24.4: 公式Parがあるホールは手動記録のPar（parFromYard 由来の古い値がありうる）で上書きしない
+          if (mL.par && !hasOfficialPar(hole)) hole.par = mL.par;
         }
         if (mR) {
           hole.pinR = [...mR.pin];
@@ -7779,7 +7855,8 @@
             hole.tee = [...mR.tee];
             hole.placeholder = false;
             hole.manual = true;
-            if (mR.par) hole.par = mR.par;
+            // ★ v24.4: 公式Parがあるホールは手動記録のParで上書きしない
+            if (mR.par && !hasOfficialPar(hole)) hole.par = mR.par;
           }
         }
         // ★ キャリブレーションピン(ドラッグ微調整)も復元反映し、2グリーンの座標を完全独立保持
@@ -7796,7 +7873,8 @@
           hole.calibPins['R'] = [...calibR.pin];
         }
         const activePin = (currentGreenSide === 'R' && hole.pinR) ? hole.pinR : (hole.pinL || hole.pin);
-        if (hole.tee && activePin) {
+        // ★ v24.4: 公式ヤーデージがあるホールは hole.yard を直線距離で上書きしない
+        if (hole.tee && activePin && !hasOfficialYard(hole)) {
           hole.yard = calcDistanceYards(hole.tee, activePin);
         }
       });
@@ -8145,7 +8223,9 @@
       const tee = calibState.tee, pin = pt;
       const yard = calcDistanceYards(tee, pin);
       if (yard < 40) { showCalibrationToast('ティーとピンが近すぎます。もう一度ピンをタップ'); return; }
-      const par = hole.manual ? hole.par : parFromYard(yard);
+      // ★ v24.4: 公式ParがあるホールはヤーデージからParを導出しない（公式Parをそのまま使う）。
+      //   手動登録ホール（hole.manual）では従来通り hole.par を尊重する。
+      const par = hasOfficialPar(hole) ? hole.officialPar : (hole.manual ? hole.par : parFromYard(yard));
       try {
         markLocalModified(currentCourse.id);
         // ★ v21: 非正準ホールでは修飾キーに保存し、h-only キーは書かない・消さない（正準ホールのキーを守る）。
@@ -8167,7 +8247,11 @@
         hole.pinL = [...pin];
         hole.pin = [...pin];
       }
-      hole.yard = yard;
+      // ★ v24.4: 公式ヤーデージがあるホールは hole.yard をタップ間の直線距離で上書きしない。
+      //   （表示は officialYard 優先で変わらないが、保存時に payload.holes = holeList が
+      //   KV holes[] を丸ごと上書きするため、ここで yard を変えると KV の公式ヤーデージまで
+      //   直線距離で汚染される。座標自体は manualHoles／キャリブレーションキーで保存される）
+      if (!hasOfficialYard(hole)) hole.yard = yard;
       hole.par = par;
       hole.placeholder = false; hole.manual = true;
 
@@ -8206,7 +8290,8 @@
         const pinCoord = resolvePinCoordinate(hole, currentGreenSide);
         const teeCoord = resolveTeeCoordinate(hole, currentTeeType);
         const dist = calcDistanceYards(teeCoord, pinCoord);
-        opt.innerText = `${hole.h}H (Par ${hole.par} / ${dist}y)`;
+        // ★ v24.4: 公式 Par／ヤーデージがあるホールは公式値を優先表示する
+        opt.innerText = `${hole.h}H (Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? dist}y)`;
         select.appendChild(opt);
       });
     }
@@ -9704,7 +9789,8 @@
         return;
       }
       const holeYard = calcDistanceYards(currentTeeCoord, currentPinCoord);
-      if (titleEl) titleEl.innerText = `${hole.h}H (Par ${hole.par} / ${holeYard}y)`;
+      // ★ v24.4: 公式 Par／ヤーデージがあるホールは公式値を優先表示する
+      if (titleEl) titleEl.innerText = `${hole.h}H (Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? holeYard}y)`;
       const descEl = document.getElementById('guide-hole-desc');
       if (descEl) descEl.innerText = hole.advice || "フェアウェイセンター狙いがセオリー。";
 
