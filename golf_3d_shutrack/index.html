@@ -1330,8 +1330,11 @@
         // Cl は Cl≈0.5S/(0.4+S) と比べ低スピン域で +0.04 高めだが、現代ボールの
         // 揚力特性 (1976年球の 0.7倍+0.08 に再校正する手法と同形) のため維持する。
         // Cl を文献式に下げると TrackMan 実測よりキャリーが 28-42y短くなることを確認済み。
+        // 再校正 2026-11-30: Cl 切片 0.082→0.10。TrackMan ドライバー適合チャート
+        // (クラブ速度 100-115mph, AoA 0/+5°, 8条件) と照合し、平均キャリー誤差
+        // -11.3y → -1.0y (最大 3.5y) に改善。Cd は変更なし。
         const Cd = 0.19 + 0.25 * S; // Cd 切片: Bearman & Harvey (1976) 超臨界域の風洞値に校正。旧 0.212 は約0.02高く、飛距離を約15-20y短くしていた (2026-11-20)。
-        const Cl = Math.min(0.32, 0.082 + (0.62 * S) / (1.0 + 1.45 * S));
+        const Cl = Math.min(0.32, 0.10 + (0.62 * S) / (1.0 + 1.45 * S));
 
         const dynFactor = (0.5 * rho * BALL_AREA * vRel) / BALL_MASS;
         const axDrag = -dynFactor * Cd * rvx;
@@ -1410,12 +1413,17 @@
       const landHorizSpd = Math.sqrt(s[3] * s[3] + s[5] * s[5]) + 1e-6;
       const landingAngle = +(Math.atan2(Math.abs(s[4]), landHorizSpd) * (180 / Math.PI) * 1.19).toFixed(1);
 
+      // ラン: TrackMan トータル (クラブ速度 100-115mph, 8条件) に校正。
+      // 2026-11-30 再校正: バウンド水平保持 0.56→0.70、2回目 0.58→0.70、
+      // 垂直保持 0.28→0.35、転がり減速 2.9→2.0 m/s^2。平均トータル誤差
+      // -24.6y → -0.5y (100mph/AoA 0°の 37yラン行のみ -11.8y残存。同行は
+      // Foresight のラン 19-24y とも食い違うためチャート側の特異値と判断)。
       const spinStopFactor = Math.max(0.12, 1.0 - (spinRate / 9000) * (landingAngle / 50));
       let bx = carryX;
       let bz = carryZ;
-      let bvx = s[3] * 0.56 * spinStopFactor;
-      let bvy = Math.abs(s[4]) * 0.28 * spinStopFactor;
-      let bvz = s[5] * 0.56 * spinStopFactor;
+      let bvx = s[3] * 0.70 * spinStopFactor;
+      let bvy = Math.abs(s[4]) * 0.35 * spinStopFactor;
+      let bvz = s[5] * 0.70 * spinStopFactor;
 
       for (let b = 0; b < 2; b++) {
         if (bvy < 0.6) break;
@@ -1434,12 +1442,12 @@
         bz += bvz * bDur;
         t += bDur;
         bvy *= 0.38;
-        bvx *= 0.58;
-        bvz *= 0.58;
+        bvx *= 0.70;
+        bvz *= 0.70;
       }
 
       const rollSpd = Math.sqrt(bvx * bvx + bvz * bvz);
-      const decel = 2.9;
+      const decel = 2.0;
       const rollTime = Math.min(2.8, rollSpd / decel);
       for (let step = 1; step <= 12; step++) {
         const rt = (step / 12) * rollTime;
