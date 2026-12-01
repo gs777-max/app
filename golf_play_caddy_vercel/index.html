@@ -6392,6 +6392,19 @@
 
     // ★ Vercel KV 同期エンジン v3 (端末識別・逆流防止・自動ポーリング)
     let pendingSyncCourseId = null;
+    // ★ v24.9: 自動取込の 'busy' キュー。取得・保存のロック中に自動取込
+    //   （起動・コース切替・画面復帰）が来た場合、その取込をここへ控えて
+    //   ロック解除時に流す。キューしないと切替先コースの取込が欠落し、
+    //   プリセット表示のままになる（2026-12-01 日次ログの次回候補）。
+    let pendingFetchCourseId = null;
+    // ★ v24.9: キューされた自動取込を流す。切替先が現在のコースでなくなって
+    //   いれば破棄する（そのコースへの切替が別途取込を呼ぶか、既にキュー済み）。
+    function flushPendingFetch() {
+      if (!pendingFetchCourseId) return;
+      const fid = pendingFetchCourseId;
+      pendingFetchCourseId = null;
+      setTimeout(() => { if (currentCourse && currentCourse.id === fid) fetchCourseFromVercelKv(fid); }, 200);
+    }
     let isApplyingCloudData = false;
     let vercelKvSaveTimer = null;
     const cloudPulledCourses = new Set();
@@ -7221,7 +7234,13 @@
       if (!courseId) courseId = currentCourse ? currentCourse.id : null;
       if (!courseId) return 'none';
       if (isVercelKvSyncing) {
-        if (opts.force || opts.manual) showCalibrationToast('⏳ 同期処理中です。数秒後にもう一度お試しください');
+        if (opts.force || opts.manual) {
+          showCalibrationToast('⏳ 同期処理中です。数秒後にもう一度お試しください');
+        } else {
+          // ★ v24.9: 自動取込の 'busy' はキューへ（手動取込は従来通り
+          //   トースト＋再試行で、ユーザー操作の意図を変えない）。
+          pendingFetchCourseId = courseId;
+        }
         return 'busy';
       }
       isVercelKvSyncing = true;
@@ -7331,6 +7350,8 @@
           pendingSyncCourseId = null;
           setTimeout(() => saveCourseToVercelKv(pid), 200);
         }
+        // ★ v24.9: 取得中にキューされた自動取込も流す
+        flushPendingFetch();
       }
 
       if (decision === 'push' && !opts.noPush) {
@@ -7457,6 +7478,9 @@
           pendingSyncCourseId = null;
           setTimeout(() => saveCourseToVercelKv(nextId), 150);
         }
+        // ★ v24.9: 保存中にキューされた自動取込も流す（保存の finally では
+        //   取込の finally が走らないため、ここで流さないと永久に残る）
+        flushPendingFetch();
       }
     }
 
@@ -7506,6 +7530,8 @@
           }
         } catch (e) {} finally {
           isVercelKvSyncing = false;
+          // ★ v24.9: ポーラーのロック中にキューされた自動取込も流す
+          flushPendingFetch();
         }
       }, 30000);
     }
