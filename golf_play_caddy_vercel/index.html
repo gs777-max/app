@@ -2982,13 +2982,41 @@
     //   KV マージ時にのみ刻む（プリセット値からは刻まない。取手のプリセット
     //   Par／ヤーデージ自体が直線距離による汚染値のため）。
     //   公式値があるホールは表示・推奨とも公式値を優先し、計算値での上書きをしない。
-    //   ※ 公式値は White ティー基準の登録値（KV holes[].yard）。他ティー選択時も
-    //   ヘッダーは公式値（White 基準）を表示する（v24.4 時点の仕様。ティー差分の
-    //   表示は別途検討）。
+    //   ※ 公式値は White ティー基準の登録値（KV holes[].yard）。
+    //   ★ v24.8: 取手はティー別公式ヤーデージをヘッダーに表示する（ユーザー決定
+    //   2026-12-01、オプション (a)）。v24.4 時点の「他ティー選択時も White 基準」
+    //   の仕様は取手については v24.8 で置き換え。Par は全ティー共通のため変更なし。
     function hasOfficialPar(hole) { return !!(hole && typeof hole.officialPar === 'number' && Number.isFinite(hole.officialPar) && hole.officialPar > 0); }
     function hasOfficialYard(hole) { return !!(hole && typeof hole.officialYard === 'number' && Number.isFinite(hole.officialYard) && hole.officialYard > 0); }
     function officialParOf(hole) { return hasOfficialPar(hole) ? hole.officialPar : null; }
-    function officialYardOf(hole) { return hasOfficialYard(hole) ? hole.officialYard : null; }
+    // ★ v24.8: 取手桜が丘のティー別公式ヤーデージ（ホール別、18H分）。
+    //   出典: GORA ホール別表（Black/Blue/White/Red）とアコーディア公式サイトの
+    //   Green Tee 表（アプリの Gold 相当）。White はライブ公式値（KV holes[].officialYard）
+    //   と全18H一致を確認済み。合計: Black 6,836 / Blue 6,387 / White 6,076 /
+    //   Gold(Green) 5,620 / Red 5,055y, Par 72。
+    //   ※ GORA コースレート表のヤード（Blue 6,419 / White 6,010 / Green 5,614 / Red 4,680）
+    //   はホール別合計と合わないため使わない（ホール別合計を正とする）。
+    //   ※ 取手以外のコースはこの表を持たないため従来通り White 公式値を返す。
+    const TORIDE_OFFICIAL_TEE_YARDS = {
+      black: [506, 200, 395, 448, 200, 441, 389, 580, 464, 493, 324, 352, 162, 387, 160, 415, 507, 413],
+      blue: [473, 175, 360, 404, 181, 392, 375, 554, 422, 473, 324, 338, 162, 342, 150, 394, 482, 386],
+      white: [462, 160, 360, 371, 142, 368, 360, 515, 396, 462, 297, 323, 137, 342, 139, 374, 482, 386],
+      gold: [435, 140, 345, 345, 125, 334, 339, 480, 360, 420, 297, 310, 110, 300, 125, 345, 455, 355],
+      red: [435, 117, 314, 298, 124, 334, 235, 420, 289, 375, 265, 266, 109, 301, 120, 337, 441, 275]
+    };
+    function officialYardOf(hole) {
+      // ★ v24.8: 取手は選択中ティーの公式ヤーデージを返す（ヘッダー表示をティー別に）。
+      if (hole && typeof hole.h === 'number') {
+        const isToride = (typeof currentCourse !== 'undefined' && currentCourse) &&
+          (currentCourse.id === 'toride' || currentCourse.id === 'osm_way_421089267');
+        if (isToride) {
+          const row = TORIDE_OFFICIAL_TEE_YARDS[currentTeeType] || TORIDE_OFFICIAL_TEE_YARDS.white;
+          const y = row[hole.h - 1];
+          if (typeof y === 'number' && y > 0) return y;
+        }
+      }
+      return hasOfficialYard(hole) ? hole.officialYard : null;
+    }
 
     // ★ 全18ホールの公式ヤード値(hole.yard)を現在のティー・グリーンで完全統一同期・一括再計算
     function synchronizeAllHoleYards() {
