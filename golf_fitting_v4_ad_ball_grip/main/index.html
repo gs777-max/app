@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIT LAB v4.0.25 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
+<title>FIT LAB v4.0.26 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
 <meta name="description" content="絵を選ぶだけ。あなたの振りに合うドライバー（ヘッド14×シャフト115×グリップ19×ボール20）を物理アルゴリズムと2系統因果ロジックツリーで総合診断し、ベスト10でお渡しします。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -399,7 +399,7 @@ footer b{color:var(--ink2)}
 <header class="masthead">
   <div class="wrap masthead-in">
     <div class="brand">FIT LAB <span>— Driver Fitting</span></div>
-    <div class="masthead-note">2026.11 最新版 v4.0.25 ・ <b>ヘッド14 / シャフト115 / グリップ19 / ボール20</b>を収録</div>
+    <div class="masthead-note">2026.11 最新版 v4.0.26 ・ <b>ヘッド14 / シャフト115 / グリップ19 / ボール20</b>を収録</div>
     <span class="masthead-pill">診断は無料</span>
   </div>
 </header>
@@ -408,7 +408,7 @@ footer b{color:var(--ink2)}
 
   <!-- ================= HERO ================= -->
   <section class="hero">
-    <div class="kicker">Driver Total Fitting v4.0.25 · Head × Shaft × Grip × Ball Physics Engine</div>
+    <div class="kicker">Driver Total Fitting v4.0.26 · Head × Shaft × Grip × Ball Physics Engine</div>
     <h1>絵を選ぶだけ。<br>あなたの振りに合う<em>ドライバー</em>を、物理で選ぶ。</h1>
     <p class="lede">計測器の数値がなくても大丈夫です。普段の球の高さと球筋を絵で選ぶだけで、<b>ヘッド×シャフト×グリップ×ボール（コンプレッション・スピン・弾道窓）</b>まで4ギア一気通貫で物理演算し、トータル最適セッティングをベスト10でお渡しします。</p>
     <div class="hero-stats">
@@ -1061,7 +1061,7 @@ footer b{color:var(--ink2)}
 </section>
 
 <footer>
-<b>FIT LAB — Driver Total Fitting v4.0.25 (Head × Shaft × Grip × Ball)</b><br>
+<b>FIT LAB — Driver Total Fitting v4.0.26 (Head × Shaft × Grip × Ball)</b><br>
 診断結果は目安であり、購入を保証するものではありません。シャフト・ヘッドの仕様値はメーカー公表値および仕様書の範囲に基づきます。価格は表示していません。購入・試打の前に、必ず取扱店で実打確認をしてください。<br>
 データ：2026年11月時点の各メーカー公表モデル。追加シャフトの一部は仕様書の重量帯・トルク範囲からの代表値です。<br>
 © 2026 FIT LAB
@@ -2786,8 +2786,29 @@ footer b{color:var(--ink2)}
         improvements.push({ title: 'スリーブ「' + sleeveShort + '」でフェースを' + (openFace ? '開く' : '調整する'),
           desc: sleeveFirst ? '最優先の改善パラメータです。' : 'フェース角・ライ角を整えます。',
           result: top1.sleeveText });
-        improvements.push({ title: '先端剛性の高いシャフトにする',
-          desc: 'トルクを抑えてサイドスピンを減らします。',
+        // v4.0.26: improvement ②'s title/desc must name the shaft that is
+        // actually prescribed. The old fixed title "先端剛性の高いシャフト
+        // にする" + "トルクを抑えてサイドスピンを減らします" was correct
+        // only for the stiff-tip (元調子) family, but a jsdom sweep of 120
+        // combos (3 presets x 4 heights x 10 flights) found 95 with a
+        // non-stiff-tip top-1 shaft — e.g. the light preset prescribes
+        // VANQUISH 3 (中調子, torque 8.5°, tipStiff 70, the loosest in the
+        // catalog), so "先端剛性が高い" / "トルクを抑える" read backwards.
+        // Title/desc now follow top1.shaft.kick, using the spec §2-1
+        // pattern wording for each kick family (A: 元調子 = stiff tip, low
+        // torque; B: 先中/先調子 = tip runs to catch the ball; C: 中調子/
+        // 中元調子 = smooth, even bend-back). Display-only: Top-10 order,
+        // scores, balls and grips are unchanged.
+        const kick = top1.shaft.kick;
+        const shaftRec = kick.indexOf('元調子(CB)') === 0 || kick === '元調子'
+          ? { title: '先端剛性の高いシャフトにする', desc: 'トルクを抑えてサイドスピンを減らします。' }
+          : kick === '中元調子'
+          ? { title: '中元調子のシャフトにする', desc: '手元〜中間でタメを作り、先端の走りを抑えます。' }
+          : kick === '中調子'
+          ? { title: '中調子のシャフトにする', desc: 'シャフト全体が均一にしなり戻り、タイミングを取りやすくします。' }
+          : { title: kick + 'のシャフトにする', desc: 'インパクト直前に先端が走って球を捕まえます。' };
+        improvements.push({ title: shaftRec.title,
+          desc: shaftRec.desc,
           result: top1.shaft.brand + ' ' + top1.shaft.model + '（' + top1.shaft.flex + '）・' + top1.shaft.weight + 'g・トルク ' + top1.shaft.torque + '°・' + top1.shaft.kick });
         improvements.push({ title: '総重量 ' + data.idealDriverTotalWeight + 'g・シャフト ' + data.idealShaftWeight + 'gに合わせる',
           desc: '振動数 ' + data.targetCpm + 'cpm（適正フレックス ' + data.targetFlex + '）に近づけます。',
