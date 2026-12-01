@@ -367,6 +367,75 @@
       color: var(--text-main);
     }
 
+    /* ★ v24.6: GreenOn ホール別コメントバー（攻略ヒント） */
+    .greenon-comment-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 4px 8px;
+      margin-top: 4px;
+      box-shadow: 0 2px 8px rgba(23, 24, 15, 0.12);
+    }
+    .greenon-comment-icon {
+      flex-shrink: 0;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .greenon-comment-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      line-height: 1.35;
+    }
+    .greenon-comment-src {
+      flex-shrink: 0;
+      font-size: 8px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .greenon-comment-btn {
+      flex-shrink: 0;
+      min-width: 44px;
+      min-height: 36px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(23, 24, 15, 0.05);
+      color: var(--text-main);
+      font-size: 15px;
+      line-height: 1;
+      border-radius: 8px;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+    .greenon-comment-btn:active {
+      transform: scale(0.94);
+    }
+    .greenon-comment-show-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      pointer-events: auto;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 4px 10px;
+      margin-top: 4px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(23, 24, 15, 0.12);
+    }
+    .greenon-comment-show-btn:active {
+      transform: scale(0.96);
+    }
+
     /* 使用ティー選択バッジ（常時表示＆ワンタップ再選択） */
     .tee-badge-chip {
       display: inline-flex;
@@ -1466,7 +1535,17 @@
       </div>
 
     </div>
-  
+
+    <!-- ★ v24.6: GreenOn ホール別コメント（攻略ヒント）。コメントデータがあるコース・ホールのみ表示 -->
+    <div class="greenon-comment-bar" id="greenon-comment-bar" style="display:none;">
+      <span class="greenon-comment-icon" aria-hidden="true">💬</span>
+      <span class="greenon-comment-text" id="greenon-comment-text"></span>
+      <span class="greenon-comment-src">GreenOn</span>
+      <button type="button" class="greenon-comment-btn" id="greenon-comment-speak" onclick="speakGreenOnComment()" title="コメントを音声で読み上げる" aria-label="コメントを音声で読み上げる">🔊</button>
+      <button type="button" class="greenon-comment-btn" id="greenon-comment-hide" onclick="setGreenOnCommentVisible(false)" title="コメントを隠す" aria-label="コメントを隠す">✕</button>
+    </div>
+    <button type="button" class="greenon-comment-show-btn" id="greenon-comment-show" style="display:none;" onclick="setGreenOnCommentVisible(true)" title="コメントを表示する">💬 ヒントを表示</button>
+
     <!-- リアルタイムHUD情報バー -->
     <div class="hud-strip">
     <div class="hud-metrics-grid hud-strip-main">
@@ -2385,6 +2464,54 @@
       { h: 17, par: 4, yard: 375, tee: [35.89763, 140.12943], pin: [35.89798, 140.12565], pinL: [35.89795, 140.12564], pinR: [35.89818, 140.12568], bend: "straight", bendInt: 0, advice: "美しいミドルホール。ピン位置を意識して手前から。" },
       { h: 18, par: 5, yard: 535, tee: [35.89800, 140.12550], pin: [35.90203, 140.12333], pinL: [35.90201, 140.12329], pinR: [35.90211, 140.12356], bend: "slight-right", bendInt: 0.05, advice: "ドラマチックな最終ホール。クラブハウス前のグリーンへ会心のショットを！" }
     ];
+
+    // ★ v24.6: GreenOn ホール別コメント（攻略ヒント）
+    //   出典: GreenOn コース詳細ページ（取手桜が丘 course 08145、富貴 course 11100）。
+    //   2026-12-01 に実ブラウザで取得し、原文のまま収録（富貴 H6 の「しましよう」は原文の誤字）。
+    //   キーはコースID → ホール番号(h)。取手の holes は [10..18, 1..9] 順のため番号で引く。
+    //   富貴はアプリ未収録だが、登録されたら表示されるようデータは一緒に入れてある。
+    const GREENON_HOLE_COMMENTS = {
+      toride: {
+        1: '左ドッグレッグのロングホール',
+        2: 'ショートホール',
+        3: '真っ直ぐなミドルホール',
+        4: '右ドッグレッグのミドルホール',
+        5: '池越えのショートホール',
+        6: '左ドッグレッグのミドルホール',
+        7: '池越え左ドッグレッグのミドルホール',
+        8: '川越えのロングホール',
+        9: '長いミドルホール',
+        10: '真っ直ぐなロングホール',
+        11: '短いミドルホール',
+        12: '右ドッグレッグのミドルホール',
+        13: 'ショートホール',
+        14: '池越えでやや左ドッグレッグのミドルホール',
+        15: 'ショートホール',
+        16: '長いミドルホール',
+        17: '真っ直ぐなロングホール',
+        18: 'Ｓ字のミドルホール'
+      },
+      fuki: {
+        1: '距離は短めのミドル　ティーショットは右側を狙う',
+        2: '距離が長めなので力まずにフェアウェイをキープ',
+        3: '見た目より距離があるので１クラブ大きめが良い',
+        4: 'ティーショットはやや左目狙い',
+        5: '２オンは無理なので力まずにフェアウェイをキープ',
+        6: '距離は短いのでフェアウェイをキープしましよう',
+        7: 'ピンが右奥にある場合は、左が狙い目',
+        8: 'ティーショットは左バンカー方向へ打出すのがベスト',
+        9: '距離が長く２オンは難しいのでＦＷをキープ',
+        10: '右バンカー右側の池に注意、思いきり行こう',
+        11: '左前方に見えるＹ字の木に左側は絶対避けよう',
+        12: 'ティーショットはアイアンでもよいからＦＷをキープ',
+        13: 'ピンが左なら、やや大きめに打った方が良い',
+        14: 'ティーショットは左バンカー右側がベスト',
+        15: '右のバンカー狙い、思いきり行こう',
+        16: 'バンカーが多いのでフェアウェイをキープすること',
+        17: 'ＦＷ右バンカーへティーショットを打ち出すように',
+        18: '距離の長いショートホール'
+      }
+    };
 
     /* ==========================================================
        ★ 2. ティーグラウンド定義 ＆ 幾何学オフセットエンジン
@@ -7523,6 +7650,54 @@
     ========================================================== */
     let lastFocusedCourseKey = null;
 
+    // ★ v24.6: GreenOn ホール別コメント（攻略ヒント）の表示・音声読み上げ
+    //   表示はホール切替（applyHole）に追随する。コメントデータがないコース・ホールでは
+    //   バーも「ヒントを表示」ボタンも出さない（他コースに影響しない）。
+    //   音声はボタン押下時のみ（自動再生なし）。ブラウザ標準の Web Speech API を使う。
+    let greenOnCommentVisible = true; // デフォルトは表示
+    function greenOnCommentFor(courseId, holeNum) {
+      if (!courseId || !holeNum) return null;
+      const byCourse = (typeof GREENON_HOLE_COMMENTS !== 'undefined') ? GREENON_HOLE_COMMENTS[courseId] : null;
+      if (!byCourse) return null;
+      return byCourse[holeNum] || null;
+    }
+    function currentGreenOnComment() {
+      const hole = (typeof holeList !== 'undefined' && Array.isArray(holeList)) ? holeList[currentHoleIndex] : null;
+      const courseId = (typeof currentCourse !== 'undefined' && currentCourse) ? currentCourse.id : null;
+      return (hole && courseId) ? greenOnCommentFor(courseId, hole.h) : null;
+    }
+    function updateGreenOnComment() {
+      const bar = document.getElementById('greenon-comment-bar');
+      const showBtn = document.getElementById('greenon-comment-show');
+      const textEl = document.getElementById('greenon-comment-text');
+      if (!bar || !showBtn || !textEl) return;
+      const comment = currentGreenOnComment();
+      if (!comment) { bar.style.display = 'none'; showBtn.style.display = 'none'; return; }
+      textEl.innerText = comment;
+      if (greenOnCommentVisible) { bar.style.display = 'flex'; showBtn.style.display = 'none'; }
+      else { bar.style.display = 'none'; showBtn.style.display = 'inline-flex'; }
+    }
+    function setGreenOnCommentVisible(v) {
+      greenOnCommentVisible = !!v;
+      updateGreenOnComment();
+    }
+    function speakGreenOnComment() {
+      const comment = currentGreenOnComment();
+      if (!comment) return;
+      if (!('speechSynthesis' in window)) {
+        if (typeof showCalibrationToast === 'function') showCalibrationToast('このブラウザは音声読み上げに対応していません');
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(comment);
+        u.lang = 'ja-JP';
+        window.speechSynthesis.speak(u);
+      } catch (e) {
+        if (typeof showCalibrationToast === 'function') showCalibrationToast('音声読み上げを開始できませんでした');
+      }
+    }
+
     function applyHole(idx, opts = {}) {
       if (!holeList || holeList.length === 0) return;
       idx = parseInt(idx, 10);
@@ -7576,6 +7751,7 @@
         // ★ 仮座標の間は計算値を出さない (旧コースの残像・中心→仮ピンの誤距離を出さない)
         setHudDistanceWaiting();
         updateGuideHoleInfo();
+        updateGreenOnComment(); // ★ v24.6: 仮座標ホールでもコメント（コース・ホール基準）は表示する
         if (map && currentCourse) { try { map.setView([currentCourse.lat, currentCourse.lon], 15, { animate: false }); } catch (e) {} }
         if (!opts || !opts.silent) showCalibrationToast('📐 このホールは位置データ未取得です。実測の取得完了か、2タップ登録をお待ちください', 3200);
         return;
@@ -7628,6 +7804,9 @@
       if (typeof renderHoleShotHistoryGraphics === 'function') {
         renderHoleShotHistoryGraphics(hole.h);
       }
+
+      // ★ v24.6: GreenOn ホール別コメントを現在のホールに合わせて更新
+      updateGreenOnComment();
     }
 
     /* ==========================================================
