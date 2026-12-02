@@ -1541,7 +1541,7 @@
       <div class="hole-nav-group"><button class="hole-nav-btn" onclick="prevHole()" title="前のホール" aria-label="前のホール">◀</button><button class="hole-nav-btn" onclick="nextHole()" title="次のホール" aria-label="次のホール">▶</button></div>
       <div class="hole-info-center">
         <span class="hole-badge-current" id="hud-current-hole-num">1H</span>
-        <span class="hole-spec-text" id="hud-current-hole-par">Par 4 / 365y</span>
+        <span class="hole-spec-text" id="hud-current-hole-par">Par – / –y</span>
       </div>
 
       <!-- 使用ティー選択バッジ（タップで即座にティー変更） -->
@@ -3031,6 +3031,43 @@
       return hasOfficialYard(hole) ? hole.officialYard : null;
     }
 
+    // ★ v24.11: 初回描画のプリセット値フラッシュ対策。KV取込が完了する
+    //   までヘッダーの Par/ヤードは「Par – / –y」と表示し、汚染プリセット
+    //   値（例：取手 H1 の Par 4）を一瞬でも出さない。取込の完了・失敗、
+    //   または10秒のフォールバックで通常表示へ戻す（以後は従来通り）。
+    let headerParYardPending = false;
+    let headerParYardFallbackTimer = null;
+    function headerParYardText(hole, holeYard) {
+      if (headerParYardPending) return 'Par – / –y';
+      return `Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? holeYard}y`;
+    }
+    function armHeaderParYardPending(courseId) {
+      headerParYardPending = true;
+      if (headerParYardFallbackTimer) { clearTimeout(headerParYardFallbackTimer); headerParYardFallbackTimer = null; }
+      headerParYardFallbackTimer = setTimeout(() => {
+        headerParYardFallbackTimer = null;
+        if (headerParYardPending && typeof currentCourse !== 'undefined' && currentCourse && currentCourse.id === courseId) {
+          headerParYardPending = false;
+          refreshHeaderParYard();
+        }
+      }, 10000);
+    }
+    function clearHeaderParYardPending() {
+      headerParYardPending = false;
+      if (headerParYardFallbackTimer) { clearTimeout(headerParYardFallbackTimer); headerParYardFallbackTimer = null; }
+    }
+    function refreshHeaderParYard() {
+      try {
+        if (typeof holeList === 'undefined' || !Array.isArray(holeList) || !holeList.length) return;
+        const hole = holeList[currentHoleIndex];
+        if (!hole) return;
+        const parEl = document.getElementById('hud-current-hole-par');
+        if (!parEl) return;
+        if (hole.placeholder) { parEl.innerText = '位置データ未取得'; return; }
+        parEl.innerText = headerParYardText(hole, calcDistanceYards(resolveTeeCoordinate(hole, currentTeeType), resolvePinCoordinate(hole, currentGreenSide)));
+      } catch (e) { console.warn('refreshHeaderParYard failed:', e); }
+    }
+
     // ★ 全18ホールの公式ヤード値(hole.yard)を現在のティー・グリーンで完全統一同期・一括再計算
     function synchronizeAllHoleYards() {
       if (!Array.isArray(holeList) || !holeList.length) return;
@@ -3355,7 +3392,7 @@
         updateIpRoute();
         updateHUDAndSimulation();
         const parEl = document.getElementById('hud-current-hole-par');
-        if (parEl) parEl.innerText = `Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? hole.yard}y`;
+        if (parEl) parEl.innerText = headerParYardText(hole, hole.yard);
         populateHoleSelect();
         saveCourseToVercelKv(currentCourse.id);
       });
@@ -3390,7 +3427,7 @@
         updateIpRoute();
         updateHUDAndSimulation();
         const parEl = document.getElementById('hud-current-hole-par');
-        if (parEl) parEl.innerText = `Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? hole.yard}y`;
+        if (parEl) parEl.innerText = headerParYardText(hole, hole.yard);
         populateHoleSelect();
         if (isGreenContourMode) renderGreenContourCanvas();
         saveCourseToVercelKv(currentCourse.id);
@@ -4339,6 +4376,7 @@
       shotHistoryData = loadLocalShotHistory(currentCourse.id);
       scoreCardData = loadLocalScoreCard(currentCourse.id);
       renderScoreTable();
+      armHeaderParYardPending(currentCourse.id); // ★ v24.11: KV取込までヘッダーは「Par – / –y」
       applyHole(startIdx);
       fetchCourseFromVercelKv(currentCourse.id);
 
@@ -4412,7 +4450,7 @@
       const holeYard = calcDistanceYards(currentTeeCoord, currentPinCoord);
       const parEl = document.getElementById('hud-current-hole-par');
       // ★ v24.4: 公式 Par／ヤーデージがあるホールは公式値を優先表示する（トーストの距離は選択中ティー・グリーンの実測値のまま）
-      if (parEl) parEl.innerText = `Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? holeYard}y`;
+      if (parEl) parEl.innerText = headerParYardText(hole, holeYard);
 
       showCalibrationToast(`🟢 ${side}グリーン (${side === 'L' ? 'メイン' : 'サブ'}) に切り替えました (${holeYard}y)`);
       if (currentCourse && currentCourse.id) triggerVercelKvAutoSync(currentCourse.id);
@@ -6928,7 +6966,7 @@
           if (numEl) numEl.innerText = `${hole.h}H`;
           const parEl = document.getElementById('hud-current-hole-par');
           // ★ v24.4: 公式 Par／ヤーデージがあるホールは公式値を優先表示する
-          if (parEl) parEl.innerText = `Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? calcDistanceYards(currentTeeCoord, currentPinCoord)}y`;
+          if (parEl) parEl.innerText = headerParYardText(hole, calcDistanceYards(currentTeeCoord, currentPinCoord));
           updateIpRoute();
           if (typeof updateGuideHoleInfo === 'function') updateGuideHoleInfo();
           drawYardArcs();
@@ -7262,6 +7300,8 @@
       let decision = 'none';
       try {
         const cloudData = await vkvGetCloudData(courseId);
+        // ★ v24.11: クラウド到着＝公式値の適用が始まるため、現コースの取込なら以後は通常表示
+        if (currentCourse && currentCourse.id === courseId) clearHeaderParYardPending();
         cloudPulledCourses.add(courseId);
         if (cloudData && cloudData.combos && typeof cloudData.combos === 'object') lastCloudCombosByCourse[courseId] = cloudData.combos;
         if (cloudData && Array.isArray(cloudData.holes)) lastCloudTopHolesByCourse[courseId] = cloudData.holes;
@@ -7350,6 +7390,8 @@
         decision = 'error';
         updateVercelKvSyncStatus(false, vercelKvLastSyncTime);
         updateDbSyncBadge('local');
+        // ★ v24.11: 取込失敗時は現コースの取込ならプリセット表示へ戻す
+        if (currentCourse && currentCourse.id === courseId) { clearHeaderParYardPending(); refreshHeaderParYard(); }
         if (err && err.kvNotConfigured) revealKvSetupGuide();
         if (opts.force || opts.manual) {
           showCalibrationToast(err && err.kvNotConfigured
@@ -7857,7 +7899,7 @@
       if (numEl) numEl.innerText = `${hole.h}H`;
       const parEl = document.getElementById('hud-current-hole-par');
       // ★ v24.4: 公式 Par／ヤーデージがあるホールは公式値を優先表示する
-      if (parEl) parEl.innerText = `Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? holeYard}y`;
+      if (parEl) parEl.innerText = headerParYardText(hole, holeYard);
       const selectEl = document.getElementById('hole-quick-select');
       if (selectEl) selectEl.value = currentHoleIndex;
       const lastShotEl = document.getElementById('hud-last-shot-dist');
@@ -10340,6 +10382,7 @@
       shotHistoryData = loadLocalShotHistory(currentCourse.id);
       scoreCardData = loadLocalScoreCard(currentCourse.id);
       populateHoleSelect();
+      armHeaderParYardPending(currentCourse.id); // ★ v24.11: KV取込までヘッダーは「Par – / –y」
       applyHole(0, { initial: true });
       renderPlayerTabs();
       // ★ 初回起動時のみコース選択ウィザードを自動で開く (起動して何をすればいいか迷わせない)
