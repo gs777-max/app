@@ -1172,6 +1172,40 @@
       'PW': { name: 'ピッチングW', loft: 45.0, launchK: 0.54, lie: 63.0, cgMm: 8,  maxSmash: 1.250, typAoA: -5.0, horizGear: 0.40, vertGearSpin: 75,  vertGearLaunch: 0.07, bulgeDegPerMm: 0.02 }
     };
 
+    // クラブ別 理想値テーブル (2026-12-03) — オプティマイザーゲージ (optRanges /
+    // optCarryYards) と AIキャディ (IDEAL_RANGES) の共通の出典。1か所だけを直せば
+    // 両方が連動する。根拠: TrackMan Tour Averages (2023年データ, 2024年5月公表)
+    // のクラブ別平均 + 本モデルのツアー条件 (CHS/AoA=ツアー平均, autoCoupleLoft ON)
+    // での出力 (Node ハーネスで検証)。
+    //   launchV: モデル・ツアー条件の打出角を中心に ±2°。モデル値: 1W 11.6° /
+    //     3W 10.6° / UT 11.2° / 5I 12.3° / 7I 16.2° / PW 23.5°。従来は 3W/UT/5I
+    //     の打出角バンドがドライバー基準のコピー ([12,15]/[14,18]/[15,19]) で、
+    //     ツアー平均の打球を「打出角が低すぎ」と誤判定していた。
+    //   spin: TrackMan ツアー平均を中心とした目安。1W のみ上限を 2700→2900rpm に
+    //     広げた (モデルはツアー条件で 2900rpm を出す。TrackMan 平均 2686rpm に対し
+    //     +8% の残差で、スピン係数の速度依存は別途校正予定のため、モデルの出力を
+    //     誤判定しないよう上限を合わせた)。
+    //   carryK: モデル・ツアー条件のキャリー/CHS。1W 5.56 は従来値 (TrackMan
+    //     Driver Fitting Chart の最適値) を維持。他クラブはモデル値から算出
+    //     (3W 251.9/47=5.36 / UT 222.9/44=5.07 / 5I 201.5/42=4.80 /
+    //     7I 180.8/40=4.52 / PW 138.0/36=3.83)。従来の一律 5.56 では 7I の
+    //     ツアー平均打球 (180.8y) を「最適 204y より 23y 短い」と誤判定していた。
+    //   rollYds: モデル・ツアー条件のトータル−キャリー (1W 25 / 3W 18 / UT 11 /
+    //     5I 7 / 7I 2 / PW 1)。従来の一律 +23y はアイアンのランを過大評価していた。
+    //   apexTopBonus: 最高到達点バンド上限へのクラブ別加算。PW のモデル・ツアー条件
+    //     apex 27.3y が従来式の上限 24y を超えていたため (7I +2 / PW +5)。
+    // 注意: optCarry はツアー速度で校正した線形近似のため、CHS がツアーより大幅に
+    // 低い場合は最適値を 10〜15% ほど過大評価する (旧式も同じ)。低速域の補正は
+    // 次回以降の検討課題。
+    const CLUB_IDEAL = {
+      '1W': { launchV: [10, 14], spin: [2000, 2900], smashMin: 1.45, carryK: 5.56, rollYds: 25, apexTopBonus: 0 },
+      '3W': { launchV: [9, 13],  spin: [3000, 4000], smashMin: 1.43, carryK: 5.36, rollYds: 18, apexTopBonus: 0 },
+      'UT': { launchV: [9, 13],  spin: [4000, 5500], smashMin: 1.39, carryK: 5.07, rollYds: 11, apexTopBonus: 0 },
+      '5I': { launchV: [10, 14], spin: [4500, 6000], smashMin: 1.35, carryK: 4.80, rollYds: 7,  apexTopBonus: 0 },
+      '7I': { launchV: [14, 18], spin: [5500, 7500], smashMin: 1.30, carryK: 4.52, rollYds: 2,  apexTopBonus: 2 },
+      'PW': { launchV: [21, 26], spin: [8000, 10000], smashMin: 1.20, carryK: 3.83, rollYds: 1,  apexTopBonus: 5 }
+    };
+
     const SHOT_COLORS = ['#38bdf8', '#f26522', '#a855f7', '#22c55e', '#facc15', '#ec4899'];
 
     // ============================================================================
@@ -1500,17 +1534,26 @@
       const totalYards = +(finalPt.z * YARDS_PER_M).toFixed(1);
       const rollYards = Math.max(0, +(totalYards - carryYards).toFixed(1));
 
+      // 理想値バンドはクラブ別 (CLUB_IDEAL)。従来のドライバー固定値
+      // (打出角 12.5-16° / スピン 2000-2650rpm / キャリー係数 5.56) では
+      // アイアンのツアー平均打球すら全項目「範囲外」と誤判定していた。
+      // 物理計算 (キャリー/トータル/スピン/打出角) の数値はここでは変えない。
+      const ideal = CLUB_IDEAL[params.club] || CLUB_IDEAL['1W'];
       const optBallSpeed = +(chs * spec.maxSmash).toFixed(1);
-      const optSpinLoft = aoa >= 0 ? { min: 11.5, max: 15.5 } : { min: 13.5, max: 18.0 };
-      const optLaunchV = aoa >= 0 ? { min: 12.5, max: 16.0 } : { min: 11.5, max: 15.0 };
-      const optSpin = aoa >= 0 ? { min: 2000, max: 2650 } : { min: 2450, max: 3150 };
+      // 理想スピンロフトの中心 = 連動ロフト式 (loft + AoA×0.45 + 2.2) − AoA を
+      // 典型入射角 (typAoA) で評価した値。バンド幅 ±2.5°。
+      // 1W 11.6° / 3W 16.7° / UT 23.2° / 5I 28.3° / 7I 36.4° / PW 50.0°。
+      const slCenter = spec.loft + 2.2 - 0.55 * spec.typAoA;
+      const optSpinLoft = { min: +(slCenter - 2.5).toFixed(1), max: +(slCenter + 2.5).toFixed(1) };
+      const optLaunchV = { min: ideal.launchV[0], max: ideal.launchV[1] };
+      const optSpin = { min: ideal.spin[0], max: ideal.spin[1] };
       const optApexYds = {
         min: Math.round(chs * 0.62 - 6),
-        max: Math.round(chs * 0.78 - 4)
+        max: Math.round(chs * 0.78 - 4) + ideal.apexTopBonus
       };
 
-      const optCarryYards = Math.round(chs * 5.56 - (aoa < 0 ? 18 : 0) - (chs < 38 ? 12 : 0));
-      const optTotalYards = Math.round(optCarryYards + 23);
+      const optCarryYards = Math.round(chs * ideal.carryK);
+      const optTotalYards = Math.round(optCarryYards + ideal.rollYds);
 
       return {
         club: params.club,
@@ -2141,12 +2184,18 @@
       document.getElementById('opt-curr-total').textContent = Math.round(shot.totalYards);
       document.getElementById('opt-ideal-total').textContent = shot.optTotalYards;
 
+      // ゲージ目盛りはクラブ別の理想バンドに合わせて伸ばす (2026-12-03)。
+      // 従来の固定目盛り (スピンロフト 8-28° / 打出角 6-24° / スピン 1400-5200rpm)
+      // では 7I のスピン 7280rpm や PW のスピンロフト 50° が目盛り上限に張り付き、
+      // 理想バンドごと見切れていた。バンドが旧目盛り内に収まるクラブ (1W) は
+      // 従来の目盛りのまま。最高到達点は実測値が 46yds を超える場合のみ伸ばす。
+      const sl = shot.optRanges.spinLoft;
       const gauges = [
-        { title: 'スピンロフト', unit: 'deg', min: 8, max: 28, val: shot.spinLoft, fmt: shot.spinLoft.toFixed(1), optMin: shot.optRanges.spinLoft.min, optMax: shot.optRanges.spinLoft.max },
+        { title: 'スピンロフト', unit: 'deg', min: sl.min < 8 ? sl.min - 5 : 8, max: sl.max > 28 ? sl.max + 5 : 28, val: shot.spinLoft, fmt: shot.spinLoft.toFixed(1), optMin: sl.min, optMax: sl.max },
         { title: 'ボールスピード', unit: 'm/s', min: Math.floor(shot.chs * 1.25), max: Math.ceil(shot.chs * 1.54), val: shot.ballSpeed, fmt: shot.ballSpeed.toFixed(1), optMin: shot.optRanges.ballSpeed.min, optMax: shot.optRanges.ballSpeed.max },
-        { title: '打出角', unit: 'deg', min: 6, max: 24, val: shot.launchV, fmt: shot.launchV.toFixed(1), optMin: shot.optRanges.launchV.min, optMax: shot.optRanges.launchV.max },
-        { title: 'スピン量', unit: 'rpm', min: 1400, max: 5200, val: shot.spinRate, fmt: String(shot.spinRate), optMin: shot.optRanges.spin.min, optMax: shot.optRanges.spin.max },
-        { title: '最高到達点', unit: 'yds', min: 8, max: 46, val: shot.apexYards, fmt: shot.apexYards.toFixed(1), optMin: shot.optRanges.apex.min, optMax: shot.optRanges.apex.max }
+        { title: '打出角', unit: 'deg', min: 6, max: shot.optRanges.launchV.max > 24 ? shot.optRanges.launchV.max + 5 : 24, val: shot.launchV, fmt: shot.launchV.toFixed(1), optMin: shot.optRanges.launchV.min, optMax: shot.optRanges.launchV.max },
+        { title: 'スピン量', unit: 'rpm', min: 1400, max: shot.optRanges.spin.max > 5200 ? shot.optRanges.spin.max + 500 : 5200, val: shot.spinRate, fmt: String(shot.spinRate), optMin: shot.optRanges.spin.min, optMax: shot.optRanges.spin.max },
+        { title: '最高到達点', unit: 'yds', min: 8, max: shot.apexYards > 46 ? Math.ceil(shot.apexYards) + 4 : 46, val: shot.apexYards, fmt: shot.apexYards.toFixed(1), optMin: shot.optRanges.apex.min, optMax: shot.optRanges.apex.max }
       ];
 
       const colW = w / gauges.length;
@@ -2928,21 +2977,18 @@
 
     // ----------------------------------------------------------------------------
     // 10.4b AIプロキャディ：クラブ別 理想値テーブル（AI指摘の基準。2026-11-21 追加）
-    // 根拠：TrackMan 公表の平均値・フィッティングチャート。ドライバーの打出角12〜15°・
-    // スピン2000〜2700rpmは TrackMan Driver Fitting Chart / Tour平均に基づく目安。
-    // アイアンの打出角・スピンは TrackMan のクラブ別平均（7I 打出角約16〜20°・スピン約
-    // 5500〜7500rpm、PW 打出角約25〜30°・スピン約8000〜10000rpm）に合わせた概算。
-    // ミート率の下限は各クラブの最大値（CLUBS.maxSmash）に近い値。
+    // 出典は CLUB_IDEAL (クラブ別 理想値テーブル。2026-12-03 に一元化) で、
+    // オプティマイザーゲージと共通。ここで値を直書きしないこと。
+    // 2026-12-03 の見直し：打出角バンドをツアー平均中心に修正 (3W [12,15]→[9,13] /
+    // UT [14,18]→[9,13] / 5I [15,19]→[10,14] / 7I [16,20]→[14,18] /
+    // PW [25,30]→[21,26] / 1W [12,15]→[10,14])。旧バンドはドライバー基準の
+    // コピーで、3W/UT/5I/PW のツアー平均打球を「打出角が低すぎ」と誤判定していた。
+    // 1W スピン上限 2700→2900rpm はモデルのツアー条件出力 (2900rpm) に合わせたもの。
     // 数値は「指摘のための目安」で、物理計算（calculateShotPhysics）には使わない。
     // ----------------------------------------------------------------------------
-    const IDEAL_RANGES = {
-      '1W': { launchV: [12, 15], spin: [2000, 2700], smashMin: 1.45 },
-      '3W': { launchV: [12, 15], spin: [3000, 4000], smashMin: 1.43 },
-      'UT': { launchV: [14, 18], spin: [4000, 5500], smashMin: 1.39 },
-      '5I': { launchV: [15, 19], spin: [4500, 6000], smashMin: 1.35 },
-      '7I': { launchV: [16, 20], spin: [5500, 7500], smashMin: 1.30 },
-      'PW': { launchV: [25, 30], spin: [8000, 10000], smashMin: 1.20 }
-    };
+    const IDEAL_RANGES = Object.fromEntries(
+      Object.entries(CLUB_IDEAL).map(([k, v]) => [k, { launchV: v.launchV, spin: v.spin, smashMin: v.smashMin }])
+    );
 
     // 10.5 AI COACH LOGIC (SWING IMPROVEMENT ADVISOR)
     // ============================================================================
