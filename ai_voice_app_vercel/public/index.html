@@ -20,7 +20,7 @@
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f6b5c'/%3E%3Ccircle cx='26' cy='26' r='9' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M18 44h20a8 8 0 0 0 8-8' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preload" as="image" href="./assets/cyber_holo_face.jpg" fetchpriority="high">
-  <title>AIボイス — 日常ではなす相棒 (v3.8.5)</title>
+  <title>AIボイス — 日常ではなす相棒 (v3.8.6)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -641,7 +641,7 @@
       <div class="partner-list" id="partner-list"></div>
     </section>
 
-    <p class="fineprint">AIボイス v3.8.5 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。</p>
+    <p class="fineprint">AIボイス v3.8.6 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。</p>
   </main>
 
   <!-- 親指ドック -->
@@ -1354,7 +1354,7 @@
       _charPhotosLoading = true;
       const flush = () => { const cbs = _charPhotosCallbacks; _charPhotosCallbacks = []; cbs.forEach(cb => { try { cb(); } catch (_) {} }); };
       const sc = document.createElement('script');
-      sc.src = './assets/char-photos.js?v=385';
+      sc.src = './assets/char-photos.js?v=386';
       sc.onerror = () => {
         // v3.7.3: 読込失敗時に再試行できるようフラグを戻す。
         _charPhotosLoading = false;
@@ -1393,6 +1393,7 @@
       rio: 'it', kaito: 'it',
       maria: 'piano'
     };
+    // v3.8.6: RESTフォールバックの応答待ちに30秒タイムアウトを追加（/api/tokenの5秒パターンと同様）。タイムアウト・失敗時は状態表示を「話せます」に戻し、「AIが考えています」のまま止まらないようにした。成功時の動作変更なし。
     // v3.8.5: PWAアイコン整備（192/512 PNG＋maskable 512＋apple-touch-icon 180を追加、manifestにsizes宣言）。インストール要件を満たすための追加のみ。表示・動作の変更なし。
     // v3.8.4: セキュリティヘッダー追加（vercel.json: nosniff / Referrer-Policy / X-Frame-Options SAMEORIGIN）。表示・動作の変更なし。
     // v3.8.3: 設定画面の死にAPIキー入力欄を除去（v3.4で無効化済み・値は一度も読まれない）。表示・動作の変更なし。
@@ -2717,15 +2718,24 @@
           .filter((h, i) => !(i === hist.length - 1 && h.role === 'user' && h.text === userPrompt))
           .slice(-10)
           .map(h => ({ role: h.role === 'user' ? 'user' : 'model', text: h.text }));
-        const res = await fetch('/api/rest', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            prompt: userPrompt,
-            history: turns,
-            systemInstruction: `${char.systemPrompt}\n現在の感情: ${emoNames[appState.emotion]} (強度: ${appState.intensity}%)\n1〜2文で短く日本語で返答してください。`
-          })
-        });
+        // v3.8.6: /api/rest にも30秒タイムアウトを付ける（応答が無いまま止まらないようにする。/api/tokenの5秒パターンと同様）。
+        const restController = new AbortController();
+        const restTimer = setTimeout(() => restController.abort(), 30000);
+        let res;
+        try {
+          res = await fetch('/api/rest', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              prompt: userPrompt,
+              history: turns,
+              systemInstruction: `${char.systemPrompt}\n現在の感情: ${emoNames[appState.emotion]} (強度: ${appState.intensity}%)\n1〜2文で短く日本語で返答してください。`
+            }),
+            signal: restController.signal
+          });
+        } finally {
+          clearTimeout(restTimer);
+        }
 
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.success) {
@@ -2738,6 +2748,8 @@
       } catch (err) {
         logMessage(`REST問い合わせ失敗: ${err.message}`, 'error');
         popToast('予備の方式で応答を取得できませんでした。時間をおいて再試行してください', 'warn');
+        // v3.8.6: 失敗時に状態表示を戻す（「AIが考えています」のまま止まらないようにする）。
+        if (appState.isConnected) setTelemetryStatus('ready', '話せます');
       }
     }
 
@@ -3063,7 +3075,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      logMessage('AIボイス v3.8.5 を起動しました', 'info');
+      logMessage('AIボイス v3.8.6 を起動しました', 'info');
       checkAuth();
       startSpectrumVisualizer();
       updateEmotionMeters('joy');
