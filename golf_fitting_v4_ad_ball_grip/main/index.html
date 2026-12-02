@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIT LAB v4.0.29 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
+<title>FIT LAB v4.0.30 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
 <meta name="description" content="絵を選ぶだけ。あなたの振りに合うドライバー（ヘッド14×シャフト115×グリップ19×ボール20）を物理アルゴリズムと2系統因果ロジックツリーで総合診断し、ベスト10でお渡しします。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -399,7 +399,7 @@ footer b{color:var(--ink2)}
 <header class="masthead">
   <div class="wrap masthead-in">
     <div class="brand">FIT LAB <span>— Driver Fitting</span></div>
-    <div class="masthead-note">2026.11 最新版 v4.0.29 ・ <b>ヘッド14 / シャフト115 / グリップ19 / ボール20</b>を収録</div>
+    <div class="masthead-note">2026.11 最新版 v4.0.30 ・ <b>ヘッド14 / シャフト115 / グリップ19 / ボール20</b>を収録</div>
     <span class="masthead-pill">診断は無料</span>
   </div>
 </header>
@@ -408,7 +408,7 @@ footer b{color:var(--ink2)}
 
   <!-- ================= HERO ================= -->
   <section class="hero">
-    <div class="kicker">Driver Total Fitting v4.0.29 · Head × Shaft × Grip × Ball Physics Engine</div>
+    <div class="kicker">Driver Total Fitting v4.0.30 · Head × Shaft × Grip × Ball Physics Engine</div>
     <h1>絵を選ぶだけ。<br>あなたの振りに合う<em>ドライバー</em>を、物理で選ぶ。</h1>
     <p class="lede">計測器の数値がなくても大丈夫です。普段の球の高さと球筋を絵で選ぶだけで、<b>ヘッド×シャフト×グリップ×ボール（コンプレッション・スピン・弾道窓）</b>まで4ギア一気通貫で物理演算し、トータル最適セッティングをベスト10でお渡しします。</p>
     <div class="hero-stats">
@@ -1117,7 +1117,7 @@ footer b{color:var(--ink2)}
 </section>
 
 <footer>
-<b>FIT LAB — Driver Total Fitting v4.0.29 (Head × Shaft × Grip × Ball)</b><br>
+<b>FIT LAB — Driver Total Fitting v4.0.30 (Head × Shaft × Grip × Ball)</b><br>
 診断結果は目安であり、購入を保証するものではありません。シャフト・ヘッドの仕様値はメーカー公表値および仕様書の範囲に基づきます。価格は表示していません。購入・試打の前に、必ず取扱店で実打確認をしてください。<br>
 データ：2026年11月時点の各メーカー公表モデル。追加シャフトの一部は仕様書の重量帯・トルク範囲からの代表値です。<br>
 © 2026 FIT LAB
@@ -3158,7 +3158,21 @@ footer b{color:var(--ink2)}
 
       // v2.0: 以下の数値はすべて第1位の実際のセッティングから計算する（仕様書 §終段の感度係数を使用）
       const w = topPick.shaft.weight;
-      const lightW = Math.max(30, Math.round(w - 10));
+      // v4.0.30: the -10g target must name a shaft band that exists in the
+      // catalog. SHAFT_DB's lightest entry is VANQUISH 3 R2 (37.0g; the spec
+      // master table's VANQUISH range starts at 36.3g), so for a 37g top-1
+      // shaft the old `Math.max(30, w - 10)` clamp invented a "30g帯" with
+      // no shaft in it (40/120 combos in a jsdom sweep, incl. the light
+      // preset). When the -10g target falls below the catalog minimum the
+      // -10g change is impossible, so the line is replaced with a factual
+      // note instead of showing the -10g sensitivity coefficients (HS +0.6 /
+      // carry +3.3yd / +12%) for a change that cannot happen. The +10g side
+      // needs no such guard: the heaviest +10g target in the same sweep is
+      // 85g against a catalog maximum of 81.5g (TENSEI Pro Orange 1K 70 X),
+      // i.e. the 80g band exists, so the line stays as a band indication.
+      const lightestShaft = SHAFT_DB.reduce((a, s) => (s.weight < a.weight ? s : a), SHAFT_DB[0]);
+      const lightW = Math.round(w - 10);
+      const lightPossible = lightW >= lightestShaft.weight;
       const heavyW = Math.round(w + 10);
       const carryLight = (0.6 * 5.5).toFixed(1);   // HS +0.6m/s ≒ キャリー +3.3yd
       const carryHeavy = (-0.5 * 5.5).toFixed(1);  // HS -0.5m/s ≒ キャリー -2.8yd
@@ -3218,7 +3232,9 @@ footer b{color:var(--ink2)}
       container.innerHTML = `
         <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2 text-xs">
           <div class="font-bold text-cyan-300 text-sm">Test A：シャフト重量のみ ±10g 変えた場合</div>
-          <p class="text-slate-300"><strong class="text-white">・-10g 軽量化（${w}g → ${lightW}g帯へ）：</strong> HSは +0.6m/s、キャリーは約 +${carryLight}yd 伸びる一方、切り返しで手元が浮きやすくなりローヒール・トゥへの打点分散が約 +12% 増加（冬場の厚着時のみ有効）。</p>
+          ${lightPossible
+            ? `<p class="text-slate-300"><strong class="text-white">・-10g 軽量化（${w}g → ${lightW}g帯へ）：</strong> HSは +0.6m/s、キャリーは約 +${carryLight}yd 伸びる一方、切り返しで手元が浮きやすくなりローヒール・トゥへの打点分散が約 +12% 増加（冬場の厚着時のみ有効）。</p>`
+            : `<p class="text-slate-300"><strong class="text-white">・-10g 軽量化：</strong> ${lightW}g帯のシャフトは収録にないため、これ以上軽くできません（収録の最軽量：${lightestShaft.brand} ${lightestShaft.model} ${lightestShaft.flex}・${lightestShaft.weight}g）。</p>`}
           <p class="text-slate-300"><strong class="text-white">・+10g 重量化（${w}g → ${heavyW}g帯へ）：</strong> HSは -0.5m/s、キャリーは約 ${carryHeavy}yd 縮むが、スイングプレーンが安定しサイドスピン分散が -18% 縮小。後半ハーフの疲労には注意。</p>
         </div>
 
