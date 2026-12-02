@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   SEAT WARS ― 満員電車椅子取合戦 (単一ファイル版)
-  Version: 1.5.3
+  Version: 1.5.4
   Created: 20261107
   Three.js (CDN) によるブラウザ3D FPS。音楽は Internet Archive API から情景に合うクラシックをランダム再生。
   v1.1.0 (20261107): 路線・乗車駅セレクト、十字キー/Enter操作、スマホのタッチ操作（ジョイスティック/視点ドラッグ/ボタン）を復活。
@@ -19,6 +19,7 @@
   v1.5.1 (20261121): NPCの個性と混雑の自然さ＋フェーズ①バナーの重なり修正 — NPCの体型・服装色に個体差（全7タイプがランダム出現、身長・体幅・スーツ/肌/髪色を個体ごとに jitter）、ホーム上のNPC同士が重ならないパーソナルスペース（徘徊NPCを押し出し、整列・仁王立ちは不動）、吊り下げ駅名標を下げて目的ストリップとの重なりを解消。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.2 (20261125): トンネル照明の灯具化 — ホームからベージュの長方形に見えていたトンネル照明に、暗色の筐体枠・壁への光の滲み・取付ブラケット・配線ダクトを追加し、照明器具として読めるようにした。発光面の位置・サイズは不変。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.3 (20261129): NPC頭上アイコンの浮遊高さを身長連動に — 固定高さ 2.02m だった頭上アイコン（絵文字）は、背の低いNPCでは絵文字の下端が頭頂（髪を含む）に掛かり、仁王立ちマンの🧍が「頭の上に立つ小人」に見えていた。アイコン高さを体高＋0.60m とし、絵文字の下端が頭頂から15cm以上離れるようにした。アイコンの役割（仁王立ち・譲席・居眠り等の目印）・位置の意味は不変。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
+  v1.5.4 (20261203): 窓外景色の多様化 — 駅通過時に流れる駅スラブが無地の箱＋黄色ラインだけだったのを、駅名ボード（3枚・プラットフォーム駅名標と同一内容、駅変更で描き直し）＋広告ポスター（2枚）にし、窓帯 y1.55–2.35 に収まる看板として取り付けた。看板は明暗サイクルでスラブと同じ明るさに連動し、トンネルでは暗く駅では明るい。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
 -->
 <html lang="ja">
 <head>
@@ -26,7 +27,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SEAT WARS ― 満員電車椅子取合戦</title>
 <style>
-  /* ============ SEAT WARS v1.5.3 — RUSH HOUR OPS ============
+  /* ============ SEAT WARS v1.5.4 — RUSH HOUR OPS ============
      ゼロベース刷新。旧ガラスモーフィズムを全廃し、東京の鉄道運行ボードを
      モチーフにしたフラット＆ソリッドなUIに。半透明・ぼかし・グラデーション
      は使わない。面は不透明、角は小さく、影はハードなオフセット。
@@ -190,7 +191,7 @@
     <header class="mast">
       <div class="eyebrow">TOKYO COMMUTER BATTLE<span class="eyebrow-ja">通勤サバイバル</span></div>
       <h1>SEAT WARS</h1>
-      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.3</span></div>
+      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.4</span></div>
       <p class="lede">朝の首都圏。座席は、戦場だ。一人称視点でホームの陣取りから乗車ダッシュ、下車予測の心理戦、そして着席防衛戦を戦い抜き、目的地まで生き延びろ。画面にゲージはない。視界の揺れ・心音・赤い視界が、あなたの状態を物語る。</p>
     </header>
     <section class="howto">
@@ -441,7 +442,26 @@ function drawSign(){const g=signCanvas.getContext("2d");const L=LINES[lineIdx];
  g.fillText(L.stations[G.stationIdx],256,58);
  g.font="15px sans-serif";g.textAlign="right";g.fillStyle="#555555";
  g.fillText(G.stationIdx<L.stations.length-1?("次は "+L.stations[G.stationIdx+1]):"終点",502,58);
- signTex.needsUpdate=true;}
+ signTex.needsUpdate=true;drawSlabBoard();}
+const _wBoardC=document.createElement("canvas");_wBoardC.width=576;_wBoardC.height=128;
+const _wBoardTex=new THREE.CanvasTexture(_wBoardC);
+const _wBoardM=new THREE.MeshBasicMaterial({map:_wBoardTex});
+function drawSlabBoard(){const g=_wBoardC.getContext("2d");const L=LINES[lineIdx];
+ g.fillStyle="#ffffff";g.fillRect(0,0,576,128);
+ g.fillStyle=L.color;g.fillRect(0,0,576,34);
+ g.fillStyle="#ffffff";g.font="bold 21px sans-serif";g.textAlign="left";g.fillText(L.name,12,24);
+ g.fillStyle="#111111";g.font="bold 46px sans-serif";g.textAlign="center";
+ g.fillText(L.stations[G.stationIdx],288,86);
+ _wBoardTex.needsUpdate=true;}
+/* v1.5.4: ad posters for the window-world slabs (same campaign as the platform
+   posters, so the passing station reads as the same line's station) */
+const _wAdMs=[["#e74c3c","行こう、","海のある休日へ"],["#8e44ad","映画公開","来週金曜ロードショー"]].map(function(a){
+ const c=document.createElement("canvas");c.width=512;c.height=128;const g=c.getContext("2d");
+ g.fillStyle=a[0];g.fillRect(0,0,512,128);g.fillStyle="#ffffff";g.textAlign="center";
+ g.font="bold 40px sans-serif";g.fillText(a[1],256,58);g.font="bold 32px sans-serif";g.fillText(a[2],256,102);
+ return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)});});
+const _wSignGeo=new THREE.PlaneGeometry(1,1);
+let _wSlabN=0;
 const signBoard=box(8,1.2,0.15,0xffffff,0,2.85,8.9);      // station sign (color set per line; v1.5.0: bigger & lower)
 const signFace=new THREE.Mesh(new THREE.PlaneGeometry(7.9,1.16),new THREE.MeshBasicMaterial({map:signTex}));
 signFace.position.set(0,2.85,8.80);signFace.rotation.y=Math.PI;scene.add(signFace);drawSign();
@@ -563,7 +583,14 @@ const _wItems=[];
   const b=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.25,0.05),_tunHouseM);b.position.set(x,4.96,-5.17);tunnelG.add(b);}
  for(let i=0;i<26;i++){const kind=i%5;const m=new THREE.Mesh(_wGeo,kind===4?_wSlabM:(kind%2?_wCoolM:_wLightM));
   if(kind===4){m.scale.set(4.5+Math.random()*1.5,3.4,0.4);m.position.set(-85+i*6.8+Math.random()*2,1.9,-3.4);
-   const st=new THREE.Mesh(_wGeo,_wStripeM);st.scale.set(0.96,0.09,1.05);st.position.set(0,0.15,0);m.add(st);}
+   const st=new THREE.Mesh(_wGeo,_wStripeM);st.scale.set(0.96,0.09,1.05);st.position.set(0,0.15,0);m.add(st);
+   /* v1.5.4: station board (even slabs) / ad poster (odd slabs) on the slab face.
+      The 3.6×0.8m plane spans exactly the window band (y 1.55–2.35) and sits
+      0.02m proud of the slab face, in front of the yellow stripe, so it never
+      z-fights with the stripe or the slab. */
+   const si=_wSlabN++;const sg=new THREE.Mesh(_wSignGeo,si%2===0?_wBoardM:_wAdMs[Math.floor(si/2)%_wAdMs.length]);
+   sg.scale.set(3.6/m.scale.x,0.8/3.4,1);sg.position.set(0,0.05/3.4,0.23/0.4);
+   sg.userData.wSign=si%2===0?"board":"ad";m.userData.wSlab=true;m.add(sg);}
   else if(kind%2){m.scale.set(0.35,3.6,0.35);m.position.set(-85+i*6.8+Math.random()*3,1.7,-3.1);}
   else{m.scale.set(1.6,0.28,0.2);m.position.set(-85+i*6.8+Math.random()*3,2.5,-3.0);}
   worldG.add(m);_wItems.push(m);}})();
@@ -580,6 +607,7 @@ function updateWorld(dt){
   _wLightM.color.copy(_wBase.light).multiplyScalar(bb);
   _wCoolM.color.copy(_wBase.cool).multiplyScalar(bb);
   _wSlabM.color.copy(_wBase.slab).multiplyScalar(b);
+  _wBoardM.color.setScalar(b);_wAdMs.forEach(function(m){m.color.setScalar(b);}); /* v1.5.4: signs dim with the slabs */
   _wWallM.color.copy(_wBase.wall).multiplyScalar(0.6+0.4*b);
 }
 /* ================= NPCs ================= */
