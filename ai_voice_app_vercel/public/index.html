@@ -20,7 +20,7 @@
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f6b5c'/%3E%3Ccircle cx='26' cy='26' r='9' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M18 44h20a8 8 0 0 0 8-8' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preload" as="image" href="./assets/cyber_holo_face.jpg" fetchpriority="high">
-  <title>AIボイス — 日常ではなす相棒 (v3.8.6)</title>
+  <title>AIボイス — 日常ではなす相棒 (v3.8.7)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -641,7 +641,7 @@
       <div class="partner-list" id="partner-list"></div>
     </section>
 
-    <p class="fineprint">AIボイス v3.8.6 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。</p>
+    <p class="fineprint">AIボイス v3.8.7 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。</p>
   </main>
 
   <!-- 親指ドック -->
@@ -1354,7 +1354,7 @@
       _charPhotosLoading = true;
       const flush = () => { const cbs = _charPhotosCallbacks; _charPhotosCallbacks = []; cbs.forEach(cb => { try { cb(); } catch (_) {} }); };
       const sc = document.createElement('script');
-      sc.src = './assets/char-photos.js?v=386';
+      sc.src = './assets/char-photos.js?v=387';
       sc.onerror = () => {
         // v3.7.3: 読込失敗時に再試行できるようフラグを戻す。
         _charPhotosLoading = false;
@@ -1393,6 +1393,7 @@
       rio: 'it', kaito: 'it',
       maria: 'piano'
     };
+    // v3.8.7: ログイン取得（認証確認GET・ログイン送信POST）にタイムアウトを追加（GET 5秒・POST 10秒）。応答が無いまま止まらないようにする。失敗時の表示・動作は従来どおり。
     // v3.8.6: RESTフォールバックの応答待ちに30秒タイムアウトを追加（/api/tokenの5秒パターンと同様）。タイムアウト・失敗時は状態表示を「話せます」に戻し、「AIが考えています」のまま止まらないようにした。成功時の動作変更なし。
     // v3.8.5: PWAアイコン整備（192/512 PNG＋maskable 512＋apple-touch-icon 180を追加、manifestにsizes宣言）。インストール要件を満たすための追加のみ。表示・動作の変更なし。
     // v3.8.4: セキュリティヘッダー追加（vercel.json: nosniff / Referrer-Policy / X-Frame-Options SAMEORIGIN）。表示・動作の変更なし。
@@ -3021,8 +3022,11 @@
       if (ov) { ov.hidden = true; ov.classList.remove('auth-checking'); }
     }
     async function checkAuth() {
+      // v3.8.7: 認証確認にも5秒タイムアウトを付ける（応答が無いままログイン画面が出ない状態で止まらないようにする）。
+      const authController = new AbortController();
+      const authTimer = setTimeout(() => authController.abort(), 5000);
       try {
-        const res = await fetch('/api/login', { method: 'GET' });
+        const res = await fetch('/api/login', { method: 'GET', signal: authController.signal });
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.authenticated) { hideLogin(); return true; }
         if (data && data.code === 'AUTH_NOT_CONFIGURED') {
@@ -3034,6 +3038,8 @@
       } catch (e) {
         showLogin();
         return false;
+      } finally {
+        clearTimeout(authTimer);
       }
     }
     const loginForm = document.getElementById('login-form');
@@ -3043,11 +3049,15 @@
         const pwEl = document.getElementById('login-pw');
         const btn = document.getElementById('btn-login');
         if (btn) btn.disabled = true;
+        // v3.8.7: ログイン送信にも10秒タイムアウトを付ける（応答が無いままボタン無効の状態で止まらないようにする）。
+        const loginController = new AbortController();
+        const loginTimer = setTimeout(() => loginController.abort(), 10000);
         try {
           const res = await fetch('/api/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password: pwEl ? pwEl.value : '' })
+            body: JSON.stringify({ password: pwEl ? pwEl.value : '' }),
+            signal: loginController.signal
           });
           const data = await res.json().catch(() => ({}));
           if (res.ok && data.success) {
@@ -3060,6 +3070,7 @@
         } catch (err) {
           showLogin('ログインに失敗しました。通信を確認してください。');
         } finally {
+          clearTimeout(loginTimer);
           if (btn) btn.disabled = false;
         }
       });
@@ -3075,7 +3086,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      logMessage('AIボイス v3.8.6 を起動しました', 'info');
+      logMessage('AIボイス v3.8.7 を起動しました', 'info');
       checkAuth();
       startSpectrumVisualizer();
       updateEmotionMeters('joy');
