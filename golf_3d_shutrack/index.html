@@ -543,13 +543,13 @@
             <div class="flex items-center justify-between text-xs mb-0.5">
               <span class="text-gray-200">ヘッドスピード</span>
               <div class="flex items-center gap-1">
-                <input id="num-chs" type="number" min="25" max="58" step="0.1" value="44.4" class="inline-num-input text-[#ff7a33]" aria-label="クラブスピード数値入力" />
+                <input id="num-chs" type="number" min="25" max="62" step="0.1" value="44.4" class="inline-num-input text-[#ff7a33]" aria-label="クラブスピード数値入力" />
                 <span class="text-[10px] text-gray-300 w-6">m/s</span>
               </div>
             </div>
             <div class="flex items-center gap-1.5">
               <button data-step="chs,-0.2" class="step-btn px-1.5 py-0.5 rounded bg-[#18191c] text-gray-200 text-xs font-bold hover:bg-[#32353c]">-</button>
-              <input id="inp-chs" type="range" min="25" max="58" step="0.1" value="44.4" />
+              <input id="inp-chs" type="range" min="25" max="62" step="0.1" value="44.4" />
               <button data-step="chs,0.2" class="step-btn px-1.5 py-0.5 rounded bg-[#18191c] text-gray-200 text-xs font-bold hover:bg-[#32353c]">+</button>
             </div>
           </div>
@@ -1197,13 +1197,18 @@
     const BALL_AREA = Math.PI * BALL_RADIUS * BALL_RADIUS;
     const GRAVITY = 9.80665;
 
+    // chsK: ドライバーに対する番手別ヘッドスピード比 (2026-12-03)。
+    // 根拠: TrackMan ツアー平均の番手別クラブスピード (1W 50 / 3W 47 / UT 44 /
+    // 5I 42 / 7I 40 / PW 36 m/s。ハーネスのツアー条件表と同じ)。番手を変えても
+    // ドライバーのヘッドスピードがそのまま残ると PW が 199y になる誤りがあったため、
+    // 番手変更時にヘッドスピードとアタック角を番手に合わせて自動調整する。
     const CLUBS = {
-      '1W': { name: 'ドライバー', loft: 10.5, launchK: 0.825, lie: 56.0, cgMm: 38, maxSmash: 1.495, typAoA: 2.0, horizGear: 2.36, vertGearSpin: 230, vertGearLaunch: 0.23, bulgeDegPerMm: 0.14 },
-      '3W': { name: '3W フェアウェイ', loft: 15.0, launchK: 0.59, lie: 57.0, cgMm: 31, maxSmash: 1.475, typAoA: 1.0, horizGear: 1.85, vertGearSpin: 195, vertGearLaunch: 0.19, bulgeDegPerMm: 0.11 },
-      'UT': { name: 'ユーティリティ', loft: 21.0, launchK: 0.48, lie: 58.5, cgMm: 22, maxSmash: 1.435, typAoA: 0.0, horizGear: 1.35, vertGearSpin: 155, vertGearLaunch: 0.15, bulgeDegPerMm: 0.08 },
-      '5I': { name: '5番アイアン', loft: 25.0, launchK: 0.48, lie: 60.5, cgMm: 12, maxSmash: 1.395, typAoA: -2.0, horizGear: 0.75, vertGearSpin: 110, vertGearLaunch: 0.10, bulgeDegPerMm: 0.04 },
-      '7I': { name: '7番アイアン', loft: 32.0, launchK: 0.52, lie: 61.5, cgMm: 10, maxSmash: 1.345, typAoA: -4.0, horizGear: 0.60, vertGearSpin: 95,  vertGearLaunch: 0.09, bulgeDegPerMm: 0.03 },
-      'PW': { name: 'ピッチングW', loft: 45.0, launchK: 0.54, lie: 63.0, cgMm: 8,  maxSmash: 1.250, typAoA: -5.0, horizGear: 0.40, vertGearSpin: 75,  vertGearLaunch: 0.07, bulgeDegPerMm: 0.02 }
+      '1W': { name: 'ドライバー', loft: 10.5, launchK: 0.825, lie: 56.0, cgMm: 38, maxSmash: 1.495, typAoA: 2.0, chsK: 1.00, horizGear: 2.36, vertGearSpin: 230, vertGearLaunch: 0.23, bulgeDegPerMm: 0.14 },
+      '3W': { name: '3W フェアウェイ', loft: 15.0, launchK: 0.59, lie: 57.0, cgMm: 31, maxSmash: 1.475, typAoA: 1.0, chsK: 0.94, horizGear: 1.85, vertGearSpin: 195, vertGearLaunch: 0.19, bulgeDegPerMm: 0.11 },
+      'UT': { name: 'ユーティリティ', loft: 21.0, launchK: 0.48, lie: 58.5, cgMm: 22, maxSmash: 1.435, typAoA: 0.0, chsK: 0.88, horizGear: 1.35, vertGearSpin: 155, vertGearLaunch: 0.15, bulgeDegPerMm: 0.08 },
+      '5I': { name: '5番アイアン', loft: 25.0, launchK: 0.48, lie: 60.5, cgMm: 12, maxSmash: 1.395, typAoA: -2.0, chsK: 0.84, horizGear: 0.75, vertGearSpin: 110, vertGearLaunch: 0.10, bulgeDegPerMm: 0.04 },
+      '7I': { name: '7番アイアン', loft: 32.0, launchK: 0.52, lie: 61.5, cgMm: 10, maxSmash: 1.345, typAoA: -4.0, chsK: 0.80, horizGear: 0.60, vertGearSpin: 95,  vertGearLaunch: 0.09, bulgeDegPerMm: 0.03 },
+      'PW': { name: 'ピッチングW', loft: 45.0, launchK: 0.54, lie: 63.0, cgMm: 8,  maxSmash: 1.250, typAoA: -5.0, chsK: 0.72, horizGear: 0.40, vertGearSpin: 75,  vertGearLaunch: 0.07, bulgeDegPerMm: 0.02 }
     };
 
     // クラブ別 理想値テーブル (2026-12-03) — オプティマイザーゲージ (optRanges /
@@ -3397,7 +3402,11 @@
       // 選手・平均値プリセット (2026-12-03): ドライバー。数値は TrackMan 公表値が基準。
       // (推定) は公表の総飛距離等からの推定。適用時はロフト自動連動をOFFにし、公表の
       // 打ち出し角に合うダイナミックロフトを直接設定する (連動式では再現できないため)。
-      // 検証: 各プリセットの計算キャリーは公表値 ±7y 以内 (アマチュア女子のみ推定範囲内)。
+      // 検証: ドライバーの計算キャリーは公表値 ±7y 以内 (アマチュア女子のみ推定範囲内)。
+      // 2026-12-03 横断チェック (15プリセット×6番手=90通り、TrackMan 2023平均＋公表ストックヤーデージ
+      // と照合): 番手変更時にヘッドスピード比 chsK とアタック角シフトを入れる前は平均誤差 36.3y、
+      // 入れた後は平均誤差 約6y。デシャンボーは Golf Monthly 2024 ストックヤーデージ (1W 343y)
+      // に合わせて chs 55.5→60.5 に更新 (旧値は ~305y の推定で 35y 短かった。60.5 で 1W 342.9y)。
       amateur_men: { club: '1W', chs: 41.0, aoa: -1.8, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 15.6, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false },
       amateur_women: { club: '1W', chs: 35.3, aoa: -2.3, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 16.9, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false },
       pga_men: { club: '1W', chs: 51.4, aoa: -0.9, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 12.7, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false },
@@ -3406,7 +3415,7 @@
       jlpga_women: { club: '1W', chs: 40.7, aoa: 2.0, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 14.8, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false },
       mcilroy: { club: '1W', chs: 56.5, aoa: 3.8, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 13.7, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false },
       matsuyama: { club: '1W', chs: 51.5, aoa: 0.0, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 12.3, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false },
-      dechambeau: { club: '1W', chs: 55.5, aoa: 5.0, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 10.8, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false },
+      dechambeau: { club: '1W', chs: 60.5, aoa: 5.0, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 10.8, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false },
       scheffler: { club: '1W', chs: 53.4, aoa: 1.0, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 11.5, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false },
       woods_prime: { club: '1W', chs: 53.5, aoa: -0.4, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 10.4, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false },
       korda: { club: '1W', chs: 45.6, aoa: 2.0, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 13.6, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false },
@@ -3566,8 +3575,14 @@
 
     document.querySelectorAll('.club-select-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        const oldSpec = CLUBS[state.club];
         state.club = btn.dataset.club;
         const spec = CLUBS[state.club];
+        // 番手変更: ヘッドスピードとアタック角を番手に合わせて調整 (2026-12-03)。
+        // 同じスイングでも短い番手ほどヘッドは遅く、アタック角はダウンブロー寄りになる。
+        // 選手の相対的な速さ・打ち方は保つ (比でスケール / typAoA の差分だけシフト)。
+        state.chs = Math.max(25, Math.min(62, +(state.chs * spec.chsK / oldSpec.chsK).toFixed(1)));
+        state.aoa = Math.max(-10, Math.min(10, +(state.aoa + (spec.typAoA - oldSpec.typAoA)).toFixed(1)));
         state.dynamicLoft = +(spec.loft + 2.4).toFixed(1);
         state.dynamicLie = spec.lie;
         document.querySelectorAll('.club-select-btn').forEach(b => {
@@ -3589,8 +3604,12 @@
     }
     document.querySelectorAll('[data-quick-club]').forEach(btn => {
       btn.addEventListener('click', () => {
+        const oldSpec = CLUBS[state.club];
         state.club = btn.dataset.quickClub;
         const spec = CLUBS[state.club];
+        // 番手変更: ヘッドスピードとアタック角を番手に合わせて調整 (2026-12-03、上と同じ)。
+        state.chs = Math.max(25, Math.min(62, +(state.chs * spec.chsK / oldSpec.chsK).toFixed(1)));
+        state.aoa = Math.max(-10, Math.min(10, +(state.aoa + (spec.typAoA - oldSpec.typAoA)).toFixed(1)));
         state.dynamicLoft = +(spec.loft + 2.4).toFixed(1);
         state.dynamicLie = spec.lie;
         document.querySelectorAll('.club-select-btn').forEach(b => {
@@ -3615,7 +3634,7 @@
       ['inp-imp-x', 'num-imp-x', 'impactOffset', -24, 24],
       ['inp-imp-y', 'num-imp-y', 'impactHeight', -18, 18],
       ['inp-lie', 'num-lie', 'dynamicLie', 35, 62],
-      ['inp-chs', 'num-chs', 'chs', 25, 58],
+      ['inp-chs', 'num-chs', 'chs', 25, 62],
       ['inp-aoa', 'num-aoa', 'aoa', -10, 10],
       ['inp-dyn-loft', 'num-dyn-loft', 'dynamicLoft', 5, 48],
       ['inp-path', 'num-path', 'clubPath', -15, 15],
@@ -3689,7 +3708,7 @@
       }
     });
 
-    const STEP_RANGES = { impactOffset: [-24, 24], impactHeight: [-18, 18], chs: [25, 58], aoa: [-10, 10], dynamicLoft: [5, 48], clubPath: [-15, 15], faceAngle: [-15, 15] };
+    const STEP_RANGES = { impactOffset: [-24, 24], impactHeight: [-18, 18], chs: [25, 62], aoa: [-10, 10], dynamicLoft: [5, 48], clubPath: [-15, 15], faceAngle: [-15, 15] };
     function applyStep(key, delta) {
       if (key === 'faceToPath') {
         setFaceToPath(+(state.faceAngle - state.clubPath + delta).toFixed(1), {});
