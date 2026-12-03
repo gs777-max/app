@@ -1233,16 +1233,33 @@
     //     5I 7 / 7I 2 / PW 1)。従来の一律 +23y はアイアンのランを過大評価していた。
     //   apexTopBonus: 最高到達点バンド上限へのクラブ別加算。PW のモデル・ツアー条件
     //     apex 27.3y が従来式の上限 24y を超えていたため (7I +2 / PW +5)。
-    // 注意: optCarry はツアー速度で校正した線形近似のため、CHS がツアーより大幅に
-    // 低い場合は最適値を 10〜15% ほど過大評価する (旧式も同じ)。低速域の補正は
-    // 次回以降の検討課題。
+    //   tourChs / carryCorr / apexPow: 低速域補正 (2026-12-04) の校正値。
+    //     tourChs はツアー平均ヘッドスピード (TrackMan ツアー平均クラブスピード
+    //     50/47/44/42/40/36 m/s)。速度比 r=chs/tourChs で補正し、r=1 では
+    //     従来値と完全一致する (ツアー速度の判定は不変)。
+    //     carryCorr [a,b,m]: 最適キャリーの速度補正。キャリーは chs の2乗に近い
+    //     ため線形近似 (chs*carryK) は低速で大きく過大評価する (1W CHS30 で
+    //     167y に対しモデル理想 111y、+56y)。r<1 のとき 1-a*(1-r)^b を掛ける。
+    //     Node ハーネスで各クラブにフィット (CHS 25〜ツアー速度の理想条件)。
+    //     補正後の最適キャリー誤差は最大 1.7y (線形は最大 65y)。高速側 (r>1)
+    //     では線形近似が逆に過小評価する (5I CHS58 で -19y) ため、r>1 のとき
+    //     1+m*(1-1/r) を掛ける (m はクラブ別フィット。誤差は最大 5.5y)。
+    //     r=1 では両枝とも 1 (従来値と完全一致)。
+    //     apexPow: 最高到達点バンドの低速・高速補正。モデルの apex は chs に対し
+    //     約2.4〜3.3乗で伸びるため、線形バンドでは低速で下限を・高速で上限を
+    //     外れる (1W CHS30: apex 7.2y がバンド [13,19] を下回る、7I CHS45:
+    //     apex 36.7y が上限 33y を上回る)。線形バンド全体に r^apexPow を掛ける。
+    //     スピンバンドも同様にモデルの速度比でスケールする (CHS<=42 で chs に
+    //     比例、42超で 210*spinLoftEff と平坦。spinCoeff の速度依存による)。
+    //     いずれも表示・分析 (optRanges / optCarryYards / AIキャディ) のみで、
+    //     物理計算 (キャリー/トータル/スピン/打出角) の数値は変えない。
     const CLUB_IDEAL = {
-      '1W': { launchV: [10, 14], spin: [2000, 2900], smashMin: 1.45, carryK: 5.56, rollYds: 25, apexTopBonus: 0 },
-      '3W': { launchV: [9, 13],  spin: [3000, 4000], smashMin: 1.43, carryK: 5.36, rollYds: 18, apexTopBonus: 0 },
-      'UT': { launchV: [9, 13],  spin: [4000, 5500], smashMin: 1.39, carryK: 5.07, rollYds: 11, apexTopBonus: 0 },
-      '5I': { launchV: [10, 14], spin: [4500, 6000], smashMin: 1.35, carryK: 4.80, rollYds: 7,  apexTopBonus: 0 },
-      '7I': { launchV: [14, 18], spin: [5500, 7500], smashMin: 1.30, carryK: 4.52, rollYds: 2,  apexTopBonus: 2 },
-      'PW': { launchV: [21, 26], spin: [8000, 10000], smashMin: 1.20, carryK: 3.83, rollYds: 1,  apexTopBonus: 5 }
+      '1W': { launchV: [10, 14], spin: [2000, 2900], smashMin: 1.45, carryK: 5.56, rollYds: 25, apexTopBonus: 0, tourChs: 50, carryCorr: [1.45, 1.65, 0.210], apexPow: 1.4 },
+      '3W': { launchV: [9, 13],  spin: [3000, 4000], smashMin: 1.43, carryK: 5.36, rollYds: 18, apexTopBonus: 0, tourChs: 47, carryCorr: [1.45, 1.45, 0.205], apexPow: 1.8 },
+      'UT': { launchV: [9, 13],  spin: [4000, 5500], smashMin: 1.39, carryK: 5.07, rollYds: 11, apexTopBonus: 0, tourChs: 44, carryCorr: [1.45, 1.40, 0.225], apexPow: 1.75 },
+      '5I': { launchV: [10, 14], spin: [4500, 6000], smashMin: 1.35, carryK: 4.80, rollYds: 7,  apexTopBonus: 0, tourChs: 42, carryCorr: [1.45, 1.40, 0.240], apexPow: 1.65 },
+      '7I': { launchV: [14, 18], spin: [5500, 7500], smashMin: 1.30, carryK: 4.52, rollYds: 2,  apexTopBonus: 2, tourChs: 40, carryCorr: [1.45, 1.60, 0.150], apexPow: 1.4 },
+      'PW': { launchV: [21, 26], spin: [8000, 10000], smashMin: 1.20, carryK: 3.83, rollYds: 1,  apexTopBonus: 5, tourChs: 36, carryCorr: [1.95, 2.20, 0.015], apexPow: 1.25 }
     };
 
     const SHOT_COLORS = ['#38bdf8', '#f26522', '#a855f7', '#22c55e', '#facc15', '#ec4899'];
@@ -1338,15 +1355,27 @@
     //     打出角モデル (0.825×dynLoft) はアイアンで高めだったため、[7] で校正済み。
     // [7] TrackMan Tour Averages (2023年データ, 2024年5月公表) — クラブ別打出角の
     //     校正 (2026-12-02)。従来の 0.825×dynLoft はドライバーでは合うが
-    //     (10.8° vs ツアー 10.4°)、アイアンで高すぎた (7I 26.1° vs 16.1°、
+    //     (既定条件で 10.8° vs ツアー 10.4°)、アイアンで高すぎた (7I 26.1° vs 16.1°、
     //     PW 36.5° vs 23.7°、5I 20.7° vs 11.9°、3W 13.0° vs 9.3°、UT 17.9°
     //     vs 10.2°)。CLUBS.launchK をクラブ別に設定 (1W 0.825 / 3W 0.59 /
-    //     UT 0.48 / 5I 0.48 / 7I 0.52 / PW 0.54)。変更後の打出角は全クラブで
-    //     ツアー平均 ±0.1°。キャリー誤差は 3W +10y・5I +7y・7I +11y・PW +3y・
-    //     UT -3y・1W +2y (ツアー速度条件。PW は -11y→+3y に改善)。ドライバー
-    //     既定値 (233.6/262.8y) は不変。残差の主因はスピン量の速度依存
-    //     (chs×spinLoft×5.0 は高速域で多め。3W +24%、5I +18%) で、次回以降の
-    //     校正候補 (スピン係数の速度依存を別途検討)。
+    //     UT 0.48 / 5I 0.48 / 7I 0.52 / PW 0.54)。
+    //     注意 (2026-12-04 確認): ハーネスのツアー条件 (AoA=typAoA, autoCoupleLoft ON)
+    //     でのモデル打出角は 1W 11.6° / 3W 10.6° / UT 11.2° / 5I 12.3° /
+    //     7I 16.2° / PW 23.5° で、TrackMan ツアー平均 (10.4 / 9.3 / 10.2 / 11.9 /
+    //     16.1 / 23.7°) に対し +1.2 / +1.3 / +1.0 / +0.4 / +0.1 / -0.2°。
+    //     「変更後の打出角は全クラブでツアー平均 ±0.1°」という従来の記述は誤りで、
+    //     1W の 10.8° は既定条件 (AoA 0.4°) での値。PGA平均プリセット条件
+    //     (AoA -0.9°) では 1W 10.4° とツアー平均に一致する。typAoA (1W +2°) と
+    //     プリセットの AoA (-0.9°) のどちらがツアー平均に近いかは未解決の校正課題。
+    //     launchK 自体は変更しない。CLUB_IDEAL の打出角バンドはモデルのツアー条件
+    //     出力を中心にしているため、この差はバンド判定に影響しない。
+    //     キャリー誤差 (2026-12-02 時点。ツアー速度条件): 3W +10y・5I +7y・
+    //     7I +11y・PW +3y・UT -3y・1W +2y。スピン係数の速度依存は 2026-12-03
+    //     (PR #142) とスピンロフト依存の構造変更 2026-12-04 (PR #144) で校正済み。
+    //     現行モデルのツアー条件キャリーは PGA平均 (TrackMan 2023: 1W 282 /
+    //     3W 249 / UT 231 / 5I 199 / 7I 176 / PW 142y) に対し 1W -2.1 /
+    //     3W +2.4 / UT -7.9 / 5I +3.0 / 7I +6.4 / PW -1.6y (2026-12-04
+    //     ハーネス確認)。UT と 7I の残差がやや大きい。
     // ----------------------------------------------------------------------------
     // ============================================================================
     // 3. CALIBRATED GOLF PHYSICS ENGINE (D-PLANE + 3D GEAR EFFECT + RK4 FLIGHT)
@@ -1601,13 +1630,36 @@
       const slCenter = spec.loft + 2.2 - 0.55 * spec.typAoA;
       const optSpinLoft = { min: +(slCenter - 2.5).toFixed(1), max: +(slCenter + 2.5).toFixed(1) };
       const optLaunchV = { min: ideal.launchV[0], max: ideal.launchV[1] };
-      const optSpin = { min: ideal.spin[0], max: ideal.spin[1] };
+      // 低速域補正 (2026-12-04): 理想スピン・最高到達点・最適キャリーはツアー速度
+      // で校正した値のため、CHS がツアーより低いとモデルの理想打球すらバンド外に
+      // なる (7I CHS30: スピン 5057rpm がバンド下限 5500 を下回り、最適キャリー
+      // 136y はモデル理想 114y を 22y 上回る)。速度比 r=chs/tourChs で補正し、
+      // r=1 では従来値と完全一致する。物理計算の数値はここでは変えない。
+      const rChs = chs / ideal.tourChs;
+      // スピンバンド: モデルのスピンは CHS<=42 で chs に比例、42超で平坦
+      // (spinCoeff の速度依存)。バンド全体をモデルの速度比でスケールする。
+      const spinAt = (c) => (c <= 42 ? 5.0 * c : 210);
+      const spinScale = spinAt(chs) / spinAt(ideal.tourChs);
+      const optSpin = { min: Math.round(ideal.spin[0] * spinScale), max: Math.round(ideal.spin[1] * spinScale) };
+      // 最高到達点バンド: モデルの apex は chs に対し約2.4〜3.3乗で伸びるため、
+      // 線形バンド (chs*0.62-6 / chs*0.78-4) では低速で下限を、高速で上限を外れる。
+      // 線形バンド全体に r^apexPow を掛ける (r=1 では従来値と同一)。
+      const apexScale = Math.pow(rChs, ideal.apexPow);
+      const apexLinMin = Math.round(chs * 0.62 - 6);
+      const apexLinMax = Math.round(chs * 0.78 - 4) + ideal.apexTopBonus;
       const optApexYds = {
-        min: Math.round(chs * 0.62 - 6),
-        max: Math.round(chs * 0.78 - 4) + ideal.apexTopBonus
+        min: Math.round(apexLinMin * apexScale),
+        max: Math.round(apexLinMax * apexScale)
       };
 
-      const optCarryYards = Math.round(chs * ideal.carryK);
+      // 最適キャリー: キャリーは chs の2乗に近いため線形近似 (chs*carryK) は低速で
+      // 大きく過大評価する (1W CHS30: 167y に対しモデル理想 111y)。r<1 のとき
+      // 1-a*(1-r)^b (carryCorr) で補正。高速側 (r>1) では線形近似が逆に過小評価
+      // する (5I CHS58 で -19y) ため 1+m*(1-1/r) で補正。r=1 では両枝とも 1。
+      const carryCorr = rChs < 1
+        ? 1 - ideal.carryCorr[0] * Math.pow(1 - rChs, ideal.carryCorr[1])
+        : 1 + ideal.carryCorr[2] * (1 - 1 / rChs);
+      const optCarryYards = Math.round(chs * ideal.carryK * carryCorr);
       const optTotalYards = Math.round(optCarryYards + ideal.rollYds);
 
       return {
@@ -2981,7 +3033,7 @@
       const smashIdealEl = document.getElementById('m-smash-ideal');
       if (smashIdealEl) smashIdealEl.textContent = `理想 ${(IDEAL_RANGES[state.club]?.smashMin ?? 1.45).toFixed(2)}〜`;
       const spinIdealEl = document.getElementById('m-spin-ideal');
-      if (spinIdealEl) { const r = IDEAL_RANGES[state.club]?.spin; if (r) spinIdealEl.textContent = `理想 ${r[0]}〜${r[1]} rpm`; }
+      if (spinIdealEl) { const r = shot.optRanges.spin; if (r) spinIdealEl.textContent = `理想 ${r.min}〜${r.max} rpm`; }
       const vlaIdealEl = document.getElementById('m-vla-ideal');
       if (vlaIdealEl) { const r = IDEAL_RANGES[state.club]?.launchV; if (r) vlaIdealEl.textContent = `理想 ${r[0]}〜${r[1]}°`; }
       document.getElementById('m-spin').textContent = shot.spinRate;
@@ -3133,8 +3185,11 @@
       dev('impY', 'card-spin', '打点（上下）', Math.abs(shot.impactHeight) / 3, `打点が${shot.impactHeight > 0 ? '上' : '下'}部${Math.abs(shot.impactHeight).toFixed(1)}mmで理想0mmからずれています。`);
       if (shot.launchV < ideal.launchV[0]) dev('launch', 'card-vla', '打出角', (ideal.launchV[0] - shot.launchV) / 1.5, `打出角が${shot.launchV.toFixed(1)}°で理想${ideal.launchV[0]}〜${ideal.launchV[1]}°より低く、弾道が低すぎます。`);
       else if (shot.launchV > ideal.launchV[1]) dev('launch', 'card-vla', '打出角', (shot.launchV - ideal.launchV[1]) / 1.5, `打出角が${shot.launchV.toFixed(1)}°で理想${ideal.launchV[0]}〜${ideal.launchV[1]}°より高く、吹け上がっています。`);
-      if (shot.spinRate < ideal.spin[0]) dev('spin', 'card-spin', 'スピン量', (ideal.spin[0] - shot.spinRate) / 500, `スピンが${shot.spinRate}rpmで理想${ideal.spin[0]}〜${ideal.spin[1]}rpmより少なく、ドロップしやすい弾道です。`);
-      else if (shot.spinRate > ideal.spin[1]) dev('spin', 'card-spin', 'スピン量', (shot.spinRate - ideal.spin[1]) / 500, `スピンが${shot.spinRate}rpmで理想${ideal.spin[0]}〜${ideal.spin[1]}rpmより多く、吹け上がって飛距離をロスしています。`);
+      // スピン量の理想バンドは速度依存 (shot.optRanges.spin。低速域補正 2026-12-04)。
+      // 固定の IDEAL_RANGES だと低速の理想打球を「スピン不足」と誤判定する。
+      const spinBand = shot.optRanges.spin;
+      if (shot.spinRate < spinBand.min) dev('spin', 'card-spin', 'スピン量', (spinBand.min - shot.spinRate) / 500, `スピンが${shot.spinRate}rpmで理想${spinBand.min}〜${spinBand.max}rpmより少なく、ドロップしやすい弾道です。`);
+      else if (shot.spinRate > spinBand.max) dev('spin', 'card-spin', 'スピン量', (shot.spinRate - spinBand.max) / 500, `スピンが${shot.spinRate}rpmで理想${spinBand.min}〜${spinBand.max}rpmより多く、吹け上がって飛距離をロスしています。`);
       if (shot.smashFactor < ideal.smashMin) dev('smash', 'card-smash', 'ミート率', (ideal.smashMin - shot.smashFactor) * 20, `ミート率が${shot.smashFactor.toFixed(3)}で理想${ideal.smashMin}以上に届かず、初速をロスしています。`);
       const carryShort = shot.optCarryYards - shot.carryYards;
       if (carryShort > 10) dev('carry', 'card-carry', 'キャリー', carryShort / 15, `キャリーが${shot.carryYards.toFixed(1)}yで最適${shot.optCarryYards}yより${carryShort.toFixed(0)}y短くなっています。`);
