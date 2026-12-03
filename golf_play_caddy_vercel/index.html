@@ -2226,7 +2226,7 @@
         <button class="modal-close" onclick="closeGuideModal()">&times;</button>
       </div>
       <div class="modal-body">
-        <div style="font-size:15px; font-weight:800; color:var(--text-main);" id="guide-hole-title">1H (Par 4 / 365y)</div>
+        <div style="font-size:15px; font-weight:800; color:var(--text-main);" id="guide-hole-title">1H (Par – / –y)</div>
         <div style="font-size:12px; color:var(--text-sub); line-height:1.6;" id="guide-hole-desc">
           ティーからグリーンまでフラットで素直なホール。フェアウェイセンターやや右狙いがセオリー。
         </div>
@@ -3065,6 +3065,11 @@
         if (!parEl) return;
         if (hole.placeholder) { parEl.innerText = '位置データ未取得'; return; }
         parEl.innerText = headerParYardText(hole, calcDistanceYards(resolveTeeCoordinate(hole, currentTeeType), resolvePinCoordinate(hole, currentGreenSide)));
+        // ★ v24.12: 取込完了時はホール選択リストと攻略ガイドのタイトルも
+        //   公式値で更新する（取込中の「Par – / –y」表示をここで戻す）。
+        if (typeof populateHoleSelect === 'function') populateHoleSelect();
+        const guideModal = document.getElementById('guide-modal');
+        if (guideModal && guideModal.style.display === 'flex' && typeof updateGuideHoleInfo === 'function') updateGuideHoleInfo();
       } catch (e) { console.warn('refreshHeaderParYard failed:', e); }
     }
 
@@ -7297,6 +7302,13 @@
       }
       isVercelKvSyncing = true;
       updateDbSyncBadge('saving');
+      // ★ v24.12: 取込の開始時にフォールバックタイマーを立て直す。
+      //   前コースの取込待ちでキューされた取込（v24.9）は開始が遅れるため、
+      //   切替時に立てた10秒タイマーが現コースの取込中に切れてプリセット
+      //   表示へ戻ってしまう（遅い回線で再現。検証で確認）。
+      //   取込開始を起点に計り直す。フラグが立っていない通常の再取込
+      //   （30秒ポーラー・手動）では立てない（表示を消さない）。
+      if (headerParYardPending && currentCourse && currentCourse.id === courseId) armHeaderParYardPending(courseId);
       let decision = 'none';
       try {
         const cloudData = await vkvGetCloudData(courseId);
@@ -8609,6 +8621,9 @@
         opt.value = idx;
         // ★ 仮座標ホールでは計算ヤードを出さない
         if (hole.placeholder) { opt.innerText = `${hole.h}H (位置データ未取得)`; select.appendChild(opt); return; }
+        // ★ v24.12: KV取込中はヘッダーと同じく「Par – / –y」とし、汚染
+        //   プリセット値（例：取手 H1 の Par 4）を一覧にも出さない。
+        if (headerParYardPending) { opt.innerText = `${hole.h}H (Par – / –y)`; select.appendChild(opt); return; }
         const pinCoord = resolvePinCoordinate(hole, currentGreenSide);
         const teeCoord = resolveTeeCoordinate(hole, currentTeeType);
         const dist = calcDistanceYards(teeCoord, pinCoord);
@@ -10111,8 +10126,9 @@
         return;
       }
       const holeYard = calcDistanceYards(currentTeeCoord, currentPinCoord);
-      // ★ v24.4: 公式 Par／ヤーデージがあるホールは公式値を優先表示する
-      if (titleEl) titleEl.innerText = `${hole.h}H (Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? holeYard}y)`;
+      // ★ v24.12: KV取込中はヘッダー・ホール選択リストと同じく
+      //   「Par – / –y」とし、汚染プリセット値をタイトルに出さない。
+      if (titleEl) titleEl.innerText = headerParYardPending ? `${hole.h}H (Par – / –y)` : `${hole.h}H (Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? holeYard}y)`;
       const descEl = document.getElementById('guide-hole-desc');
       if (descEl) descEl.innerText = hole.advice || "フェアウェイセンター狙いがセオリー。";
 
