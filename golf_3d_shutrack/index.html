@@ -1391,10 +1391,18 @@
       // にする。根拠: TrackMan公表スピン (PGA平均 2545rpm/115mph, 松山 2417rpm,
       // マキロイ 2321rpm, シェフラー ~2400rpm) は高速でも 2300-2550rpmで頭打ち
       // であり、係数 5.0 一律では PGA平均 3495rpm (+950) と過大評価になる。
-      // Cd/Cl/スピン減衰は不変。デシャンボー (spinLoft 5.8°の極端なアッパー)
-      // は速度依存だけでは届かない (公表2866に対し現行1755→1218) 既知の残課題。
+      // スピンロフト依存の構造変更 (2026-12-04): スピンはスピンロフトだけでなく
+      // ダイナミックロフトにも依存する (有効ロフト = 0.5*spinLoft + 0.5*dynLoft)。
+      // 根拠: デシャンボー (spinLoft 5.8°の極端なアッパー) はスピンロフトだけでは
+      // 公表2866rpmに届かず、ダイナミックロフト (10.8°) を半分混ぜることで
+      // 1218→1708rpm に改善。全体のドライバースピン平均誤差も 348→274rpm に改善。
+      // 0.98 は9選手の公表スピンへの最小二乗フィット。Cd/Cl/スピン減衰は不変。
+      // デシャンボーは依然 -1158rpm 残るが、2866rpmは n=34の小サンプルで、同一
+      // データのトータル323yとも整合しないため、到達目標としては疑わしい
+      // (2019年の良ショットは2000-2300rpm)。
       const spinCoeff = chs <= 42 ? 5.0 : 5.0 * 42 / chs;
-      const baseSpin = chs * spinLoft * spinCoeff;
+      const spinLoftEff = 0.5 * spinLoft + 0.5 * dynLoft;
+      const baseSpin = chs * spinCoeff * spinLoftEff * 0.98;
       const vertGearSpinDelta = -impY * spec.vertGearSpin * (chs / 44.4);
       const heelSpinDelta = impX < 0 ? Math.abs(impX) * 50 * (chs / 44.4) : -impX * 28 * (chs / 44.4);
       const spinRate = Math.round(Math.max(800, Math.min(11500, baseSpin + vertGearSpinDelta + heelSpinDelta)));
