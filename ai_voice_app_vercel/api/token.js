@@ -104,13 +104,15 @@ async function handler(req, res) {
   };
 
   try {
+    // v3.8.9: 上流の応答待ちに9秒タイムアウトを付ける（Google側が止まったまま関数が上限まで走らないようにする。v3.8.6の api/rest.js と同じ9秒。失敗時は下のcatchで既存の502を返す）。
     const upstream = await fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
       method: 'POST',
       headers: {
         'x-goog-api-key': apiKey,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(9000)
     });
     const data = await upstream.json().catch(() => ({}));
     if (!upstream.ok || !data.name) {
