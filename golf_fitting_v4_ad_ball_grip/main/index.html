@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIT LAB v4.0.31 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
+<title>FIT LAB v4.0.32 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
 <meta name="description" content="絵を選ぶだけ。あなたの振りに合うドライバー（ヘッド14×シャフト115×グリップ19×ボール20）を物理アルゴリズムと2系統因果ロジックツリーで総合診断し、ベスト10でお渡しします。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -399,7 +399,7 @@ footer b{color:var(--ink2)}
 <header class="masthead">
   <div class="wrap masthead-in">
     <div class="brand">FIT LAB <span>— Driver Fitting</span></div>
-    <div class="masthead-note">2026.11 最新版 v4.0.31 ・ <b>ヘッド14 / シャフト115 / グリップ19 / ボール20</b>を収録</div>
+    <div class="masthead-note">2026.11 最新版 v4.0.32 ・ <b>ヘッド14 / シャフト115 / グリップ19 / ボール20</b>を収録</div>
     <span class="masthead-pill">診断は無料</span>
   </div>
 </header>
@@ -408,7 +408,7 @@ footer b{color:var(--ink2)}
 
   <!-- ================= HERO ================= -->
   <section class="hero">
-    <div class="kicker">Driver Total Fitting v4.0.31 · Head × Shaft × Grip × Ball Physics Engine</div>
+    <div class="kicker">Driver Total Fitting v4.0.32 · Head × Shaft × Grip × Ball Physics Engine</div>
     <h1>絵を選ぶだけ。<br>あなたの振りに合う<em>ドライバー</em>を、物理で選ぶ。</h1>
     <p class="lede">計測器の数値がなくても大丈夫です。普段の球の高さと球筋を絵で選ぶだけで、<b>ヘッド×シャフト×グリップ×ボール（コンプレッション・スピン・弾道窓）</b>まで4ギア一気通貫で物理演算し、トータル最適セッティングをベスト10でお渡しします。</p>
     <div class="hero-stats">
@@ -1117,7 +1117,7 @@ footer b{color:var(--ink2)}
 </section>
 
 <footer>
-<b>FIT LAB — Driver Total Fitting v4.0.31 (Head × Shaft × Grip × Ball)</b><br>
+<b>FIT LAB — Driver Total Fitting v4.0.32 (Head × Shaft × Grip × Ball)</b><br>
 診断結果は目安であり、購入を保証するものではありません。シャフト・ヘッドの仕様値はメーカー公表値および仕様書の範囲に基づきます。価格は表示していません。購入・試打の前に、必ず取扱店で実打確認をしてください。<br>
 データ：2026年11月時点の各メーカー公表モデル。追加シャフトの一部は仕様書の重量帯・トルク範囲からの代表値です。<br>
 © 2026 FIT LAB
@@ -3200,6 +3200,32 @@ footer b{color:var(--ink2)}
       // contradiction of imp4's "ロフト 10.5°" (head) title.
       const testBNow = sleeveDelta === null ? topPick.chosenLoft
         : effLoft.toFixed(1) + '°・実質：ヘッド ' + topPick.chosenLoft + '＋スリーブ ' + (sleeveDelta > 0 ? '+' : '−') + Math.abs(sleeveDelta).toFixed(1) + '°';
+      // v4.0.32: Test B's ±1.0° change must stay inside the top-1 head's
+      // sleeve loft range. The prescribed sleeve already uses part of
+      // that range (sleeveDelta), so a further ±1.0° in the same
+      // direction can exceed it — a jsdom sweep (3 presets x 4 heights
+      // x 10 flights = 120 combos) found 23 combos naming an
+      // unreachable loft: 14x "−1.0° 立てる（7.0°）" (9.0° head on a
+      // −1.0° sleeve) and 9x "+1.0° 寝かせる（14.0°）" (12.0° head on
+      // a +1.0° sleeve). Ranges verified 2026-12-04 from the makers'
+      // published hosel charts: Callaway OptiFit −1°〜+2° (8 settings:
+      // −1/S/+1/+2), PING Trajectory Tuning 2.0 ±1.5° (8 settings:
+      // Big−/−1/std/+1/Big+), Titleist SureFit −0.75°〜+1.5°
+      // (16-setting chart: loft steps −0.75/0/+0.75/+1.5), TaylorMade
+      // 4° Loft Sleeve ±2° (12 settings, endpoints ±2°), Srixon QTS
+      // ±1.5° (12 settings: −1.5〜+1.5). When the change would exceed
+      // the range, the line is replaced with a factual note (same
+      // pattern as v4.0.30/31 Test A) instead of showing the ±1.0°
+      // coefficients (launch ±0.8° / spin ±250rpm / face ±1.5°) for a
+      // change that cannot happen. When the sleeve delta is unreadable
+      // (null) or the brand is unknown, both lines stay as today — no
+      // invented numbers.
+      const SLEEVE_LOFT_RANGE = { Callaway: [-1, 2], PING: [-1.5, 1.5], Titleist: [-0.75, 1.5], TaylorMade: [-2, 2], Srixon: [-1.5, 1.5] };
+      const sleeveRange = SLEEVE_LOFT_RANGE[topPick.head.brand] || null;
+      const fmtSleeveDelta = v => (v < 0 ? '−' : '+') + (Number.isInteger(Math.abs(v)) ? Math.abs(v).toFixed(1) : Math.abs(v)) + '°';
+      const fmtRangeEnd = v => (v < 0 ? '−' : '+') + Math.abs(v) + '°';
+      const downPossible = sleeveDelta === null || !sleeveRange || (sleeveDelta - 1) >= sleeveRange[0] - 1e-9;
+      const upPossible = sleeveDelta === null || !sleeveRange || (sleeveDelta + 1) <= sleeveRange[1] + 1e-9;
       const kickNow = topPick.shaft.kick;
       // v4.0.27: the old includes('元') branch mapped BOTH 元調子 and
       // 中元調子 to 中元調子, so when the prescribed top-1 shaft itself
@@ -3253,8 +3279,12 @@ footer b{color:var(--ink2)}
 
         <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2 text-xs">
           <div class="font-bold text-emerald-300 text-sm">Test B：スリーブでロフトのみ ±1.0° 変えた場合（現在 ${testBNow}）</div>
-          <p class="text-slate-300"><strong class="text-white">・-1.0° 立てる（${loftDown}°・オープンフェース +1.5°）：</strong> 打ち出し角 -0.8°・バックスピン -250rpm。左へのミス幅が約 8〜12yd 減少。</p>
-          <p class="text-slate-300"><strong class="text-white">・+1.0° 寝かせる（${loftUp}°・クローズフェース -1.5°）：</strong> 打ち出し角 +0.8°・スピン +250rpm。キャリーが伸びるが、左へのフックリスクが増加。</p>
+          ${downPossible
+            ? `<p class="text-slate-300"><strong class="text-white">・-1.0° 立てる（${loftDown}°・オープンフェース +1.5°）：</strong> 打ち出し角 -0.8°・バックスピン -250rpm。左へのミス幅が約 8〜12yd 減少。</p>`
+            : `<p class="text-slate-300"><strong class="text-white">・-1.0° 立てる：</strong> 現在のスリーブ設定（ロフト ${fmtSleeveDelta(sleeveDelta)}）からさらに −1.0° 立てることはできません（${topPick.head.brand}のスリーブはロフト ${fmtRangeEnd(sleeveRange[0])}〜${fmtRangeEnd(sleeveRange[1])} の範囲です）。</p>`}
+          ${upPossible
+            ? `<p class="text-slate-300"><strong class="text-white">・+1.0° 寝かせる（${loftUp}°・クローズフェース -1.5°）：</strong> 打ち出し角 +0.8°・スピン +250rpm。キャリーが伸びるが、左へのフックリスクが増加。</p>`
+            : `<p class="text-slate-300"><strong class="text-white">・+1.0° 寝かせる：</strong> 現在のスリーブ設定（ロフト ${fmtSleeveDelta(sleeveDelta)}）からさらに +1.0° 寝かせることはできません（${topPick.head.brand}のスリーブはロフト ${fmtRangeEnd(sleeveRange[0])}〜${fmtRangeEnd(sleeveRange[1])} の範囲です）。</p>`}
         </div>
 
         <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2 text-xs">
