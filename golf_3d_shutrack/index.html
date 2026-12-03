@@ -1386,7 +1386,15 @@
       // 打出し方向: 0.845*face + 0.155*path は TrackMan 計測の約85/15 (ドライバー) に合わせたもの (Jorgensen 1994 のDプレーン)。
       const launchH = +(0.845 * face + 0.155 * path + bulgeDelta).toFixed(1);
 
-      const baseSpin = chs * spinLoft * 5.0; // スピン係数: TrackMan 実測 (ドライバー最適時 2343-2563rpm) に校正。旧 6.015 は約500rpm多かった (2026-11-20)。
+      // スピン係数の速度依存 (2026-12-03): 42m/s以下では 5.0 のまま。
+      // 42m/s超では係数 = 5.0*42/chs とし、スピン = 210*spinLoft (速度に依らない)
+      // にする。根拠: TrackMan公表スピン (PGA平均 2545rpm/115mph, 松山 2417rpm,
+      // マキロイ 2321rpm, シェフラー ~2400rpm) は高速でも 2300-2550rpmで頭打ち
+      // であり、係数 5.0 一律では PGA平均 3495rpm (+950) と過大評価になる。
+      // Cd/Cl/スピン減衰は不変。デシャンボー (spinLoft 5.8°の極端なアッパー)
+      // は速度依存だけでは届かない (公表2866に対し現行1755→1218) 既知の残課題。
+      const spinCoeff = chs <= 42 ? 5.0 : 5.0 * 42 / chs;
+      const baseSpin = chs * spinLoft * spinCoeff;
       const vertGearSpinDelta = -impY * spec.vertGearSpin * (chs / 44.4);
       const heelSpinDelta = impX < 0 ? Math.abs(impX) * 50 * (chs / 44.4) : -impX * 28 * (chs / 44.4);
       const spinRate = Math.round(Math.max(800, Math.min(11500, baseSpin + vertGearSpinDelta + heelSpinDelta)));
