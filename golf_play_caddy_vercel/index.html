@@ -9881,8 +9881,17 @@
         let memo = '';
         try { memo = localStorage.getItem(studyMemoKey(hole.h)) || ''; } catch (e) {}
         const past = (shotHistoryData || []).filter(s => s.holeNum === hole.h).length;
+        // ★ v24.13: 仮座標ホールは Par/ヤードを出さない（仮置きの 153y 等の
+        //   偽値を一覧に出さない。ヘッダー・ホール選択リストと同一の扱い）。
+        //   KV取込中は「Par – / –y」とし、汚染プリセットを出さない。
+        //   それ以外は公式値を優先表示し、なければヘッダーと同じ直線距離を
+        //   使う（hole.yard＝経路長のまま出すとヘッダーと食い違う）。
+        let yardLabel;
+        if (hole.placeholder) yardLabel = '位置データ未取得';
+        else if (headerParYardPending) yardLabel = 'Par – / –y';
+        else yardLabel = `Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? calcDistanceYards(tee, pin)}y`;
         return `<div onclick="jumpToStudyHole(${idx})" style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:rgba(21,34,56,0.85); border-radius:8px; padding:8px 10px; cursor:pointer;">
-          <span style="font-size:12.5px; color:#fff;"><b>${hole.h}H</b> Par${hole.par} ${hole.yard || '--'}y <span style="color:#a3a892;">${bendText}</span></span>
+          <span style="font-size:12.5px; color:#fff;"><b>${hole.h}H</b> ${yardLabel} <span style="color:#a3a892;">${bendText}</span></span>
           <span style="font-size:11px; color:#a3a892; text-align:right;">${hazText}${memo ? ' ✎メモあり' : ''}${past ? ` 👣${past}打` : ''}</span>
         </div>`;
       }).join('');
