@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>サクラと会話 — AIボイス (v3.9.0)</title>
+<style>
+  :root{ --bg:#0b0e11; --ink:#e8ecef; --muted:#9aa4ad; --accent:#7fd8c6; --card:#141a1f; --line:#26303a; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
+  header{ display:flex; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid var(--line); }
+  header h1{ font-size:1.15rem; margin:0; }
+  header .sub{ color:var(--muted); font-size:.85rem; }
+  header a{ color:var(--accent); font-size:.9rem; margin-left:auto; }
+  main{ max-width:720px; margin:0 auto; padding:16px; }
+  .stage{ position:relative; height:min(78vw,420px); max-height:420px; background:#1a2127; border-radius:12px; overflow:hidden; }
+  .facebox{ position:absolute; left:50%; top:50%; height:100%; aspect-ratio:1/1; transform:translate(-50%,-50%); border-radius:6px; overflow:hidden; box-shadow:0 14px 44px rgba(0,0,0,.5); will-change:transform; background:#cfd4d7; }
+  .face-img{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #faceCanvas{ position:absolute; inset:0; width:100%; height:100%; display:none; }
+  .lid{ position:absolute; width:9.4%; height:4.3%; border-radius:50%; filter:blur(2.5px); transform:scaleY(.06); pointer-events:none; }
+  .lid-l{ left:38.55%; top:38.35%; transform-origin:50% 0; background:radial-gradient(ellipse at 50% 42%,#bf9a87 0%,#bb9483 55%,rgba(183,143,128,0) 82%); }
+  .lid-r{ left:57.2%; top:38.75%; transform-origin:50% 0; background:radial-gradient(ellipse at 50% 42%,#a98370 0%,#b08a78 55%,rgba(176,138,120,0) 82%); }
+  .status{ margin:12px 0 4px; font-weight:700; }
+  .subtitle{ color:var(--muted); font-size:.9rem; margin:0 0 12px; }
+  section{ background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin:12px 0; }
+  section h2{ font-size:1rem; margin:0 0 8px; }
+  .emo-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .emo-btn{ padding:10px 6px; border-radius:10px; border:1px solid var(--line); background:#1d252c; color:var(--ink); font-size:.92rem; cursor:pointer; }
+  .emo-btn[aria-pressed="true"]{ border-color:var(--accent); background:#123b34; color:#bff3e6; font-weight:700; }
+  .emo-meta{ color:var(--muted); font-size:.88rem; margin:8px 0 0; }
+  .emo-meta b{ color:var(--ink); }
+  .controls{ display:flex; gap:10px; flex-wrap:wrap; }
+  button.big{ padding:12px 20px; border-radius:999px; border:0; font-size:1rem; font-weight:700; cursor:pointer; }
+  #btnStart{ background:var(--accent); color:#06231d; }
+  #btnStop{ background:#3a2b2b; color:#ffd9d9; }
+  #btnReconnect{ background:#22303c; color:var(--ink); border:1px solid var(--line); }
+  .transcript{ min-height:90px; max-height:260px; overflow:auto; font-size:.95rem; line-height:1.7; }
+  .transcript div{ margin:6px 0; }
+  .tr-user{ color:#bcd7ff; }
+  .tr-ai{ color:#ffe9c9; }
+  .log{ font-size:.78rem; color:var(--muted); max-height:120px; overflow:auto; white-space:pre-wrap; }
+  .fineprint{ font-size:.82rem; color:var(--muted); text-align:center; }
+  .fineprint a{ color:var(--accent); }
+  #stageErr{ display:none; color:#ffb4b4; font-size:.85rem; margin:8px 0; }
+  #authNeeded{ text-align:center; padding:40px 16px; }
+  #authNeeded a{ color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>サクラと会話</h1><div class="sub">19歳の女性・サクラとライブ会話 — AIボイス v3.9.0</div></div>
+  <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a>
+</header>
+<main>
+  <div id="authNeeded" hidden>
+    <p>ログインが必要です。</p>
+    <p><a href="./index.html">メインページでログインする</a></p>
+  </div>
+  <div id="sakuraMain" hidden>
+    <div class="stage" aria-label="サクラの顔">
+      <div class="facebox" id="facebox">
+        <img class="face-img" id="faceImg" src="./assets/sakura-face.webp" alt="サクラの写真">
+        <canvas id="faceCanvas"></canvas>
+        <div class="lid lid-l" aria-hidden="true"></div>
+        <div class="lid lid-r" aria-hidden="true"></div>
+      </div>
+    </div>
+    <p id="stageErr" role="alert"></p>
+    <p class="status" id="statusText">待機中</p>
+    <p class="subtitle">感情モードを選んでから「会話をはじめる」を押してください。マイクで話しかけると、サクラが声で返答します。</p>
+    <section aria-label="感情モード">
+      <h2>感情モードを選ぶ</h2>
+      <div class="emo-grid" id="emoGrid"></div>
+      <p class="emo-meta">いまの感情: <b id="emoName">ふつう</b> ／ 強さ <b id="emoIntensityVal">100%</b></p>
+      <p class="emo-meta" id="emoNote"></p>
+    </section>
+    <section aria-label="会話">
+      <div class="controls">
+        <button class="big" id="btnStart" type="button">会話をはじめる</button>
+        <button class="big" id="btnStop" type="button" style="display:none">会話を終える</button>
+        <button class="big" id="btnReconnect" type="button" hidden>声に反映（再接続）</button>
+      </div>
+      <div class="transcript" id="transcript" aria-live="polite"></div>
+      <div class="log" id="log"></div>
+    </section>
+    <p class="fineprint">AIボイス v3.9.0 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a></p>
+  </div>
+</main>
+<script src="./assets/wawa-lipsync.umd.js"></script>
+<script>
+    (function(){
+      "use strict";
+      var VISEMES = {
+        sil:{open:0.02, wide:0.0,  label:'sil（無音）'},
+        PP: {open:0.0,  wide:0.1,  label:'PP（ぱ・ば・ま：閉唇）'},
+        FF: {open:0.18, wide:0.35, label:'FF（ふ）'},
+        TH: {open:0.28, wide:0.3,  label:'TH'},
+        DD: {open:0.3,  wide:0.2,  label:'DD（た・だ）'},
+        kk: {open:0.42, wide:0.05, label:'kk（か・が）'},
+        CH: {open:0.3,  wide:-0.35,label:'CH（ち・し）'},
+        SS: {open:0.16, wide:0.55, label:'SS（さ・す）'},
+        nn: {open:0.3,  wide:0.15, label:'nn（な）'},
+        RR: {open:0.38, wide:-0.2, label:'RR（ら）'},
+        aa: {open:0.95, wide:0.25, label:'aa（あ）'},
+        E:  {open:0.45, wide:0.75, label:'E（え）'},
+        I:  {open:0.22, wide:0.9,  label:'I（い）'},
+        O:  {open:0.7,  wide:-0.75,label:'O（お）'},
+        U:  {open:0.35, wide:-0.9, label:'U（う）'}
+      };
+
+
+      var lip = {
+        viseme:'sil', targetOpen:0.02, targetWide:0,
+        open:0.02, wide:0, level:0, targetLevel:0,
+        press:0, targetPress:0,
+        speaking:false,
+        smile:0.35
+      };
+
+      function setViseme(name){
+        var v = VISEMES[name]; if(!v) return;
+        lip.viseme = name; lip.targetOpen = v.open; lip.targetWide = v.wide;
+        lip.targetPress = (name === 'PP') ? 1 : 0;
+      }
+
+
+      var EMOTIONS = {
+        neutral: {name:'ふつう', brow:0, inner:0, eye:0, cheek:0, corner:0.15, blush:0, openBias:0, wideBias:0, grim:0, lipTint:0, tilt:0, tremble:0, dPitch:0, dRate:0, volume:1, breath:0},
+        // joy = AU6+AU12 (AU6 = AU12×0.6), slight AU26 open smile
+        joy:     {name:'喜 ・ 大喜び', brow:0.15, inner:0, eye:-0.2, cheek:0.36, corner:0.75, blush:0.25, openBias:0.15, wideBias:0.25, grim:0, lipTint:0.08, tilt:0.08, tremble:0, dPitch:0.28, dRate:0.22, volume:1, breath:0.05},
+        // anger = AU4+5+7+23: AU4 0.75, AU7 = AU4×0.4 (lid tension wins over the AU5 stare), AU23 pressed lips, jaw shut
+        anger:   {name:'怒 ・ 激怒', maxed:true, brow:-0.75, inner:0.05, eye:-0.3, cheek:0, corner:-0.2, blush:0.3, openBias:0, wideBias:-0.05, grim:0.5, lipTint:0, tilt:0, tremble:0.1, dPitch:0.22, dRate:0.3, volume:1, breath:0.05},
+        // sorrow = AU1+4+15: AU1 0.7 with a touch of AU4 (grief brows), AU15 0.7, lids droop, lips barely part (AU25)
+        sorrow:  {name:'哀 ・ 号泣', brow:-0.15, inner:0.7, eye:-0.25, cheek:0, corner:-0.7, blush:0, openBias:0.08, wideBias:-0.1, grim:0, lipTint:0, tilt:-0.1, tremble:0.15, dPitch:-0.18, dRate:-0.3, volume:0.72, breath:0.45},
+        // fun = AU6+AU12+AU27: AU12 0.8 is the one signature AU, AU6 = ×0.6, jaw stretch capped at 0.5
+        fun:     {name:'楽 ・ 爆笑', brow:0.25, inner:0, eye:-0.45, cheek:0.39, corner:0.8, blush:0.35, openBias:0.5, wideBias:0.4, grim:0, lipTint:0.08, tilt:0.15, tremble:0.1, dPitch:0.2, dRate:0.24, volume:1, breath:0.15},
+        // surprise = AU1+2+5+26: AU5 = brow×~0.55, AU26 jaw drop, round mouth
+        surprise:{name:'驚愕', brow:0.7, inner:0.5, eye:0.4, cheek:0, corner:0, blush:0, openBias:0.45, wideBias:-0.5, grim:0, lipTint:0, tilt:0, tremble:0, dPitch:0.3, dRate:0, volume:1, breath:0.2},
+        // pain = PSPI: AU4 + max(AU6,AU7) + max(AU9,AU10) + AU43. AU43 shut (eye −0.85) is the signature; AU9/10 → grim+stretch; mouth kept shut (no AU26 with lip tension)
+        pain:    {name:'痛い ・ 激痛', maxed:true, brow:-0.5, inner:0.3, eye:-0.85, cheek:0.3, corner:-0.3, blush:0.15, openBias:0.06, wideBias:0.45, grim:0.55, lipTint:0, tilt:-0.15, tremble:0.4, dPitch:-0.08, dRate:-0.22, volume:0.85, breath:0.3},
+        // ecstasy = AU1+2+26 (+ slight AU12): EXPANSION — brows up, jaw released; eyes half-lidded but not shut (no AU43)
+        ecstasy: {name:'悦 ・ 恍惚', maxed:true, brow:0.4, inner:0.4, eye:-0.3, cheek:0.12, corner:0.35, blush:0.75, openBias:0.3, wideBias:-0.05, grim:0, lipTint:0.4, tilt:0.3, tremble:0, dPitch:0.15, dRate:-0.13, volume:0.82, breath:0.8},
+        // fear = AU1+2+4+5+7+20+26: brows up yet drawn together, AU5 = ×~0.55 net of AU7 tension, AU20 stretch, AU26
+        fear:    {name:'恐怖', brow:0.55, inner:0.65, eye:0.35, cheek:0, corner:-0.35, blush:0, openBias:0.3, wideBias:0.55, grim:0.3, lipTint:0, tilt:0, tremble:0.6, dPitch:0.35, dRate:0.28, volume:0.92, breath:0.35},
+        // shy = AU12+6+1+4 + gaze down: AU6 = AU12×0.6, downcast lids stand in for the lowered gaze, blush carries it
+        shy:     {name:'照れ', maxed:true, brow:-0.1, inner:0.3, eye:-0.3, cheek:0.27, corner:0.6, blush:0.85, openBias:0.03, wideBias:0.1, grim:0, lipTint:0.3, tilt:0.2, tremble:0, dPitch:-0.05, dRate:-0.05, volume:0.68, breath:0.4},
+        // sexy = slight AU12 only + head tilt + eyes straight at the viewer (research: NOT melted-shut eyes)
+        sexy:    {name:'色っぽい ・ 艶っぽい', maxed:true, brow:0.1, inner:0.05, eye:-0.15, cheek:0.1, corner:0.3, blush:0.55, openBias:0.06, wideBias:-0.05, grim:0, lipTint:0.7, tilt:0.5, tremble:0, dPitch:-0.1, dRate:-0.15, volume:0.78, breath:1},
+        // alluring = AU12 mid (AU6 = ×0.6) + head tilt the other way + a relaxed narrow gaze
+        alluring:{name:'誘う ・ 小悪魔', maxed:true, brow:0.08, inner:0, eye:-0.25, cheek:0.24, corner:0.55, blush:0.45, openBias:0.05, wideBias:0.1, grim:0, lipTint:0.55, tilt:-0.45, tremble:0, dPitch:-0.02, dRate:-0.1, volume:0.85, breath:0.7}
+      };
+      var emoKey = 'neutral';
+      var emoTarget = {brow:0, inner:0, eye:0, cheek:0, corner:0.15, blush:0, openBias:0, wideBias:0, grim:0, lipTint:0, tilt:0, tremble:0};
+      var emoCur = {brow:0, inner:0, eye:0, cheek:0, corner:0.15, blush:0, openBias:0, wideBias:0, grim:0, lipTint:0, tilt:0, tremble:0};
+      var emoVoice = {dPitch:0, dRate:0, volume:1, breath:0};
+      function clampN(x, lo, hi){ return x < lo ? lo : (x > hi ? hi : x); }
+
+
+      var EMO_TAU = {brow:[110,300], inner:[170,360], eye:[85,210], cheek:[230,400], corner:[150,320], blush:[420,650], openBias:[130,260], wideBias:[130,260], grim:[105,270], lipTint:[320,520], tilt:[360,620], tremble:[60,160]};
+      var EMO_ASYM = {neutral:0.02, joy:0.07, anger:-0.06, sorrow:0.05, fun:0.09, surprise:0.03, pain:-0.08, ecstasy:0.05, fear:-0.04, shy:0.08, sexy:0.06, alluring:-0.09, custom:0.03};
+      function emoSpeedMul(){
+        if(emoKey === 'surprise' || emoKey === 'fear') return 0.55;
+        if(emoKey === 'anger' || emoKey === 'pain') return 0.8;
+        if(emoKey === 'shy' || emoKey === 'sexy' || emoKey === 'alluring' || emoKey === 'ecstasy') return 1.55;
+        return 1;
+      }
+      var emoEnv = { value:1, target:1 };
+      var dynState = { env:1 };
+      function envelopeForChunk(key, i, n){
+        if(n <= 1) return 1;
+        var f = i / (n - 1);
+        switch(key){
+          case 'surprise': return i === 0 ? 1.28 : 1.05 - 0.25 * f;
+          case 'anger':    return 0.92 + 0.30 * f;
+          case 'sorrow':   return 1.08 - 0.30 * f;
+          case 'fear':     return 1.05 + 0.18 * Math.sin(f * Math.PI);
+          case 'pain':     return 0.95 + 0.20 * (i % 2 ? 1 : 0.4);
+          case 'sexy': case 'alluring': case 'ecstasy':
+                           return 0.95 + 0.10 * Math.sin(f * Math.PI);
+          case 'joy': case 'fun':
+                           return 0.95 + 0.28 * Math.sin(Math.PI * Math.min(1, f + 0.1));
+          default:         return 1 + 0.12 * Math.sin(Math.PI * f);
+        }
+      }
+      var gaze = { x:0, y:0, tx:0, ty:0, next:1200 };
+      var gazeLabel = '正面';
+      function retargetGaze(now){
+        var r = Math.random(), gx = 0, gy = 0;
+        if(emoKey === 'shy'){ gy = 0.55; if(r < 0.45) gx = (r < 0.22 ? -0.5 : 0.5); }
+        else if(emoKey === 'fear'){ if(r < 0.55) gx = (r < 0.27 ? -0.7 : 0.7); gy = -0.1; }
+        else if(emoKey === 'anger'){ gx = 0; gy = 0; }
+        else if(emoKey === 'sexy' || emoKey === 'alluring'){ if(r < 0.25) gx = (r < 0.12 ? -0.3 : 0.3); gy = 0.1; }
+        else if(emoKey === 'surprise'){ gy = -0.25; }
+        else if(emoKey === 'ecstasy'){ gy = 0.3; gx = (Math.random() * 0.3 - 0.15); }
+        else if(emoKey === 'sorrow'){ gy = 0.35; }
+        else { if(r < 0.3){ gx = Math.random() * 0.8 - 0.4; gy = Math.random() * 0.3 - 0.15; } }
+        gaze.tx = gx; gaze.ty = gy;
+        gaze.next = now + (emoKey === 'fear' ? 500 + Math.random() * 700
+                        : (emoKey === 'anger' || emoKey === 'sexy') ? 1700 + Math.random() * 1500
+                        : 1000 + Math.random() * 1700);
+        gazeLabel = gy > 0.4 ? '下向き（視線を外す）' : (Math.abs(gx) > 0.4 ? (gx < 0 ? '左へ' : '右へ') : (gy < -0.15 ? 'やや上向き' : '正面'));
+      }
+      var microImp = null, microT0 = 0, microDur = 250, microLabel = '—';
+      var microCur = { brow:0, cheek:0, press:0, nose:0 };
+      function triggerMicro(){
+        var m = { brow:0, cheek:0, press:0, nose:0, label:'小さな眉の動き' };
+        switch(emoKey){
+          case 'surprise': case 'fear': m.brow = 0.22; m.label = '眉のフラッシュ'; break;
+          case 'anger': m.press = 0.30; m.label = '唇の締め'; break;
+          case 'pain': m.nose = 0.35; m.press = 0.15; m.label = '鼻のしわ＋食いしばり'; break;
+          case 'joy': case 'fun': case 'shy': m.cheek = 0.20; m.label = '頬の持ち上がり'; break;
+          case 'sorrow': m.brow = 0.15; m.label = '眉の内側の動き'; break;
+          case 'sexy': case 'alluring': case 'ecstasy': m.cheek = 0.10; m.brow = 0.08; m.label = 'ほのかな頬と眉'; break;
+        }
+        microImp = m; microT0 = performance.now();
+        microDur = 170 + Math.random() * 200;
+        microLabel = m.label;
+      }
+      var nod = { imp:0 };
+      function triggerNod(strength){ nod.imp = Math.max(nod.imp, strength); }
+      var prevLevel = 0;
+
+
+      var facebox = document.getElementById('facebox');
+      var faceImg = document.getElementById('faceImg');
+      var faceCanvas = document.getElementById('faceCanvas');
+      var lidL = facebox ? facebox.querySelector('.lid-l') : null;
+      var lidR = facebox ? facebox.querySelector('.lid-r') : null;
+
+      var WARP_VS = [
+        'attribute vec2 aPos;',
+        'uniform float uOpen; uniform float uWide; uniform float uPress; uniform float uSmile; uniform float uBlink;',
+        'uniform float uBrow; uniform float uInner; uniform float uEye; uniform float uCheek; uniform float uCorner; uniform float uGrim;',
+        'uniform float uAsymBrow; uniform float uAsymCorner; uniform float uGazeX; uniform float uGazeY; uniform float uMicroBrow; uniform float uMicroCheek;',
+        'varying vec2 vUv; varying float vGap;',
+        'float gauss(float x, float c, float s){ float d = (x - c) / s; return exp(-d * d); }',
+        'void main(){',
+        '  vec2 p = aPos;',
+        '  float cx = 0.5215; float seam = 0.592; float halfW = 0.071;',
+        '  float dxn = p.x - cx;',
+        '  float wMouth = gauss(p.x, cx, 0.088);',
+        '  float wJaw = gauss(p.x, cx, 0.175);',
+        '  float wCorner = gauss(abs(dxn), halfW, 0.030);',
+        '  float t = max(p.y - seam, 0.0);',
+        '  float jawProfile = smoothstep(0.0, 0.055, t) * (1.0 - smoothstep(0.15, 0.34, t));',
+        '  float lipBand = smoothstep(0.0, 0.012, t) * (1.0 - smoothstep(0.035, 0.10, t));',
+        '  float upBand = (1.0 - smoothstep(0.0, 0.045, seam - p.y)) * (1.0 - step(seam, p.y));',
+        '  float vBand = gauss(p.y, seam + 0.010, 0.032);',
+        '  float dy = 0.0; float dx = 0.0;',
+        // jaw travel is kept below the lip travel (research
+        // rule: jaw ≈ half the mouth opening) so the chin can
+        // never look dislocated at full open
+        '  dy += uOpen * 0.026 * wJaw * jawProfile;',
+        '  dy += uOpen * 0.018 * wMouth * lipBand;',
+        '  dy -= uOpen * 0.005 * wMouth * upBand;',
+        '  float cheek = gauss(p.x, cx - 0.138, 0.052) + gauss(p.x, cx + 0.138, 0.052);',
+        '  dy += uOpen * 0.005 * cheek * gauss(p.y, 0.505, 0.060);',
+        '  float roundA = max(-uWide, 0.0); float wideA = max(uWide, 0.0);',
+        '  dx += -sign(dxn) * roundA * 0.013 * wCorner * vBand;',
+        '  dx +=  sign(dxn) * wideA * 0.010 * wCorner * vBand;',
+        '  dy -= roundA * 0.004 * wMouth * lipBand;',
+        '  dy -= (wideA * 0.003 + uSmile * 0.004) * wCorner * vBand;',
+        '  dx += sign(dxn) * uSmile * 0.005 * wCorner * vBand;',
+        '  dy -= uPress * 0.005 * wMouth * lipBand;',
+        '  dy += uPress * 0.0025 * wMouth * upBand;',
+        // --- emotion warp: brows, eyes, cheeks, mouth corners, grimace ---
+        // brows: overall raise (surprise/fear) or lower (anger)
+        '  float browSide = p.x < 0.525 ? -1.0 : 1.0;',
+        '  float wBrow = (gauss(p.x, 0.435, 0.075) + gauss(p.x, 0.615, 0.075)) * gauss(p.y, 0.352, 0.034) * (1.0 + uAsymBrow * browSide);',
+        '  dy -= (uBrow + uMicroBrow) * 0.016 * wBrow;',
+        // inner brows up: sadness / pain / fear (eight-shaped brows)
+        '  float wInner = (gauss(p.x, 0.482, 0.032) + gauss(p.x, 0.568, 0.032)) * gauss(p.y, 0.352, 0.034);',
+        '  dy -= uInner * 0.015 * wInner;',
+        '  dy += uInner * 0.006 * (wBrow - wInner);',
+        // eyes: widen by expanding around the eye centre
+        '  float wEyeL = gauss(p.x, 0.435, 0.058) * gauss(p.y, 0.398, 0.045);',
+        '  float wEyeR = gauss(p.x, 0.618, 0.058) * gauss(p.y, 0.400, 0.045);',
+        '  float wEye = wEyeL + wEyeR;',
+        '  dx += uGazeX * 0.010 * wEye;',
+        '  dy += uGazeY * 0.008 * wEye;',
+        '  dy += (p.y - 0.399) * max(uEye, 0.0) * 0.38 * wEye;',
+        // eyelid lowering: blink (uBlink) + squint/shut (uEye<0)
+        // + the cheek-raise coupling of a genuine smile (AU6).
+        // The photo's own upper-lid skin descends toward the
+        // lash line (masked so the brow stays put) and the lower
+        // lid rises a little, so a closed eye keeps its lash
+        // line and natural shading instead of being covered by
+        // a flat skin-coloured patch.
+        '  float lidAmt = clamp(uBlink + clamp(-uEye, 0.0, 1.0) * 0.92 + uCheek * 0.20, 0.0, 1.0);',
+        '  float lashY = 0.412;',
+        '  float upMask = smoothstep(0.352, 0.384, p.y) * (1.0 - step(lashY, p.y));',
+        '  float dnMask = step(lashY, p.y) * (1.0 - smoothstep(0.430, 0.452, p.y));',
+        '  dy += lidAmt * (lashY - p.y) * 0.94 * upMask * wEye;',
+        '  dy -= lidAmt * (p.y - lashY) * 0.30 * dnMask * wEye;',
+        // cheeks raised by joy / bliss
+        '  float wCheek = (gauss(p.x, 0.398, 0.062) + gauss(p.x, 0.648, 0.062)) * gauss(p.y, 0.512, 0.058);',
+        '  dy -= (uCheek + uMicroCheek) * 0.010 * wCheek * (1.0 + uAsymCorner * 0.6 * (p.x < 0.5215 ? -1.0 : 1.0));',
+        // mouth corners: up = smile, down = frown (anger /
+        // sorrow). Corrective: the corner lift relaxes as the
+        // jaw opens — a real face cannot hold a maximal corner
+        // pull at a wide-open jaw, and stacking both at full
+        // strength is what twisted the mouth into a grimace.
+        '  float cornerEff = uCorner * (1.0 - 0.35 * uOpen) * (1.0 + uAsymCorner * sign(dxn));',
+        '  dy -= cornerEff * 0.011 * wCorner * vBand;',
+        '  dx += sign(dxn) * max(cornerEff, 0.0) * 0.005 * wCorner * vBand;',
+        '  dx += sign(dxn) * max(-cornerEff, 0.0) * 0.003 * wCorner * vBand;',
+        // grimace: corners pulled out and slightly down (pain / strain)
+        '  dx += sign(dxn) * uGrim * 0.013 * wCorner * vBand;',
+        '  dy += uGrim * 0.005 * wCorner * vBand;',
+        '  dy += uGrim * 0.004 * wMouth * lipBand;',
+        '  p.x += dx; p.y += dy;',
+        '  vUv = vec2(aPos.x, aPos.y);',
+        // the inner-lip tone only fades in once the jaw has
+        // genuinely dropped; at a slight parting the photo's own
+        // lips carry the look (painting the tone in early made a
+        // pink blob that read as a tongue / swollen lower lip)
+        '  vGap = uOpen * smoothstep(0.18, 0.50, uOpen) * gauss(aPos.x, cx, 0.060) * gauss(aPos.y, seam + 0.006, 0.017) * (1.0 - roundA * 0.30);',
+        '  gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0);',
+        '}'
+      ].join('\n');
+      var WARP_FS = [
+        'precision mediump float;',
+        'varying vec2 vUv; varying float vGap;',
+        'uniform sampler2D uTex; uniform float uBlush; uniform float uLip;',
+        'float g2(vec2 p, vec2 c, float s){ vec2 d = (p - c) / s; return exp(-dot(d, d)); }',
+        'void main(){',
+        '  vec4 col = texture2D(uTex, vUv);',
+        '  float g = clamp(vGap * 1.45, 0.0, 1.0);',
+        '  float grad = smoothstep(0.572, 0.628, vUv.y);',
+        '  vec3 inner = mix(vec3(0.600, 0.400, 0.365), vec3(0.765, 0.560, 0.520), grad);',
+        '  float lum = dot(col.rgb, vec3(0.299, 0.587, 0.114));',
+        '  float darkBoost = 1.0 - smoothstep(0.10, 0.50, lum);',
+        '  float mixAmt = g * clamp(0.55 + 0.45 * darkBoost, 0.0, 1.0);',
+        '  col.rgb = mix(col.rgb, inner, mixAmt * 0.88);',
+        // cheek blush for bliss / shyness / flushed anger
+        '  float bl = uBlush * (g2(vUv, vec2(0.392, 0.512), 0.088) + g2(vUv, vec2(0.652, 0.515), 0.088));',
+        '  col.rgb = mix(col.rgb, vec3(0.85, 0.52, 0.47), clamp(bl, 0.0, 1.0) * 0.30);',
+        // lip colour + gloss for the alluring looks: deepen the
+        // lips toward a saturated rose and lift their highlights
+        '  float lipM = g2(vUv, vec2(0.5215, 0.592), 0.085) * (1.0 - g2(vUv, vec2(0.5215, 0.592), 0.028));',
+        '  float lipBand = smoothstep(0.545, 0.575, vUv.y) * (1.0 - smoothstep(0.605, 0.64, vUv.y)) * g2(vec2(vUv.x), vec2(0.5215), 0.085);',
+        '  float lm = clamp(max(lipM * 0.35, lipBand), 0.0, 1.0) * uLip;',
+        '  col.rgb = mix(col.rgb, vec3(0.75, 0.37, 0.39), lm * 0.30);',
+        '  col.rgb += vec3(0.10, 0.05, 0.04) * lm * smoothstep(0.45, 0.75, lum);',
+        '  gl_FragColor = col;',
+        '}'
+      ].join('\n');
+
+      var gl = null, warpU = {}, warpReady = false;
+      function initWarp(){
+        if(!faceCanvas || !faceImg) return;
+        try{ gl = faceCanvas.getContext('webgl', { antialias:true, alpha:false }); }catch(e){ gl = null; }
+        if(!gl) return; // WebGL unavailable: the plain <img> stays visible
+        function shader(type, src){
+          var s = gl.createShader(type);
+          gl.shaderSource(s, src); gl.compileShader(s);
+          return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+        }
+        var vs = shader(gl.VERTEX_SHADER, WARP_VS), fs = shader(gl.FRAGMENT_SHADER, WARP_FS);
+        if(!vs || !fs) { gl = null; return; }
+        var prog = gl.createProgram();
+        gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+        if(!gl.getProgramParameter(prog, gl.LINK_STATUS)){ gl = null; return; }
+        gl.useProgram(prog);
+        // grid mesh in photo space (x right, y down, 0..1)
+        var SEG = 150, verts = [], idx = [];
+        for(var j = 0; j <= SEG; j++) for(var i = 0; i <= SEG; i++) verts.push(i / SEG, j / SEG);
+        for(var y = 0; y < SEG; y++) for(var x = 0; x < SEG; x++){
+          var a = y * (SEG + 1) + x, b = a + 1, c2 = a + SEG + 1, d = c2 + 1;
+          idx.push(a, c2, b, b, c2, d);
+        }
+        var posBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+        var idxBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+        var aPos = gl.getAttribLocation(prog, 'aPos');
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+        var tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, faceImg);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.uniform1i(gl.getUniformLocation(prog, 'uTex'), 0);
+        warpU.open = gl.getUniformLocation(prog, 'uOpen');
+        warpU.wide = gl.getUniformLocation(prog, 'uWide');
+        warpU.press = gl.getUniformLocation(prog, 'uPress');
+        warpU.smile = gl.getUniformLocation(prog, 'uSmile');
+        warpU.blink = gl.getUniformLocation(prog, 'uBlink');
+        warpU.brow = gl.getUniformLocation(prog, 'uBrow');
+        warpU.inner = gl.getUniformLocation(prog, 'uInner');
+        warpU.eye = gl.getUniformLocation(prog, 'uEye');
+        warpU.cheek = gl.getUniformLocation(prog, 'uCheek');
+        warpU.corner = gl.getUniformLocation(prog, 'uCorner');
+        warpU.grim = gl.getUniformLocation(prog, 'uGrim');
+        warpU.blush = gl.getUniformLocation(prog, 'uBlush');
+        warpU.lipTint = gl.getUniformLocation(prog, 'uLip');
+        warpU.asymBrow = gl.getUniformLocation(prog, 'uAsymBrow');
+        warpU.asymCorner = gl.getUniformLocation(prog, 'uAsymCorner');
+        warpU.gazeX = gl.getUniformLocation(prog, 'uGazeX');
+        warpU.gazeY = gl.getUniformLocation(prog, 'uGazeY');
+        warpU.microBrow = gl.getUniformLocation(prog, 'uMicroBrow');
+        warpU.microCheek = gl.getUniformLocation(prog, 'uMicroCheek');
+        warpU.count = idx.length;
+        warpReady = true;
+        faceCanvas.style.display = 'block';
+        faceImg.style.visibility = 'hidden';
+      }
+      if(faceImg && faceImg.complete && faceImg.naturalWidth > 0) initWarp();
+      else if(faceImg) faceImg.addEventListener('load', initWarp);
+
+      function drawWarp(){
+        if(!gl || !warpReady) return;
+        var cw = faceCanvas.clientWidth, ch = faceCanvas.clientHeight;
+        if(!cw || !ch) return;
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        var bw = Math.min(1100, Math.round(cw * dpr)), bh = Math.min(1100, Math.round(ch * dpr));
+        if(faceCanvas.width !== bw || faceCanvas.height !== bh){
+          faceCanvas.width = bw; faceCanvas.height = bh;
+        }
+        gl.viewport(0, 0, bw, bh);
+        var openEff = lip.speaking ? clamp01(lip.open + emoCur.openBias * 0.32) : clamp01(Math.max(lip.open, emoCur.openBias));
+        var wideEff = clampN(lip.wide + emoCur.wideBias * (lip.speaking ? 0.5 : 1), -1, 1);
+        // audio-envelope modulation: the live level nudges brow /
+        // eyes by a few % of full scale only, so the face follows
+        // the voice inside the sentence without fighting the
+        // authored emotion (anger/pain invert the brow nudge:
+        // louder = brows lower harder)
+        var lvlMod = clampN((lip.level - 0.30) * 0.30, -0.10, 0.16);
+        var browMod = (emoKey === 'anger' || emoKey === 'pain') ? -lvlMod * 0.25 : lvlMod * 0.30;
+        gl.uniform1f(warpU.open, openEff);
+        gl.uniform1f(warpU.wide, wideEff);
+        gl.uniform1f(warpU.press, clamp01(lip.press + microCur.press));
+        // uSmile is the gentle resting smile only. The emotion
+        // corner used to be fed in here AS WELL AS through
+        // uCorner, so every smile/frown was applied twice and
+        // the mouth twisted — the double application is removed.
+        gl.uniform1f(warpU.smile, clamp01(lip.smile));
+        if(warpU.blink) gl.uniform1f(warpU.blink, clamp01(blinkAmt));
+        if(warpU.brow) gl.uniform1f(warpU.brow, clampN(emoCur.brow + browMod, -1.1, 1.1));
+        if(warpU.inner) gl.uniform1f(warpU.inner, clampN(emoCur.inner, 0, 1.2));
+        // upper-face grouping: the lids follow the brows by a
+        // fraction, so brow and eye can never decouple into the
+        // "brows up but eyes dead" mismatch that reads as broken
+        if(warpU.eye) gl.uniform1f(warpU.eye, clampN(emoCur.eye + emoCur.brow * 0.15 + lvlMod * 0.15, -1.0, 1.0));
+        if(warpU.cheek) gl.uniform1f(warpU.cheek, clamp01(emoCur.cheek));
+        if(warpU.corner) gl.uniform1f(warpU.corner, clampN(emoCur.corner, -1.15, 1.15));
+        if(warpU.grim) gl.uniform1f(warpU.grim, clamp01(emoCur.grim + microCur.nose * 0.5));
+        if(warpU.blush) gl.uniform1f(warpU.blush, clamp01(emoCur.blush));
+        if(warpU.lipTint) gl.uniform1f(warpU.lipTint, clamp01(emoCur.lipTint));
+        if(warpU.asymBrow || warpU.asymCorner){
+          var wt = performance.now() / 1000;
+          var wander = Math.sin(wt * 0.37) * 0.02 + Math.sin(wt * 0.83 + 1.3) * 0.015;
+          var asymBase = (EMO_ASYM[emoKey] != null ? EMO_ASYM[emoKey] : 0.03);
+          if(warpU.asymBrow) gl.uniform1f(warpU.asymBrow, clampN(asymBase + wander, -0.12, 0.12));
+          if(warpU.asymCorner) gl.uniform1f(warpU.asymCorner, clampN(asymBase * 0.9 + wander * 0.7, -0.12, 0.12));
+        }
+        if(warpU.gazeX) gl.uniform1f(warpU.gazeX, clampN(gaze.x, -1, 1));
+        if(warpU.gazeY) gl.uniform1f(warpU.gazeY, clampN(gaze.y, -1, 1));
+        if(warpU.microBrow) gl.uniform1f(warpU.microBrow, clampN(microCur.brow, -0.4, 0.4));
+        if(warpU.microCheek) gl.uniform1f(warpU.microCheek, clamp01(microCur.cheek));
+        gl.drawElements(gl.TRIANGLES, warpU.count, gl.UNSIGNED_SHORT, 0);
+      }
+
+      var clockStart = performance.now();
+      var lastFrame = clockStart;
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function clamp01(x){ return x < 0 ? 0 : (x > 1 ? 1 : x); }
+      // exponential approach with a time constant (ms): smooth at any fps
+      function approach(cur, target, tau, dt){
+        var k = 1 - Math.exp(-dt / tau);
+        return cur + (target - cur) * k;
+      }
+
+      /* blink: the original, simplest motion from the first
+         version of this page — one short, linear close-and-open,
+         nothing else. No shut hold, no double blink, no easing:
+         the cover rises and falls at a constant rate over
+         ~170ms total, like the early build did. */
+      var blink = { start:-1, next: 1800 + Math.random() * 1800, dur: 170, lastEnd: 0 };
+      var blinkAmt = 0; // current blink cover 0..1, fed to the shader each frame
+      function blinkCover(now){
+        if(blink.start < 0){
+          if(now >= blink.next) blink.start = now;
+          else return 0;
+        }
+        var p = (now - blink.start) / blink.dur;
+        if(p >= 1){
+          blink.start = -1;
+          blink.lastEnd = now;
+          blink.next = now + 3000 + Math.random() * 2800;
+          return 0;
+        }
+        return p < 0.5 ? p * 2 : (1 - p) * 2;
+      }
+
+      function tick(){
+        requestAnimationFrame(tick);
+        try{
+          var now = performance.now();
+          var dt = Math.min(64, now - lastFrame); lastFrame = now;
+          var t = (now - clockStart) / 1000;
+          // mouth: quick to open (attack ~55ms), a little slower to
+          // close (release ~115ms) — how a real jaw behaves
+          lip.open = approach(lip.open, lip.targetOpen, lip.targetOpen > lip.open ? 55 : 115, dt);
+          lip.wide = approach(lip.wide, lip.targetWide, 95, dt);
+          lip.level = approach(lip.level, lip.targetLevel, lip.targetLevel > lip.level ? 70 : 150, dt);
+          lip.press = approach(lip.press, lip.targetPress, lip.targetPress > lip.press ? 60 : 100, dt);
+          lip.smile = approach(lip.smile, lip.speaking ? 0.65 : 0.35, 420, dt);
+          // emotion: smooth every face parameter toward its target
+          // dynamic timeline: the envelope (onset ~260ms /
+          // offset ~540ms, apex jitter) scales the preset while
+          // speaking; each AU then approaches its effective
+          // target with its OWN attack/decay time constant,
+          // sped up or slowed down by the emotion family
+          emoEnv.value = approach(emoEnv.value, ttsSpeaking ? emoEnv.target : 1, emoEnv.target > emoEnv.value ? 260 : 540, dt);
+          var apexJitter = ttsSpeaking ? (Math.sin(now * 0.0073) * 0.012 + Math.sin(now * 0.0137 + 0.7) * 0.009) : 0;
+          var envScale = clampN(emoEnv.value + apexJitter, 0.55, 1.30);
+          dynState.env = envScale;
+          var speedMul = emoSpeedMul();
+          for(var ek in emoCur){
+            var tauPair = EMO_TAU[ek] || [190, 300];
+            var rawTgt = emoTarget[ek] || 0;
+            var effTgt = (ek === 'tilt' || ek === 'tremble') ? rawTgt
+              : (ek === 'corner') ? 0.15 + (rawTgt - 0.15) * envScale
+              : rawTgt * envScale;
+            var tau = ((Math.abs(effTgt) > Math.abs(emoCur[ek])) ? tauPair[0] : tauPair[1]) * speedMul;
+            emoCur[ek] = approach(emoCur[ek], effTgt, tau, dt);
+          }
+          // gaze: retarget on schedule, then jump fast (saccade)
+          if(now >= gaze.next) retargetGaze(now);
+          gaze.x = approach(gaze.x, gaze.tx, 45, dt);
+          gaze.y = approach(gaze.y, gaze.ty, 45, dt);
+          // micro-expressions: fast attack, ~150-400ms life
+          var mTgt = (microImp && now - microT0 < microDur) ? microImp : null;
+          for(var mk in microCur){
+            var mv = mTgt ? (mTgt[mk] || 0) : 0;
+            microCur[mk] = approach(microCur[mk], mv, mv > microCur[mk] ? 55 : 150, dt);
+          }
+          if(microImp && now - microT0 >= microDur + 250) microImp = null;
+          // head nod: clause triggers set the impulse; loud
+          // onsets add a smaller one; it decays over ~240ms
+          if(lip.speaking && prevLevel <= 0.55 && lip.level > 0.55) triggerNod(0.5);
+          prevLevel = lip.level;
+          nod.imp = approach(nod.imp, 0, 240, dt);
+
+          // blink: the same ~170ms linear close-and-open as
+          // before — only what the cover value drives has
+          // changed. It now lowers the photo's own eyelids in
+          // the shader (uBlink), and held eye closure from an
+          // emotion is done by the same mesh warp (uEye), never
+          // by pasting the flat veils over the eyes. The veils
+          // remain only as the no-WebGL fallback, blink only.
+          // blink scheduling only (the ~170ms linear motion
+          // itself is unchanged): postpone a blink that would
+          // land on an emphatic loud moment, and let one come
+          // soon at a speech pause (blink bursts at pauses)
+          if(lip.speaking && blink.start < 0){
+            if(lip.level > 0.55 && now >= blink.next - 40 && now < blink.next + 400) blink.next = now + 140;
+            else if(lip.viseme === 'sil' && blink.next - now > 1800 && now - blink.lastEnd > 900) blink.next = now + 250;
+          }
+          blinkAmt = blinkCover(now);
+          drawWarp();
+          if(lidL){
+            if(warpReady){ lidL.style.display = 'none'; lidR.style.display = 'none'; }
+            else{
+              var ls = (0.06 + blinkAmt * 0.94).toFixed(3);
+              lidL.style.transform = 'scaleY(' + ls + ')'; lidR.style.transform = 'scaleY(' + ls + ')';
+            }
+          }
+          // breathing with a wandering period (~5–6.5s) and slow,
+          // continuous head drift — layered slow sines instead of
+          // random jumps, so the head never snaps or ticks
+          if(facebox){
+            var amp = reduced ? 0.15 : 1;
+            var ampBase = amp;
+            // stillness on shock/fear: drift and breathing shrink,
+            // the tilt and tremble terms below keep their own amp
+            amp = amp * ((emoKey === 'surprise' || emoKey === 'fear') ? 0.4 : 1);
+            var leanF = (emoKey === 'sexy' || emoKey === 'alluring') ? 0.0075 : (emoKey === 'ecstasy' ? 0.004 : 0);
+            // breathing deepens with the voice's breath setting
+            var breathAmp = 1 + (emoVoice.breath || 0) * 1.1;
+            var br = Math.sin(t * 1.08 + Math.sin(t * 0.21) * 0.7);
+            var sc = 1.012 + br * 0.0032 * amp * breathAmp + lip.level * 0.0012 + leanF + nod.imp * 0.002;
+            var tx = (Math.sin(t * 0.19) * 0.07 + Math.sin(t * 0.073 + 1.7) * 0.05) * amp;
+            var ty = (-br * 0.055 * breathAmp + lip.level * 0.035) * amp + nod.imp * 0.16 * ampBase;
+            var rz = (Math.sin(t * 0.15 + 0.5) * 0.13 + Math.sin(t * 0.041) * 0.10) * amp
+                   + emoCur.tilt * 1.15
+                   + (emoCur.tremble > 0.02 ? Math.sin(t * 31) * 0.22 * emoCur.tremble * ampBase : 0);
+            facebox.style.transform = 'translate(-50%,-50%) translate(' + tx.toFixed(3) + '%,' + ty.toFixed(3) +
+              '%) rotate(' + rz.toFixed(3) + 'deg) scale(' + sc.toFixed(4) + ')';
+          }
+        }catch(e){ /* keep loop alive */ }
+      }
+      requestAnimationFrame(tick);
+      var wawa = null, wawaTimer = null;
+      function getWawa(){
+        var lib = window['Wawa-lipsync'];
+        if(!lib || !lib.Lipsync) return null;
+        if(!wawa) wawa = new lib.Lipsync();
+        if(wawa.audioContext && wawa.audioContext.state === 'suspended') wawa.audioContext.resume();
+        return wawa;
+      }
+      function startWawaPoll(){
+        stopWawaPoll();
+        wawaTimer = setInterval(function(){
+          if(!wawa) return;
+          try{ wawa.processAudio(); }catch(e){ return; }
+          var v = String(wawa.viseme || 'viseme_sil').replace('viseme_', '');
+          if(VISEMES[v]) setViseme(v);
+          var vol = (wawa.features && typeof wawa.features.volume === 'number') ? wawa.features.volume : 0;
+          lip.targetLevel = Math.min(1, vol * 2.4);
+          // live audio drives the same dynamic layer: louder
+          // passages raise the emotion envelope a little, and a
+          // strong open vowel can carry a micro-expression
+          emoEnv.target = 0.95 + Math.min(0.25, vol * 0.3);
+          if(v === 'aa' && vol > 0.5 && Math.random() < 0.3) triggerMicro();
+        }, 40);
+      }
+      function stopWawaPoll(){
+        if(wawaTimer){ clearInterval(wawaTimer); wawaTimer = null; }
+      }
+      function idleMouth(){
+        stopWawaPoll(); setViseme('sil'); lip.targetLevel = 0; lip.speaking = false;
+        emoEnv.target = 1;
+      }
+
+
+      function applyEmotion(key){
+        var p = EMOTIONS[key]; if(!p) return;
+        emoKey = key;
+        // Six presets (sexy / alluring / anger / pain / ecstasy /
+        // shy) are pinned to MAXIMUM strength (v0.92, user
+        // request): face and voice both run at k=2, the top of
+        // the intensity range, so every warp channel saturates
+        // at its soft cap and the voice contour deviations are
+        // doubled. The intensity slider is locked at 200% while
+        // one of them is selected.
+        var k = p.maxed ? 2 : Number(emoIntensityEl ? emoIntensityEl.value : 100) / 100;
+        if(emoIntensityEl){
+          emoIntensityEl.value = Math.round(k * 100);
+          emoIntensityEl.disabled = !!p.maxed;
+        }
+        ['brow','inner','eye','cheek','corner','blush','openBias','wideBias','grim','lipTint','tilt','tremble'].forEach(function(f){
+          emoTarget[f] = (p[f] || 0) * k;
+        });
+        emoTarget.corner = 0.15 + (p.corner - 0.15) * k; // keep the resting smile as the pivot
+        // soft caps: past these amounts a 2D photo warp stops
+        // reading as a stronger expression and starts reading as
+        // damage, so higher intensity saturates instead of
+        // tearing the face (corrective-cap, FACS rigs do the same)
+        var CAPS = {brow:[-1,1], inner:[0,1.1], eye:[-1,1], cheek:[0,1], corner:[-1.1,1.1], blush:[0,1], openBias:[0,0.5], wideBias:[-0.9,0.9], grim:[0,0.85], lipTint:[0,1], tilt:[-0.8,0.8], tremble:[0,0.8]};
+        for(var cf in CAPS) emoTarget[cf] = clampN(emoTarget[cf], CAPS[cf][0], CAPS[cf][1]);
+        emoVoice = {
+          dPitch: p.dPitch * k, dRate: p.dRate * k,
+          volume: clampN(1 - (1 - p.volume) * k, 0.5, 1),
+          breath: clamp01(p.breath * k)
+        };
+        if(emoSampleEl) emoSampleEl.value = p.line || p.sample;
+        if(emoIntensityValEl) emoIntensityValEl.textContent = Math.round(k * 100) + '%';
+        syncEmoUI();
+        if(emoStatusEl) emoStatusEl.innerHTML = '「<b>' + p.name + '</b>」に設定しました（強さ ' + Math.round(k * 100) + '%' + (p.maxed ? '＝最大固定' : '') + '）。顔はステージにすぐ反映されます。感情ボタンを押すと、この表情で採用音声（Google Live版）が再生されます。';
+      }
+
+
+      /* ================= Sakura Live (Gemini Live API) =================
+         v3.9.0: サクラ専用ライブ会話ページ。既存アプリ (index.html) と
+         同じ仕組み: POST /api/token でエフェメラルトークンを取り、
+         wss BidiGenerateContentConstrained に WebSocket 接続する。
+         生キーはブラウザに持たない。声は Leda。
+         口パクの繋ぎ方: Live API の返答 PCM は AudioBufferSource で
+         再生するが、その Source を wawa-lipsync 自身の AudioContext
+         上で作り、wawa の AnalyserNode に繋いでから出力へ出す
+         (analyser は音声を素通しする)。wawa.processAudio() を 40ms
+         ごとに呼ぶ既存ポーリングが、実音声のスペクトルからビセームを
+         検出して口を駆動する。振幅だけの偽口パクは使わない。
+         createMediaElementSource は <audio> 要素専用のため使えない。 */
+      var LIVE_MODEL_NAME = 'models/gemini-3.8-live';
+      var SAKURA_VOICE = 'Leda';
+      var SAKURA_PERSONA = 'あなたはサクラ。19歳の女性。明るく、自然な日本語で話す日常の会話パートナー。相手の話をよく聞き、共感しながら返答する。';
+      var EMO_JA = { neutral:'ふつう', joy:'大喜び', anger:'激怒', sorrow:'号泣', fun:'爆笑', surprise:'驚愕', pain:'激痛', ecstasy:'悦・恍惚', fear:'恐怖', shy:'照れ', sexy:'色っぽい・艶っぽい', alluring:'誘う・小悪魔' };
+      var EMO_ORDER = ['neutral','joy','anger','sorrow','fun','surprise','pain','ecstasy','fear','shy','sexy','alluring'];
+      var EMO_LABEL = { neutral:'ふつう', joy:'大喜び', anger:'激怒', sorrow:'号泣', fun:'爆笑', surprise:'驚愕', pain:'激痛', ecstasy:'悦・恍惚', fear:'恐怖', shy:'照れ', sexy:'色っぽい・艶っぽい', alluring:'誘う・小悪魔' };
+      var ttsSpeaking = false; // 顔エンジンの tick() が参照する AI 発話フラグ
+      var emoIntensityEl = null, emoSampleEl = null, emoStatusEl = null, emoVoiceInfoEl = null;
+      var emoNameEl = document.getElementById('emoName');
+      var emoIntensityValEl = document.getElementById('emoIntensityVal');
+      function syncEmoUI(){
+        if(emoNameEl) emoNameEl.textContent = EMOTIONS[emoKey] ? EMOTIONS[emoKey].name : 'カスタム';
+        document.querySelectorAll('#emoGrid .emo-btn').forEach(function(b){
+          b.setAttribute('aria-pressed', b.getAttribute('data-emo') === emoKey ? 'true' : 'false');
+        });
+      }
+
+      var S = {
+        ws:null, isConnecting:false, isConnected:false, isSessionReady:false,
+        expectClose:false, reconnectAttempts:0, reconnectTimer:null,
+        sessionResumptionHandle:null, ephemeralToken:null, _resumeWithSameToken:false,
+        audioCtx:null, micStream:null, workletNode:null, processorNode:null,
+        micSource:null, filterHighpass:null, filterLowpass:null, zeroGainNode:null,
+        scheduledSources:[], nextStartTime:0, isAiSpeaking:false, aiTurnActive:false,
+        _turnCompleteSeen:false, _aiTurnEndTimer:null, suppressAiAudio:false, suppressUntil:0,
+        isUserSpeaking:false, _bargeInConfirmed:false, _userTextAccum:'',
+        _aiTextEl:null, txChunks:0, rxChunks:0, droppedChunks:0, micGain:1.6
+      };
+      var wawaAnalyserConnected = false;
+      var emoChangedMidSession = false;
+
+      function $(id){ return document.getElementById(id); }
+      function setStatus(txt){ var el = $('statusText'); if(el) el.textContent = txt; }
+      function setNote(txt){ var el = $('emoNote'); if(el) el.textContent = txt || ''; }
+      function logLine(msg){
+        var el = $('log'); if(!el) return;
+        var d = document.createElement('div'); d.textContent = msg;
+        el.appendChild(d); el.scrollTop = el.scrollHeight;
+      }
+      function addTranscript(role, text){
+        if(!text) return;
+        var box = $('transcript'); if(!box) return;
+        var d = document.createElement('div');
+        d.className = 'tr-' + role;
+        d.textContent = (role === 'user' ? 'あなた: ' : 'サクラ: ') + text;
+        box.appendChild(d); box.scrollTop = box.scrollHeight;
+      }
+      function appendAiTextChunk(text){
+        if(!text) return;
+        if(!S._aiTextEl){
+          var box = $('transcript'); if(!box) return;
+          S._aiTextEl = document.createElement('div');
+          S._aiTextEl.className = 'tr-ai';
+          S._aiTextEl.textContent = 'サクラ: ';
+          box.appendChild(S._aiTextEl);
+        }
+        S._aiTextEl.textContent += text;
+        var box2 = $('transcript'); if(box2) box2.scrollTop = box2.scrollHeight;
+      }
+      function finalizeAiText(){ S._aiTextEl = null; }
+      function flushUserTranscription(){
+        if(S._userTextAccum){ addTranscript('user', S._userTextAccum); S._userTextAccum = ''; }
+      }
+
+      function showMain(){ var m = $('sakuraMain'); if(m) m.hidden = false; var a = $('authNeeded'); if(a) a.hidden = true; }
+      function showAuthNeeded(){ var m = $('sakuraMain'); if(m) m.hidden = true; var a = $('authNeeded'); if(a) a.hidden = false; setStatus('ログインが必要です'); }
+
+      async function checkAuth(){
+        var c = new AbortController();
+        var t = setTimeout(function(){ c.abort(); }, 5000);
+        try{
+          var res = await fetch('/api/login', { method:'GET', signal:c.signal });
+          var data = await res.json().catch(function(){ return {}; });
+          if(res.ok && data.authenticated){ showMain(); return true; }
+          showAuthNeeded(); return false;
+        }catch(e){ showAuthNeeded(); return false; }
+        finally{ clearTimeout(t); }
+      }
+
+      function resampleAndGain(input, inRate, outRate, gain){
+        var ratio = inRate / outRate;
+        var outLength = Math.floor(input.length / ratio);
+        var output = new Int16Array(outLength);
+        for(var i = 0; i < outLength; i++){
+          var srcPos = i * ratio, idx = Math.floor(srcPos), frac = srcPos - idx;
+          var nextIdx = Math.min(idx + 1, input.length - 1);
+          var val = (input[idx] * (1 - frac) + input[nextIdx] * frac) * gain;
+          val = Math.max(-1.0, Math.min(1.0, val));
+          output[i] = val < 0 ? val * 0x8000 : val * 0x7FFF;
+        }
+        return output;
+      }
+      function int16ArrayToBase64(int16){
+        var binary = '';
+        var bytes = new Uint8Array(int16.buffer, int16.byteOffset, int16.byteLength);
+        for(var i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+        return window.btoa(binary);
+      }
+      function base64ToArrayBuffer(base64){
+        var binary = window.atob(base64);
+        var bytes = new Uint8Array(binary.length);
+        for(var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return bytes.buffer;
+      }
+
+      async function fetchEphemeralToken(){
+        var controller = new AbortController();
+        var timer = setTimeout(function(){ controller.abort(); }, 5000);
+        try{
+          var res = await fetch('/api/token', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:'{}', signal:controller.signal });
+          var data = await res.json().catch(function(){ return {}; });
+          if(res.status === 401){ showAuthNeeded(); throw new Error('ログインが必要です。'); }
+          if(!res.ok || !data.success || !data.token) throw new Error((data && data.error) ? data.error : ('HTTP ' + res.status));
+          var tok = { value:data.token,
+            expireTimeMs: data.expireTime ? Date.parse(data.expireTime) : (Date.now() + 30 * 60 * 1000) };
+          S.ephemeralToken = tok;
+          return tok.value;
+        }finally{ clearTimeout(timer); }
+      }
+      async function ensureEphemeralToken(){
+        var cached = S.ephemeralToken;
+        var canReuse = S._resumeWithSameToken && cached && Date.now() < (cached.expireTimeMs - 30000);
+        S._resumeWithSameToken = false;
+        if(canReuse){ logLine('一時トークンを再利用して再接続します'); return cached.value; }
+        try{ return await fetchEphemeralToken(); }
+        catch(err){ logLine('一時トークンの取得に失敗: ' + err.message); return null; }
+      }
+
+      function ensureWawaAudio(){
+        var w = getWawa();
+        if(!w) return null;
+        S.audioCtx = w.audioContext;
+        if(!wawaAnalyserConnected && w.analyser){
+          try{ w.analyser.connect(w.audioContext.destination); wawaAnalyserConnected = true; }
+          catch(e){ logLine('wawa analyser の接続に失敗: ' + e.message); }
+        }
+        return w;
+      }
+
+      async function startMicrophoneEngine(){
+        var w = ensureWawaAudio();
+        if(!w || !S.audioCtx) throw new Error('オーディオエンジンを起動できませんでした。');
+        var ctx = S.audioCtx;
+        if(ctx.state === 'suspended'){
+          try{ await Promise.race([ctx.resume(), new Promise(function(r){ setTimeout(r, 300); })]); }catch(e){}
+        }
+        if(S.micStream){ S.micStream.getTracks().forEach(function(t){ t.stop(); }); S.micStream = null; }
+        try{ if(S.workletNode){ S.workletNode.port.onmessage = null; S.workletNode.disconnect(); } }catch(e){}
+        try{ if(S.processorNode) S.processorNode.disconnect(); }catch(e){}
+        try{ if(S.micSource) S.micSource.disconnect(); }catch(e){}
+        try{ if(S.filterHighpass) S.filterHighpass.disconnect(); }catch(e){}
+        try{ if(S.filterLowpass) S.filterLowpass.disconnect(); }catch(e){}
+        try{ if(S.zeroGainNode) S.zeroGainNode.disconnect(); }catch(e){}
+        S.workletNode = null; S.processorNode = null; S.micSource = null;
+        S.filterHighpass = null; S.filterLowpass = null; S.zeroGainNode = null;
+
+        var inSampleRate = ctx.sampleRate || 48000;
+        var stream;
+        try{
+          stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
+        }catch(err){
+          try{ stream = await navigator.mediaDevices.getUserMedia({ audio:true }); }
+          catch(mErr){ throw mErr; }
+        }
+        S.micStream = stream;
+        S.micSource = ctx.createMediaStreamSource(stream);
+        S.filterHighpass = ctx.createBiquadFilter();
+        S.filterHighpass.type = 'highpass'; S.filterHighpass.frequency.value = 180; S.filterHighpass.Q.value = 0.7;
+        S.filterLowpass = ctx.createBiquadFilter();
+        S.filterLowpass.type = 'lowpass'; S.filterLowpass.frequency.value = 3600; S.filterLowpass.Q.value = 0.7;
+        S.zeroGainNode = ctx.createGain(); S.zeroGainNode.gain.value = 0;
+        S.micSource.connect(S.filterHighpass);
+        S.filterHighpass.connect(S.filterLowpass);
+        var micTail = S.filterLowpass;
+        var targetChunkSize = Math.round(inSampleRate * 0.025);
+        var sampleBuffer = [];
+        var voiceSustainedFrames = 0;
+        var lastVoiceAt = 0;
+
+        var processMicFrame = function(inputBuffer){
+          if(!S.isConnected || !S.isSessionReady) return;
+          var sum = 0;
+          for(var i = 0; i < inputBuffer.length; i++) sum += inputBuffer[i] * inputBuffer[i];
+          var rms = Math.sqrt(sum / inputBuffer.length);
+          var amplifiedRms = rms * S.micGain;
+          var threshold = S.aiTurnActive ? 0.12 : 0.055;
+          if(amplifiedRms > threshold){
+            voiceSustainedFrames++;
+            if(voiceSustainedFrames >= 2){ S.isUserSpeaking = true; lastVoiceAt = performance.now(); }
+            if(S.aiTurnActive && voiceSustainedFrames >= 6){
+              S._bargeInConfirmed = true;
+              logLine('人間の発話を検知して割り込み');
+              interruptAudio();
+              S.suppressAiAudio = true;
+            }
+          }else{
+            voiceSustainedFrames = Math.max(0, voiceSustainedFrames - 1);
+            if(S.isUserSpeaking && performance.now() - lastVoiceAt > 600){
+              S.isUserSpeaking = false; voiceSustainedFrames = 0;
+              S.suppressAiAudio = false; S._bargeInConfirmed = false;
+            }
+          }
+          for(var j = 0; j < inputBuffer.length; j++) sampleBuffer.push(inputBuffer[j]);
+          if(sampleBuffer.length >= targetChunkSize){
+            var chunk = new Float32Array(sampleBuffer); sampleBuffer = [];
+            if(S.isSessionReady && S.ws && S.ws.readyState === WebSocket.OPEN &&
+               (!S.aiTurnActive || S._bargeInConfirmed)){
+              var pcm16 = resampleAndGain(chunk, inSampleRate, 16000, S.micGain);
+              S.ws.send(JSON.stringify({ realtimeInput:{ audio:{ mimeType:'audio/pcm;rate=16000', data:int16ArrayToBase64(pcm16) } } }));
+              S.txChunks++;
+            }
+          }
+        };
+
+        var workletOk = false;
+        try{
+          if(ctx.audioWorklet){
+            var workletCode = [
+              "class MicCaptureV29 extends AudioWorkletProcessor {",
+              "  constructor() { super(); this.buf = []; }",
+              "  process(inputs) {",
+              "    const input = inputs[0];",
+              "    if (!input || !input[0] || input[0].length === 0) return true;",
+              "    const ch = input[0];",
+              "    for (let i = 0; i < ch.length; i++) this.buf.push(ch[i]);",
+              "    while (this.buf.length >= 1200) {",
+              "      const out = new Float32Array(this.buf.splice(0, 1200));",
+              "      this.port.postMessage({ type: 'audio', samples: out }, [out.buffer]);",
+              "    }",
+              "    return true;",
+              "  }",
+              "}",
+              "registerProcessor('mic-capture-v29', MicCaptureV29);"
+            ].join('\n');
+            var blobUrl = URL.createObjectURL(new Blob([workletCode], { type:'application/javascript' }));
+            await ctx.audioWorklet.addModule(blobUrl);
+            var node = new AudioWorkletNode(ctx, 'mic-capture-v29');
+            node.port.onmessage = function(ev){ var msg = ev.data; if(msg && msg.type === 'audio') processMicFrame(msg.samples); };
+            micTail.connect(node);
+            node.connect(S.zeroGainNode);
+            S.zeroGainNode.connect(ctx.destination);
+            S.workletNode = node; workletOk = true;
+            logLine('マイク入力: AudioWorklet を使用');
+          }
+        }catch(err){ logLine('AudioWorklet の初期化に失敗。ScriptProcessor にフォールバックします'); }
+        if(!workletOk){
+          S.processorNode = ctx.createScriptProcessor(4096, 1, 1);
+          micTail.connect(S.processorNode);
+          S.processorNode.connect(S.zeroGainNode);
+          S.zeroGainNode.connect(ctx.destination);
+          S.processorNode.onaudioprocess = function(e){ processMicFrame(e.inputBuffer.getChannelData(0)); };
+          logLine('マイク入力: ScriptProcessor を使用');
+        }
+      }
+
+      function emotionIntensity(){
+        var p = EMOTIONS[emoKey];
+        return (p && p.maxed) ? 200 : 100;
+      }
+      function buildSystemInstructionText(){
+        var emoJa = EMO_JA[emoKey] || 'ふつう';
+        return SAKURA_PERSONA + '\n現在の感情: ' + emoJa + ' (強度: ' + emotionIntensity() + '%)\n1〜2文で短く日本語で返答してください。';
+      }
+      function buildSetupMessage(){
+        var setup = {
+          model: LIVE_MODEL_NAME,
+          generationConfig:{
+            responseModalities:['AUDIO'],
+            speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName: SAKURA_VOICE } } }
+          },
+          inputAudioTranscription:{ languageCodes:['ja-JP'] },
+          outputAudioTranscription:{ languageCodes:['ja-JP'] },
+          realtimeInputConfig:{
+            automaticActivityDetection:{
+              disabled:false,
+              startOfSpeechSensitivity:'START_SENSITIVITY_LOW',
+              endOfSpeechSensitivity:'END_SENSITIVITY_LOW',
+              prefixPaddingMs:120,
+              silenceDurationMs:700
+            }
+          },
+          systemInstruction:{ parts:[{ text: buildSystemInstructionText() }] }
+        };
+        if(S.sessionResumptionHandle) setup.sessionResumption = { handle: S.sessionResumptionHandle };
+        else setup.sessionResumption = {};
+        return { setup: setup };
+      }
+      function updateConversationInstruction(reason){
+        if(!S.ws || S.ws.readyState !== WebSocket.OPEN || !S.isSessionReady) return;
+        try{
+          S.ws.send(JSON.stringify({ clientContent:{ turns:[{ role:'user', parts:[{ text:'【システム指示の更新】' + buildSystemInstructionText() }] }], turnComplete:true } }));
+          logLine('システム指示の更新を送信 (' + reason + ')');
+        }catch(err){ logLine('システム指示の更新送信に失敗: ' + err.message); }
+      }
+
+      function enqueueAudio(base64Pcm24k){
+        var ctx = S.audioCtx; if(!ctx) return;
+        if(S.suppressAiAudio && performance.now() < (S.suppressUntil || 0)){ S.droppedChunks++; return; }
+        if(!S.aiTurnActive) S._aiTurnStartedAt = performance.now();
+        S.aiTurnActive = true; S._turnCompleteSeen = false;
+        if(S._aiTurnEndTimer){ clearTimeout(S._aiTurnEndTimer); S._aiTurnEndTimer = null; }
+        if(S.nextStartTime - ctx.currentTime > 60){ S.droppedChunks++; return; }
+        var rawBuffer = base64ToArrayBuffer(base64Pcm24k);
+        var int16 = new Int16Array(rawBuffer);
+        var float32 = new Float32Array(int16.length);
+        for(var i = 0; i < int16.length; i++) float32[i] = int16[i] / 32768.0;
+        var outSampleRate = ctx.sampleRate || 48000;
+        var resampledLen = Math.round(float32.length * (outSampleRate / 24000));
+        var audioBuf = ctx.createBuffer(1, resampledLen, outSampleRate);
+        var channel = audioBuf.getChannelData(0);
+        var ratio = 24000 / outSampleRate;
+        for(var k = 0; k < resampledLen; k++){
+          var pos = k * ratio, idx = Math.floor(pos), frac = pos - idx;
+          var next = Math.min(idx + 1, float32.length - 1);
+          channel[k] = float32[idx] * (1 - frac) + float32[next] * frac;
+        }
+        var source = ctx.createBufferSource();
+        source.buffer = audioBuf;
+        // Live 音声を wawa-lipsync の analyser に通してから出力へ。
+        // analyser は音声を素通しし、wawa がスペクトルからビセームを検出する。
+        var w = getWawa();
+        if(w && w.analyser) source.connect(w.analyser);
+        else source.connect(ctx.destination);
+        var now = ctx.currentTime;
+        var scheduledStart = Math.max(S.nextStartTime, now);
+        if(S.scheduledSources.length === 0 && S.nextStartTime <= now) scheduledStart = now + 0.18;
+        source.start(scheduledStart);
+        S.nextStartTime = scheduledStart + audioBuf.duration;
+        S.scheduledSources.push(source);
+        S.isAiSpeaking = true; lip.speaking = true; ttsSpeaking = true;
+        setStatus('サクラが話しています');
+        source.onended = function(){
+          var ix = S.scheduledSources.indexOf(source);
+          if(ix !== -1) S.scheduledSources.splice(ix, 1);
+          if(S.scheduledSources.length === 0){
+            if(S._aiTurnEndTimer) clearTimeout(S._aiTurnEndTimer);
+            var idleSince = performance.now();
+            var checkEnd = function(){
+              S._aiTurnEndTimer = null;
+              if(S.scheduledSources.length !== 0) return;
+              if(!S._turnCompleteSeen && performance.now() - idleSince < 5000){
+                S._aiTurnEndTimer = setTimeout(checkEnd, 1000);
+                return;
+              }
+              S.isAiSpeaking = false; S.aiTurnActive = false;
+              lip.speaking = false; ttsSpeaking = false;
+              setViseme('sil'); lip.targetLevel = 0;
+              S._bargeInConfirmed = false;
+              if(S.isConnected) setStatus('話せます');
+            };
+            S._aiTurnEndTimer = setTimeout(checkEnd, 500);
+          }
+        };
+      }
+
+      function interruptAudio(){
+        finalizeAiText();
+        for(var i = 0; i < S.scheduledSources.length; i++){ try{ S.scheduledSources[i].stop(); }catch(e){} }
+        S.scheduledSources = [];
+        if(S.audioCtx) S.nextStartTime = S.audioCtx.currentTime;
+        S.isAiSpeaking = false; S.aiTurnActive = false;
+        lip.speaking = false; ttsSpeaking = false;
+        setViseme('sil'); lip.targetLevel = 0;
+        S._turnCompleteSeen = false;
+        if(S._aiTurnEndTimer){ clearTimeout(S._aiTurnEndTimer); S._aiTurnEndTimer = null; }
+        S.suppressAiAudio = true;
+        S.suppressUntil = performance.now() + 800;
+      }
+
+      function handleServerMessage(data){
+        if(data.error){
+          var msg = 'サーバーエラー (' + (data.error.code || data.error.status || 'unknown') + '): ' + (data.error.message || 'サーバーエラー');
+          logLine(msg); setStatus('サーバーエラー');
+          if(!S.isSessionReady) disconnectSession();
+          return;
+        }
+        if(data.goAway){
+          logLine('サーバーが切断予告を送りました。まもなく再接続します。');
+          forceReconnectSameSession('goAway');
+          return;
+        }
+        if(data.sessionResumptionUpdate){
+          var upd = data.sessionResumptionUpdate;
+          if(upd.newHandle){ S.sessionResumptionHandle = upd.newHandle; logLine('セッション再開ハンドルを受け取りました'); }
+          return;
+        }
+        if(data.setupComplete){
+          S.isSessionReady = true; S.reconnectAttempts = 0;
+          setStatus('話せます');
+          logLine('接続が確立しました。音声で話しかけてください');
+          $('btnStart').style.display = 'none';
+          $('btnStop').style.display = 'inline-flex';
+          return;
+        }
+        if(data.serverContent && data.serverContent.interrupted){
+          if(S._bargeInConfirmed || S.isUserSpeaking){ logLine('サーバーから割り込み通知を受信'); flushUserTranscription(); interruptAudio(); }
+          else logLine('サーバー割り込み通知を無視（ユーザー発話未検出）');
+          return;
+        }
+        if(data.serverContent && data.serverContent.modelTurn){
+          var parts = data.serverContent.modelTurn.parts;
+          for(var i = 0; i < parts.length; i++){
+            if(parts[i].inlineData && parts[i].inlineData.data){ S.rxChunks++; enqueueAudio(parts[i].inlineData.data); }
+            if(parts[i].text) appendAiTextChunk(parts[i].text);
+          }
+        }
+        if(data.serverContent && data.serverContent.outputTranscription && data.serverContent.outputTranscription.text)
+          appendAiTextChunk(data.serverContent.outputTranscription.text);
+        if(data.serverContent && data.serverContent.inputTranscription && data.serverContent.inputTranscription.text)
+          S._userTextAccum += data.serverContent.inputTranscription.text;
+        if(data.serverContent && data.serverContent.turnComplete){
+          S._turnCompleteSeen = true;
+          flushUserTranscription(); finalizeAiText();
+          S.suppressAiAudio = false;
+          logLine('AI 応答ターン完了');
+        }
+      }
+
+      async function startLiveSession(){
+        if(!navigator.onLine){ setStatus('オフラインです'); logLine('オフラインのため接続を開始しませんでした'); return; }
+        if(S.isConnecting){ logLine('接続処理中のため、開始の二重呼び出しを無視します'); return; }
+        if(S.isConnected && S.ws && S.ws.readyState === WebSocket.OPEN){ logLine('すでに接続済みです'); return; }
+        S.isConnecting = true; S.expectClose = false; S.suppressAiAudio = false;
+        try{
+          setStatus('準備しています…');
+          logLine('マイク＆オーディオエンジン起動中...');
+          await startMicrophoneEngine();
+          var liveToken = await ensureEphemeralToken();
+          if(!liveToken){ S.isConnecting = false; setStatus('トークンを取得できませんでした'); disconnectSession(); return; }
+          logLine('Gemini Live API (' + LIVE_MODEL_NAME + ') へ WebSocket 接続中...');
+          var liveUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(liveToken);
+          S.ws = new WebSocket(liveUrl);
+          S.isConnected = true; S.isSessionReady = false;
+          startWawaPoll();
+          S.ws.onopen = function(e){
+            if(S.ws !== e.target) return;
+            S.isConnecting = false; S.reconnectAttempts = 0;
+            logLine('WebSocket 接続確立！ setup 送信中...');
+            S.ws.send(JSON.stringify(buildSetupMessage()));
+          };
+          S.ws.onmessage = async function(e){
+            if(S.ws !== e.target) return;
+            try{
+              var data;
+              if(e.data instanceof Blob) data = JSON.parse(await e.data.text());
+              else data = JSON.parse(e.data);
+              handleServerMessage(data);
+            }catch(err){ logLine('メッセージパース例外: ' + err.message); }
+          };
+          S.ws.onerror = function(err){
+            if(S.ws !== err.target) return;
+            S.isConnecting = false;
+            logLine('WebSocket 通信エラー');
+            setStatus('通信エラー');
+          };
+          S.ws.onclose = function(e){
+            if(S.ws !== e.target) return;
+            S.isConnecting = false;
+            logLine('WebSocket 切断 (コード: ' + e.code + ')');
+            if(S.expectClose){ S.expectClose = false; return; }
+            if(e.code === 1007){ setStatus('設定エラー'); disconnectSession(); return; }
+            if(S.reconnectAttempts < 3){
+              var delayMs = Math.min(30000, 1000 * Math.pow(2, S.reconnectAttempts));
+              S.reconnectAttempts++;
+              logLine('自動再接続します（' + S.reconnectAttempts + '回目、' + delayMs + 'ms後）');
+              setStatus('再接続中…');
+              if(S.reconnectTimer) clearTimeout(S.reconnectTimer);
+              S.reconnectTimer = setTimeout(function(){
+                S.reconnectTimer = null;
+                S._resumeWithSameToken = true;
+                if(!S.expectClose) startLiveSession();
+              }, delayMs);
+              return;
+            }
+            disconnectSession();
+          };
+        }catch(err){
+          S.isConnecting = false;
+          logLine('セッション起動エラー: ' + err.name + ' - ' + err.message);
+          setStatus('接続エラー: ' + err.message);
+          disconnectSession();
+        }
+      }
+
+      async function forceReconnectSameSession(reason){
+        if(S.isConnecting) return;
+        S._resumeWithSameToken = true;
+        logLine('同一セッションで再接続します (' + reason + ')');
+        disconnectSession();
+        S.expectClose = false;
+        await startLiveSession();
+      }
+      async function reconnectLiveSession(reason){
+        if(S.isConnecting) return;
+        S.sessionResumptionHandle = null;
+        logLine('再接続します (' + reason + ')');
+        disconnectSession();
+        S.expectClose = false;
+        emoChangedMidSession = false;
+        var rb = $('btnReconnect'); if(rb) rb.hidden = true;
+        setNote('');
+        await startLiveSession();
+      }
+
+      function disconnectSession(){
+        S.expectClose = true; S.isConnecting = false; S.suppressAiAudio = false;
+        if(S.reconnectTimer){ clearTimeout(S.reconnectTimer); S.reconnectTimer = null; }
+        finalizeAiText();
+        if(S.ws){ try{ S.ws.close(); }catch(e){} S.ws = null; }
+        if(S.micStream){ S.micStream.getTracks().forEach(function(t){ t.stop(); }); S.micStream = null; }
+        interruptAudio();
+        try{ if(S.workletNode){ S.workletNode.port.onmessage = null; S.workletNode.disconnect(); } }catch(e){}
+        try{ if(S.processorNode) S.processorNode.disconnect(); }catch(e){}
+        try{ if(S.micSource) S.micSource.disconnect(); }catch(e){}
+        try{ if(S.filterHighpass) S.filterHighpass.disconnect(); }catch(e){}
+        try{ if(S.filterLowpass) S.filterLowpass.disconnect(); }catch(e){}
+        try{ if(S.zeroGainNode) S.zeroGainNode.disconnect(); }catch(e){}
+        S.workletNode = null; S.processorNode = null; S.micSource = null;
+        S.filterHighpass = null; S.filterLowpass = null; S.zeroGainNode = null;
+        S.nextStartTime = 0;
+        S.isConnected = false; S.isSessionReady = false; S.isAiSpeaking = false;
+        stopWawaPoll(); idleMouth();
+        var bs = $('btnStart'); if(bs) bs.style.display = 'inline-flex';
+        var bt = $('btnStop'); if(bt) bt.style.display = 'none';
+        setStatus('待機中');
+        logLine('セッション終了');
+      }
+
+      function selectEmotion(key){
+        if(!EMOTIONS[key]) return;
+        applyEmotion(key);
+        syncEmoUI();
+        var p = EMOTIONS[key];
+        setNote('「' + p.name + '」に設定しました（強さ ' + emotionIntensity() + '%' + (p.maxed ? '＝最大固定' : '') + '）。顔はすぐ反映されます。');
+        if(S.isConnected && S.isSessionReady){
+          updateConversationInstruction('感情変更');
+          emoChangedMidSession = true;
+          var rb = $('btnReconnect'); if(rb) rb.hidden = false;
+          setNote('「' + p.name + '」に設定しました（強さ ' + emotionIntensity() + '%' + (p.maxed ? '＝最大固定' : '') + '）。顔はすぐ反映されました。声のトーンは次回の接続から反映されます。「声に反映（再接続）」を押すとすぐ反映されます。');
+        }
+      }
+
+      function buildEmoGrid(){
+        var grid = $('emoGrid'); if(!grid) return;
+        EMO_ORDER.forEach(function(key){
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'emo-btn';
+          b.setAttribute('data-emo', key);
+          b.setAttribute('aria-pressed', key === 'neutral' ? 'true' : 'false');
+          b.textContent = EMO_LABEL[key];
+          b.addEventListener('click', function(){ selectEmotion(key); });
+          grid.appendChild(b);
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', async function(){
+        logLine('サクラと会話 v3.9.0 を起動しました');
+        buildEmoGrid();
+        var ok = await checkAuth();
+        if(ok){
+          applyEmotion('neutral');
+          syncEmoUI();
+          setStatus('待機中');
+        }
+        var bs = $('btnStart'); if(bs) bs.addEventListener('click', function(){ startLiveSession(); });
+        var bt = $('btnStop'); if(bt) bt.addEventListener('click', function(){ disconnectSession(); });
+        var rb = $('btnReconnect'); if(rb) rb.addEventListener('click', function(){ reconnectLiveSession('感情の声への反映'); });
+      });
+
+    })();
+</script>
+</body>
+</html>
