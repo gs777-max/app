@@ -1261,15 +1261,24 @@
     //     apex 36.7y が上限 33y を上回る)。線形バンド全体に r^apexPow を掛ける。
     //     スピンバンドも同様にモデルの速度比でスケールする (CHS<=42 で chs に
     //     比例、42超で 210*spinLoftEff と平坦。spinCoeff の速度依存による)。
-    //     いずれも表示・分析 (optRanges / optCarryYards / AIキャディ) のみで、
-    //     物理計算 (キャリー/トータル/スピン/打出角) の数値は変えない。
+    //     rollCorr [a,b,m]: 最適トータルのロール速度補正 (2026-12-05)。ツアー速度
+    //     の rollYds は TrackMan ツアー平均の値で固定し、低速ではモデルの理想打球
+    //     のロールが大きくなる (5I CHS25: モデル 23.1y に対し表 7y、7I CHS30:
+    //     11.7y に対し 2y) ため補正する。r<1 のとき rollYds+a*(1-r)^b、
+    //     r>1 のとき rollYds*(1-m*(1-1/r)) (下限 0.5y)。Node ハーネスで
+    //     各クラブにフィット (CHS 25〜62 の理想条件)。補正後の最適トータル誤差は
+    //     最大 6y (従来は最大 16.7y。残差はほぼ最適キャリーの高速側残差)。
+    //     r=1 では両枝とも rollYds (ツアー速度の最適トータルは不変)。
+    //     いずれも表示・分析 (optRanges / optCarryYards / optTotalYards /
+    //     AIキャディ) のみで、物理計算 (キャリー/トータル/スピン/打出角) の
+    //     数値は変えない。
     const CLUB_IDEAL = {
-      '1W': { launchV: [10, 14], spin: [2000, 2900], smashMin: 1.45, carryK: 5.56, rollYds: 25, apexTopBonus: 0, tourChs: 50, carryCorr: [1.45, 1.65, 0.210], apexPow: 1.4 },
-      '3W': { launchV: [9, 13],  spin: [3000, 4000], smashMin: 1.43, carryK: 5.36, rollYds: 18, apexTopBonus: 0, tourChs: 47, carryCorr: [1.45, 1.45, 0.205], apexPow: 1.8 },
-      'UT': { launchV: [9, 13],  spin: [4000, 5500], smashMin: 1.39, carryK: 5.07, rollYds: 11, apexTopBonus: 0, tourChs: 44, carryCorr: [1.45, 1.40, 0.225], apexPow: 1.75 },
-      '5I': { launchV: [10, 14], spin: [4500, 6000], smashMin: 1.35, carryK: 4.80, rollYds: 7,  apexTopBonus: 0, tourChs: 42, carryCorr: [1.45, 1.40, 0.240], apexPow: 1.65 },
-      '7I': { launchV: [14, 18], spin: [5500, 7500], smashMin: 1.30, carryK: 4.52, rollYds: 2,  apexTopBonus: 2, tourChs: 40, carryCorr: [1.45, 1.60, 0.150], apexPow: 1.4 },
-      'PW': { launchV: [21, 26], spin: [8000, 10000], smashMin: 1.20, carryK: 3.83, rollYds: 1,  apexTopBonus: 5, tourChs: 36, carryCorr: [1.95, 2.20, 0.015], apexPow: 1.25 }
+      '1W': { launchV: [10, 14], spin: [2000, 2900], smashMin: 1.45, carryK: 5.56, rollYds: 25, apexTopBonus: 0, tourChs: 50, carryCorr: [1.45, 1.65, 0.210], apexPow: 1.4, rollCorr: [11.25, 0.5, 0] },
+      '3W': { launchV: [9, 13],  spin: [3000, 4000], smashMin: 1.43, carryK: 5.36, rollYds: 18, apexTopBonus: 0, tourChs: 47, carryCorr: [1.45, 1.45, 0.205], apexPow: 1.8, rollCorr: [20, 0.5, 0] },
+      'UT': { launchV: [9, 13],  spin: [4000, 5500], smashMin: 1.39, carryK: 5.07, rollYds: 11, apexTopBonus: 0, tourChs: 44, carryCorr: [1.45, 1.40, 0.225], apexPow: 1.75, rollCorr: [28.75, 0.6, 1.1] },
+      '5I': { launchV: [10, 14], spin: [4500, 6000], smashMin: 1.35, carryK: 4.80, rollYds: 7,  apexTopBonus: 0, tourChs: 42, carryCorr: [1.45, 1.40, 0.240], apexPow: 1.65, rollCorr: [31.75, 0.6, 1.6] },
+      '7I': { launchV: [14, 18], spin: [5500, 7500], smashMin: 1.30, carryK: 4.52, rollYds: 2,  apexTopBonus: 2, tourChs: 40, carryCorr: [1.45, 1.60, 0.150], apexPow: 1.4, rollCorr: [30.5, 0.75, 0.75] },
+      'PW': { launchV: [21, 26], spin: [8000, 10000], smashMin: 1.20, carryK: 3.83, rollYds: 1,  apexTopBonus: 5, tourChs: 36, carryCorr: [1.95, 2.20, 0.015], apexPow: 1.25, rollCorr: [17.75, 1.65, 0] }
     };
 
     const SHOT_COLORS = ['#38bdf8', '#f26522', '#a855f7', '#22c55e', '#facc15', '#ec4899'];
@@ -1670,7 +1679,15 @@
         ? 1 - ideal.carryCorr[0] * Math.pow(1 - rChs, ideal.carryCorr[1])
         : 1 + ideal.carryCorr[2] * (1 - 1 / rChs);
       const optCarryYards = Math.round(chs * ideal.carryK * carryCorr);
-      const optTotalYards = Math.round(optCarryYards + ideal.rollYds);
+      // 最適トータルのロールも速度依存 (2026-12-05)。ツアー速度の rollYds は
+      // 固定し、低速ではモデルの理想打球のロールが大きくなるため rollCorr で
+      // 補正する (r<1: rollYds+a*(1-r)^b、r>1: rollYds*(1-m*(1-1/r))、
+      // 下限 0.5y)。r=1 では従来値と完全一致。物理計算の数値はここでは変えない。
+      const rollCorr = ideal.rollCorr;
+      const optRollYds = rChs < 1
+        ? ideal.rollYds + rollCorr[0] * Math.pow(1 - rChs, rollCorr[1])
+        : Math.max(0.5, ideal.rollYds * (1 - rollCorr[2] * (1 - 1 / rChs)));
+      const optTotalYards = Math.round(optCarryYards + optRollYds);
 
       return {
         club: params.club,
