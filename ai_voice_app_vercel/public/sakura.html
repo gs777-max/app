@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>サクラと会話 — AIボイス (v3.9.0)</title>
+<title>サクラと会話 — AIボイス (v3.9.1)</title>
 <style>
   :root{ --bg:#0b0e11; --ink:#e8ecef; --muted:#9aa4ad; --accent:#7fd8c6; --card:#141a1f; --line:#26303a; }
   *{ box-sizing:border-box; }
@@ -18,8 +18,8 @@
   .face-img{ position:absolute; inset:0; width:100%; height:100%; display:block; }
   #faceCanvas{ position:absolute; inset:0; width:100%; height:100%; display:none; }
   .lid{ position:absolute; width:9.4%; height:4.3%; border-radius:50%; filter:blur(2.5px); transform:scaleY(.06); pointer-events:none; }
-  .lid-l{ left:38.55%; top:38.35%; transform-origin:50% 0; background:radial-gradient(ellipse at 50% 42%,#bf9a87 0%,#bb9483 55%,rgba(183,143,128,0) 82%); }
-  .lid-r{ left:57.2%; top:38.75%; transform-origin:50% 0; background:radial-gradient(ellipse at 50% 42%,#a98370 0%,#b08a78 55%,rgba(176,138,120,0) 82%); }
+  .lid-l{ left:41.9%; top:39.25%; transform-origin:50% 0; background:radial-gradient(ellipse at 50% 42%,#bf9a87 0%,#bb9483 55%,rgba(183,143,128,0) 82%); }
+  .lid-r{ left:57.2%; top:39.45%; transform-origin:50% 0; background:radial-gradient(ellipse at 50% 42%,#a98370 0%,#b08a78 55%,rgba(176,138,120,0) 82%); }
   .status{ margin:12px 0 4px; font-weight:700; }
   .subtitle{ color:var(--muted); font-size:.9rem; margin:0 0 12px; }
   section{ background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin:12px 0; }
@@ -48,7 +48,7 @@
 </head>
 <body>
 <header>
-  <div><h1>サクラと会話</h1><div class="sub">19歳の女性・サクラとライブ会話 — AIボイス v3.9.0</div></div>
+  <div><h1>サクラと会話</h1><div class="sub">19歳の女性・サクラとライブ会話 — AIボイス v3.9.1</div></div>
   <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a>
 </header>
 <main>
@@ -59,7 +59,7 @@
   <div id="sakuraMain" hidden>
     <div class="stage" aria-label="サクラの顔">
       <div class="facebox" id="facebox">
-        <img class="face-img" id="faceImg" src="./assets/sakura-face.webp" alt="サクラの写真">
+        <img class="face-img" id="faceImg" src="./assets/sakura-face2.webp" alt="サクラの写真">
         <canvas id="faceCanvas"></canvas>
         <div class="lid lid-l" aria-hidden="true"></div>
         <div class="lid lid-r" aria-hidden="true"></div>
@@ -83,7 +83,7 @@
       <div class="transcript" id="transcript" aria-live="polite"></div>
       <div class="log" id="log"></div>
     </section>
-    <p class="fineprint">AIボイス v3.9.0 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a></p>
+    <p class="fineprint">AIボイス v3.9.1 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a></p>
   </div>
 </main>
 <script src="./assets/wawa-lipsync.umd.js"></script>
@@ -236,9 +236,12 @@
         'float gauss(float x, float c, float s){ float d = (x - c) / s; return exp(-d * d); }',
         'void main(){',
         '  vec2 p = aPos;',
-        '  float cx = 0.5215; float seam = 0.592; float halfW = 0.071;',
+        // sakura2 landmarks (measured, 0..1): mouthCenter [0.543,0.572] seamY 0.572 cx 0.543
+        // lipL [0.491,0.575] lipR [0.594,0.570] halfW 0.052; eyeL [0.466,0.407] eyeR [0.619,0.407]
+        // chin [0.542,0.660]; browY 0.360 lashY 0.407 (upper 0.395 / lower 0.419); cheekL [0.419,0.486] cheekR [0.629,0.478]; 1600x1600
+        '  float cx = 0.543; float seam = 0.572; float halfW = 0.052;',
         '  float dxn = p.x - cx;',
-        '  float wMouth = gauss(p.x, cx, 0.088);',
+        '  float wMouth = gauss(p.x, cx, 0.064);',
         '  float wJaw = gauss(p.x, cx, 0.175);',
         '  float wCorner = gauss(abs(dxn), halfW, 0.030);',
         '  float t = max(p.y - seam, 0.0);',
@@ -253,8 +256,8 @@
         '  dy += uOpen * 0.026 * wJaw * jawProfile;',
         '  dy += uOpen * 0.018 * wMouth * lipBand;',
         '  dy -= uOpen * 0.005 * wMouth * upBand;',
-        '  float cheek = gauss(p.x, cx - 0.138, 0.052) + gauss(p.x, cx + 0.138, 0.052);',
-        '  dy += uOpen * 0.005 * cheek * gauss(p.y, 0.505, 0.060);',
+        '  float cheek = gauss(p.x, 0.419, 0.052) + gauss(p.x, 0.629, 0.052);',
+        '  dy += uOpen * 0.005 * cheek * gauss(p.y, 0.482, 0.060);',
         '  float roundA = max(-uWide, 0.0); float wideA = max(uWide, 0.0);',
         '  dx += -sign(dxn) * roundA * 0.013 * wCorner * vBand;',
         '  dx +=  sign(dxn) * wideA * 0.010 * wCorner * vBand;',
@@ -265,20 +268,20 @@
         '  dy += uPress * 0.0025 * wMouth * upBand;',
         // --- emotion warp: brows, eyes, cheeks, mouth corners, grimace ---
         // brows: overall raise (surprise/fear) or lower (anger)
-        '  float browSide = p.x < 0.525 ? -1.0 : 1.0;',
-        '  float wBrow = (gauss(p.x, 0.435, 0.075) + gauss(p.x, 0.615, 0.075)) * gauss(p.y, 0.352, 0.034) * (1.0 + uAsymBrow * browSide);',
+        '  float browSide = p.x < 0.543 ? -1.0 : 1.0;',
+        '  float wBrow = (gauss(p.x, 0.464, 0.075) + gauss(p.x, 0.622, 0.075)) * gauss(p.y, 0.360, 0.034) * (1.0 + uAsymBrow * browSide);',
         '  dy -= (uBrow + uMicroBrow) * 0.016 * wBrow;',
         // inner brows up: sadness / pain / fear (eight-shaped brows)
-        '  float wInner = (gauss(p.x, 0.482, 0.032) + gauss(p.x, 0.568, 0.032)) * gauss(p.y, 0.352, 0.034);',
+        '  float wInner = (gauss(p.x, 0.513, 0.032) + gauss(p.x, 0.569, 0.032)) * gauss(p.y, 0.360, 0.034);',
         '  dy -= uInner * 0.015 * wInner;',
         '  dy += uInner * 0.006 * (wBrow - wInner);',
         // eyes: widen by expanding around the eye centre
-        '  float wEyeL = gauss(p.x, 0.435, 0.058) * gauss(p.y, 0.398, 0.045);',
-        '  float wEyeR = gauss(p.x, 0.618, 0.058) * gauss(p.y, 0.400, 0.045);',
+        '  float wEyeL = gauss(p.x, 0.466, 0.058) * gauss(p.y, 0.407, 0.045);',
+        '  float wEyeR = gauss(p.x, 0.619, 0.058) * gauss(p.y, 0.407, 0.045);',
         '  float wEye = wEyeL + wEyeR;',
         '  dx += uGazeX * 0.010 * wEye;',
         '  dy += uGazeY * 0.008 * wEye;',
-        '  dy += (p.y - 0.399) * max(uEye, 0.0) * 0.38 * wEye;',
+        '  dy += (p.y - 0.407) * max(uEye, 0.0) * 0.38 * wEye;',
         // eyelid lowering: blink (uBlink) + squint/shut (uEye<0)
         // + the cheek-raise coupling of a genuine smile (AU6).
         // The photo's own upper-lid skin descends toward the
@@ -287,14 +290,14 @@
         // line and natural shading instead of being covered by
         // a flat skin-coloured patch.
         '  float lidAmt = clamp(uBlink + clamp(-uEye, 0.0, 1.0) * 0.92 + uCheek * 0.20, 0.0, 1.0);',
-        '  float lashY = 0.412;',
-        '  float upMask = smoothstep(0.352, 0.384, p.y) * (1.0 - step(lashY, p.y));',
-        '  float dnMask = step(lashY, p.y) * (1.0 - smoothstep(0.430, 0.452, p.y));',
+        '  float lashY = 0.407;',
+        '  float upMask = smoothstep(0.360, 0.379, p.y) * (1.0 - step(lashY, p.y));',
+        '  float dnMask = step(lashY, p.y) * (1.0 - smoothstep(0.425, 0.447, p.y));',
         '  dy += lidAmt * (lashY - p.y) * 0.94 * upMask * wEye;',
         '  dy -= lidAmt * (p.y - lashY) * 0.30 * dnMask * wEye;',
         // cheeks raised by joy / bliss
-        '  float wCheek = (gauss(p.x, 0.398, 0.062) + gauss(p.x, 0.648, 0.062)) * gauss(p.y, 0.512, 0.058);',
-        '  dy -= (uCheek + uMicroCheek) * 0.010 * wCheek * (1.0 + uAsymCorner * 0.6 * (p.x < 0.5215 ? -1.0 : 1.0));',
+        '  float wCheek = (gauss(p.x, 0.419, 0.062) + gauss(p.x, 0.629, 0.062)) * gauss(p.y, 0.482, 0.058);',
+        '  dy -= (uCheek + uMicroCheek) * 0.010 * wCheek * (1.0 + uAsymCorner * 0.6 * (p.x < 0.543 ? -1.0 : 1.0));',
         // mouth corners: up = smile, down = frown (anger /
         // sorrow). Corrective: the corner lift relaxes as the
         // jaw opens — a real face cannot hold a maximal corner
@@ -314,7 +317,7 @@
         // genuinely dropped; at a slight parting the photo's own
         // lips carry the look (painting the tone in early made a
         // pink blob that read as a tongue / swollen lower lip)
-        '  vGap = uOpen * smoothstep(0.18, 0.50, uOpen) * gauss(aPos.x, cx, 0.060) * gauss(aPos.y, seam + 0.006, 0.017) * (1.0 - roundA * 0.30);',
+        '  vGap = uOpen * smoothstep(0.18, 0.50, uOpen) * gauss(aPos.x, cx, 0.044) * gauss(aPos.y, seam + 0.006, 0.017) * (1.0 - roundA * 0.30);',
         '  gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.0, 1.0);',
         '}'
       ].join('\n');
@@ -326,19 +329,19 @@
         'void main(){',
         '  vec4 col = texture2D(uTex, vUv);',
         '  float g = clamp(vGap * 1.45, 0.0, 1.0);',
-        '  float grad = smoothstep(0.572, 0.628, vUv.y);',
+        '  float grad = smoothstep(0.552, 0.608, vUv.y);',
         '  vec3 inner = mix(vec3(0.600, 0.400, 0.365), vec3(0.765, 0.560, 0.520), grad);',
         '  float lum = dot(col.rgb, vec3(0.299, 0.587, 0.114));',
         '  float darkBoost = 1.0 - smoothstep(0.10, 0.50, lum);',
         '  float mixAmt = g * clamp(0.55 + 0.45 * darkBoost, 0.0, 1.0);',
         '  col.rgb = mix(col.rgb, inner, mixAmt * 0.88);',
         // cheek blush for bliss / shyness / flushed anger
-        '  float bl = uBlush * (g2(vUv, vec2(0.392, 0.512), 0.088) + g2(vUv, vec2(0.652, 0.515), 0.088));',
+        '  float bl = uBlush * (g2(vUv, vec2(0.419, 0.486), 0.088) + g2(vUv, vec2(0.629, 0.478), 0.088));',
         '  col.rgb = mix(col.rgb, vec3(0.85, 0.52, 0.47), clamp(bl, 0.0, 1.0) * 0.30);',
         // lip colour + gloss for the alluring looks: deepen the
         // lips toward a saturated rose and lift their highlights
-        '  float lipM = g2(vUv, vec2(0.5215, 0.592), 0.085) * (1.0 - g2(vUv, vec2(0.5215, 0.592), 0.028));',
-        '  float lipBand = smoothstep(0.545, 0.575, vUv.y) * (1.0 - smoothstep(0.605, 0.64, vUv.y)) * g2(vec2(vUv.x), vec2(0.5215), 0.085);',
+        '  float lipM = g2(vUv, vec2(0.543, 0.572), 0.062) * (1.0 - g2(vUv, vec2(0.543, 0.572), 0.020));',
+        '  float lipBand = smoothstep(0.525, 0.555, vUv.y) * (1.0 - smoothstep(0.585, 0.620, vUv.y)) * g2(vec2(vUv.x), vec2(0.543), 0.062);',
         '  float lm = clamp(max(lipM * 0.35, lipBand), 0.0, 1.0) * uLip;',
         '  col.rgb = mix(col.rgb, vec3(0.75, 0.37, 0.39), lm * 0.30);',
         '  col.rgb += vec3(0.10, 0.05, 0.04) * lm * smoothstep(0.45, 0.75, lum);',
@@ -671,6 +674,9 @@
 
       /* ================= Sakura Live (Gemini Live API) =================
          v3.9.0: サクラ専用ライブ会話ページ。既存アプリ (index.html) と
+         v3.9.1: 顔写真をサクラ2（ボーイッシュなショートピクシー＋サイドに流した前髪、ユーザー採用）に差し替え。
+         アセット public/assets/sakura-face2.webp（1600×1600、元写真1280×1920を左右パディングで正方形化）。
+         ランドマークは新写真の実測値に更新。旧 sakura-face.webp は残す（サンプルページが使う可能性のため）。
          同じ仕組み: POST /api/token でエフェメラルトークンを取り、
          wss BidiGenerateContentConstrained に WebSocket 接続する。
          生キーはブラウザに持たない。声は Leda。
@@ -1238,7 +1244,7 @@
       }
 
       window.addEventListener('DOMContentLoaded', async function(){
-        logLine('サクラと会話 v3.9.0 を起動しました');
+        logLine('サクラと会話 v3.9.1 を起動しました');
         buildEmoGrid();
         var ok = await checkAuth();
         if(ok){
