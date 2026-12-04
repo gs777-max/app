@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIT LAB v4.0.33 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
+<title>FIT LAB v4.0.34 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
 <meta name="description" content="絵を選ぶだけ。あなたの振りに合うドライバー（ヘッド14×シャフト115×グリップ19×ボール20）を物理アルゴリズムと2系統因果ロジックツリーで総合診断し、ベスト10でお渡しします。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -399,7 +399,7 @@ footer b{color:var(--ink2)}
 <header class="masthead">
   <div class="wrap masthead-in">
     <div class="brand">FIT LAB <span>— Driver Fitting</span></div>
-    <div class="masthead-note">2026.11 最新版 v4.0.33 ・ <b>ヘッド14 / シャフト115 / グリップ19 / ボール20</b>を収録</div>
+    <div class="masthead-note">2026.11 最新版 v4.0.34 ・ <b>ヘッド14 / シャフト115 / グリップ19 / ボール20</b>を収録</div>
     <span class="masthead-pill">診断は無料</span>
   </div>
 </header>
@@ -408,7 +408,7 @@ footer b{color:var(--ink2)}
 
   <!-- ================= HERO ================= -->
   <section class="hero">
-    <div class="kicker">Driver Total Fitting v4.0.33 · Head × Shaft × Grip × Ball Physics Engine</div>
+    <div class="kicker">Driver Total Fitting v4.0.34 · Head × Shaft × Grip × Ball Physics Engine</div>
     <h1>絵を選ぶだけ。<br>あなたの振りに合う<em>ドライバー</em>を、物理で選ぶ。</h1>
     <p class="lede">計測器の数値がなくても大丈夫です。普段の球の高さと球筋を絵で選ぶだけで、<b>ヘッド×シャフト×グリップ×ボール（コンプレッション・スピン・弾道窓）</b>まで4ギア一気通貫で物理演算し、トータル最適セッティングをベスト10でお渡しします。</p>
     <div class="hero-stats">
@@ -1117,7 +1117,7 @@ footer b{color:var(--ink2)}
 </section>
 
 <footer>
-<b>FIT LAB — Driver Total Fitting v4.0.33 (Head × Shaft × Grip × Ball)</b><br>
+<b>FIT LAB — Driver Total Fitting v4.0.34 (Head × Shaft × Grip × Ball)</b><br>
 診断結果は目安であり、購入を保証するものではありません。シャフト・ヘッドの仕様値はメーカー公表値および仕様書の範囲に基づきます。価格は表示していません。購入・試打の前に、必ず取扱店で実打確認をしてください。<br>
 データ：2026年11月時点の各メーカー公表モデル。追加シャフトの一部は仕様書の重量帯・トルク範囲からの代表値です。<br>
 © 2026 FIT LAB
@@ -2235,7 +2235,21 @@ footer b{color:var(--ink2)}
           rawHs = +(rawTotal / 5.75).toFixed(1);
           hsImputedNote = `HS未入力のため総飛距離${Math.round(rawTotal)}yd÷5.75からHS=${rawHs.toFixed(1)}へ自動推計`;
         } else {
+          // v4.0.34: the 43.0 fallback was silent — the badge showed some
+          // other note (the distance note, or the BS note when everything
+          // was empty) and the summary card's "HS 43.0m/s" read as a
+          // measured value, although HS was neither entered nor derivable
+          // from 7I/Total (spec §0-1 defines only the 7I/Total
+          // derivations; the comment above already says "無言の43.0既定値
+          // にせず"). A jsdom probe confirmed it (HS empty + 7I empty/out
+          // of range + Total empty/out of range + BS 60 + Carry 230:
+          // badge = distance note, summary HS 43.0, no mention of the
+          // default anywhere — and the top-1 itself changes on the
+          // assumed HS). Same pattern as v4.0.33: set hsImputedNote so
+          // the badge names the assumption first (sanityNotes[0]) and
+          // the card fact flips to 推計.
           rawHs = 43.0;
+          hsImputedNote = 'HS未入力または範囲外のため既定値43.0m/sを使用（7番アイアン・総飛距離から推計できません）';
         }
       }
 
