@@ -3108,6 +3108,21 @@
       }, duration);
     }
 
+    // ★ v24.14: 「位置データ未取得」トーストは仮座標ホールの案内。位置データの
+    //   あるホールへ切り替えたら即座に消す（3.2秒の残像が完成ホールの画面下部に
+    //   残る不具合の修正。2026-12-03 のユーザー報告）。他のトースト（登録完了・
+    //   風・ラウンド開始等）は文言で区別して消さない。
+    function hideUnboundNoticeToast() {
+      const t = document.getElementById('calibration-toast');
+      if (!t) return;
+      if (!t.innerText || t.innerText.indexOf('位置データ未取得') === -1) return;
+      if (calibrationToastTimer) {
+        clearTimeout(calibrationToastTimer);
+        calibrationToastTimer = null;
+      }
+      t.style.display = 'none';
+    }
+
     function updateDbSyncBadge(status, customMsg = null) {
       const badge = document.getElementById('hud-db-sync-badge');
       const syncBtn = document.getElementById('btn-vercel-sync');
@@ -7900,6 +7915,8 @@
         return;
       }
       holeDataUnbound = false;
+      // ★ v24.14: 仮座標ホールで出た「位置データ未取得」トーストの残像を消す
+      hideUnboundNoticeToast();
       // バインド済みならマーカーを地図へ戻す
       try {
         if (teeMarker && !map.hasLayer(teeMarker)) teeMarker.addTo(map);
