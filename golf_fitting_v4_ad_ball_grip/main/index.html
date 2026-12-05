@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIT LAB v4.0.35 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
+<title>FIT LAB v4.0.36 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
 <meta name="description" content="絵を選ぶだけ。あなたの振りに合うドライバー（ヘッド14×シャフト115×グリップ19×ボール20）を物理アルゴリズムと2系統因果ロジックツリーで総合診断し、ベスト10でお渡しします。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -399,7 +399,7 @@ footer b{color:var(--ink2)}
 <header class="masthead">
   <div class="wrap masthead-in">
     <div class="brand">FIT LAB <span>— Driver Fitting</span></div>
-    <div class="masthead-note">2026.11 最新版 v4.0.35 ・ <b>ヘッド14 / シャフト115 / グリップ19 / ボール20</b>を収録</div>
+    <div class="masthead-note">2026.11 最新版 v4.0.36 ・ <b>ヘッド14 / シャフト115 / グリップ19 / ボール20</b>を収録</div>
     <span class="masthead-pill">診断は無料</span>
   </div>
 </header>
@@ -408,7 +408,7 @@ footer b{color:var(--ink2)}
 
   <!-- ================= HERO ================= -->
   <section class="hero">
-    <div class="kicker">Driver Total Fitting v4.0.35 · Head × Shaft × Grip × Ball Physics Engine</div>
+    <div class="kicker">Driver Total Fitting v4.0.36 · Head × Shaft × Grip × Ball Physics Engine</div>
     <h1>絵を選ぶだけ。<br>あなたの振りに合う<em>ドライバー</em>を、物理で選ぶ。</h1>
     <p class="lede">計測器の数値がなくても大丈夫です。普段の球の高さと球筋を絵で選ぶだけで、<b>ヘッド×シャフト×グリップ×ボール（コンプレッション・スピン・弾道窓）</b>まで4ギア一気通貫で物理演算し、トータル最適セッティングをベスト10でお渡しします。</p>
     <div class="hero-stats">
@@ -1117,7 +1117,7 @@ footer b{color:var(--ink2)}
 </section>
 
 <footer>
-<b>FIT LAB — Driver Total Fitting v4.0.35 (Head × Shaft × Grip × Ball)</b><br>
+<b>FIT LAB — Driver Total Fitting v4.0.36 (Head × Shaft × Grip × Ball)</b><br>
 診断結果は目安であり、購入を保証するものではありません。シャフト・ヘッドの仕様値はメーカー公表値および仕様書の範囲に基づきます。価格は表示していません。購入・試打の前に、必ず取扱店で実打確認をしてください。<br>
 データ：2026年11月時点の各メーカー公表モデル。追加シャフトの一部は仕様書の重量帯・トルク範囲からの代表値です。<br>
 © 2026 FIT LAB
@@ -2895,9 +2895,15 @@ footer b{color:var(--ink2)}
         // accurate wording (the full sleeve text is still shown as the
         // result). Sleeves that do open the face all say オープン(フェース).
         const openFace = /オープン/.test(top1.sleeveText);
-        const sleeveFirst = !ctx.need10kMoi && ctx.spinAction !== 'high_launch';
+        // v4.0.36: the sleeve is always priority ① per the same spec
+        // §終段 Test C order as the sensitivity badge (v4.0.36 above), so
+        // improvement ① always reads "最優先の改善パラメータです。". The
+        // old `sleeveFirst` condition (false when need10kMoi or
+        // high_launch) downgraded it to "フェース角・ライ角を整えます。"
+        // on exactly the screens where the badge showed a different
+        // order — the same spec deviation, fixed together. Display-only.
         improvements.push({ title: 'スリーブ「' + sleeveShort + '」でフェースを' + (openFace ? '開く' : '調整する'),
-          desc: sleeveFirst ? '最優先の改善パラメータです。' : 'フェース角・ライ角を整えます。',
+          desc: '最優先の改善パラメータです。',
           result: top1.sleeveText });
         // v4.0.26: improvement ②'s title/desc must name the shaft that is
         // actually prescribed. The old fixed title "先端剛性の高いシャフト
@@ -3176,12 +3182,17 @@ footer b{color:var(--ink2)}
 
     function renderSensitivity(topPick, ctx) {
       if (!topPick) return;
-      let priorityText = '① スリーブ(フェース角・ライ角) ＞ ② 先端剛性(トルク) ＞ ③ 総重量 ＞ ④ ロフト角';
-      if (ctx.need10kMoi) {
-        priorityText = '① ヘッド慣性モーメント(10K MOI) ＞ ② クラブ長(短尺ミート率) ＞ ③ シャフト重量 ＞ ④ ロフト角';
-      } else if (ctx.spinAction === 'high_launch') {
-        priorityText = '① ロフト角＆深重心ウェイト ＞ ② シャフト先中しなり ＞ ③ 総重量フロー';
-      }
+      // v4.0.36: spec §終段 Test C defines ONE fixed priority order —
+      // "①ライ角・フェース角 ＞ ②先端剛性（トルク） ＞ ③総重量 ＞ ④ロフト角".
+      // The old code overrode it per condition (10K-MOI order when
+      // need10kMoi, loft-first order when spinAction is high_launch), so
+      // the spec order showed only for the hard preset — in a jsdom sweep
+      // (avg preset x 4 heights x 10 flights x 3 impacts = 120 combos)
+      // it showed 0 times, and the MOI/loft-first variants name
+      // parameters outside the spec's four. The badge now always shows
+      // the spec order. Display-only: Top-10 order, scores, balls and
+      // grips are unchanged.
+      const priorityText = '① スリーブ(フェース角・ライ角) ＞ ② 先端剛性(トルク) ＞ ③ 総重量 ＞ ④ ロフト角';
       document.getElementById('priority-param-badge').textContent = `最優先感度パラメータ順: ${priorityText}`;
 
       // v2.0: 以下の数値はすべて第1位の実際のセッティングから計算する（仕様書 §終段の感度係数を使用）
