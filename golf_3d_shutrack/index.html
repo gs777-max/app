@@ -1247,13 +1247,18 @@
     //     tourChs はツアー平均ヘッドスピード (TrackMan ツアー平均クラブスピード
     //     50/47/44/42/40/36 m/s)。速度比 r=chs/tourChs で補正し、r=1 では
     //     従来値と完全一致する (ツアー速度の判定は不変)。
-    //     carryCorr [a,b,m]: 最適キャリーの速度補正。キャリーは chs の2乗に近い
+    //     carryCorr [a,b,m,q]: 最適キャリーの速度補正。キャリーは chs の2乗に近い
     //     ため線形近似 (chs*carryK) は低速で大きく過大評価する (1W CHS30 で
     //     167y に対しモデル理想 111y、+56y)。r<1 のとき 1-a*(1-r)^b を掛ける。
     //     Node ハーネスで各クラブにフィット (CHS 25〜ツアー速度の理想条件)。
     //     補正後の最適キャリー誤差は最大 1.7y (線形は最大 65y)。高速側 (r>1)
     //     では線形近似が逆に過小評価する (5I CHS58 で -19y) ため、r>1 のとき
-    //     1+m*(1-1/r) を掛ける (m はクラブ別フィット。誤差は最大 5.5y)。
+    //     1+m*u+q*u^2 (u=1-1/r) を掛ける。モデルのキャリー比は山型 (5I は
+    //     r=1.33 で 1.067、r=1.48 で 1.059 に戻る) で、従来の単調な飽和形
+    //     1+m*u では中速で過小・最速で過大になり最大 5.5y の誤差が残ったため、
+    //     2026-12-06 に2次項 q (負) を追加してフィットし直した (CHS 25〜62
+    //     の理想条件)。高速側の最適キャリー誤差は最大 5.7y→2.2y (1W 2.1 /
+    //     3W 0.8 / UT 2.2 / 5I 2.0 / 7I 2.0 / PW 2.1y。実コードの検証値)。
     //     r=1 では両枝とも 1 (従来値と完全一致)。
     //     apexPow: 最高到達点バンドの低速・高速補正。モデルの apex は chs に対し
     //     約2.4〜3.3乗で伸びるため、線形バンドでは低速で下限を・高速で上限を
@@ -1273,12 +1278,12 @@
     //     AIキャディ) のみで、物理計算 (キャリー/トータル/スピン/打出角) の
     //     数値は変えない。
     const CLUB_IDEAL = {
-      '1W': { launchV: [10, 14], spin: [2000, 2900], smashMin: 1.45, carryK: 5.56, rollYds: 25, apexTopBonus: 0, tourChs: 50, carryCorr: [1.45, 1.65, 0.210], apexPow: 1.4, rollCorr: [11.25, 0.5, 0] },
-      '3W': { launchV: [9, 13],  spin: [3000, 4000], smashMin: 1.43, carryK: 5.36, rollYds: 18, apexTopBonus: 0, tourChs: 47, carryCorr: [1.45, 1.45, 0.205], apexPow: 1.8, rollCorr: [20, 0.5, 0] },
-      'UT': { launchV: [9, 13],  spin: [4000, 5500], smashMin: 1.39, carryK: 5.07, rollYds: 11, apexTopBonus: 0, tourChs: 44, carryCorr: [1.45, 1.40, 0.225], apexPow: 1.75, rollCorr: [28.75, 0.6, 1.1] },
-      '5I': { launchV: [10, 14], spin: [4500, 6000], smashMin: 1.35, carryK: 4.80, rollYds: 7,  apexTopBonus: 0, tourChs: 42, carryCorr: [1.45, 1.40, 0.240], apexPow: 1.65, rollCorr: [31.75, 0.6, 1.6] },
-      '7I': { launchV: [14, 18], spin: [5500, 7500], smashMin: 1.30, carryK: 4.52, rollYds: 2,  apexTopBonus: 2, tourChs: 40, carryCorr: [1.45, 1.60, 0.150], apexPow: 1.4, rollCorr: [30.5, 0.75, 0.75] },
-      'PW': { launchV: [21, 26], spin: [8000, 10000], smashMin: 1.20, carryK: 3.83, rollYds: 1,  apexTopBonus: 5, tourChs: 36, carryCorr: [1.95, 2.20, 0.015], apexPow: 1.25, rollCorr: [17.75, 1.65, 0] }
+      '1W': { launchV: [10, 14], spin: [2000, 2900], smashMin: 1.45, carryK: 5.56, rollYds: 25, apexTopBonus: 0, tourChs: 50, carryCorr: [1.45, 1.65, 0.275, -0.355], apexPow: 1.4, rollCorr: [11.25, 0.5, 0] },
+      '3W': { launchV: [9, 13],  spin: [3000, 4000], smashMin: 1.43, carryK: 5.36, rollYds: 18, apexTopBonus: 0, tourChs: 47, carryCorr: [1.45, 1.45, 0.365, -0.755], apexPow: 1.8, rollCorr: [20, 0.5, 0] },
+      'UT': { launchV: [9, 13],  spin: [4000, 5500], smashMin: 1.39, carryK: 5.07, rollYds: 11, apexTopBonus: 0, tourChs: 44, carryCorr: [1.45, 1.40, 0.415, -0.740], apexPow: 1.75, rollCorr: [28.75, 0.6, 1.1] },
+      '5I': { launchV: [10, 14], spin: [4500, 6000], smashMin: 1.35, carryK: 4.80, rollYds: 7,  apexTopBonus: 0, tourChs: 42, carryCorr: [1.45, 1.40, 0.450, -0.775], apexPow: 1.65, rollCorr: [31.75, 0.6, 1.6] },
+      '7I': { launchV: [14, 18], spin: [5500, 7500], smashMin: 1.30, carryK: 4.52, rollYds: 2,  apexTopBonus: 2, tourChs: 40, carryCorr: [1.45, 1.60, 0.390, -0.790], apexPow: 1.4, rollCorr: [30.5, 0.75, 0.75] },
+      'PW': { launchV: [21, 26], spin: [8000, 10000], smashMin: 1.20, carryK: 3.83, rollYds: 1,  apexTopBonus: 5, tourChs: 36, carryCorr: [1.95, 2.20, 0.280, -0.700], apexPow: 1.25, rollCorr: [17.75, 1.65, 0] }
     };
 
     const SHOT_COLORS = ['#38bdf8', '#f26522', '#a855f7', '#22c55e', '#facc15', '#ec4899'];
@@ -1674,10 +1679,12 @@
       // 最適キャリー: キャリーは chs の2乗に近いため線形近似 (chs*carryK) は低速で
       // 大きく過大評価する (1W CHS30: 167y に対しモデル理想 111y)。r<1 のとき
       // 1-a*(1-r)^b (carryCorr) で補正。高速側 (r>1) では線形近似が逆に過小評価
-      // する (5I CHS58 で -19y) ため 1+m*(1-1/r) で補正。r=1 では両枝とも 1。
+      // する (5I CHS58 で -19y) ため 1+m*u+q*u^2 (u=1-1/r) で補正 (2026-12-06
+      // に2次項を追加。モデルのキャリー比が山型のため)。r=1 では両枝とも 1。
+      const uHi = 1 - 1 / rChs;
       const carryCorr = rChs < 1
         ? 1 - ideal.carryCorr[0] * Math.pow(1 - rChs, ideal.carryCorr[1])
-        : 1 + ideal.carryCorr[2] * (1 - 1 / rChs);
+        : 1 + ideal.carryCorr[2] * uHi + ideal.carryCorr[3] * uHi * uHi;
       const optCarryYards = Math.round(chs * ideal.carryK * carryCorr);
       // 最適トータルのロールも速度依存 (2026-12-05)。ツアー速度の rollYds は
       // 固定し、低速ではモデルの理想打球のロールが大きくなるため rollCorr で
