@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0e11">
-<title>サクラと会話 — AIボイス (v3.9.7)</title>
+<title>サクラと会話 — AIボイス (v3.9.8)</title>
 <style>
-  :root{ --bg:#0b0e11; --ink:#e8ecef; --muted:#9aa4ad; --accent:#7fd8c6; --card:#141a1f; --line:#26303a; }
+  :root{ --bg:#0b0e11; --ink:#e8ecef; --muted:#9aa4ad; --accent:#7fd8c6; --card:#141a1f; --line:#26303a; --gold:#c9a86a; }
   *{ box-sizing:border-box; }
   body{ margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; }
   header{ display:flex; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid var(--line); }
@@ -49,11 +49,32 @@
   #stageErr{ display:none; color:#ffb4b4; font-size:.85rem; margin:8px 0; }
   #authNeeded{ text-align:center; padding:40px 16px; }
   #authNeeded a{ color:var(--accent); }
+  /* v3.9.8: Pattern 6 bottom-sheet character picker (chic: charcoal/cream/muted gold, no pink) */
+  #charSheet{ position:fixed; left:0; right:0; bottom:0; z-index:60; background:#171d22; border-top:1px solid var(--line); border-radius:18px 18px 0 0; box-shadow:0 -14px 44px rgba(0,0,0,.55); max-height:82vh; display:flex; flex-direction:column; transform:translateY(103%); visibility:hidden; transition:transform .28s ease, visibility .28s; }
+  #charSheet.open{ transform:translateY(0); visibility:visible; }
+  #sheetBackdrop{ position:fixed; inset:0; z-index:55; background:rgba(0,0,0,.55); opacity:0; visibility:hidden; transition:opacity .28s, visibility .28s; }
+  #sheetBackdrop.open{ opacity:1; visibility:visible; }
+  .sheet-handle{ width:44px; height:5px; border-radius:999px; background:#3a4550; margin:10px auto 2px; flex:none; }
+  .sheet-head{ display:flex; align-items:center; gap:10px; padding:6px 16px 10px; flex:none; }
+  .sheet-head h2{ font-size:1rem; margin:0; flex:1; }
+  .sheet-close{ padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:#1d252c; color:var(--ink); font-size:.9rem; cursor:pointer; }
+  #charSearch{ margin:0 16px 10px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:#0b0e11; color:var(--ink); font-size:.95rem; flex:none; }
+  .chip-row{ display:flex; gap:6px; flex-wrap:wrap; padding:0 16px 10px; flex:none; }
+  .chip{ padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:#1d252c; color:var(--ink); font-size:.88rem; cursor:pointer; }
+  .chip[aria-pressed="true"]{ border-color:var(--gold); background:#2a2416; color:#e8d9b0; font-weight:700; }
+  .char-list{ overflow:auto; display:grid; gap:8px; padding:0 16px 20px; }
+  .char-item{ display:flex; gap:10px; align-items:center; width:100%; text-align:left; padding:8px; border-radius:12px; border:1px solid var(--line); background:#1d252c; color:var(--ink); cursor:pointer; }
+  .char-item img{ width:56px; height:56px; border-radius:10px; object-fit:cover; flex:none; }
+  .char-item .ci-name{ font-weight:700; font-size:.95rem; }
+  .char-item .ci-meta{ color:var(--muted); font-size:.85rem; margin-top:2px; }
+  .char-item[aria-pressed="true"]{ border-color:var(--gold); background:#2a2416; }
+  .char-item .ci-badge{ margin-left:auto; color:var(--gold); font-size:.82rem; font-weight:700; white-space:nowrap; }
+  .char-empty{ color:var(--muted); text-align:center; padding:18px 0; }
 </style>
 </head>
 <body>
 <header>
-  <div><h1>サクラと会話</h1><div class="sub">19歳の女性・サクラとライブ会話 — AIボイス v3.9.7</div></div>
+  <div><h1 id="pageH1">サクラと会話</h1><div class="sub" id="pageSub">19歳の女性・サクラとライブ会話 — AIボイス v3.9.8</div></div>
   <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a>
 </header>
 <main>
@@ -62,7 +83,7 @@
     <p><a href="./index.html?next=sakura.html">メインページでログインする</a></p>
   </div>
   <div id="sakuraMain" hidden>
-    <div class="stage" aria-label="サクラの顔">
+    <div class="stage" id="stageBox" aria-label="サクラの顔">
       <div class="facebox" id="facebox">
         <img class="face-img" id="faceImg" src="./assets/sakura-face2.webp" alt="サクラの写真">
         <canvas id="faceCanvas"></canvas>
@@ -73,7 +94,13 @@
     <p id="stageErr" role="alert"></p>
     <p class="status" id="statusText">待機中</p>
     <p class="subtitle">感情モードを選んでから「会話をはじめる」を押してください。マイクで話しかけると、サクラが声で返答します。</p>
-    <section aria-label="顔を選ぶ">
+    <section aria-label="キャラクターを選ぶ" id="charSection">
+      <h2>キャラクターを選ぶ</h2>
+      <p class="emo-meta">いまのキャラクター: <b id="charName">サクラ</b> <span id="charDesc">19歳の女性・明るく自然な会話パートナー（声：Leda）</span></p>
+      <p class="emo-meta">顔・声・性格が一緒に切り替わります。会話中でも選べます（顔はすぐ切り替わり、声と性格は再接続または次回の接続から反映されます）。名前と声は暫定です。あとで変更できます。</p>
+      <button type="button" class="face-btn" id="btnOpenSheet" style="width:100%">キャラクターを選ぶ（22人）</button>
+    </section>
+    <section aria-label="顔を選ぶ" id="sakuraFaceSection">
       <h2>顔を選ぶ</h2>
       <div class="face-grid" id="faceGrid">
         <button type="button" class="face-btn" data-face="2" aria-pressed="true"><img src="./assets/sakura-face2.webp" alt="サクラ2"><span>サクラ2<br>ボーイッシュ・ピクシー</span></button>
@@ -97,7 +124,16 @@
       <div class="transcript" id="transcript" aria-live="polite"></div>
       <div class="log" id="log"></div>
     </section>
-    <p class="fineprint">AIボイス v3.9.7 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a></p>
+    <p class="fineprint">AIボイス v3.9.8 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a></p>
+    <div id="sheetBackdrop"></div>
+    <div id="charSheet" role="dialog" aria-modal="true" aria-label="キャラクターを選ぶ">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head"><h2>キャラクターを選ぶ</h2><button type="button" class="sheet-close" id="sheetClose">閉じる</button></div>
+      <input id="charSearch" type="search" placeholder="名前・風・個性で検索" aria-label="キャラクターを検索">
+      <div class="chip-row" id="styleChips" aria-label="風で絞り込む"></div>
+      <div class="chip-row" id="persChips" aria-label="個性で絞り込む"></div>
+      <div class="char-list" id="charList"></div>
+    </div>
   </div>
 </main>
 <script src="./assets/wawa-lipsync.umd.js"></script>
@@ -251,6 +287,10 @@
       //      chin [0.535,0.637]; browY 0.345 lashY 0.388; cheekL [0.432,0.478] cheekR [0.625,0.475]
       //  3: mouth [0.531,0.588] seam 0.588 halfW 0.072; eyeL [0.465,0.422] eyeR [0.620,0.432]
       //      chin [0.528,0.691]; browY 0.378 lashY 0.429; cheekL [0.410,0.500] cheekR [0.634,0.508]
+      //  v3.9.8: 21 new faces (char-nagasawa-1..3, char-nakayama-1..3, char-hirose-1..3,
+      //      char-yoshinaga-1..3, char-imada-1..3, char-portman-1..3, char-uchida-1..3).
+      //      Landmarks measured with visual grounding on the final 1600x1600 assets (0..1);
+      //      derived constants by the same rules. See run-record.md for the full tables.
       var FACES = {
         '2': { name:'サクラ2', desc:'ボーイッシュ・ピクシー', src:'./assets/sakura-face2.webp',
           CX:0.543, SEAM:0.572, HALFW:0.052, WMOUTH:0.064, VGAPX:0.044, LIPM:0.062, LIPMIN:0.020,
@@ -281,9 +321,220 @@
           LASHY:0.429, UPLO:0.378, UPHI:0.401, DNLO:0.447, DNHI:0.469,
           GRADLO:0.568, GRADHI:0.624,
           LIPLO1:0.541, LIPHI1:0.571, LIPLO2:0.601, LIPHI2:0.636,
-          lidL:[41.8, 40.75], lidR:[57.3, 41.95] }
+          lidL:[41.8, 40.75], lidR:[57.3, 41.95] },
+        'nagasawa-1': { name:'長澤まさみ風・清楚な親友', desc:'清楚・声 Aoede', src:'./assets/char-nagasawa-1.webp',
+          CX:0.555, SEAM:0.469, HALFW:0.066, WMOUTH:0.081, VGAPX:0.055, LIPM:0.079, LIPMIN:0.026,
+          CHEEKLX:0.440, CHEEKRX:0.640, CHEEKY:0.398, CHEEKLY:0.400, CHEEKRY:0.395,
+          BROWSIDE:0.562, BROWLX:0.488, BROWRX:0.635, BROWY:0.270,
+          WINNERLX:0.531, WINNERRX:0.575,
+          EYELX:0.484, EYELY:0.315, EYERX:0.625, EYERY:0.315, EYEYAVG:0.315,
+          LASHY:0.315, UPLO:0.270, UPHI:0.287, DNLO:0.333, DNHI:0.355,
+          GRADLO:0.449, GRADHI:0.505,
+          LIPLO1:0.422, LIPHI1:0.452, LIPLO2:0.482, LIPHI2:0.517,
+          lidL:[43.7, 30.05], lidR:[57.8, 30.25] },
+        'nagasawa-2': { name:'長澤まさみ風・生意気で色っぽい片想い', desc:'生意気・声 Leda', src:'./assets/char-nagasawa-2.webp',
+          CX:0.550, SEAM:0.555, HALFW:0.066, WMOUTH:0.082, VGAPX:0.056, LIPM:0.079, LIPMIN:0.026,
+          CHEEKLX:0.414, CHEEKRX:0.653, CHEEKY:0.477, CHEEKLY:0.471, CHEEKRY:0.482,
+          BROWSIDE:0.598, BROWLX:0.524, BROWRX:0.671, BROWY:0.358,
+          WINNERLX:0.555, WINNERRX:0.609,
+          EYELX:0.508, EYELY:0.393, EYERX:0.659, EYERY:0.411, EYEYAVG:0.402,
+          LASHY:0.402, UPLO:0.358, UPHI:0.374, DNLO:0.420, DNHI:0.442,
+          GRADLO:0.535, GRADHI:0.591,
+          LIPLO1:0.508, LIPHI1:0.538, LIPLO2:0.568, LIPHI2:0.603,
+          lidL:[46.1, 37.85], lidR:[61.2, 39.85] },
+        'nagasawa-3': { name:'長澤まさみ風・ボーイッシュなヤンキー美人ギャル', desc:'ヤンキー・声 Pulcherrima', src:'./assets/char-nagasawa-3.webp',
+          CX:0.570, SEAM:0.510, HALFW:0.054, WMOUTH:0.067, VGAPX:0.046, LIPM:0.065, LIPMIN:0.021,
+          CHEEKLX:0.460, CHEEKRX:0.640, CHEEKY:0.430, CHEEKLY:0.430, CHEEKRY:0.430,
+          BROWSIDE:0.585, BROWLX:0.515, BROWRX:0.654, BROWY:0.308,
+          WINNERLX:0.553, WINNERRX:0.595,
+          EYELX:0.506, EYELY:0.347, EYERX:0.645, EYERY:0.353, EYEYAVG:0.350,
+          LASHY:0.350, UPLO:0.308, UPHI:0.322, DNLO:0.368, DNHI:0.390,
+          GRADLO:0.490, GRADHI:0.546,
+          LIPLO1:0.463, LIPHI1:0.493, LIPLO2:0.523, LIPHI2:0.558,
+          lidL:[45.9, 33.25], lidR:[59.8, 34.05] },
+        'nakayama-1': { name:'中山美穂風・清楚な親友', desc:'清楚・声 Aoede', src:'./assets/char-nakayama-1.webp',
+          CX:0.517, SEAM:0.491, HALFW:0.064, WMOUTH:0.079, VGAPX:0.054, LIPM:0.077, LIPMIN:0.025,
+          CHEEKLX:0.402, CHEEKRX:0.608, CHEEKY:0.421, CHEEKLY:0.428, CHEEKRY:0.414,
+          BROWSIDE:0.513, BROWLX:0.438, BROWRX:0.588, BROWY:0.299,
+          WINNERLX:0.486, WINNERRX:0.536,
+          EYELX:0.439, EYELY:0.353, EYERX:0.586, EYERY:0.335, EYEYAVG:0.344,
+          LASHY:0.344, UPLO:0.299, UPHI:0.316, DNLO:0.362, DNHI:0.384,
+          GRADLO:0.471, GRADHI:0.527,
+          LIPLO1:0.444, LIPHI1:0.474, LIPLO2:0.504, LIPHI2:0.539,
+          lidL:[39.2, 33.85], lidR:[53.9, 32.25] },
+        'nakayama-2': { name:'中山美穂風・生意気で色っぽい片想い', desc:'生意気・声 Leda', src:'./assets/char-nakayama-2.webp',
+          CX:0.508, SEAM:0.525, HALFW:0.058, WMOUTH:0.072, VGAPX:0.049, LIPM:0.070, LIPMIN:0.023,
+          CHEEKLX:0.398, CHEEKRX:0.588, CHEEKY:0.462, CHEEKLY:0.472, CHEEKRY:0.452,
+          BROWSIDE:0.451, BROWLX:0.382, BROWRX:0.519, BROWY:0.360,
+          WINNERLX:0.441, WINNERRX:0.483,
+          EYELX:0.394, EYELY:0.408, EYERX:0.533, EYERY:0.382, EYEYAVG:0.395,
+          LASHY:0.395, UPLO:0.360, UPHI:0.367, DNLO:0.413, DNHI:0.435,
+          GRADLO:0.505, GRADHI:0.561,
+          LIPLO1:0.478, LIPHI1:0.508, LIPLO2:0.538, LIPHI2:0.573,
+          lidL:[34.7, 39.35], lidR:[48.6, 36.95] },
+        'nakayama-3': { name:'中山美穂風・ボーイッシュなヤンキー美人ギャル', desc:'ヤンキー・声 Pulcherrima', src:'./assets/char-nakayama-3.webp',
+          CX:0.444, SEAM:0.501, HALFW:0.058, WMOUTH:0.072, VGAPX:0.049, LIPM:0.070, LIPMIN:0.023,
+          CHEEKLX:0.344, CHEEKRX:0.517, CHEEKY:0.422, CHEEKLY:0.432, CHEEKRY:0.412,
+          BROWSIDE:0.410, BROWLX:0.331, BROWRX:0.488, BROWY:0.319,
+          WINNERLX:0.380, WINNERRX:0.426,
+          EYELX:0.333, EYELY:0.373, EYERX:0.476, EYERY:0.339, EYEYAVG:0.356,
+          LASHY:0.356, UPLO:0.319, UPHI:0.328, DNLO:0.374, DNHI:0.396,
+          GRADLO:0.481, GRADHI:0.537,
+          LIPLO1:0.454, LIPHI1:0.484, LIPLO2:0.514, LIPHI2:0.549,
+          lidL:[28.6, 35.85], lidR:[42.9, 32.65] },
+        'hirose-1': { name:'広瀬すず風・清楚な親友', desc:'清楚・声 Aoede', src:'./assets/char-hirose-1.webp',
+          CX:0.541, SEAM:0.510, HALFW:0.060, WMOUTH:0.074, VGAPX:0.051, LIPM:0.072, LIPMIN:0.023,
+          CHEEKLX:0.437, CHEEKRX:0.631, CHEEKY:0.441, CHEEKLY:0.442, CHEEKRY:0.440,
+          BROWSIDE:0.542, BROWLX:0.468, BROWRX:0.616, BROWY:0.320,
+          WINNERLX:0.522, WINNERRX:0.570,
+          EYELX:0.475, EYELY:0.362, EYERX:0.620, EYERY:0.354, EYEYAVG:0.358,
+          LASHY:0.358, UPLO:0.320, UPHI:0.330, DNLO:0.376, DNHI:0.398,
+          GRADLO:0.490, GRADHI:0.546,
+          LIPLO1:0.463, LIPHI1:0.493, LIPLO2:0.523, LIPHI2:0.558,
+          lidL:[42.8, 34.75], lidR:[57.3, 34.15] },
+        'hirose-2': { name:'広瀬すず風・生意気で色っぽい片想い', desc:'生意気・声 Leda', src:'./assets/char-hirose-2.webp',
+          CX:0.542, SEAM:0.518, HALFW:0.057, WMOUTH:0.070, VGAPX:0.048, LIPM:0.068, LIPMIN:0.022,
+          CHEEKLX:0.408, CHEEKRX:0.625, CHEEKY:0.461, CHEEKLY:0.460, CHEEKRY:0.462,
+          BROWSIDE:0.551, BROWLX:0.485, BROWRX:0.617, BROWY:0.348,
+          WINNERLX:0.538, WINNERRX:0.587,
+          EYELX:0.491, EYELY:0.376, EYERX:0.637, EYERY:0.379, EYEYAVG:0.378,
+          LASHY:0.378, UPLO:0.348, UPHI:0.350, DNLO:0.396, DNHI:0.418,
+          GRADLO:0.498, GRADHI:0.554,
+          LIPLO1:0.471, LIPHI1:0.501, LIPLO2:0.531, LIPHI2:0.566,
+          lidL:[44.4, 36.15], lidR:[59.0, 36.65] },
+        'hirose-3': { name:'広瀬すず風・ボーイッシュなヤンキー美人ギャル', desc:'ヤンキー・声 Pulcherrima', src:'./assets/char-hirose-3.webp',
+          CX:0.500, SEAM:0.575, HALFW:0.058, WMOUTH:0.072, VGAPX:0.049, LIPM:0.070, LIPMIN:0.023,
+          CHEEKLX:0.395, CHEEKRX:0.610, CHEEKY:0.493, CHEEKLY:0.495, CHEEKRY:0.490,
+          BROWSIDE:0.493, BROWLX:0.410, BROWRX:0.575, BROWY:0.374,
+          WINNERLX:0.461, WINNERRX:0.529,
+          EYELX:0.414, EYELY:0.411, EYERX:0.579, EYERY:0.408, EYEYAVG:0.410,
+          LASHY:0.410, UPLO:0.374, UPHI:0.382, DNLO:0.428, DNHI:0.450,
+          GRADLO:0.555, GRADHI:0.611,
+          LIPLO1:0.528, LIPHI1:0.558, LIPLO2:0.588, LIPHI2:0.623,
+          lidL:[36.7, 39.65], lidR:[53.2, 39.55] },
+        'yoshinaga-1': { name:'吉永小百合風・清楚な親友', desc:'清楚・声 Aoede', src:'./assets/char-yoshinaga-1.webp',
+          CX:0.505, SEAM:0.498, HALFW:0.057, WMOUTH:0.070, VGAPX:0.048, LIPM:0.068, LIPMIN:0.022,
+          CHEEKLX:0.393, CHEEKRX:0.592, CHEEKY:0.430, CHEEKLY:0.435, CHEEKRY:0.424,
+          BROWSIDE:0.486, BROWLX:0.406, BROWRX:0.565, BROWY:0.318,
+          WINNERLX:0.460, WINNERRX:0.507,
+          EYELX:0.413, EYELY:0.370, EYERX:0.557, EYERY:0.356, EYEYAVG:0.363,
+          LASHY:0.363, UPLO:0.318, UPHI:0.335, DNLO:0.381, DNHI:0.403,
+          GRADLO:0.478, GRADHI:0.534,
+          LIPLO1:0.451, LIPHI1:0.481, LIPLO2:0.511, LIPHI2:0.546,
+          lidL:[36.6, 35.55], lidR:[51.0, 34.35] },
+        'yoshinaga-2': { name:'吉永小百合風・生意気で色っぽい片想い', desc:'生意気・声 Leda', src:'./assets/char-yoshinaga-2.webp',
+          CX:0.496, SEAM:0.501, HALFW:0.052, WMOUTH:0.064, VGAPX:0.044, LIPM:0.062, LIPMIN:0.020,
+          CHEEKLX:0.386, CHEEKRX:0.585, CHEEKY:0.431, CHEEKLY:0.437, CHEEKRY:0.425,
+          BROWSIDE:0.461, BROWLX:0.390, BROWRX:0.532, BROWY:0.325,
+          WINNERLX:0.449, WINNERRX:0.487,
+          EYELX:0.402, EYELY:0.371, EYERX:0.537, EYERY:0.349, EYEYAVG:0.360,
+          LASHY:0.360, UPLO:0.325, UPHI:0.332, DNLO:0.378, DNHI:0.400,
+          GRADLO:0.481, GRADHI:0.537,
+          LIPLO1:0.454, LIPHI1:0.484, LIPLO2:0.514, LIPHI2:0.549,
+          lidL:[35.5, 35.65], lidR:[49.0, 33.65] },
+        'yoshinaga-3': { name:'吉永小百合風・ボーイッシュなヤンキー美人ギャル', desc:'ヤンキー・声 Pulcherrima', src:'./assets/char-yoshinaga-3.webp',
+          CX:0.503, SEAM:0.495, HALFW:0.057, WMOUTH:0.070, VGAPX:0.048, LIPM:0.068, LIPMIN:0.022,
+          CHEEKLX:0.418, CHEEKRX:0.592, CHEEKY:0.428, CHEEKLY:0.430, CHEEKRY:0.425,
+          BROWSIDE:0.509, BROWLX:0.435, BROWRX:0.582, BROWY:0.319,
+          WINNERLX:0.472, WINNERRX:0.526,
+          EYELX:0.425, EYELY:0.352, EYERX:0.576, EYERY:0.349, EYEYAVG:0.351,
+          LASHY:0.351, UPLO:0.319, UPHI:0.323, DNLO:0.369, DNHI:0.391,
+          GRADLO:0.475, GRADHI:0.531,
+          LIPLO1:0.448, LIPHI1:0.478, LIPLO2:0.508, LIPHI2:0.543,
+          lidL:[37.8, 33.75], lidR:[52.9, 33.65] },
+        'imada-1': { name:'今田美桜風・清楚な親友', desc:'清楚・声 Aoede', src:'./assets/char-imada-1.webp',
+          CX:0.490, SEAM:0.578, HALFW:0.078, WMOUTH:0.096, VGAPX:0.066, LIPM:0.093, LIPMIN:0.030,
+          CHEEKLX:0.368, CHEEKRX:0.604, CHEEKY:0.496, CHEEKLY:0.498, CHEEKRY:0.494,
+          BROWSIDE:0.490, BROWLX:0.398, BROWRX:0.582, BROWY:0.359,
+          WINNERLX:0.450, WINNERRX:0.529,
+          EYELX:0.403, EYELY:0.404, EYERX:0.579, EYERY:0.401, EYEYAVG:0.403,
+          LASHY:0.403, UPLO:0.359, UPHI:0.375, DNLO:0.421, DNHI:0.443,
+          GRADLO:0.558, GRADHI:0.614,
+          LIPLO1:0.531, LIPHI1:0.561, LIPLO2:0.591, LIPHI2:0.626,
+          lidL:[35.6, 38.95], lidR:[53.2, 38.85] },
+        'imada-2': { name:'今田美桜風・生意気で色っぽい片想い', desc:'生意気・声 Leda', src:'./assets/char-imada-2.webp',
+          CX:0.503, SEAM:0.578, HALFW:0.070, WMOUTH:0.086, VGAPX:0.059, LIPM:0.084, LIPMIN:0.027,
+          CHEEKLX:0.382, CHEEKRX:0.610, CHEEKY:0.495, CHEEKLY:0.500, CHEEKRY:0.490,
+          BROWSIDE:0.485, BROWLX:0.395, BROWRX:0.575, BROWY:0.382,
+          WINNERLX:0.446, WINNERRX:0.518,
+          EYELX:0.399, EYELY:0.428, EYERX:0.568, EYERY:0.414, EYEYAVG:0.421,
+          LASHY:0.421, UPLO:0.382, UPHI:0.393, DNLO:0.439, DNHI:0.461,
+          GRADLO:0.558, GRADHI:0.614,
+          LIPLO1:0.531, LIPHI1:0.561, LIPLO2:0.591, LIPHI2:0.626,
+          lidL:[35.2, 41.35], lidR:[52.1, 40.15] },
+        'imada-3': { name:'今田美桜風・ボーイッシュなヤンキー美人ギャル', desc:'ヤンキー・声 Pulcherrima', src:'./assets/char-imada-3.webp',
+          CX:0.499, SEAM:0.556, HALFW:0.071, WMOUTH:0.087, VGAPX:0.060, LIPM:0.085, LIPMIN:0.027,
+          CHEEKLX:0.393, CHEEKRX:0.606, CHEEKY:0.481, CHEEKLY:0.484, CHEEKRY:0.478,
+          BROWSIDE:0.498, BROWLX:0.408, BROWRX:0.588, BROWY:0.360,
+          WINNERLX:0.454, WINNERRX:0.528,
+          EYELX:0.407, EYELY:0.398, EYERX:0.578, EYERY:0.397, EYEYAVG:0.398,
+          LASHY:0.398, UPLO:0.360, UPHI:0.370, DNLO:0.416, DNHI:0.438,
+          GRADLO:0.536, GRADHI:0.592,
+          LIPLO1:0.509, LIPHI1:0.539, LIPLO2:0.569, LIPHI2:0.604,
+          lidL:[36.0, 38.35], lidR:[53.1, 38.45] },
+        'portman-1': { name:'ナタリー・ポートマン風・清楚な親友', desc:'清楚・声 Aoede', src:'./assets/char-portman-1.webp',
+          CX:0.498, SEAM:0.464, HALFW:0.067, WMOUTH:0.082, VGAPX:0.056, LIPM:0.080, LIPMIN:0.026,
+          CHEEKLX:0.398, CHEEKRX:0.593, CHEEKY:0.385, CHEEKLY:0.383, CHEEKRY:0.386,
+          BROWSIDE:0.502, BROWLX:0.424, BROWRX:0.579, BROWY:0.288,
+          WINNERLX:0.478, WINNERRX:0.522,
+          EYELX:0.431, EYELY:0.320, EYERX:0.572, EYERY:0.322, EYEYAVG:0.321,
+          LASHY:0.321, UPLO:0.288, UPHI:0.293, DNLO:0.339, DNHI:0.361,
+          GRADLO:0.444, GRADHI:0.500,
+          LIPLO1:0.417, LIPHI1:0.447, LIPLO2:0.477, LIPHI2:0.512,
+          lidL:[38.4, 30.55], lidR:[52.5, 30.95] },
+        'portman-2': { name:'ナタリー・ポートマン風・生意気で色っぽい片想い', desc:'生意気・声 Leda', src:'./assets/char-portman-2.webp',
+          CX:0.503, SEAM:0.498, HALFW:0.057, WMOUTH:0.070, VGAPX:0.048, LIPM:0.068, LIPMIN:0.022,
+          CHEEKLX:0.398, CHEEKRX:0.573, CHEEKY:0.438, CHEEKLY:0.444, CHEEKRY:0.432,
+          BROWSIDE:0.440, BROWLX:0.368, BROWRX:0.512, BROWY:0.349,
+          WINNERLX:0.436, WINNERRX:0.474,
+          EYELX:0.389, EYELY:0.387, EYERX:0.524, EYERY:0.364, EYEYAVG:0.376,
+          LASHY:0.376, UPLO:0.349, UPHI:0.348, DNLO:0.394, DNHI:0.416,
+          GRADLO:0.478, GRADHI:0.534,
+          LIPLO1:0.451, LIPHI1:0.481, LIPLO2:0.511, LIPHI2:0.546,
+          lidL:[34.2, 37.25], lidR:[47.7, 35.15] },
+        'portman-3': { name:'ナタリー・ポートマン風・ボーイッシュなヤンキー美人ギャル', desc:'ヤンキー・声 Pulcherrima', src:'./assets/char-portman-3.webp',
+          CX:0.517, SEAM:0.525, HALFW:0.058, WMOUTH:0.071, VGAPX:0.049, LIPM:0.069, LIPMIN:0.022,
+          CHEEKLX:0.411, CHEEKRX:0.608, CHEEKY:0.448, CHEEKLY:0.449, CHEEKRY:0.446,
+          BROWSIDE:0.520, BROWLX:0.442, BROWRX:0.597, BROWY:0.358,
+          WINNERLX:0.491, WINNERRX:0.545,
+          EYELX:0.444, EYELY:0.385, EYERX:0.595, EYERY:0.378, EYEYAVG:0.382,
+          LASHY:0.382, UPLO:0.358, UPHI:0.354, DNLO:0.400, DNHI:0.422,
+          GRADLO:0.505, GRADHI:0.561,
+          LIPLO1:0.478, LIPHI1:0.508, LIPLO2:0.538, LIPHI2:0.573,
+          lidL:[39.7, 37.05], lidR:[54.8, 36.55] },
+        'uchida-1': { name:'内田有紀風・清楚な親友', desc:'清楚・声 Aoede', src:'./assets/char-uchida-1.webp',
+          CX:0.482, SEAM:0.465, HALFW:0.070, WMOUTH:0.086, VGAPX:0.059, LIPM:0.083, LIPMIN:0.027,
+          CHEEKLX:0.386, CHEEKRX:0.585, CHEEKY:0.405, CHEEKLY:0.400, CHEEKRY:0.410,
+          BROWSIDE:0.489, BROWLX:0.412, BROWRX:0.566, BROWY:0.287,
+          WINNERLX:0.458, WINNERRX:0.504,
+          EYELX:0.411, EYELY:0.321, EYERX:0.554, EYERY:0.333, EYEYAVG:0.327,
+          LASHY:0.327, UPLO:0.287, UPHI:0.299, DNLO:0.345, DNHI:0.367,
+          GRADLO:0.445, GRADHI:0.501,
+          LIPLO1:0.418, LIPHI1:0.448, LIPLO2:0.478, LIPHI2:0.513,
+          lidL:[36.4, 30.65], lidR:[50.7, 32.05] },
+        'uchida-2': { name:'内田有紀風・生意気で色っぽい片想い', desc:'生意気・声 Leda', src:'./assets/char-uchida-2.webp',
+          CX:0.498, SEAM:0.419, HALFW:0.054, WMOUTH:0.066, VGAPX:0.045, LIPM:0.064, LIPMIN:0.021,
+          CHEEKLX:0.413, CHEEKRX:0.577, CHEEKY:0.348, CHEEKLY:0.352, CHEEKRY:0.344,
+          BROWSIDE:0.475, BROWLX:0.413, BROWRX:0.537, BROWY:0.276,
+          WINNERLX:0.467, WINNERRX:0.493,
+          EYELX:0.420, EYELY:0.308, EYERX:0.543, EYERY:0.300, EYEYAVG:0.304,
+          LASHY:0.304, UPLO:0.276, UPHI:0.276, DNLO:0.322, DNHI:0.344,
+          GRADLO:0.399, GRADHI:0.455,
+          LIPLO1:0.372, LIPHI1:0.402, LIPLO2:0.432, LIPHI2:0.467,
+          lidL:[37.3, 29.35], lidR:[49.6, 28.75] },
+        'uchida-3': { name:'内田有紀風・ボーイッシュなヤンキー美人ギャル', desc:'ヤンキー・声 Pulcherrima', src:'./assets/char-uchida-3.webp',
+          CX:0.441, SEAM:0.551, HALFW:0.058, WMOUTH:0.071, VGAPX:0.049, LIPM:0.069, LIPMIN:0.022,
+          CHEEKLX:0.334, CHEEKRX:0.533, CHEEKY:0.486, CHEEKLY:0.486, CHEEKRY:0.486,
+          BROWSIDE:0.429, BROWLX:0.353, BROWRX:0.505, BROWY:0.369,
+          WINNERLX:0.396, WINNERRX:0.452,
+          EYELX:0.349, EYELY:0.403, EYERX:0.502, EYERY:0.401, EYEYAVG:0.402,
+          LASHY:0.402, UPLO:0.369, UPHI:0.374, DNLO:0.420, DNHI:0.442,
+          GRADLO:0.531, GRADHI:0.587,
+          LIPLO1:0.504, LIPHI1:0.534, LIPLO2:0.564, LIPHI2:0.599,
+          lidL:[30.2, 38.85], lidR:[45.5, 38.85] }
       };
       var faceKey = '2'; // default face: the first one the user adopted
+      var lastSakuraFace = '2'; // Sakura's face (1/2/3) remembered across character switches
       function fmt3(x){ return x.toFixed(3); }
       function substShader(src, f){
         return src.replace(/@@([A-Z0-9]+)@@/g, function(m, k){ return fmt3(f[k]); });
@@ -305,6 +556,7 @@
         var f = FACES[key]; if(!f) return;
         if(key === faceKey && faceImg && faceImg.getAttribute('src') === f.src){ syncFaceUI(); return; }
         faceKey = key;
+        if(key === '1' || key === '2' || key === '3') lastSakuraFace = key;
         syncFaceUI();
         applyLids(f);
         if(faceImg){
@@ -783,6 +1035,7 @@
          v3.9.5: <meta name="theme-color" content="#0b0e11"> を追加（ダーク背景 --bg #0b0e11 と一致。モバイルのブラウザクローム色をページに合わせる）。
          v3.9.6: 未ログイン時に表示する「メインページでログインする」のリンクを ./index.html?next=sakura.html に変更。ログイン後に index.html が next 先へ戻る（index.html の v3.9.6 参照）。
          v3.9.7: ログインセッションがページ遷移を生き残らない不具合を修正（api/login.js の GET /api/login の Origin チェックを外す。同一オリジンの GET fetch はブラウザが Origin を送らないため 403 になっていた）。checkAuth の fetch に credentials:'same-origin' を明示。
+         v3.9.8: 21キャラ（7つの風×3つの個性）を追加。パターン6のボトムシート・キャラピッカー（検索＋風／個性のフィルターチップ＋一覧22人）で選択。顔・声・性格が一緒に切り替わる（顔は即時、声と性格は再接続または次回接続から反映）。サクラの顔選択（2／1／3）はサクラ選択時のみ表示。名前と声は暫定（ユーザーが後で正式決定）。配色はシック（チャコール／クリーム／くすんだゴールド、ピンクなし）。
          同じ仕組み: POST /api/token でエフェメラルトークンを取り、
          wss BidiGenerateContentConstrained に WebSocket 接続する。
          生キーはブラウザに持たない。声は Leda。
@@ -796,6 +1049,187 @@
       var LIVE_MODEL_NAME = 'models/gemini-3.8-live';
       var SAKURA_VOICE = 'Leda';
       var SAKURA_PERSONA = 'あなたはサクラ。19歳の女性。明るく、自然な日本語で話す日常の会話パートナー。相手の話をよく聞き、共感しながら返答する。';
+      // ---- v3.9.8: 21 characters (7 styles x 3 personalities) + Sakura ----
+      // Names and voices are PROVISIONAL (the user decides formal names later).
+      // Provisional voices per personality: 清楚 Aoede (calm), 生意気 Leda (sexy),
+      // ヤンキー Pulcherrima (forward/bold). Leda is shared with Sakura for now.
+      var CHARACTERS = {
+        'sakura': { name:'サクラ', short:'サクラ', style:'サクラ', styleShort:'サクラ', pers:'サクラ', persShort:'サクラ',
+          face:'2', voice:'Leda', persona:SAKURA_PERSONA,
+          sub:'19歳の女性・サクラとライブ会話', desc:'19歳の女性・明るく自然な会話パートナー（声：Leda）' },
+        'nagasawa-1': { name:'長澤まさみ風・清楚な親友', short:'長澤・清楚', style:'長澤まさみ', styleShort:'長澤', pers:'清楚な親友', persShort:'清楚',
+          face:'nagasawa-1', voice:'Aoede',
+          persona:'長澤まさみ風の清楚な親友。幼なじみで、相手を大切に思っている。穏やかで優しく、自然な日本語で話す。相手の話をよく聞き、共感しながら返答する。',
+          sub:'20歳前後の女性・長澤まさみ風・清楚な親友とライブ会話', desc:'長澤まさみ風・清楚な親友（声：Aoede・暫定）' },
+        'nagasawa-2': { name:'長澤まさみ風・生意気で色っぽい片想い', short:'長澤・生意気', style:'長澤まさみ', styleShort:'長澤', pers:'生意気で色っぽい片想い', persShort:'生意気',
+          face:'nagasawa-2', voice:'Leda',
+          persona:'長澤まさみ風の生意気で色っぽい片想いの幼なじみ。からかいながらも好意を隠しきれず、挑発的に、でも可愛らしく話す。自然な日本語で話す。',
+          sub:'20歳前後の女性・長澤まさみ風・生意気で色っぽい片想いとライブ会話', desc:'長澤まさみ風・生意気で色っぽい片想い（声：Leda・暫定）' },
+        'nagasawa-3': { name:'長澤まさみ風・ボーイッシュなヤンキー美人ギャル', short:'長澤・ヤンキー', style:'長澤まさみ', styleShort:'長澤', pers:'ボーイッシュなヤンキー美人ギャル', persShort:'ヤンキー',
+          face:'nagasawa-3', voice:'Pulcherrima',
+          persona:'長澤まさみ風のボーイッシュなヤンキー美人ギャルで、主人公の幼なじみ。積極的で大胆、口調はくだけた感じだが根は優しい。はっきりと元気に、自然な日本語で話す。',
+          sub:'20歳前後の女性・長澤まさみ風・ボーイッシュなヤンキー美人ギャルとライブ会話', desc:'長澤まさみ風・ボーイッシュなヤンキー美人ギャル（声：Pulcherrima・暫定）' },
+        'nakayama-1': { name:'中山美穂風・清楚な親友', short:'中山・清楚', style:'中山美穂', styleShort:'中山', pers:'清楚な親友', persShort:'清楚',
+          face:'nakayama-1', voice:'Aoede',
+          persona:'中山美穂風の清楚な親友。幼なじみで、相手を大切に思っている。穏やかで優しく、自然な日本語で話す。相手の話をよく聞き、共感しながら返答する。',
+          sub:'20歳前後の女性・中山美穂風・清楚な親友とライブ会話', desc:'中山美穂風・清楚な親友（声：Aoede・暫定）' },
+        'nakayama-2': { name:'中山美穂風・生意気で色っぽい片想い', short:'中山・生意気', style:'中山美穂', styleShort:'中山', pers:'生意気で色っぽい片想い', persShort:'生意気',
+          face:'nakayama-2', voice:'Leda',
+          persona:'中山美穂風の生意気で色っぽい片想いの幼なじみ。からかいながらも好意を隠しきれず、挑発的に、でも可愛らしく話す。自然な日本語で話す。',
+          sub:'20歳前後の女性・中山美穂風・生意気で色っぽい片想いとライブ会話', desc:'中山美穂風・生意気で色っぽい片想い（声：Leda・暫定）' },
+        'nakayama-3': { name:'中山美穂風・ボーイッシュなヤンキー美人ギャル', short:'中山・ヤンキー', style:'中山美穂', styleShort:'中山', pers:'ボーイッシュなヤンキー美人ギャル', persShort:'ヤンキー',
+          face:'nakayama-3', voice:'Pulcherrima',
+          persona:'中山美穂風のボーイッシュなヤンキー美人ギャルで、主人公の幼なじみ。積極的で大胆、口調はくだけた感じだが根は優しい。はっきりと元気に、自然な日本語で話す。',
+          sub:'20歳前後の女性・中山美穂風・ボーイッシュなヤンキー美人ギャルとライブ会話', desc:'中山美穂風・ボーイッシュなヤンキー美人ギャル（声：Pulcherrima・暫定）' },
+        'hirose-1': { name:'広瀬すず風・清楚な親友', short:'広瀬・清楚', style:'広瀬すず', styleShort:'広瀬', pers:'清楚な親友', persShort:'清楚',
+          face:'hirose-1', voice:'Aoede',
+          persona:'広瀬すず風の清楚な親友。幼なじみで、相手を大切に思っている。穏やかで優しく、自然な日本語で話す。相手の話をよく聞き、共感しながら返答する。',
+          sub:'20歳前後の女性・広瀬すず風・清楚な親友とライブ会話', desc:'広瀬すず風・清楚な親友（声：Aoede・暫定）' },
+        'hirose-2': { name:'広瀬すず風・生意気で色っぽい片想い', short:'広瀬・生意気', style:'広瀬すず', styleShort:'広瀬', pers:'生意気で色っぽい片想い', persShort:'生意気',
+          face:'hirose-2', voice:'Leda',
+          persona:'広瀬すず風の生意気で色っぽい片想いの幼なじみ。からかいながらも好意を隠しきれず、挑発的に、でも可愛らしく話す。自然な日本語で話す。',
+          sub:'20歳前後の女性・広瀬すず風・生意気で色っぽい片想いとライブ会話', desc:'広瀬すず風・生意気で色っぽい片想い（声：Leda・暫定）' },
+        'hirose-3': { name:'広瀬すず風・ボーイッシュなヤンキー美人ギャル', short:'広瀬・ヤンキー', style:'広瀬すず', styleShort:'広瀬', pers:'ボーイッシュなヤンキー美人ギャル', persShort:'ヤンキー',
+          face:'hirose-3', voice:'Pulcherrima',
+          persona:'広瀬すず風のボーイッシュなヤンキー美人ギャルで、主人公の幼なじみ。積極的で大胆、口調はくだけた感じだが根は優しい。はっきりと元気に、自然な日本語で話す。',
+          sub:'20歳前後の女性・広瀬すず風・ボーイッシュなヤンキー美人ギャルとライブ会話', desc:'広瀬すず風・ボーイッシュなヤンキー美人ギャル（声：Pulcherrima・暫定）' },
+        'yoshinaga-1': { name:'吉永小百合風・清楚な親友', short:'吉永・清楚', style:'吉永小百合', styleShort:'吉永', pers:'清楚な親友', persShort:'清楚',
+          face:'yoshinaga-1', voice:'Aoede',
+          persona:'吉永小百合風の清楚な親友。幼なじみで、相手を大切に思っている。穏やかで優しく、自然な日本語で話す。相手の話をよく聞き、共感しながら返答する。',
+          sub:'20歳前後の女性・吉永小百合風・清楚な親友とライブ会話', desc:'吉永小百合風・清楚な親友（声：Aoede・暫定）' },
+        'yoshinaga-2': { name:'吉永小百合風・生意気で色っぽい片想い', short:'吉永・生意気', style:'吉永小百合', styleShort:'吉永', pers:'生意気で色っぽい片想い', persShort:'生意気',
+          face:'yoshinaga-2', voice:'Leda',
+          persona:'吉永小百合風の生意気で色っぽい片想いの幼なじみ。からかいながらも好意を隠しきれず、挑発的に、でも可愛らしく話す。自然な日本語で話す。',
+          sub:'20歳前後の女性・吉永小百合風・生意気で色っぽい片想いとライブ会話', desc:'吉永小百合風・生意気で色っぽい片想い（声：Leda・暫定）' },
+        'yoshinaga-3': { name:'吉永小百合風・ボーイッシュなヤンキー美人ギャル', short:'吉永・ヤンキー', style:'吉永小百合', styleShort:'吉永', pers:'ボーイッシュなヤンキー美人ギャル', persShort:'ヤンキー',
+          face:'yoshinaga-3', voice:'Pulcherrima',
+          persona:'吉永小百合風のボーイッシュなヤンキー美人ギャルで、主人公の幼なじみ。積極的で大胆、口調はくだけた感じだが根は優しい。はっきりと元気に、自然な日本語で話す。',
+          sub:'20歳前後の女性・吉永小百合風・ボーイッシュなヤンキー美人ギャルとライブ会話', desc:'吉永小百合風・ボーイッシュなヤンキー美人ギャル（声：Pulcherrima・暫定）' },
+        'imada-1': { name:'今田美桜風・清楚な親友', short:'今田・清楚', style:'今田美桜', styleShort:'今田', pers:'清楚な親友', persShort:'清楚',
+          face:'imada-1', voice:'Aoede',
+          persona:'今田美桜風の清楚な親友。幼なじみで、相手を大切に思っている。穏やかで優しく、自然な日本語で話す。相手の話をよく聞き、共感しながら返答する。',
+          sub:'20歳前後の女性・今田美桜風・清楚な親友とライブ会話', desc:'今田美桜風・清楚な親友（声：Aoede・暫定）' },
+        'imada-2': { name:'今田美桜風・生意気で色っぽい片想い', short:'今田・生意気', style:'今田美桜', styleShort:'今田', pers:'生意気で色っぽい片想い', persShort:'生意気',
+          face:'imada-2', voice:'Leda',
+          persona:'今田美桜風の生意気で色っぽい片想いの幼なじみ。からかいながらも好意を隠しきれず、挑発的に、でも可愛らしく話す。自然な日本語で話す。',
+          sub:'20歳前後の女性・今田美桜風・生意気で色っぽい片想いとライブ会話', desc:'今田美桜風・生意気で色っぽい片想い（声：Leda・暫定）' },
+        'imada-3': { name:'今田美桜風・ボーイッシュなヤンキー美人ギャル', short:'今田・ヤンキー', style:'今田美桜', styleShort:'今田', pers:'ボーイッシュなヤンキー美人ギャル', persShort:'ヤンキー',
+          face:'imada-3', voice:'Pulcherrima',
+          persona:'今田美桜風のボーイッシュなヤンキー美人ギャルで、主人公の幼なじみ。積極的で大胆、口調はくだけた感じだが根は優しい。はっきりと元気に、自然な日本語で話す。',
+          sub:'20歳前後の女性・今田美桜風・ボーイッシュなヤンキー美人ギャルとライブ会話', desc:'今田美桜風・ボーイッシュなヤンキー美人ギャル（声：Pulcherrima・暫定）' },
+        'portman-1': { name:'ナタリー・ポートマン風・清楚な親友', short:'ポートマン・清楚', style:'ナタリー・ポートマン', styleShort:'ポートマン', pers:'清楚な親友', persShort:'清楚',
+          face:'portman-1', voice:'Aoede',
+          persona:'ナタリー・ポートマン風の清楚な親友。幼なじみで、相手を大切に思っている。穏やかで優しく、自然な日本語で話す。相手の話をよく聞き、共感しながら返答する。',
+          sub:'20歳前後の女性・ナタリー・ポートマン風・清楚な親友とライブ会話', desc:'ナタリー・ポートマン風・清楚な親友（声：Aoede・暫定）' },
+        'portman-2': { name:'ナタリー・ポートマン風・生意気で色っぽい片想い', short:'ポートマン・生意気', style:'ナタリー・ポートマン', styleShort:'ポートマン', pers:'生意気で色っぽい片想い', persShort:'生意気',
+          face:'portman-2', voice:'Leda',
+          persona:'ナタリー・ポートマン風の生意気で色っぽい片想いの幼なじみ。からかいながらも好意を隠しきれず、挑発的に、でも可愛らしく話す。自然な日本語で話す。',
+          sub:'20歳前後の女性・ナタリー・ポートマン風・生意気で色っぽい片想いとライブ会話', desc:'ナタリー・ポートマン風・生意気で色っぽい片想い（声：Leda・暫定）' },
+        'portman-3': { name:'ナタリー・ポートマン風・ボーイッシュなヤンキー美人ギャル', short:'ポートマン・ヤンキー', style:'ナタリー・ポートマン', styleShort:'ポートマン', pers:'ボーイッシュなヤンキー美人ギャル', persShort:'ヤンキー',
+          face:'portman-3', voice:'Pulcherrima',
+          persona:'ナタリー・ポートマン風のボーイッシュなヤンキー美人ギャルで、主人公の幼なじみ。積極的で大胆、口調はくだけた感じだが根は優しい。はっきりと元気に、自然な日本語で話す。',
+          sub:'20歳前後の女性・ナタリー・ポートマン風・ボーイッシュなヤンキー美人ギャルとライブ会話', desc:'ナタリー・ポートマン風・ボーイッシュなヤンキー美人ギャル（声：Pulcherrima・暫定）' },
+        'uchida-1': { name:'内田有紀風・清楚な親友', short:'内田・清楚', style:'内田有紀', styleShort:'内田', pers:'清楚な親友', persShort:'清楚',
+          face:'uchida-1', voice:'Aoede',
+          persona:'内田有紀風の清楚な親友。幼なじみで、相手を大切に思っている。穏やかで優しく、自然な日本語で話す。相手の話をよく聞き、共感しながら返答する。',
+          sub:'20歳前後の女性・内田有紀風・清楚な親友とライブ会話', desc:'内田有紀風・清楚な親友（声：Aoede・暫定）' },
+        'uchida-2': { name:'内田有紀風・生意気で色っぽい片想い', short:'内田・生意気', style:'内田有紀', styleShort:'内田', pers:'生意気で色っぽい片想い', persShort:'生意気',
+          face:'uchida-2', voice:'Leda',
+          persona:'内田有紀風の生意気で色っぽい片想いの幼なじみ。からかいながらも好意を隠しきれず、挑発的に、でも可愛らしく話す。自然な日本語で話す。',
+          sub:'20歳前後の女性・内田有紀風・生意気で色っぽい片想いとライブ会話', desc:'内田有紀風・生意気で色っぽい片想い（声：Leda・暫定）' },
+        'uchida-3': { name:'内田有紀風・ボーイッシュなヤンキー美人ギャル', short:'内田・ヤンキー', style:'内田有紀', styleShort:'内田', pers:'ボーイッシュなヤンキー美人ギャル', persShort:'ヤンキー',
+          face:'uchida-3', voice:'Pulcherrima',
+          persona:'内田有紀風のボーイッシュなヤンキー美人ギャルで、主人公の幼なじみ。積極的で大胆、口調はくだけた感じだが根は優しい。はっきりと元気に、自然な日本語で話す。',
+          sub:'20歳前後の女性・内田有紀風・ボーイッシュなヤンキー美人ギャルとライブ会話', desc:'内田有紀風・ボーイッシュなヤンキー美人ギャル（声：Pulcherrima・暫定）' },
+      };
+      var charId = 'sakura';
+      function currentChar(){ return CHARACTERS[charId] || CHARACTERS['sakura']; }
+      function currentVoice(){ return currentChar().voice; }
+      function currentPersona(){ return currentChar().persona; }
+      function aiLabel(){ return currentChar().short; }
+      var styleFilter = 'all', persFilter = 'all', searchText = '';
+      function charMatches(c){
+        if(styleFilter !== 'all' && c.styleShort !== styleFilter) return false;
+        if(persFilter !== 'all' && c.persShort !== persFilter) return false;
+        if(searchText){
+          var hay = (c.name + ' ' + c.short + ' ' + c.style + ' ' + c.pers + ' ' + c.voice).toLowerCase();
+          if(hay.indexOf(searchText.toLowerCase()) < 0) return false;
+        }
+        return true;
+      }
+      var CHAR_ORDER = ['sakura','nagasawa-1','nagasawa-2','nagasawa-3','nakayama-1','nakayama-2','nakayama-3','hirose-1','hirose-2','hirose-3','yoshinaga-1','yoshinaga-2','yoshinaga-3','imada-1','imada-2','imada-3','portman-1','portman-2','portman-3','uchida-1','uchida-2','uchida-3'];
+      function buildCharList(){
+        var list = document.getElementById('charList'); if(!list) return;
+        list.innerHTML = '';
+        var shown = 0;
+        CHAR_ORDER.forEach(function(id){
+          var c = CHARACTERS[id]; if(!c || !charMatches(c)) return;
+          shown++;
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'char-item';
+          b.setAttribute('data-char', id);
+          b.setAttribute('aria-pressed', id === charId ? 'true' : 'false');
+          var f = FACES[c.face];
+          var img = document.createElement('img');
+          img.src = f ? f.src : ''; img.alt = c.name;
+          var tx = document.createElement('div');
+          var nm = document.createElement('div'); nm.className = 'ci-name'; nm.textContent = c.name;
+          var mt = document.createElement('div'); mt.className = 'ci-meta'; mt.textContent = c.style + '風・' + c.pers + ' ／ 声：' + c.voice;
+          tx.appendChild(nm); tx.appendChild(mt);
+          b.appendChild(img); b.appendChild(tx);
+          if(id === charId){ var bd = document.createElement('span'); bd.className = 'ci-badge'; bd.textContent = '選択中'; b.appendChild(bd); }
+          b.addEventListener('click', function(){ selectCharacter(id); closeCharSheet(); });
+          list.appendChild(b);
+        });
+        if(!shown){ var em = document.createElement('p'); em.className = 'char-empty'; em.textContent = '条件に合うキャラクターがありません。'; list.appendChild(em); }
+      }
+      function buildChips(){
+        var styles = ['all','サクラ','長澤','中山','広瀬','吉永','今田','ポートマン','内田'];
+        var pers = ['all','清楚','生意気','ヤンキー'];
+        var sc = document.getElementById('styleChips');
+        if(sc){ sc.innerHTML = ''; styles.forEach(function(s){ var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = (s === 'all' ? '風：すべて' : s); b.setAttribute('aria-pressed', styleFilter === s ? 'true' : 'false'); b.addEventListener('click', function(){ styleFilter = s; buildChips(); buildCharList(); }); sc.appendChild(b); }); }
+        var pc = document.getElementById('persChips');
+        if(pc){ pc.innerHTML = ''; pers.forEach(function(s){ var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = (s === 'all' ? '個性：すべて' : s); b.setAttribute('aria-pressed', persFilter === s ? 'true' : 'false'); b.addEventListener('click', function(){ persFilter = s; buildChips(); buildCharList(); }); pc.appendChild(b); }); }
+      }
+      function openCharSheet(){
+        buildChips(); buildCharList();
+        var sh = document.getElementById('charSheet'), bd = document.getElementById('sheetBackdrop');
+        if(sh) sh.classList.add('open'); if(bd) bd.classList.add('open');
+      }
+      function closeCharSheet(){
+        var sh = document.getElementById('charSheet'), bd = document.getElementById('sheetBackdrop');
+        if(sh) sh.classList.remove('open'); if(bd) bd.classList.remove('open');
+      }
+      function syncCharUI(){
+        var c = currentChar();
+        var cn = document.getElementById('charName'); if(cn) cn.textContent = c.name;
+        var cd = document.getElementById('charDesc'); if(cd) cd.textContent = c.desc;
+        var h1 = document.getElementById('pageH1'); if(h1) h1.textContent = c.short + 'と会話';
+        var sb = document.getElementById('pageSub'); if(sb) sb.textContent = c.sub + ' — AIボイス v3.9.8';
+        var st = document.getElementById('stageBox'); if(st) st.setAttribute('aria-label', c.name + 'の顔');
+        if(faceImg) faceImg.alt = c.name + 'の写真';
+        var fs = document.getElementById('sakuraFaceSection'); if(fs) fs.hidden = (charId !== 'sakura');
+        document.querySelectorAll('#charList .char-item').forEach(function(b){
+          b.setAttribute('aria-pressed', b.getAttribute('data-char') === charId ? 'true' : 'false');
+        });
+      }
+      function selectCharacter(id){
+        var c = CHARACTERS[id]; if(!c) return;
+        if(id === charId){ syncCharUI(); return; }
+        charId = id;
+        // face: Sakura keeps her remembered face (1/2/3); others use their single face
+        var fk = (id === 'sakura') ? lastSakuraFace : c.face;
+        selectFace(fk);
+        syncCharUI();
+        buildCharList();
+        logLine('キャラクターを「' + c.name + '」に切り替えました（声：' + c.voice + '）' + (S.isConnected ? '（会話は続いています。声と性格は「声に反映（再接続）」で反映されます）' : ''));
+        if(S.isConnected && S.isSessionReady){
+          emoChangedMidSession = true;
+          var rb = document.getElementById('btnReconnect'); if(rb) rb.hidden = false;
+          setNote('「' + c.name + '」に切り替えました。顔はすぐ反映されました。声と性格は次回の接続から反映されます。「声に反映（再接続）」を押すとすぐ反映されます。');
+        }
+      }
+
       var EMO_JA = { neutral:'ふつう', joy:'大喜び', anger:'激怒', sorrow:'号泣', fun:'爆笑', surprise:'驚愕', pain:'激痛', ecstasy:'悦・恍惚', fear:'恐怖', shy:'照れ', sexy:'色っぽい・艶っぽい', alluring:'誘う・小悪魔' };
       var EMO_ORDER = ['neutral','joy','anger','sorrow','fun','surprise','pain','ecstasy','fear','shy','sexy','alluring'];
       var EMO_LABEL = { neutral:'ふつう', joy:'大喜び', anger:'激怒', sorrow:'号泣', fun:'爆笑', surprise:'驚愕', pain:'激痛', ecstasy:'悦・恍惚', fear:'恐怖', shy:'照れ', sexy:'色っぽい・艶っぽい', alluring:'誘う・小悪魔' };
@@ -837,7 +1271,7 @@
         var box = $('transcript'); if(!box) return;
         var d = document.createElement('div');
         d.className = 'tr-' + role;
-        d.textContent = (role === 'user' ? 'あなた: ' : 'サクラ: ') + text;
+        d.textContent = (role === 'user' ? 'あなた: ' : aiLabel() + ': ') + text;
         box.appendChild(d); box.scrollTop = box.scrollHeight;
       }
       function appendAiTextChunk(text){
@@ -846,7 +1280,7 @@
           var box = $('transcript'); if(!box) return;
           S._aiTextEl = document.createElement('div');
           S._aiTextEl.className = 'tr-ai';
-          S._aiTextEl.textContent = 'サクラ: ';
+          S._aiTextEl.textContent = aiLabel() + ': ';
           box.appendChild(S._aiTextEl);
         }
         S._aiTextEl.textContent += text;
@@ -1054,14 +1488,14 @@
       }
       function buildSystemInstructionText(){
         var emoJa = EMO_JA[emoKey] || 'ふつう';
-        return SAKURA_PERSONA + '\n現在の感情: ' + emoJa + ' (強度: ' + emotionIntensity() + '%)\n1〜2文で短く日本語で返答してください。';
+        return currentPersona() + '\n現在の感情: ' + emoJa + ' (強度: ' + emotionIntensity() + '%)\n1〜2文で短く日本語で返答してください。';
       }
       function buildSetupMessage(){
         var setup = {
           model: LIVE_MODEL_NAME,
           generationConfig:{
             responseModalities:['AUDIO'],
-            speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName: SAKURA_VOICE } } }
+            speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName: currentVoice() } } }
           },
           inputAudioTranscription:{ languageCodes:['ja-JP'] },
           outputAudioTranscription:{ languageCodes:['ja-JP'] },
@@ -1123,7 +1557,7 @@
         S.nextStartTime = scheduledStart + audioBuf.duration;
         S.scheduledSources.push(source);
         S.isAiSpeaking = true; lip.speaking = true; ttsSpeaking = true;
-        setStatus('サクラが話しています');
+        setStatus(aiLabel() + 'が話しています');
         source.onended = function(){
           var ix = S.scheduledSources.indexOf(source);
           if(ix !== -1) S.scheduledSources.splice(ix, 1);
@@ -1350,9 +1784,16 @@
       }
 
       window.addEventListener('DOMContentLoaded', async function(){
-        logLine('サクラと会話 v3.9.7 を起動しました');
+        logLine('サクラと会話 v3.9.8 を起動しました');
         buildEmoGrid();
         applyLids(FACES[faceKey]);
+        syncCharUI();
+        buildChips();
+        buildCharList();
+        var bo = $('btnOpenSheet'); if(bo) bo.addEventListener('click', openCharSheet);
+        var sc2 = $('sheetClose'); if(sc2) sc2.addEventListener('click', closeCharSheet);
+        var bd2 = $('sheetBackdrop'); if(bd2) bd2.addEventListener('click', closeCharSheet);
+        var si = $('charSearch'); if(si) si.addEventListener('input', function(){ searchText = si.value.trim(); buildCharList(); });
         document.querySelectorAll('#faceGrid .face-btn').forEach(function(b){
           b.addEventListener('click', function(){ selectFace(b.getAttribute('data-face')); });
         });
