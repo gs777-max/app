@@ -3070,6 +3070,10 @@
         if (typeof populateHoleSelect === 'function') populateHoleSelect();
         const guideModal = document.getElementById('guide-modal');
         if (guideModal && guideModal.style.display === 'flex' && typeof updateGuideHoleInfo === 'function') updateGuideHoleInfo();
+        // ★ v24.15: 取込完了時は予習モードのタイトルと予習プロットのタイトルも
+        //   公式値で更新する（取込中の「Par – / –y」表示をここで戻す）。
+        if (typeof studyMode !== 'undefined' && studyMode && typeof refreshStudyMode === 'function') refreshStudyMode();
+        if (typeof planMode !== 'undefined' && planMode && typeof renderPlanGraphics === 'function') renderPlanGraphics();
       } catch (e) { console.warn('refreshHeaderParYard failed:', e); }
     }
 
@@ -6989,6 +6993,13 @@
           if (parEl) parEl.innerText = headerParYardText(hole, calcDistanceYards(currentTeeCoord, currentPinCoord));
           updateIpRoute();
           if (typeof updateGuideHoleInfo === 'function') updateGuideHoleInfo();
+          // ★ v24.15: 取込完了時は予習モードのタイトルと予習プロットのタイトルも
+          //   公式値で更新する（取込中の「Par – / –y」表示をここで戻す）。
+          //   refreshHeaderParYard() は成功パスでは呼ばれないため、成功パスの
+          //   復元点であるここにも同じ再実行を置く（エラー／フォールバック時は
+          //   refreshHeaderParYard() 側が担う）。
+          if (typeof studyMode !== 'undefined' && studyMode && typeof refreshStudyMode === 'function') refreshStudyMode();
+          if (typeof planMode !== 'undefined' && planMode && typeof renderPlanGraphics === 'function') renderPlanGraphics();
           drawYardArcs();
           updateHUDAndSimulation();
           if (typeof updateTeeMarkerVisual === 'function') updateTeeMarkerVisual();
@@ -9340,7 +9351,9 @@
         }
       }
       const title = document.getElementById('plan-title');
-      if (title) title.innerText = `🎯 予習プロット: ${hole.h}H (Par ${hole.par}) — ${segs.length}打の設計`;
+      // ★ v24.15: 取込中はプリセットParを出さない（ヘッダーと同一の扱い）。
+      //   取込完了後は公式Parを優先する。
+      if (title) title.innerText = headerParYardPending ? `🎯 予習プロット: ${hole.h}H (Par – / –y) — ${segs.length}打の設計` : `🎯 予習プロット: ${hole.h}H (Par ${officialParOf(hole) ?? hole.par}) — ${segs.length}打の設計`;
     }
 
     function planUndo() {
@@ -9780,7 +9793,10 @@
       ensureAstarRoute(hole);
       const route = buildStudyRoute(hole);
       const { hazards, totalYd, geo } = analyzeStudyHazards(route, currentCoursePolygons);
-      if (titleEl) titleEl.innerText = `📚 予習: ${hole.h}H Par${hole.par} ${totalYd}y`;
+      // ★ v24.15: 取込中はプリセットParを出さない（ヘッダーと同一の扱い）。
+      //   取込完了後は公式Parを優先する（hole.par は取込で公式値に更新されるが、
+      //   手動記録など公式Parと異なる経路があるため明示的に公式値を優先）。
+      if (titleEl) titleEl.innerText = headerParYardPending ? `📚 予習: ${hole.h}H Par – / –y` : `📚 予習: ${hole.h}H Par${officialParOf(hole) ?? hole.par} ${totalYd}y`;
       // 攻め筋ルート
       L.polyline(route, { color: '#0d0f0a', weight: 6, opacity: 0.35, interactive: false }).addTo(studyLayer);
       L.polyline(route, { color: '#39c2d7', weight: 3, opacity: 0.95, interactive: false }).addTo(studyLayer);
