@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0e11">
-<title>めたんと会話 — AIボイス (v3.9.7)</title>
+<title>めたんと会話 — AIボイス (v3.9.11)</title>
 <style>
   :root{ --bg:#0b0e11; --ink:#e8ecef; --muted:#9aa4ad; --accent:#7fd8c6; --card:#141a1f; --line:#26303a; }
   *{ box-sizing:border-box; }
@@ -53,7 +53,7 @@
 </head>
 <body>
 <header>
-  <div><h1>めたんと会話</h1><div class="sub">20歳前後の明るく元気な若い女性・めたんとライブ会話 — AIボイス v3.9.7</div></div>
+  <div><h1>めたんと会話</h1><div class="sub">20歳前後の明るく元気な若い女性・めたんとライブ会話 — AIボイス v3.9.11</div></div>
   <a href="./sakura.html">サクラと会話</a> <a href="./index.html">メインページへ戻る</a>
 </header>
 <main>
@@ -97,7 +97,7 @@
       <div class="transcript" id="transcript" aria-live="polite"></div>
       <div class="log" id="log"></div>
     </section>
-    <p class="fineprint">AIボイス v3.9.7 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./sakura.html">サクラと会話</a> <a href="./index.html">メインページへ戻る</a></p>
+    <p class="fineprint">AIボイス v3.9.11 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./sakura.html">サクラと会話</a> <a href="./index.html">メインページへ戻る</a></p>
   </div>
 </main>
 <script src="./assets/wawa-lipsync.umd.js"></script>
@@ -514,8 +514,16 @@
         faceCanvas.style.display = 'block';
         faceImg.style.visibility = 'hidden';
       }
-      if(faceImg && faceImg.complete && faceImg.naturalWidth > 0) initWarp();
-      else if(faceImg) faceImg.addEventListener('load', initWarp);
+      if(faceImg){
+        // Always listen for image loads. The old else-if only attached
+        // the listener when the initial face was NOT yet complete at
+        // init; on a warm cache the image IS complete, so no listener
+        // was attached and later face switches never re-uploaded the
+        // WebGL texture (the face stayed old while the name and
+        // description changed). v3.9.11 fix (same bug as sakura.html).
+        faceImg.addEventListener('load', initWarp);
+        if(faceImg.complete && faceImg.naturalWidth > 0) initWarp();
+      }
 
       function drawWarp(){
         if(!gl || !warpReady) return;
@@ -782,6 +790,7 @@
          v3.9.5: <meta name="theme-color" content="#0b0e11"> を追加（ダーク背景 --bg #0b0e11 と一致。モバイルのブラウザクローム色をページに合わせる）。
          v3.9.6: 未ログイン時に表示する「メインページでログインする」のリンクを ./index.html?next=metan.html に変更。ログイン後に index.html が next 先へ戻る（index.html の v3.9.6 参照）。
          v3.9.7: ログインセッションがページ遷移を生き残らない不具合を修正（api/login.js の GET /api/login の Origin チェックを外す。同一オリジンの GET fetch はブラウザが Origin を送らないため 403 になっていた）。checkAuth の fetch に credentials:'same-origin' を明示。
+         v3.9.11: 顔選択で顔が切り替わらない不具合を修正（サクラ側の実機報告と同根）。原因は顔画像の 'load' リスナーが else-if でしか付かず、初回画像がキャッシュ済み（complete）の場合にリスナーが付かなかったため、切り替え後の initWarp()（テクスチャ再アップロード）が呼ばれなかった。リスナーを無条件で付け、complete なら即 initWarp() する形に変更。クラウドブラウザ（冷えたキャッシュ）ではリスナーが付いていたため検証では OK に見えていた。
          同じ仕組み: POST /api/token でエフェメラルトークンを取り、
          wss BidiGenerateContentConstrained に WebSocket 接続する。
          生キーはブラウザに持たない。声は Gemini プリビルト音声 Laomedeia (upbeat・明るく元気)。
@@ -1351,7 +1360,7 @@
       }
 
       window.addEventListener('DOMContentLoaded', async function(){
-        logLine('めたんと会話 v3.9.7 を起動しました');
+        logLine('めたんと会話 v3.9.11 を起動しました');
         buildEmoGrid();
         applyLids(FACES[faceKey]);
         document.querySelectorAll('#faceGrid .face-btn').forEach(function(b){

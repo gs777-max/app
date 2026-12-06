@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0e11">
-<title>サクラと会話 — AIボイス (v3.9.10)</title>
+<title>サクラと会話 — AIボイス (v3.9.11)</title>
 <style>
   :root{ --bg:#0b0e11; --ink:#e8ecef; --muted:#9aa4ad; --accent:#7fd8c6; --card:#141a1f; --line:#26303a; --gold:#c9a86a; }
   *{ box-sizing:border-box; }
@@ -74,7 +74,7 @@
 </head>
 <body>
 <header>
-  <div><h1 id="pageH1">サクラと会話</h1><div class="sub" id="pageSub">19歳の女性・サクラとライブ会話 — AIボイス v3.9.10</div></div>
+  <div><h1 id="pageH1">サクラと会話</h1><div class="sub" id="pageSub">19歳の女性・サクラとライブ会話 — AIボイス v3.9.11</div></div>
   <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a>
 </header>
 <main>
@@ -124,7 +124,7 @@
       <div class="transcript" id="transcript" aria-live="polite"></div>
       <div class="log" id="log"></div>
     </section>
-    <p class="fineprint">AIボイス v3.9.10 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a></p>
+    <p class="fineprint">AIボイス v3.9.11 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a></p>
     <div id="sheetBackdrop"></div>
     <div id="charSheet" role="dialog" aria-modal="true" aria-label="キャラクターを選ぶ">
       <div class="sheet-handle" aria-hidden="true"></div>
@@ -792,8 +792,16 @@
         faceCanvas.style.display = 'block';
         faceImg.style.visibility = 'hidden';
       }
-      if(faceImg && faceImg.complete && faceImg.naturalWidth > 0) initWarp();
-      else if(faceImg) faceImg.addEventListener('load', initWarp);
+      if(faceImg){
+        // Always listen for image loads. The old else-if only attached
+        // the listener when the initial face was NOT yet complete at
+        // init; on a warm cache the image IS complete, so no listener
+        // was attached and later face switches never re-uploaded the
+        // WebGL texture (the face stayed old while the name and
+        // description changed). v3.9.11 fix.
+        faceImg.addEventListener('load', initWarp);
+        if(faceImg.complete && faceImg.naturalWidth > 0) initWarp();
+      }
 
       function drawWarp(){
         if(!gl || !warpReady) return;
@@ -1064,6 +1072,7 @@
          v3.9.8: 21キャラ（7つの風×3つの個性）を追加。パターン6のボトムシート・キャラピッカー（検索＋風／個性のフィルターチップ＋一覧22人）で選択。顔・声・性格が一緒に切り替わる（顔は即時、声と性格は再接続または次回接続から反映）。サクラの顔選択（2／1／3）はサクラ選択時のみ表示。名前と声は暫定（ユーザーが後で正式決定）。配色はシック（チャコール／クリーム／くすんだゴールド、ピンクなし）。
          v3.9.9: キャラピッカー一覧のサムネイル画像（56×56表示なのに1600×1600原寸を22枚＝約3.1MB一括取得していた）に loading="lazy"＋decoding="async"＋width/height="56" を追加。スクロールで見えてくる分だけ読み込み、表示ずれも防ぐ。見た目・挙動の変更なし。
          v3.9.10: 全24顔の横位置を実測ランドマークで中央揃え（FACES に shiftX を追加：顔中心＝目・眉・頬の中点の平均と画像中心 0.5 の差を%で補正。最大 中山3 +8.5%／長澤2 -7.2%。tick() の tx に静的オフセットとして加算し、呼吸・ドリフトの amp では割らない。ワープシェーダー・ランドマークは不変）。
+         v3.9.11: キャラ選択で顔が切り替わらない不具合を修正（実機報告）。原因は顔画像の 'load' リスナーが else-if でしか付かず、初回画像がキャッシュ済み（complete）の場合にリスナーが付かなかったため、切り替え後の initWarp()（テクスチャ再アップロード）が呼ばれなかった。リスナーを無条件で付け、complete なら即 initWarp() する形に変更。クラウドブラウザ（冷えたキャッシュ）ではリスナーが付いていたため検証では OK に見えていた。めたん側も同じ不具合のため同修正。
          同じ仕組み: POST /api/token でエフェメラルトークンを取り、
          wss BidiGenerateContentConstrained に WebSocket 接続する。
          生キーはブラウザに持たない。声は Leda。
@@ -1234,7 +1243,7 @@
         var cn = document.getElementById('charName'); if(cn) cn.textContent = c.name;
         var cd = document.getElementById('charDesc'); if(cd) cd.textContent = c.desc;
         var h1 = document.getElementById('pageH1'); if(h1) h1.textContent = c.short + 'と会話';
-        var sb = document.getElementById('pageSub'); if(sb) sb.textContent = c.sub + ' — AIボイス v3.9.10';
+        var sb = document.getElementById('pageSub'); if(sb) sb.textContent = c.sub + ' — AIボイス v3.9.11';
         var st = document.getElementById('stageBox'); if(st) st.setAttribute('aria-label', c.name + 'の顔');
         if(faceImg) faceImg.alt = c.name + 'の写真';
         var fs = document.getElementById('sakuraFaceSection'); if(fs) fs.hidden = (charId !== 'sakura');
@@ -1813,7 +1822,7 @@
       }
 
       window.addEventListener('DOMContentLoaded', async function(){
-        logLine('サクラと会話 v3.9.10 を起動しました');
+        logLine('サクラと会話 v3.9.11 を起動しました');
         buildEmoGrid();
         applyLids(FACES[faceKey]);
         faceShiftX = (FACES[faceKey] && FACES[faceKey].shiftX) || 0;
