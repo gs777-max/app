@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIT LAB v4.0.39 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
+<title>FIT LAB v4.0.40 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
 <meta name="description" content="絵を選ぶだけ。あなたの振りに合うドライバー（ヘッド63×シャフト174×グリップ34×ボール36）を物理アルゴリズムと2系統因果ロジックツリーで総合診断し、ベスト10でお渡しします。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -401,7 +401,7 @@ footer b{color:var(--ink2)}
 <header class="masthead">
   <div class="wrap masthead-in">
     <div class="brand">FIT LAB <span>— Driver Fitting</span></div>
-    <div class="masthead-note">2026.12 最新版 v4.0.39 ・ <b>ヘッド63 / シャフト174 / グリップ34 / ボール36</b>を収録</div>
+    <div class="masthead-note">2026.12 最新版 v4.0.40 ・ <b>ヘッド63 / シャフト174 / グリップ34 / ボール36</b>を収録</div>
     <span class="masthead-pill">診断は無料</span>
   </div>
 </header>
@@ -410,7 +410,7 @@ footer b{color:var(--ink2)}
 
   <!-- ================= HERO ================= -->
   <section class="hero">
-    <div class="kicker">Driver Total Fitting v4.0.39 · Head × Shaft × Grip × Ball Physics Engine</div>
+    <div class="kicker">Driver Total Fitting v4.0.40 · Head × Shaft × Grip × Ball Physics Engine</div>
     <h1>絵を選ぶだけ。<br>あなたの振りに合う<em>ドライバー</em>を、物理で選ぶ。</h1>
     <p class="lede">計測器の数値がなくても大丈夫です。普段の球の高さと球筋を絵で選ぶだけで、<b>ヘッド×シャフト×グリップ×ボール（コンプレッション・スピン・弾道窓）</b>まで4ギア一気通貫で物理演算し、トータル最適セッティングをベスト10でお渡しします。</p>
     <div class="hero-stats">
@@ -1119,7 +1119,7 @@ footer b{color:var(--ink2)}
 </section>
 
 <footer>
-<b>FIT LAB — Driver Total Fitting v4.0.39 (Head × Shaft × Grip × Ball)</b><br>
+<b>FIT LAB — Driver Total Fitting v4.0.40 (Head × Shaft × Grip × Ball)</b><br>
 診断結果は目安であり、購入を保証するものではありません。シャフト・ヘッドの仕様値はメーカー公表値および仕様書の範囲に基づきます。価格は表示していません。購入・試打の前に、必ず取扱店で実打確認をしてください。<br>
 データ：2026年11月時点の各メーカー公表モデル。追加シャフトの一部は仕様書の重量帯・トルク範囲からの代表値です。<br>
 © 2026 FIT LAB
@@ -3348,34 +3348,48 @@ footer b{color:var(--ink2)}
             if (shaft.kick.includes('元')) dplaneScore += 3;
             if (head.faceBias === 'draw_3') dplaneScore -= 12;
           } else if (dplane.bias.startsWith('draw')) {
-            // v4.0.38: goal-aware — 'distance' rewards low-spin heads (+6) and
-            // gives draw-face/10K heads +3; other goals keep the status-quo +6.
-            // (The anti-left branch above needs no variant: its +6 already
-            // lands on low-spin anti-left heads.)
+            // v4.0.40: the High_MOI_10K category term is removed (see the
+            // neutral-branch note — MOI is rewarded once, in impact).
+            // Draw-face heads keep their +6 (face bias IS a D-Plane
+            // property); 'distance' still rewards low-spin heads (+6).
             if (ballGoalVal === 'distance') {
               if (head.spinBias <= -350) dplaneScore += 6;
-              else if (head.faceBias.startsWith('draw') || head.category === 'High_MOI_10K') dplaneScore += 3;
-            } else if (head.faceBias.startsWith('draw') || head.category === 'High_MOI_10K') {
+              else if (head.faceBias.startsWith('draw')) dplaneScore += 3;
+            } else if (head.faceBias.startsWith('draw')) {
               dplaneScore += 6;
             }
             if (shaft.kick.includes('先') || shaft.kick === '中調子') dplaneScore += 3;
             if (head.faceBias === 'anti_left_3') dplaneScore -= 10;
           } else {
-            // v4.0.38: goal-aware neutral branch — 'distance' rewards low-spin
-            // heads (spinBias <= -350) with +6 and gives HighMOI/10K only +3;
-            // 'dispersion'/'short_game' keep the status-quo HighMOI/10K +6.
-            // Redistributive only; the 24-point cap is unchanged.
-            if (ballGoalVal === 'distance') {
-              if (head.spinBias <= -350) dplaneScore += 6;
-              else if (head.category.includes('HighMOI') || head.category === 'High_MOI_10K') dplaneScore += 3;
-            } else if (head.category.includes('HighMOI') || head.category === 'High_MOI_10K') {
-              dplaneScore += 6;
-            }
+            // v4.0.40: MOI is no longer rewarded here. The HighMOI/10K
+            // category bonus (+6, or +3 for 'distance') double-counted the
+            // same MOI height that impact already rewards (spec §2-2's 10K
+            // bonus belongs to the impact/打点 component, not D-Plane).
+            // D-Plane now scores face/path fit only: 'distance' still
+            // rewards low-spin heads (+6); the kick term is unchanged.
+            // The single graded MOI term lives in impact (see below).
+            if (ballGoalVal === 'distance' && head.spinBias <= -350) dplaneScore += 6;
             if (shaft.kick.includes('中')) dplaneScore += 3;
           }
           dplaneScore = Math.min(24, Math.max(0, dplaneScore));
 
           // 4. Impact 5-Zone & 3D Gear Effect / Toe-Down Match (Max 22 pts)
+          // v4.0.40: MOI is rewarded exactly ONCE, here, as a single graded
+          // term (spec §2-2's 10K-MOI bonus belongs to the 打点 component).
+          // It replaces three stacked MOI terms: the low_heel-slicer route
+          // threshold (moiClass >= 9400 -> +6), the high_toe threshold
+          // (>= 9500 -> +6), and the need10kMoi add-on (+4/+2) — a 10K head
+          // under need10kMoi previously collected up to +10 in impact alone
+          // PLUS +6 in dplane. The scale stays inside the historical
+          // per-component range (max +6, same as the torque term): full
+          // value only when the user needs forgiveness (need10kMoi:
+          // FW<=5 or OB>=2.5 or scattered impact); otherwise a mild
+          // +3/+2/+1 so MOI still leans the ranking without dominating
+          // it. No cliff at 9600 (v4.0.38's fix kept).
+          let moiBonus = 0;
+          if (head.moiClass >= 9600) moiBonus = need10kMoi ? 6 : 3;
+          else if (head.moiClass >= 9300) moiBonus = need10kMoi ? 4 : 2;
+          else if (head.moiClass >= 9000) moiBonus = need10kMoi ? 2 : 1;
           let impactScore = 12;
           if (state.impactChoice === 'low_heel') {
             if (effectiveHs >= 43 || antiLeftLevel >= 1) {
@@ -3383,22 +3397,14 @@ footer b{color:var(--ink2)}
               if (shaft.torque <= maxTorque) impactScore += 4;
               if (shaft.tipStiff >= 94) impactScore += 4;
               if (shaft.cb) impactScore += 2;
-            } else {
-              // Slicer low-heel route: High MOI + forgiving head
-              if (head.moiClass >= 9400) impactScore += 6;
             }
+            // (slicer low-heel route: MOI rescue is the single moiBonus below)
           } else if (state.impactChoice === 'high_toe') {
-            if (head.moiClass >= 9500) impactScore += 6;
             if (shaft.tipStiff >= 92) impactScore += 4;
           } else {
             if (shaft.torque <= maxTorque + 0.4) impactScore += 6;
           }
-          // v4.0.38: soften the 9600 cliff — MOI 9300-9599 now earns +2
-          // instead of 0, so 10150 vs 9850 vs 9400 is no longer a 0/+4 step.
-          if (need10kMoi) {
-            if (head.moiClass >= 9600) impactScore += 4;
-            else if (head.moiClass >= 9300) impactScore += 2;
-          }
+          impactScore += moiBonus;
           impactScore = Math.min(22, Math.max(0, impactScore));
 
           // 5. Seasonal & Spin Window Match (Max 10 pts)
@@ -3482,6 +3488,8 @@ footer b{color:var(--ink2)}
           candidates.push({
             score: totalScore,
             headShaftScore: Math.round(headShaftScore),
+            headShaftRaw: headShaftScore, // v4.0.40: unrounded, tie-break key
+            loftCount: head.baseLofts.length, // v4.0.40: tie-break key
             gripFitScore: bestGrip.fit_score,
             head,
             shaft,
@@ -3504,7 +3512,18 @@ footer b{color:var(--ink2)}
       // Sort descending and pick diverse Top 10 (avoiding 5 identical shafts on the same head)
       // v4.0.38: brand-diversity guard — max 4 slots per brand, so one maker
       // can no longer sweep the list (10 slots => at least 3 brands shown).
-      candidates.sort((a, b) => b.score - a.score);
+      // v4.0.40: deterministic tie-break. Head traits are only 5 axes
+      // (category/moiClass/spinBias/launchBias/faceBias), so two heads can
+      // tie exactly (confirmed: Qi4D = G440 Max; Qi4D LS = GTS4 on all 5
+      // axes). Exact ties used to fall to Array.sort stability (DB order)
+      // with no record of it. Now: rounded total -> unrounded head x shaft
+      // -> grip -> ball -> loft-option count (fitting flexibility) -> DB
+      // order (stable sort). No score changes; order only.
+      candidates.sort((a, b) => b.score - a.score
+        || b.headShaftRaw - a.headShaftRaw
+        || b.gripFitScore - a.gripFitScore
+        || b.ballFitScore - a.ballFitScore
+        || b.loftCount - a.loftCount);
       const top10 = [];
       const usedShafts = new Set();
       const headCounts = {};
@@ -3944,8 +3963,8 @@ footer b{color:var(--ink2)}
               <div class="md:col-span-4 space-y-1.5 bg-slate-900/80 p-3 rounded-xl border border-slate-800/80">
                 <div class="text-slate-400 font-semibold">■ ヘッド ＆ シャフト仕様</div>
                 <div><span class="text-slate-400">ヘッド:</span> <strong class="text-white">${item.head.brand} ${item.head.model} (${item.chosenLoft})</strong></div>
-                <div><span class="text-slate-400">シャフト:</span> <strong class="text-emerald-300">${item.shaft.model} [${item.shaft.flex}]</strong> (${item.shaft.weight}g / トルク ${item.shaft.torque}° / ${item.shaft.kick})</div>
-                <div><span class="text-slate-400">推奨クラブ長:</span> <strong class="text-white">${item.playLength} inch</strong> (60度法)</div>
+                <div><span class="text-slate-400">シャフト:</span> <strong class="text-emerald-300">${item.shaft.model} [${item.shaft.flex}]</strong> <span class="text-slate-300">(${item.shaft.weight}g / トルク ${item.shaft.torque}° / ${item.shaft.kick})</span></div>
+                <div><span class="text-slate-400">推奨クラブ長:</span> <strong class="text-white">${item.playLength} inch</strong> <span class="text-slate-300">(60度法)</span></div>
                 <div><span class="text-slate-400">参考スリクソンIFC:</span> <code class="px-1.5 py-0.5 rounded bg-slate-950 text-cyan-300 font-bold border border-slate-700">${item.shaft.ifc}</code></div>
                 <div class="text-[11px] text-slate-400">内訳: H×S ${item.headShaftScore}点 ／ グリップ ${item.gripFitScore}点 ／ ボール ${item.ballFitScore}点</div>
               </div>
@@ -3955,9 +3974,9 @@ footer b{color:var(--ink2)}
                 <div><span class="text-slate-400">スリーブ設定:</span> <strong class="text-amber-300">${item.sleeveText}</strong></div>
                 <div><span class="text-slate-400">ウェイト配分:</span> <span class="text-slate-200">${item.weightText}</span></div>
                 <div class="grip-box">
-                  <div><span class="text-slate-400">最適グリップ:</span> <strong class="text-white">${item.gripBest.grip.brand} ${item.gripBest.grip.model}</strong> (${item.gripBest.chosenCore} / ${item.gripBest.chosenBL} / ${item.gripBest.grip.weightLabel})</div>
-                  <div><span class="text-slate-400">工房オーダー:</span> <strong class="text-emerald-300">${item.gripBest.wrapMethodName}</strong>（${item.gripBest.shopInstruction}）</div>
-                  <div><span class="text-slate-400">外径・SW補正:</span> 右手計${item.gripBest.totalRightEq}巻相当 (+${item.gripBest.deltaDmm}mm) ／ <strong class="text-amber-300">ΔSW ${item.gripBest.deltaSwText}</strong></div>
+                  <div><span class="text-slate-400">最適グリップ:</span> <strong class="text-white">${item.gripBest.grip.brand} ${item.gripBest.grip.model}</strong> <span class="text-slate-300">(${item.gripBest.chosenCore} / ${item.gripBest.chosenBL} / ${item.gripBest.grip.weightLabel})</span></div>
+                  <div><span class="text-slate-400">工房オーダー:</span> <strong class="text-emerald-300">${item.gripBest.wrapMethodName}</strong><span class="text-slate-300">（${item.gripBest.shopInstruction}）</span></div>
+                  <div><span class="text-slate-400">外径・SW補正:</span> <span class="text-slate-300">右手計${item.gripBest.totalRightEq}巻相当 (+${item.gripBest.deltaDmm}mm) ／ </span><strong class="text-amber-300">ΔSW ${item.gripBest.deltaSwText}</strong></div>
                   <div class="grip-rules">
                     ${item.gripBest.firedRules.map(r => `<span class="rule-tag">${r}</span>`).join('')}
                     ${item.gripExcludedNg.slice(0,1).map(ng => `<span class="ng-tag">NG除外:${ng.pattern}</span>`).join('')}
