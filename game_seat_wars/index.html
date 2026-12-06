@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   SEAT WARS ― 満員電車椅子取合戦 (単一ファイル版)
-  Version: 1.5.4
+  Version: 1.5.5
   Created: 20261107
   Three.js (CDN) によるブラウザ3D FPS。音楽は Internet Archive API から情景に合うクラシックをランダム再生。
   v1.1.0 (20261107): 路線・乗車駅セレクト、十字キー/Enter操作、スマホのタッチ操作（ジョイスティック/視点ドラッグ/ボタン）を復活。
@@ -20,6 +20,7 @@
   v1.5.2 (20261125): トンネル照明の灯具化 — ホームからベージュの長方形に見えていたトンネル照明に、暗色の筐体枠・壁への光の滲み・取付ブラケット・配線ダクトを追加し、照明器具として読めるようにした。発光面の位置・サイズは不変。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.3 (20261129): NPC頭上アイコンの浮遊高さを身長連動に — 固定高さ 2.02m だった頭上アイコン（絵文字）は、背の低いNPCでは絵文字の下端が頭頂（髪を含む）に掛かり、仁王立ちマンの🧍が「頭の上に立つ小人」に見えていた。アイコン高さを体高＋0.60m とし、絵文字の下端が頭頂から15cm以上離れるようにした。アイコンの役割（仁王立ち・譲席・居眠り等の目印）・位置の意味は不変。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.4 (20261203): 窓外景色の多様化 — 駅通過時に流れる駅スラブが無地の箱＋黄色ラインだけだったのを、駅名ボード（3枚・プラットフォーム駅名標と同一内容、駅変更で描き直し）＋広告ポスター（2枚）にし、窓帯 y1.55–2.35 に収まる看板として取り付けた。看板は明暗サイクルでスラブと同じ明るさに連動し、トンネルでは暗く駅では明るい。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
+  v1.5.5 (20261207): ホーム両端への吊り下げ駅名標の追加 — 中央の吊り下げ駅名標はスポーン付近でしか読めず、60mホームの端まで歩くと駅名を確認できなかった。両端（x=±14）に中央と同一サイズ・同一高さの両面吊り下げ駅名標を2枚追加し、3枚すべてが同一テクスチャを共有するため駅変更で一斉に描き直される。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
 -->
 <html lang="ja">
 <head>
@@ -27,7 +28,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SEAT WARS ― 満員電車椅子取合戦</title>
 <style>
-  /* ============ SEAT WARS v1.5.4 — RUSH HOUR OPS ============
+  /* ============ SEAT WARS v1.5.5 — RUSH HOUR OPS ============
      ゼロベース刷新。旧ガラスモーフィズムを全廃し、東京の鉄道運行ボードを
      モチーフにしたフラット＆ソリッドなUIに。半透明・ぼかし・グラデーション
      は使わない。面は不透明、角は小さく、影はハードなオフセット。
@@ -191,7 +192,7 @@
     <header class="mast">
       <div class="eyebrow">TOKYO COMMUTER BATTLE<span class="eyebrow-ja">通勤サバイバル</span></div>
       <h1>SEAT WARS</h1>
-      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.4</span></div>
+      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.5</span></div>
       <p class="lede">朝の首都圏。座席は、戦場だ。一人称視点でホームの陣取りから乗車ダッシュ、下車予測の心理戦、そして着席防衛戦を戦い抜き、目的地まで生き延びろ。画面にゲージはない。視界の揺れ・心音・赤い視界が、あなたの状態を物語る。</p>
     </header>
     <section class="howto">
@@ -471,10 +472,18 @@ signFace.position.set(0,2.85,8.80);signFace.rotation.y=Math.PI;scene.add(signFac
    point and sized to fit the portrait phone's narrow horizontal FOV, so the station
    name reads instead of filling the frame as a cropped billboard.
    v1.5.1: lowered 2.8 -> 2.35 — the phase-1 objective strip overlapped the sign's top
-   edge (its red header band) at 390px and at 1280px; rods lengthened to match. */
-const _hangSign=new THREE.Mesh(new THREE.PlaneGeometry(3.0,0.47),new THREE.MeshBasicMaterial({map:signTex,side:THREE.DoubleSide}));
-_hangSign.position.set(0,2.35,2.2);_hangSign.userData.v15="hangSign";scene.add(_hangSign);
-box(0.06,1.5,0.06,0x666666,-1.15,3.25,2.2);box(0.06,1.5,0.06,0x666666,1.15,3.25,2.2);
+   edge (its red header band) at 390px and at 1280px; rods lengthened to match.
+   v1.5.5: signs at both platform ends (x=±14) — the centre sign was only readable
+   near spawn; walking to either end of the 60m platform left the player with no
+   readable station name. All three share one geometry/material/texture, so a station
+   change redraws them together via drawSign(). */
+const _hangSignGeo=new THREE.PlaneGeometry(3.0,0.47);
+const _hangSignMat=new THREE.MeshBasicMaterial({map:signTex,side:THREE.DoubleSide});
+function addHangSign(x){const s=new THREE.Mesh(_hangSignGeo,_hangSignMat);
+ s.position.set(x,2.35,2.2);s.userData.v155="hangSign";scene.add(s);
+ box(0.06,1.5,0.06,0x666666,x-1.15,3.25,2.2);box(0.06,1.5,0.06,0x666666,x+1.15,3.25,2.2);return s;}
+const _hangSign=addHangSign(0); /* centre sign (v1.5.1 probe reads _hangSign.position.y) */
+const _hangSignL=addHangSign(-14),_hangSignR=addHangSign(14);
 /* v1.4.1 platform ceiling light panels (emissive look, no extra lights) */
 const _ceilM=new THREE.MeshBasicMaterial({color:0xfff3d0});
 [-18,0,18].forEach(x=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(4,0.8),_ceilM);
