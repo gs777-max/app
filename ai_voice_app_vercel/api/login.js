@@ -42,10 +42,6 @@ async function handler(req, res) {
     res.status(allowed ? 204 : 403).end();
     return;
   }
-  if (!allowed) {
-    res.status(403).json({ success: false, error: 'このオリジンからは利用できません。' });
-    return;
-  }
 
   const state = auth.configState();
   if (state !== 'ok') {
@@ -59,8 +55,21 @@ async function handler(req, res) {
     return;
   }
 
+  // v3.9.7: GET（ログイン状態の確認）は Origin チェックをしない。
+  // 同一オリジンの GET fetch はブラウザが Origin ヘッダーを送らないため、
+  // 従来は 403 になり checkAuth が常に失敗していた。
+  // これが、ログイン後に sakura.html / metan.html へ移ると
+  // 「ログインが必要です」になる原因だった（セッションCookie自体は生きている）。
+  // GET は状態を返すだけで変更せず、Cookie は SameSite=Lax + HttpOnly のため
+  // クロスサイトのリクエストからは送られないので、Origin 無しでも安全。
+  // POST（ログイン）・DELETE（ログアウト）は従来どおり厳格に Origin を確認する。
   if (req.method === 'GET') {
     res.status(200).json({ success: true, authenticated: auth.isAuthenticated(req) });
+    return;
+  }
+
+  if (!allowed) {
+    res.status(403).json({ success: false, error: 'このオリジンからは利用できません。' });
     return;
   }
 
