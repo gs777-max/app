@@ -1,7 +1,7 @@
 // SmartCaddie Pro Service Worker
 // 目的: アプリ本体と地図タイルをキャッシュし、山間部など電波の弱い現場でも地図が真っ白にならないようにする。
 // データ系API (コース同期・気象・Overpass) は絶対にキャッシュしない (古いデータを掴ませない)。
-const CACHE_VERSION = 'smartcaddie-v24.15';
+const CACHE_VERSION = 'smartcaddie-v24.16';
 const TILE_CACHE = 'smartcaddie-tiles-v1';
 const TILE_MAX = 1500; // タイルキャッシュの上限 (古いものから捨てる) ※事前ダウンロード分を保持できるよう拡張
 // v24.1: build が vendor/ を public/ へコピーするよう修正（v24 は本番で vendor/ が 404 になり地図が出なかった）

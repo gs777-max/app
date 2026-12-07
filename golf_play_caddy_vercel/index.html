@@ -3074,6 +3074,10 @@
         //   公式値で更新する（取込中の「Par – / –y」表示をここで戻す）。
         if (typeof studyMode !== 'undefined' && studyMode && typeof refreshStudyMode === 'function') refreshStudyMode();
         if (typeof planMode !== 'undefined' && planMode && typeof renderPlanGraphics === 'function') renderPlanGraphics();
+        // ★ v24.16: 取込完了時はスコア表・クイック入力も公式値で更新する
+        //   （取込中の「–」表示をここで戻す。成功パスは redrawAfterCloudApply
+        //   が renderScoreTable() を呼ぶため、ここはエラー／10秒フォールバック時用）。
+        if (typeof renderScoreTable === 'function') renderScoreTable();
       } catch (e) { console.warn('refreshHeaderParYard failed:', e); }
     }
 
@@ -8922,10 +8926,14 @@
         }
 
         const tr = document.createElement('tr');
+        // ★ v24.16: KV取込中はプリセットParを出さない（汚染プリセット対策。
+        //   v24.11ヘッダー／v24.12一覧・ガイド／v24.13全ホール一覧／v24.15予習系
+        //   と同一の扱い。取込完了後は公式Parを優先する）。
+        const parDisp = headerParYardPending ? '–' : (officialParOf(hole) ?? hole.par);
         tr.innerHTML = `
           <td style="font-weight:800; color:#fff;">${hole.h}</td>
-          <td style="color:var(--text-sub);">${hole.par}</td>
-          <td><input type="number" class="score-input-cell" placeholder="${hole.par}" value="${d.score}" onchange="updateScoreValue(${hole.h}, 'score', this.value)"></td>
+          <td style="color:var(--text-sub);">${parDisp}</td>
+          <td><input type="number" class="score-input-cell" placeholder="${parDisp}" value="${d.score}" onchange="updateScoreValue(${hole.h}, 'score', this.value)"></td>
           <td><input type="number" class="score-input-cell" placeholder="2" value="${d.putt}" onchange="updateScoreValue(${hole.h}, 'putt', this.value)"></td>
           <td><input type="checkbox" ${d.fw ? 'checked' : ''} onchange="updateScoreValue(${hole.h}, 'fw', this.checked)"></td>
           <td><input type="checkbox" ${d.gir ? 'checked' : ''} onchange="updateScoreValue(${hole.h}, 'gir', this.checked)"></td>
@@ -8953,11 +8961,12 @@
       const sEntered = Number.isFinite(parseInt(rec.score, 10));
       const pEntered = Number.isFinite(parseInt(rec.putt, 10));
       const title = document.getElementById('quick-score-title');
-      if (title) title.innerText = `クイック入力: ${hole.h}H (Par ${hole.par})`;
+      // ★ v24.16: KV取込中はプリセットParを出さない（スコア表と同一の扱い）。
+      if (title) title.innerText = headerParYardPending ? `クイック入力: ${hole.h}H (Par –)` : `クイック入力: ${hole.h}H (Par ${officialParOf(hole) ?? hole.par})`;
       const pl = document.getElementById('quick-score-player');
       if (pl) pl.innerText = getPlayerName(currentScorePlayerId);
       const sv = document.getElementById('quick-score-val');
-      if (sv) { sv.innerText = sEntered ? rec.score : hole.par; sv.style.opacity = sEntered ? '1' : '0.45'; }
+      if (sv) { sv.innerText = sEntered ? rec.score : (headerParYardPending ? '–' : (officialParOf(hole) ?? hole.par)); sv.style.opacity = sEntered ? '1' : '0.45'; }
       const pv = document.getElementById('quick-putt-val');
       if (pv) { pv.innerText = pEntered ? rec.putt : 2; pv.style.opacity = pEntered ? '1' : '0.45'; }
       const fw = document.getElementById('quick-fw-btn');
