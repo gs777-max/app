@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0e11">
-<title>サクラと会話 — AIボイス (v3.9.12)</title>
+<title>サクラと会話 — AIボイス (v3.9.13)</title>
 <style>
   :root{ --bg:#0b0e11; --ink:#e8ecef; --muted:#9aa4ad; --accent:#7fd8c6; --card:#141a1f; --line:#26303a; --gold:#c9a86a; }
   *{ box-sizing:border-box; }
@@ -49,32 +49,17 @@
   #stageErr{ display:none; color:#ffb4b4; font-size:.85rem; margin:8px 0; }
   #authNeeded{ text-align:center; padding:40px 16px; }
   #authNeeded a{ color:var(--accent); }
-  /* v3.9.8: Pattern 6 bottom-sheet character picker (chic: charcoal/cream/muted gold, no pink) */
-  #charSheet{ position:fixed; left:0; right:0; bottom:0; z-index:60; background:#171d22; border-top:1px solid var(--line); border-radius:18px 18px 0 0; box-shadow:0 -14px 44px rgba(0,0,0,.55); max-height:82vh; display:flex; flex-direction:column; transform:translateY(103%); visibility:hidden; transition:transform .28s ease, visibility .28s; }
-  #charSheet.open{ transform:translateY(0); visibility:visible; }
-  #sheetBackdrop{ position:fixed; inset:0; z-index:55; background:rgba(0,0,0,.55); opacity:0; visibility:hidden; transition:opacity .28s, visibility .28s; }
-  #sheetBackdrop.open{ opacity:1; visibility:visible; }
-  .sheet-handle{ width:44px; height:5px; border-radius:999px; background:#3a4550; margin:10px auto 2px; flex:none; }
-  .sheet-head{ display:flex; align-items:center; gap:10px; padding:6px 16px 10px; flex:none; }
-  .sheet-head h2{ font-size:1rem; margin:0; flex:1; }
-  .sheet-close{ padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:#1d252c; color:var(--ink); font-size:.9rem; cursor:pointer; }
-  #charSearch{ margin:0 16px 10px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:#0b0e11; color:var(--ink); font-size:.95rem; flex:none; }
-  .chip-row{ display:flex; gap:6px; flex-wrap:wrap; padding:0 16px 10px; flex:none; }
+  /* v3.9.13: Pattern 13 style-tab character picker (chic: charcoal/cream/muted gold, no pink) */
+  .chip-row{ display:flex; gap:6px; flex-wrap:wrap; padding:0; flex:none; }
   .chip{ padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:#1d252c; color:var(--ink); font-size:.88rem; cursor:pointer; }
   .chip[aria-pressed="true"]{ border-color:var(--gold); background:#2a2416; color:#e8d9b0; font-weight:700; }
-  .char-list{ overflow:auto; display:grid; gap:8px; padding:0 16px 20px; }
-  .char-item{ display:flex; gap:10px; align-items:center; width:100%; text-align:left; padding:8px; border-radius:12px; border:1px solid var(--line); background:#1d252c; color:var(--ink); cursor:pointer; }
-  .char-item img{ width:56px; height:56px; border-radius:10px; object-fit:cover; flex:none; }
-  .char-item .ci-name{ font-weight:700; font-size:.95rem; }
-  .char-item .ci-meta{ color:var(--muted); font-size:.85rem; margin-top:2px; }
-  .char-item[aria-pressed="true"]{ border-color:var(--gold); background:#2a2416; }
-  .char-item .ci-badge{ margin-left:auto; color:var(--gold); font-size:.82rem; font-weight:700; white-space:nowrap; }
-  .char-empty{ color:var(--muted); text-align:center; padding:18px 0; }
+  #styleTabs{ margin:0 0 10px; }
+  #charGrid .face-btn[aria-pressed="true"]{ border-color:var(--gold); background:#2a2416; color:#e8d9b0; font-weight:700; }
 </style>
 </head>
 <body>
 <header>
-  <div><h1 id="pageH1">サクラと会話</h1><div class="sub" id="pageSub">19歳の女性・サクラとライブ会話 — AIボイス v3.9.12</div></div>
+  <div><h1 id="pageH1">サクラと会話</h1><div class="sub" id="pageSub">19歳の女性・サクラとライブ会話 — AIボイス v3.9.13</div></div>
   <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a>
 </header>
 <main>
@@ -98,7 +83,8 @@
       <h2>キャラクターを選ぶ</h2>
       <p class="emo-meta">いまのキャラクター: <b id="charName">サクラ</b> <span id="charDesc">19歳の女性・明るく自然な会話パートナー（声：Leda）</span></p>
       <p class="emo-meta">顔・声・性格が一緒に切り替わります。会話中でも選べます（顔はすぐ切り替わり、声と性格は再接続または次回の接続から反映されます）。名前と声は暫定です。あとで変更できます。</p>
-      <button type="button" class="face-btn" id="btnOpenSheet" style="width:100%">キャラクターを選ぶ（22人）</button>
+      <div class="chip-row" id="styleTabs" aria-label="風で選ぶ"></div>
+      <div class="face-grid" id="charGrid"></div>
     </section>
     <section aria-label="顔を選ぶ" id="sakuraFaceSection">
       <h2>顔を選ぶ</h2>
@@ -107,7 +93,7 @@
         <button type="button" class="face-btn" data-face="1" aria-pressed="false"><img src="./assets/sakura-face1.webp" alt="サクラ1"><span>サクラ1<br>やわらかい微笑み</span></button>
         <button type="button" class="face-btn" data-face="3" aria-pressed="false"><img src="./assets/sakura-face3.webp" alt="サクラ3"><span>サクラ3<br>明るい自然な笑顔</span></button>
       </div>
-      <p class="emo-meta">いまの顔: <b id="faceName">サクラ2</b> ／ 会話中でも切り替えできます（声・会話はそのまま続きます）。</p>
+      <p class="emo-meta">いまの顔: <b id="faceName">サクラ2</b> ／ 会話中でも切り替えできます（他のキャラクターのときはサクラに戻ります）。</p>
     </section>
     <section aria-label="感情モード">
       <h2>感情モードを選ぶ</h2>
@@ -124,16 +110,7 @@
       <div class="transcript" id="transcript" aria-live="polite"></div>
       <div class="log" id="log"></div>
     </section>
-    <p class="fineprint">AIボイス v3.9.12 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a></p>
-    <div id="sheetBackdrop"></div>
-    <div id="charSheet" role="dialog" aria-modal="true" aria-label="キャラクターを選ぶ">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-head"><h2>キャラクターを選ぶ</h2><button type="button" class="sheet-close" id="sheetClose">閉じる</button></div>
-      <input id="charSearch" type="search" placeholder="名前・風・個性で検索" aria-label="キャラクターを検索">
-      <div class="chip-row" id="styleChips" aria-label="風で絞り込む"></div>
-      <div class="chip-row" id="persChips" aria-label="個性で絞り込む"></div>
-      <div class="char-list" id="charList"></div>
-    </div>
+    <p class="fineprint">AIボイス v3.9.13 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a></p>
   </div>
 </main>
 <script src="./assets/wawa-lipsync.umd.js"></script>
@@ -1074,6 +1051,7 @@
          v3.9.10: 全24顔の横位置を実測ランドマークで中央揃え（FACES に shiftX を追加：顔中心＝目・眉・頬の中点の平均と画像中心 0.5 の差を%で補正。最大 中山3 +8.5%／長澤2 -7.2%。tick() の tx に静的オフセットとして加算し、呼吸・ドリフトの amp では割らない。ワープシェーダー・ランドマークは不変）。
          v3.9.11: キャラ選択で顔が切り替わらない不具合を修正（実機報告）。原因は顔画像の 'load' リスナーが else-if でしか付かず、初回画像がキャッシュ済み（complete）の場合にリスナーが付かなかったため、切り替え後の initWarp()（テクスチャ再アップロード）が呼ばれなかった。リスナーを無条件で付け、complete なら即 initWarp() する形に変更。クラウドブラウザ（冷えたキャッシュ）ではリスナーが付いていたため検証では OK に見えていた。めたん側も同じ不具合のため同修正。
          v3.9.12: 「いまのキャラクター」行で21キャラの名前が2回表示される不具合を修正（実機報告・添付 IMG_4666/IMG_4665）。原因は CHARACTERS の desc にフルネーム（風＋個性）が入っていたため、charName（名前）＋charDesc（説明）の両方に名前が出ていた。21キャラの desc を個性ごとの短い説明に変更（清楚＝穏やかで優しい幼なじみ／生意気＝からかい上手で色っぽい幼なじみ／ヤンキー＝元気いっぱいで積極的な幼なじみ＋声・暫定）。サクラの desc は変更なし。表示ロジック・ピッカー一覧は変更なし。
+         v3.9.13: キャラ選択をボトムシート（パターン6）からスタイル別タブ＋顔グリッド（2画面パターン13、ユーザー採用）に変更。上部に7つの風のタブ（長澤／中山／広瀬／吉永／今田／ポートマン／内田）を並べ、選んだ風の3人の顔を下に3列で表示。顔をタップで切り替え（顔は即時、声と性格は再接続または次回接続から反映）。選んだ顔はゴールドの枠で強調。検索・フィルターチップ・ボトムシートを削除。「顔を選ぶ」は常に表示し、他のキャラ選択中にサクラの顔をタップするとサクラに戻る（シートが無くなったため、サクラへの復帰経路を残す）。
          同じ仕組み: POST /api/token でエフェメラルトークンを取り、
          wss BidiGenerateContentConstrained に WebSocket 接続する。
          生キーはブラウザに持たない。声は Leda。
@@ -1185,72 +1163,67 @@
       function currentVoice(){ return currentChar().voice; }
       function currentPersona(){ return currentChar().persona; }
       function aiLabel(){ return currentChar().short; }
-      var styleFilter = 'all', persFilter = 'all', searchText = '';
-      function charMatches(c){
-        if(styleFilter !== 'all' && c.styleShort !== styleFilter) return false;
-        if(persFilter !== 'all' && c.persShort !== persFilter) return false;
-        if(searchText){
-          var hay = (c.name + ' ' + c.short + ' ' + c.style + ' ' + c.pers + ' ' + c.voice).toLowerCase();
-          if(hay.indexOf(searchText.toLowerCase()) < 0) return false;
-        }
-        return true;
-      }
-      var CHAR_ORDER = ['sakura','nagasawa-1','nagasawa-2','nagasawa-3','nakayama-1','nakayama-2','nakayama-3','hirose-1','hirose-2','hirose-3','yoshinaga-1','yoshinaga-2','yoshinaga-3','imada-1','imada-2','imada-3','portman-1','portman-2','portman-3','uchida-1','uchida-2','uchida-3'];
-      function buildCharList(){
-        var list = document.getElementById('charList'); if(!list) return;
-        list.innerHTML = '';
-        var shown = 0;
-        CHAR_ORDER.forEach(function(id){
-          var c = CHARACTERS[id]; if(!c || !charMatches(c)) return;
-          shown++;
+      // ---- v3.9.13: Pattern 13 style-tab character picker ----
+      // 7 style tabs on top; the selected style's 3 faces in a 3-column grid below.
+      // No search, no personality filter, no bottom sheet (v3.9.8 Pattern 6 removed).
+      var STYLE_TABS = ['長澤','中山','広瀬','吉永','今田','ポートマン','内田'];
+      var styleTab = '長澤'; // active style tab (default: first style)
+      function buildStyleTabs(){
+        var tabs = document.getElementById('styleTabs'); if(!tabs) return;
+        tabs.innerHTML = '';
+        STYLE_TABS.forEach(function(s){
           var b = document.createElement('button');
-          b.type = 'button'; b.className = 'char-item';
+          b.type = 'button'; b.className = 'chip';
+          b.textContent = s + '風';
+          b.setAttribute('data-style', s);
+          b.setAttribute('aria-pressed', styleTab === s ? 'true' : 'false');
+          b.addEventListener('click', function(){ selectStyleTab(s); });
+          tabs.appendChild(b);
+        });
+      }
+      function selectStyleTab(s){
+        if(STYLE_TABS.indexOf(s) < 0) return;
+        if(s === styleTab) return;
+        styleTab = s;
+        buildStyleTabs(); buildCharGrid();
+      }
+      function buildCharGrid(){
+        var grid = document.getElementById('charGrid'); if(!grid) return;
+        grid.innerHTML = '';
+        CHAR_ORDER.forEach(function(id){
+          var c = CHARACTERS[id]; if(!c || c.styleShort !== styleTab) return;
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'face-btn';
           b.setAttribute('data-char', id);
           b.setAttribute('aria-pressed', id === charId ? 'true' : 'false');
           var f = FACES[c.face];
           var img = document.createElement('img');
           img.src = f ? f.src : ''; img.alt = c.name;
-          img.loading = 'lazy'; img.decoding = 'async'; img.width = 56; img.height = 56;
-          var tx = document.createElement('div');
-          var nm = document.createElement('div'); nm.className = 'ci-name'; nm.textContent = c.name;
-          var mt = document.createElement('div'); mt.className = 'ci-meta'; mt.textContent = c.style + '風・' + c.pers + ' ／ 声：' + c.voice;
-          tx.appendChild(nm); tx.appendChild(mt);
-          b.appendChild(img); b.appendChild(tx);
-          if(id === charId){ var bd = document.createElement('span'); bd.className = 'ci-badge'; bd.textContent = '選択中'; b.appendChild(bd); }
-          b.addEventListener('click', function(){ selectCharacter(id); closeCharSheet(); });
-          list.appendChild(b);
+          img.loading = 'lazy'; img.decoding = 'async';
+          var sp = document.createElement('span');
+          sp.appendChild(document.createTextNode(c.short));
+          sp.appendChild(document.createElement('br'));
+          sp.appendChild(document.createTextNode('声：' + c.voice));
+          b.appendChild(img); b.appendChild(sp);
+          b.addEventListener('click', function(){ selectCharacter(id); });
+          grid.appendChild(b);
         });
-        if(!shown){ var em = document.createElement('p'); em.className = 'char-empty'; em.textContent = '条件に合うキャラクターがありません。'; list.appendChild(em); }
       }
-      function buildChips(){
-        var styles = ['all','サクラ','長澤','中山','広瀬','吉永','今田','ポートマン','内田'];
-        var pers = ['all','清楚','生意気','ヤンキー'];
-        var sc = document.getElementById('styleChips');
-        if(sc){ sc.innerHTML = ''; styles.forEach(function(s){ var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = (s === 'all' ? '風：すべて' : s); b.setAttribute('aria-pressed', styleFilter === s ? 'true' : 'false'); b.addEventListener('click', function(){ styleFilter = s; buildChips(); buildCharList(); }); sc.appendChild(b); }); }
-        var pc = document.getElementById('persChips');
-        if(pc){ pc.innerHTML = ''; pers.forEach(function(s){ var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = (s === 'all' ? '個性：すべて' : s); b.setAttribute('aria-pressed', persFilter === s ? 'true' : 'false'); b.addEventListener('click', function(){ persFilter = s; buildChips(); buildCharList(); }); pc.appendChild(b); }); }
-      }
-      function openCharSheet(){
-        buildChips(); buildCharList();
-        var sh = document.getElementById('charSheet'), bd = document.getElementById('sheetBackdrop');
-        if(sh) sh.classList.add('open'); if(bd) bd.classList.add('open');
-      }
-      function closeCharSheet(){
-        var sh = document.getElementById('charSheet'), bd = document.getElementById('sheetBackdrop');
-        if(sh) sh.classList.remove('open'); if(bd) bd.classList.remove('open');
-      }
+      var CHAR_ORDER = ['sakura','nagasawa-1','nagasawa-2','nagasawa-3','nakayama-1','nakayama-2','nakayama-3','hirose-1','hirose-2','hirose-3','yoshinaga-1','yoshinaga-2','yoshinaga-3','imada-1','imada-2','imada-3','portman-1','portman-2','portman-3','uchida-1','uchida-2','uchida-3'];
       function syncCharUI(){
         var c = currentChar();
         var cn = document.getElementById('charName'); if(cn) cn.textContent = c.name;
         var cd = document.getElementById('charDesc'); if(cd) cd.textContent = c.desc;
         var h1 = document.getElementById('pageH1'); if(h1) h1.textContent = c.short + 'と会話';
-        var sb = document.getElementById('pageSub'); if(sb) sb.textContent = c.sub + ' — AIボイス v3.9.12';
+        var sb = document.getElementById('pageSub'); if(sb) sb.textContent = c.sub + ' — AIボイス v3.9.13';
         var st = document.getElementById('stageBox'); if(st) st.setAttribute('aria-label', c.name + 'の顔');
         if(faceImg) faceImg.alt = c.name + 'の写真';
-        var fs = document.getElementById('sakuraFaceSection'); if(fs) fs.hidden = (charId !== 'sakura');
-        document.querySelectorAll('#charList .char-item').forEach(function(b){
-          b.setAttribute('aria-pressed', b.getAttribute('data-char') === charId ? 'true' : 'false');
-        });
+        // v3.9.13: the Sakura face section stays visible: it is the return path to
+        // Sakura now that the bottom sheet (which listed her) is gone.
+        // style tab follows the current character (Sakura has no tab: leave the tab unchanged)
+        if(c.styleShort && STYLE_TABS.indexOf(c.styleShort) >= 0) styleTab = c.styleShort;
+        buildStyleTabs();
+        buildCharGrid();
       }
       function selectCharacter(id){
         var c = CHARACTERS[id]; if(!c) return;
@@ -1260,7 +1233,6 @@
         var fk = (id === 'sakura') ? lastSakuraFace : c.face;
         selectFace(fk);
         syncCharUI();
-        buildCharList();
         logLine('キャラクターを「' + c.name + '」に切り替えました（声：' + c.voice + '）' + (S.isConnected ? '（会話は続いています。声と性格は「声に反映（再接続）」で反映されます）' : ''));
         if(S.isConnected && S.isSessionReady){
           emoChangedMidSession = true;
@@ -1823,19 +1795,17 @@
       }
 
       window.addEventListener('DOMContentLoaded', async function(){
-        logLine('サクラと会話 v3.9.12 を起動しました');
+        logLine('サクラと会話 v3.9.13 を起動しました');
         buildEmoGrid();
         applyLids(FACES[faceKey]);
         faceShiftX = (FACES[faceKey] && FACES[faceKey].shiftX) || 0;
         syncCharUI();
-        buildChips();
-        buildCharList();
-        var bo = $('btnOpenSheet'); if(bo) bo.addEventListener('click', openCharSheet);
-        var sc2 = $('sheetClose'); if(sc2) sc2.addEventListener('click', closeCharSheet);
-        var bd2 = $('sheetBackdrop'); if(bd2) bd2.addEventListener('click', closeCharSheet);
-        var si = $('charSearch'); if(si) si.addEventListener('input', function(){ searchText = si.value.trim(); buildCharList(); });
         document.querySelectorAll('#faceGrid .face-btn').forEach(function(b){
-          b.addEventListener('click', function(){ selectFace(b.getAttribute('data-face')); });
+          b.addEventListener('click', function(){
+            var k = b.getAttribute('data-face');
+            if(charId !== 'sakura') selectCharacter('sakura'); // return to Sakura first
+            selectFace(k);
+          });
         });
         var ok = await checkAuth();
         if(ok){
