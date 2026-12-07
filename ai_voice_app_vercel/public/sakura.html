@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0e11">
-<title>サクラと会話 — AIボイス (v3.9.13)</title>
+<title>サクラと会話 — AIボイス (v3.9.14)</title>
 <style>
   :root{ --bg:#0b0e11; --ink:#e8ecef; --muted:#9aa4ad; --accent:#7fd8c6; --card:#141a1f; --line:#26303a; --gold:#c9a86a; }
   *{ box-sizing:border-box; }
@@ -59,7 +59,7 @@
 </head>
 <body>
 <header>
-  <div><h1 id="pageH1">サクラと会話</h1><div class="sub" id="pageSub">19歳の女性・サクラとライブ会話 — AIボイス v3.9.13</div></div>
+  <div><h1 id="pageH1">サクラと会話</h1><div class="sub" id="pageSub">19歳の女性・サクラとライブ会話 — AIボイス v3.9.14</div></div>
   <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a>
 </header>
 <main>
@@ -110,7 +110,7 @@
       <div class="transcript" id="transcript" aria-live="polite"></div>
       <div class="log" id="log"></div>
     </section>
-    <p class="fineprint">AIボイス v3.9.13 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a></p>
+    <p class="fineprint">AIボイス v3.9.14 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a></p>
   </div>
 </main>
 <script src="./assets/wawa-lipsync.umd.js"></script>
@@ -1052,6 +1052,7 @@
          v3.9.11: キャラ選択で顔が切り替わらない不具合を修正（実機報告）。原因は顔画像の 'load' リスナーが else-if でしか付かず、初回画像がキャッシュ済み（complete）の場合にリスナーが付かなかったため、切り替え後の initWarp()（テクスチャ再アップロード）が呼ばれなかった。リスナーを無条件で付け、complete なら即 initWarp() する形に変更。クラウドブラウザ（冷えたキャッシュ）ではリスナーが付いていたため検証では OK に見えていた。めたん側も同じ不具合のため同修正。
          v3.9.12: 「いまのキャラクター」行で21キャラの名前が2回表示される不具合を修正（実機報告・添付 IMG_4666/IMG_4665）。原因は CHARACTERS の desc にフルネーム（風＋個性）が入っていたため、charName（名前）＋charDesc（説明）の両方に名前が出ていた。21キャラの desc を個性ごとの短い説明に変更（清楚＝穏やかで優しい幼なじみ／生意気＝からかい上手で色っぽい幼なじみ／ヤンキー＝元気いっぱいで積極的な幼なじみ＋声・暫定）。サクラの desc は変更なし。表示ロジック・ピッカー一覧は変更なし。
          v3.9.13: キャラ選択をボトムシート（パターン6）からスタイル別タブ＋顔グリッド（2画面パターン13、ユーザー採用）に変更。上部に7つの風のタブ（長澤／中山／広瀬／吉永／今田／ポートマン／内田）を並べ、選んだ風の3人の顔を下に3列で表示。顔をタップで切り替え（顔は即時、声と性格は再接続または次回接続から反映）。選んだ顔はゴールドの枠で強調。検索・フィルターチップ・ボトムシートを削除。「顔を選ぶ」は常に表示し、他のキャラ選択中にサクラの顔をタップするとサクラに戻る（シートが無くなったため、サクラへの復帰経路を残す）。
+         v3.9.14: サクラに戻ったとき、直前に選んでいた新キャラの風のタブが選択表示のままになる不整合を修正。サクラ選択中はどの風タブも選択状態に見えない（styleTab=''）。グリッドは最後に見た風のまま残す（gridStyle）。
          同じ仕組み: POST /api/token でエフェメラルトークンを取り、
          wss BidiGenerateContentConstrained に WebSocket 接続する。
          生キーはブラウザに持たない。声は Leda。
@@ -1167,7 +1168,8 @@
       // 7 style tabs on top; the selected style's 3 faces in a 3-column grid below.
       // No search, no personality filter, no bottom sheet (v3.9.8 Pattern 6 removed).
       var STYLE_TABS = ['長澤','中山','広瀬','吉永','今田','ポートマン','内田'];
-      var styleTab = '長澤'; // active style tab (default: first style)
+      var styleTab = '長澤'; // pressed style tab ('' while Sakura is current: she has no tab)
+      var gridStyle = '長澤'; // style whose 3 faces the grid shows (last viewed style)
       function buildStyleTabs(){
         var tabs = document.getElementById('styleTabs'); if(!tabs) return;
         tabs.innerHTML = '';
@@ -1184,14 +1186,14 @@
       function selectStyleTab(s){
         if(STYLE_TABS.indexOf(s) < 0) return;
         if(s === styleTab) return;
-        styleTab = s;
+        styleTab = s; gridStyle = s;
         buildStyleTabs(); buildCharGrid();
       }
       function buildCharGrid(){
         var grid = document.getElementById('charGrid'); if(!grid) return;
         grid.innerHTML = '';
         CHAR_ORDER.forEach(function(id){
-          var c = CHARACTERS[id]; if(!c || c.styleShort !== styleTab) return;
+          var c = CHARACTERS[id]; if(!c || c.styleShort !== gridStyle) return;
           var b = document.createElement('button');
           b.type = 'button'; b.className = 'face-btn';
           b.setAttribute('data-char', id);
@@ -1215,13 +1217,16 @@
         var cn = document.getElementById('charName'); if(cn) cn.textContent = c.name;
         var cd = document.getElementById('charDesc'); if(cd) cd.textContent = c.desc;
         var h1 = document.getElementById('pageH1'); if(h1) h1.textContent = c.short + 'と会話';
-        var sb = document.getElementById('pageSub'); if(sb) sb.textContent = c.sub + ' — AIボイス v3.9.13';
+        var sb = document.getElementById('pageSub'); if(sb) sb.textContent = c.sub + ' — AIボイス v3.9.14';
         var st = document.getElementById('stageBox'); if(st) st.setAttribute('aria-label', c.name + 'の顔');
         if(faceImg) faceImg.alt = c.name + 'の写真';
         // v3.9.13: the Sakura face section stays visible: it is the return path to
         // Sakura now that the bottom sheet (which listed her) is gone.
-        // style tab follows the current character (Sakura has no tab: leave the tab unchanged)
-        if(c.styleShort && STYLE_TABS.indexOf(c.styleShort) >= 0) styleTab = c.styleShort;
+        // v3.9.14: the pressed tab follows the current character. Sakura has no tab,
+        // so while she is current no tab looks pressed (styleTab=''); the grid keeps
+        // showing the last viewed style (gridStyle unchanged).
+        if(c.styleShort && STYLE_TABS.indexOf(c.styleShort) >= 0){ styleTab = c.styleShort; gridStyle = c.styleShort; }
+        else { styleTab = ''; }
         buildStyleTabs();
         buildCharGrid();
       }
@@ -1795,7 +1800,7 @@
       }
 
       window.addEventListener('DOMContentLoaded', async function(){
-        logLine('サクラと会話 v3.9.13 を起動しました');
+        logLine('サクラと会話 v3.9.14 を起動しました');
         buildEmoGrid();
         applyLids(FACES[faceKey]);
         faceShiftX = (FACES[faceKey] && FACES[faceKey].shiftX) || 0;
