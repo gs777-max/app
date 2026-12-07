@@ -3361,6 +3361,26 @@
       }
     }
 
+    // Shot-number counter (2026-12-08): labels were `ショット #${history.length + 1}`,
+    // so deleting a shot or hitting the 100-item cap reused numbers
+    // (every shot past 100 became #101). The counter lives in its own key so
+    // existing saved shots (golf-mirror-shots-v1) are untouched; on first use
+    // it is seeded from the highest existing 'ショット #N' label.
+    const SHOT_HISTORY_COUNTER_KEY = 'golf-mirror-shot-counter-v1';
+    function loadShotCounter() {
+      try {
+        const raw = window.localStorage.getItem(SHOT_HISTORY_COUNTER_KEY);
+        const n = raw === null ? null : parseInt(raw, 10);
+        return (typeof n === 'number' && Number.isFinite(n) && n > 0) ? n : null;
+      } catch (e) { return null; }
+    }
+    function saveShotCounter(n) {
+      try { window.localStorage.setItem(SHOT_HISTORY_COUNTER_KEY, String(n)); } catch (e) { /* history still works in memory */ }
+    }
+    function resetShotCounter() {
+      try { window.localStorage.removeItem(SHOT_HISTORY_COUNTER_KEY); } catch (e) { /* ignore */ }
+    }
+
     function rebuildShotFromStored(stored, index) {
       if (!stored || typeof stored !== 'object') return null;
       const p = stored.params || {};
@@ -3393,26 +3413,42 @@
           .map((stored, i) => rebuildShotFromStored(stored, i))
           .filter(Boolean)
           .slice(0, SHOT_HISTORY_MAX_ITEMS);
+        // Seed-label refresh (2026-12-08): the 5 default shots carry the model
+        // carry in their label, e.g. 'ハイトゥ・ドロー (231.4y)'. Physics
+        // recalibrations changed the carry (PR #217 off-center loss), so labels
+        // saved earlier went stale by up to ~50y. Recompute the number from
+        // the stored params; only the seed names match this pattern, so
+        // user-recorded shots ('ショット #N') are never touched.
+        for (const item of state.shotHistory) {
+          if (/^(画像1基準|画像2基準|ハイトゥ・ドロー|芯・ストレート|フェード基準) \([^)]*y\)$/.test(item.label || '')) {
+            item.label = item.label.replace(/\(.*y\)$/, `(${item.shot.carryYards.toFixed(1)}y)`);
+          }
+        }
         saveShotHistory();
         renderShotHistorySidebar();
         updateHistoryPersistenceNote();
         return;
       }
       const presets = [
-        { chs: 44.4, aoa: 0.4, clubPath: -9.8, faceAngle: -8.4, dynamicLoft: 12.9, dynamicLie: 44.3, impactOffset: -3.0, impactHeight: -6.0, club: '1W', label: '画像1基準 (196.7y)' },
-        { chs: 34.6, aoa: -1.6, clubPath: -6.5, faceAngle: -10.2, dynamicLoft: 17.4, dynamicLie: 45.0, impactOffset: 2.0, impactHeight: -2.0, club: '1W', label: '画像2基準 (144.2y)' },
-        { chs: 45.2, aoa: 2.2, clubPath: 2.5, faceAngle: 1.0, dynamicLoft: 13.5, dynamicLie: 56.0, impactOffset: 8.0, impactHeight: 6.0, club: '1W', label: 'ハイトゥ・ドロー (181.5y)' },
-        { chs: 43.0, aoa: 1.2, clubPath: 0.5, faceAngle: 0.0, dynamicLoft: 13.2, dynamicLie: 55.5, impactOffset: 0.0, impactHeight: 2.0, club: '1W', label: '芯・ストレート (210.0y)' },
-        { chs: 41.2, aoa: 0.5, clubPath: -2.0, faceAngle: -1.5, dynamicLoft: 13.8, dynamicLie: 55.0, impactOffset: -2.0, impactHeight: 0.0, club: '1W', label: 'フェード基準 (196.2y)' }
+        { chs: 44.4, aoa: 0.4, clubPath: -9.8, faceAngle: -8.4, dynamicLoft: 12.9, dynamicLie: 44.3, impactOffset: -3.0, impactHeight: -6.0, club: '1W', label: '画像1基準' },
+        { chs: 34.6, aoa: -1.6, clubPath: -6.5, faceAngle: -10.2, dynamicLoft: 17.4, dynamicLie: 45.0, impactOffset: 2.0, impactHeight: -2.0, club: '1W', label: '画像2基準' },
+        { chs: 45.2, aoa: 2.2, clubPath: 2.5, faceAngle: 1.0, dynamicLoft: 13.5, dynamicLie: 56.0, impactOffset: 8.0, impactHeight: 6.0, club: '1W', label: 'ハイトゥ・ドロー' },
+        { chs: 43.0, aoa: 1.2, clubPath: 0.5, faceAngle: 0.0, dynamicLoft: 13.2, dynamicLie: 55.5, impactOffset: 0.0, impactHeight: 2.0, club: '1W', label: '芯・ストレート' },
+        { chs: 41.2, aoa: 0.5, clubPath: -2.0, faceAngle: -1.5, dynamicLoft: 13.8, dynamicLie: 55.0, impactOffset: -2.0, impactHeight: 0.0, club: '1W', label: 'フェード基準' }
       ];
 
       state.shotHistory = presets.map((p, i) => {
         const merged = { ...state, ...p };
+        const shot = calculateShotPhysics(merged);
         return {
           id: i + 1,
-          label: p.label,
+          // Label carries the model carry (2026-12-08): the number used to be
+          // a hard-coded string and went stale after physics recalibrations
+          // (PR #217: e.g. ハイトゥ・ドロー 181.5y vs model 231.4y). Computing
+          // it here keeps the sidebar and the main display in agreement.
+          label: `${p.label} (${shot.carryYards.toFixed(1)}y)`,
           params: p,
-          shot: calculateShotPhysics(merged),
+          shot,
           color: SHOT_COLORS[i % SHOT_COLORS.length],
           visible: true
         };
@@ -3950,9 +3986,19 @@
     function recordCurrentShot() {
       const shot = calculateShotPhysics(state);
       const color = SHOT_COLORS[state.shotHistory.length % SHOT_COLORS.length];
+      // Persistent shot number (2026-12-08): length-based numbering reused
+      // numbers after a delete or past the 100-item cap (all #101).
+      let nextNum = loadShotCounter();
+      if (nextNum === null) {
+        nextNum = state.shotHistory.length + 1;
+        for (const h of state.shotHistory) {
+          const m = /^ショット #(\d+)$/.exec(h.label || '');
+          if (m) nextNum = Math.max(nextNum, parseInt(m[1], 10) + 1);
+        }
+      }
       state.shotHistory.unshift({
         id: Date.now(),
-        label: `ショット #${state.shotHistory.length + 1}`,
+        label: `ショット #${nextNum}`,
         params: {
           club: state.club, chs: state.chs, aoa: state.aoa, clubPath: state.clubPath,
           faceAngle: state.faceAngle, dynamicLoft: state.dynamicLoft, dynamicLie: state.dynamicLie,
@@ -3963,6 +4009,7 @@
         visible: true,
         createdAt: new Date().toISOString()
       });
+      saveShotCounter(nextNum + 1);
       state.shotHistory = state.shotHistory.slice(0, SHOT_HISTORY_MAX_ITEMS);
       saveShotHistory();
       renderShotHistorySidebar();
@@ -4034,6 +4081,7 @@
       if (state.shotHistory.length === 0) return;
       if (!window.confirm(`保存されたショット履歴 ${state.shotHistory.length}件をすべて削除しますか？この操作は取り消せません。`)) return;
       state.shotHistory = [];
+      resetShotCounter();
       saveShotHistory();
       renderShotHistorySidebar();
       update3DTrajectoryInRange(state.currentShot, false);
