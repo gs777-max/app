@@ -20,7 +20,7 @@
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f6b5c'/%3E%3Ccircle cx='26' cy='26' r='9' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M18 44h20a8 8 0 0 0 8-8' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preload" as="image" href="./assets/cyber_holo_face.jpg" fetchpriority="high">
-  <title>AIボイス — 日常ではなす相棒 (v3.9.17)</title>
+  <title>AIボイス — 日常ではなす相棒 (v3.9.18)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -651,7 +651,7 @@
       <div class="partner-list" id="partner-list"></div>
     </section>
 
-    <p class="fineprint">AIボイス v3.9.17 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="https://muse.ai/s/patan8-12gan-qing-boisu-fxr6xcxmxdxq4xlxbxp/yZAqgKV4NhxX9dJYUSJX1mTix101J2GV_OQZSSqd3Ow" target="_blank" rel="noopener">ベータ版</a> <a href="./sakura.html">サクラと会話</a> <a href="./metan.html">めたんと会話</a></p>
+    <p class="fineprint">AIボイス v3.9.18 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="https://muse.ai/s/patan8-12gan-qing-boisu-fxr6xcxmxdxq4xlxbxp/yZAqgKV4NhxX9dJYUSJX1mTix101J2GV_OQZSSqd3Ow" target="_blank" rel="noopener">ベータ版</a> <a href="./sakura.html">サクラと会話</a> <a href="./metan.html">めたんと会話</a></p>
   </main>
 
   <!-- 親指ドック -->
@@ -1216,12 +1216,21 @@
       offlineBanner: document.getElementById('offline-banner')
     };
 
+    // v3.9.18: cap the diagnostics log so long sessions stay light
+    // (diag-view is scrollable, but lines accumulated without bound;
+    // every conversation turn logs barge-in / silence-detect lines).
+    // Keep the newest 200 entries. Same rule as sakura.html v3.9.15 /
+    // metan.html v3.9.12. chatView is NOT capped: the user clears it
+    // with the explicit clear button, so auto-deleting visible chat
+    // bubbles would change behaviour.
+    const DIAG_MAX_KEEP = 200;
     function logMessage(text, type = 'info') {
       const now = new Date().toLocaleTimeString();
       const line = document.createElement('div');
       line.className = `d-line ${type}`;
       line.textContent = `[${now}] ${text}`;
       UI.diagView.appendChild(line);
+      while (UI.diagView.children.length > DIAG_MAX_KEEP) UI.diagView.removeChild(UI.diagView.firstChild);
       UI.diagView.scrollTop = UI.diagView.scrollHeight;
       console.log(`[${type.toUpperCase()}] ${text}`);
     }
@@ -3788,7 +3797,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      logMessage('AIボイス v3.9.17 を起動しました', 'info');
+      logMessage('AIボイス v3.9.18 を起動しました', 'info');
       checkAuth();
       startSpectrumVisualizer();
       updateEmotionMeters('joy');
