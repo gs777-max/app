@@ -4501,7 +4501,12 @@
       const isAtTee = distToTee < 35;
       const currentYard = calcDistanceYards(currentTeeCoord, currentPinCoord);
 
-      let text = `第${hole.h}ホール、パー${hole.par}、${currentYard}ヤード。`;
+      // ★ v24.17: 取込窓はプリセットParを読み上げない（公式Parがあればそれを、
+      //   なければパー句を省く。ヤードは実測値のためそのまま読む）。
+      const parForVoice = officialParOf(hole) ?? (headerParYardPending ? null : hole.par);
+      let text = parForVoice != null
+        ? `第${hole.h}ホール、パー${parForVoice}、${currentYard}ヤード。`
+        : `第${hole.h}ホール、${currentYard}ヤード。`;
 
       if (isAtTee) {
         if (currentIpCoords.length === 1) {
@@ -8979,6 +8984,12 @@
       const hole = quickTargetHole();
       const rec = (scoreCardData[currentScorePlayerId] || {})[hole.h] || {};
       const cur = parseInt(rec[field], 10);
+      // ★ v24.17: 取込窓でスコア未入力のとき、＋／－の基数にプリセットParを
+      //   使わない（誤ったスコアが書き込まれるため。完了後に再操作する）。
+      if (field === 'score' && !Number.isFinite(cur) && headerParYardPending) {
+        showCalibrationToast('📡 コース情報の取込中です。完了後に操作してください', 3200);
+        return;
+      }
       const base = Number.isFinite(cur) ? cur : (field === 'score' ? hole.par : 2);
       updateScoreValue(hole.h, field, base + delta);
     }
@@ -9026,12 +9037,14 @@
       const hdcpEl = document.getElementById('score-peoria-hdcp');
       const netEl = document.getElementById('score-peoria-net');
       // ★ 全ホール入力済みのときだけ確定計算する。未入力がある間は「—」とし、仮値で計算しない
+      // ★ v24.17: 取込窓も「—」とする（totalPar がプリセットPar由来になるため。
+      //   取込完了後に renderScoreTable 経由で再計算される）。
       let entered = 0;
       holeList.forEach(hole => {
         const s = pData[hole.h] && pData[hole.h].score;
         if (s !== '' && s != null && Number.isFinite(parseInt(s, 10))) entered++;
       });
-      if (entered < holeList.length) {
+      if (headerParYardPending || entered < holeList.length) {
         if (hdcpEl) hdcpEl.innerText = '—';
         if (netEl) netEl.innerText = '—';
         return;
@@ -9059,6 +9072,12 @@
     }
 
     function calculatePeoriaAllPlayers() {
+      // ★ v24.17: 取込窓は集計しない（totalPar・未入力代替値がプリセットPar由来に
+      //   なり、順位パネルと localStorage に誤った数値が残るため。完了後に再操作する）。
+      if (headerParYardPending) {
+        showCalibrationToast('📡 コース情報の取込中です。完了後に集計してください', 3200);
+        return;
+      }
       let results = [];
       const hiddenHoles = [2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18];
       let totalPar = 0;
@@ -9988,7 +10007,9 @@
       const currentYard = calcDistanceYards(currentTeeCoord, currentPinCoord);
       ctx.fillStyle = '#94a3b8';
       ctx.font = '700 15px "Inter", sans-serif';
-      ctx.fillText(`${hole.h}H  Par ${hole.par}  ${currentYard}y  (${teeDef.shortName} / ${currentGreenSide}グリーン)`, 36, 126);
+      // ★ v24.17: 取込窓はプリセットParを描かない（「Par –」）。完了後は公式Par優先。
+      const parForCard = headerParYardPending ? '–' : (officialParOf(hole) ?? hole.par);
+      ctx.fillText(`${hole.h}H  Par ${parForCard}  ${currentYard}y  (${teeDef.shortName} / ${currentGreenSide}グリーン)`, 36, 126);
 
       // コースレイアウト枠
       const boxX = 36, boxY = 145, boxW = w - 72, boxH = 280;
