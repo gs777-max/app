@@ -20,7 +20,7 @@
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f6b5c'/%3E%3Ccircle cx='26' cy='26' r='9' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M18 44h20a8 8 0 0 0 8-8' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preload" as="image" href="./assets/cyber_holo_face.jpg" fetchpriority="high">
-  <title>AIボイス — 日常ではなす相棒 (v3.9.16)</title>
+  <title>AIボイス — 日常ではなす相棒 (v3.9.17)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -651,7 +651,7 @@
       <div class="partner-list" id="partner-list"></div>
     </section>
 
-    <p class="fineprint">AIボイス v3.9.16 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="https://muse.ai/s/patan8-12gan-qing-boisu-fxr6xcxmxdxq4xlxbxp/yZAqgKV4NhxX9dJYUSJX1mTix101J2GV_OQZSSqd3Ow" target="_blank" rel="noopener">ベータ版</a> <a href="./sakura.html">サクラと会話</a> <a href="./metan.html">めたんと会話</a></p>
+    <p class="fineprint">AIボイス v3.9.17 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="https://muse.ai/s/patan8-12gan-qing-boisu-fxr6xcxmxdxq4xlxbxp/yZAqgKV4NhxX9dJYUSJX1mTix101J2GV_OQZSSqd3Ow" target="_blank" rel="noopener">ベータ版</a> <a href="./sakura.html">サクラと会話</a> <a href="./metan.html">めたんと会話</a></p>
   </main>
 
   <!-- 親指ドック -->
@@ -1833,6 +1833,27 @@
         w: cw / scale / iw,
         h: ch / scale / ih
       };
+      // v3.9.17: on a wide viewport (desktop 16:10) the 20% window only
+      // covers photo y 0.117..0.533, so Haru's mouth (SEAM 0.599, lip
+      // band 0.552..0.647) falls outside the card and the lip sync is
+      // invisible, while Luna's lip top (0.518) is barely inside. Shift
+      // the window vertically just enough to hold the whole lip band
+      // (0.02 margin), clamped to the photo. On the 3:4 mobile viewport
+      // the window already contains the face, so nothing moves there.
+      // The <img> is hidden while the warp is on, so the canvas alone
+      // defines the framing for Haru/Luna; the other 16 characters keep
+      // the plain <img> and are untouched by this.
+      var hf = HERO_FACES[heroFaceKey];
+      if(hf){
+        var lipTop = hf.LIPLO1, lipBot = hf.LIPHI2, lipM = 0.02;
+        if(lipBot > heroCrop.y0 + heroCrop.h - lipM){
+          heroCrop.y0 = Math.min(1 - heroCrop.h, lipBot + lipM - heroCrop.h);
+        } else if(lipTop < heroCrop.y0 + lipM){
+          heroCrop.y0 = Math.max(0, lipTop - lipM);
+        }
+        if(heroCrop.y0 < 0) heroCrop.y0 = 0;
+        if(heroCrop.y0 > 1 - heroCrop.h) heroCrop.y0 = 1 - heroCrop.h;
+      }
       heroCropVP = {w:cw, h:ch};
     }
     function heroInitWarp(){
@@ -1956,8 +1977,10 @@
       }
       gl.viewport(0, 0, bw, bh);
       // The visible window can change if the viewport is resized; the
-      // hero aspect-ratio is fixed at 3/4, so the crop is normally
-      // constant, but recompute defensively when the size changed.
+      // hero aspect-ratio is 3/4 on mobile and 16/10 on desktop
+      // (min-width: 720px), so the crop differs by viewport — recompute
+      // defensively when the size changed (v3.9.17: the lip-band shift
+      // in heroComputeCrop is part of that recomputation).
       var vp = UI.stageViewport;
       if(vp && (vp.clientWidth !== heroCropVP.w || vp.clientHeight !== heroCropVP.h)){
         heroComputeCrop();
@@ -3393,12 +3416,18 @@
         const reply = data.text || 'うまく聞き取れませんでした。もう一度お願いします。';
 
         appendChat('ai', reply, appState.emotion);
+        // v3.9.17: 音声合成が無い環境では読み上げ開始が来ないため、ここで
+        // 状態表示を戻す（予備方式の返答後に「AIが考えています」のまま
+        // 止まらないようにする）。speakWithBrowserSynthesis はそのまま呼ぶ。
+        if (!('speechSynthesis' in window)) setTelemetryStatus('ready', appState.isConnected ? '話せます' : '待機中');
         speakWithBrowserSynthesis(reply);
       } catch (err) {
         logMessage(`REST問い合わせ失敗: ${err.message}`, 'error');
         popToast('予備の方式で応答を取得できませんでした。時間をおいて再試行してください', 'warn');
-        // v3.8.6: 失敗時に状態表示を戻す（「AIが考えています」のまま止まらないようにする）。
-        if (appState.isConnected) setTelemetryStatus('ready', '話せます');
+        // v3.9.17: 失敗時は接続状態にかかわらず状態表示を戻す。v3.8.6 の
+        // isConnected ガードのため、未接続のまま文字送信した失敗では
+        // 「AIが考えています」のまま止まっていた。未接続なら「待機中」へ。
+        setTelemetryStatus('ready', appState.isConnected ? '話せます' : '待機中');
       }
     }
 
@@ -3759,7 +3788,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      logMessage('AIボイス v3.9.16 を起動しました', 'info');
+      logMessage('AIボイス v3.9.17 を起動しました', 'info');
       checkAuth();
       startSpectrumVisualizer();
       updateEmotionMeters('joy');
