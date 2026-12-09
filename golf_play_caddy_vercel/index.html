@@ -3078,6 +3078,10 @@
         //   （取込中の「–」表示をここで戻す。成功パスは redrawAfterCloudApply
         //   が renderScoreTable() を呼ぶため、ここはエラー／10秒フォールバック時用）。
         if (typeof renderScoreTable === 'function') renderScoreTable();
+        // ★ v24.18: 取込完了（エラー／10秒フォールバック）時もIPルートを再計算する
+        //   （取込窓でドラッグ不可にしたマーカーを再描画でドラッグ可能に戻す。
+        //   成功パスは redrawAfterCloudApply が updateIpRoute() を呼ぶ）。
+        if (typeof updateIpRoute === 'function') updateIpRoute();
       } catch (e) { console.warn('refreshHeaderParYard failed:', e); }
     }
 
@@ -3968,21 +3972,30 @@
       renderCourseBoundary();
       if (hole.placeholder) { currentIpCoords = []; return; } // 仮座標では線を引かない
 
-      const savedIps = loadSavedIpCoords(currentCourse.id, hole.h, currentTeeType, currentGreenSide, hole);
-      if (savedIps && savedIps.length > 0) {
-        currentIpCoords = savedIps;
-      } else if ((() => { ensureAstarRoute(hole); return Array.isArray(hole.routePts) && hole.routePts.length >= 2; })()) {
+      // ★ v24.18: まず現在のParで新規計算し、保存済みIPと比較する。
+      //   公式Parがあるのに保存済みIPの件数が新規計算と合わない場合、
+      //   その保存はプリセットPar時代の汚染ルート（取手H1 blueの1件保存
+      //   など）とみなして無視し、新規計算を使う。保存データ自体は消さない。
+      //   公式Parがまだ無い取込窓では従来通り保存を優先する。
+      let freshIpCoords = null;
+      if ((() => { ensureAstarRoute(hole); return Array.isArray(hole.routePts) && hole.routePts.length >= 2; })()) {
         // ★ 中心線があれば経路に沿って自動配置 (手作業ゼロ)
         const auto = computeIpsAlongRoute(hole);
         if (auto) {
-          currentIpCoords = auto;
+          freshIpCoords = auto;
         } else {
           const currentTotalYard = calcDistanceYards(currentTeeCoord, currentPinCoord);
-          currentIpCoords = calculateDefaultIpCoords(currentTeeCoord, currentPinCoord, hole.par, currentTotalYard);
+          freshIpCoords = calculateDefaultIpCoords(currentTeeCoord, currentPinCoord, hole.par, currentTotalYard);
         }
       } else {
         const currentTotalYard = calcDistanceYards(currentTeeCoord, currentPinCoord);
-        currentIpCoords = calculateDefaultIpCoords(currentTeeCoord, currentPinCoord, hole.par, currentTotalYard);
+        freshIpCoords = calculateDefaultIpCoords(currentTeeCoord, currentPinCoord, hole.par, currentTotalYard);
+      }
+      const savedIps = loadSavedIpCoords(currentCourse.id, hole.h, currentTeeType, currentGreenSide, hole);
+      if (savedIps && savedIps.length > 0 && (!hasOfficialPar(hole) || !freshIpCoords || savedIps.length === freshIpCoords.length)) {
+        currentIpCoords = savedIps;
+      } else {
+        currentIpCoords = freshIpCoords;
       }
 
       currentIpCoords = (currentIpCoords || []).filter(isValidCoord);
@@ -4060,7 +4073,10 @@
         `;
 
         const ipMarker = L.marker(coord, {
-          draggable: true,
+          // ★ v24.18: 取込窓ではドラッグ不可にする（プリセットParで計算された
+          //   IPをドラッグすると、その件数のまま保存され公式Parと合わなくなるため。
+          //   取込完了・フォールバック時は再描画でドラッグ可能に戻る）。
+          draggable: !headerParYardPending,
           zIndexOffset: 500,
           icon: L.divIcon({ className: '', html: markerHtml, iconSize: [30, 30], iconAnchor: [15, 15] })
         }).addTo(map);
