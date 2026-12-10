@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   SEAT WARS ― 満員電車椅子取合戦 (単一ファイル版)
-  Version: 1.5.5
+  Version: 1.5.6
   Created: 20261107
   Three.js (CDN) によるブラウザ3D FPS。音楽は Internet Archive API から情景に合うクラシックをランダム再生。
   v1.1.0 (20261107): 路線・乗車駅セレクト、十字キー/Enter操作、スマホのタッチ操作（ジョイスティック/視点ドラッグ/ボタン）を復活。
@@ -21,6 +21,7 @@
   v1.5.3 (20261129): NPC頭上アイコンの浮遊高さを身長連動に — 固定高さ 2.02m だった頭上アイコン（絵文字）は、背の低いNPCでは絵文字の下端が頭頂（髪を含む）に掛かり、仁王立ちマンの🧍が「頭の上に立つ小人」に見えていた。アイコン高さを体高＋0.60m とし、絵文字の下端が頭頂から15cm以上離れるようにした。アイコンの役割（仁王立ち・譲席・居眠り等の目印）・位置の意味は不変。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.4 (20261203): 窓外景色の多様化 — 駅通過時に流れる駅スラブが無地の箱＋黄色ラインだけだったのを、駅名ボード（3枚・プラットフォーム駅名標と同一内容、駅変更で描き直し）＋広告ポスター（2枚）にし、窓帯 y1.55–2.35 に収まる看板として取り付けた。看板は明暗サイクルでスラブと同じ明るさに連動し、トンネルでは暗く駅では明るい。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.5 (20261207): ホーム両端への吊り下げ駅名標の追加 — 中央の吊り下げ駅名標はスポーン付近でしか読めず、60mホームの端まで歩くと駅名を確認できなかった。両端（x=±14）に中央と同一サイズ・同一高さの両面吊り下げ駅名標を2枚追加し、3枚すべてが同一テクスチャを共有するため駅変更で一斉に描き直される。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
+  v1.5.6 (20261211): トンネル明暗サイクルの強調 — 窓外景色の明るさが絶対時刻サイクルだけで決まり、駅停車中でも暗期に入ると窓の外が真っ暗になっていた。ドア開放中は明るさの目標値を1.0に固定（駅停車＝明るいホーム）し、トンネル下限を0.13→0.08に深めて駅とのコントラストを強め、目標値への追従を指数イージングにして到着・発車の明暗変化が滑らかになるようにした。走行中の34sサイクルは維持。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
 -->
 <html lang="ja">
 <head>
@@ -28,7 +29,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SEAT WARS ― 満員電車椅子取合戦</title>
 <style>
-  /* ============ SEAT WARS v1.5.5 — RUSH HOUR OPS ============
+  /* ============ SEAT WARS v1.5.6 — RUSH HOUR OPS ============
      ゼロベース刷新。旧ガラスモーフィズムを全廃し、東京の鉄道運行ボードを
      モチーフにしたフラット＆ソリッドなUIに。半透明・ぼかし・グラデーション
      は使わない。面は不透明、角は小さく、影はハードなオフセット。
@@ -192,7 +193,7 @@
     <header class="mast">
       <div class="eyebrow">TOKYO COMMUTER BATTLE<span class="eyebrow-ja">通勤サバイバル</span></div>
       <h1>SEAT WARS</h1>
-      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.5</span></div>
+      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.6</span></div>
       <p class="lede">朝の首都圏。座席は、戦場だ。一人称視点でホームの陣取りから乗車ダッシュ、下車予測の心理戦、そして着席防衛戦を戦い抜き、目的地まで生き延びろ。画面にゲージはない。視界の揺れ・心音・赤い視界が、あなたの状態を物語る。</p>
     </header>
     <section class="howto">
@@ -604,14 +605,24 @@ const _wItems=[];
   else{m.scale.set(1.6,0.28,0.2);m.position.set(-85+i*6.8+Math.random()*3,2.5,-3.0);}
   worldG.add(m);_wItems.push(m);}})();
 let _wEnv=0;
+let _wB=0.08; /* v1.5.6: smoothed window-world brightness (eases toward its target) */
 function updateWorld(dt){
   worldG.visible=(G.phase>=3); /* v1.5.0: window scenery only while running */
   const run=(G.phase>=3&&!G.doorsOpen)?1:0;
   _wEnv+=(run-_wEnv)*Math.min(1,dt*0.7);
   const sp=17*_wEnv;
   if(sp>0.01)for(const m of _wItems){m.position.x+=sp*dt;if(m.position.x>92)m.position.x-=184;}
-  const cyc=G.time%34;let b=0.13;
-  if(cyc>14&&cyc<=20)b=0.13+0.87*(cyc-14)/6;else if(cyc>20&&cyc<=30)b=1;else if(cyc>30)b=1-0.87*(cyc-30)/4;
+  /* v1.5.6: brightness follows the real run/stop rhythm, not just the clock.
+     Stopped at a station (doors open) the platform outside is bright (target 1),
+     so the window world no longer goes dark mid-stop. The tunnel floor deepens
+     0.13 -> 0.08 so tunnel vs station reads stronger. The 34s cycle still
+     breathes while running. _wB eases toward the target so arrival/departure
+     brightening is smooth, never a pop. */
+  const cyc=G.time%34;let bT=0.08;
+  if(cyc>14&&cyc<=20)bT=0.08+0.92*(cyc-14)/6;else if(cyc>20&&cyc<=30)bT=1;else if(cyc>30)bT=1-0.92*(cyc-30)/4;
+  if(G.doorsOpen)bT=1;
+  _wB+=(bT-_wB)*Math.min(1,dt*0.9);
+  const b=_wB;
   const bb=0.25+0.75*b;
   _wLightM.color.copy(_wBase.light).multiplyScalar(bb);
   _wCoolM.color.copy(_wBase.cool).multiplyScalar(bb);
