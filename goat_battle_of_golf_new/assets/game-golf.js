@@ -21,7 +21,7 @@ window.__goatDiagLoopOk = function(slot){ try{ var D = window.__GOAT_DIAG__; if(
   var TL = new THREE.TextureLoader();
   /* v4.9: アセット版数（boot 層の __GOAT_AV__ と連動）。テクスチャ/GLB の URL に付与し、
      30日キャッシュ下でも版上げで確実に差し替わるようにする */
-  var AVQ = '?v=' + (window.__GOAT_AV__ || 'N25');
+  var AVQ = '?v=' + (window.__GOAT_AV__ || 'N26');
   var __WARM = /[?&]warmup=1/.test(location.search); /* v4.5: 先読み時はテクスチャを読み込まない */
   function loadTex(name, srgb, rx, ry){
     if(__WARM) return null;
@@ -1098,7 +1098,153 @@ const COURSES=[
     {n:17,par:5,yards:448,feat:"water_right|bunker2",desc:"右手に池が絡むロング。最終盤の難ホール。"},
     {n:18,par:3,yards:181,feat:"bunker3",            desc:"3バンカー配置の最終ショート。感動のフィニッシュ。"},
   ]},
+  // ─────────────────────────────────────────────
+  // 18都市ワールドコース  Par72 7,153yd（N26 新規）
+  // 前半9ホール＝現代の世界の都市、後半9ホール＝歴史上の世界の都市
+  // 1ホールごとに違う都市が舞台。ランドマークは _buildCityScenery が描く
+  // ─────────────────────────────────────────────
+  {id:"cities18",name:"18都市ワールドコース",flag:"🌏",desc:"18ホール18都市 Par72 7,153yd",color:0x2a6a8a,
+   terrainProfile:"city", greenSpeed:12.0, roughType:"light",
+   holes:[
+    {n:1, name:"東京",par:5,yards:536,dogleg:"",feat:"bunker2",elev:"flat",city:"tokyo",
+     desc:"東京タワーを望むストレートロング。ビルの合間を抜けてグリーンへ。"},
+    {n:2, name:"ニューヨーク",par:4,yards:421,dogleg:"right",feat:"bunker2",elev:"flat",city:"newyork",
+     desc:"セントラルパークを囲む摩天楼。右ドッグレッグでエンパイア・ステート・ビルを望む。"},
+    {n:3, name:"パリ",par:4,yards:388,dogleg:"",feat:"water_left|bunker2",elev:"flat",city:"paris",
+     desc:"エッフェル塔を望むセーヌ沿いのミドル。左の川（ウォーターハザード）に注意。"},
+    {n:4, name:"ロンドン",par:3,yards:192,dogleg:"",feat:"water_right|bunker2",elev:"flat",city:"london",
+     desc:"ビッグ・ベンとテムズ川を望むショート。右の川越えの正確なショットが求められる。"},
+    {n:5, name:"ドバイ",par:4,yards:468,dogleg:"left",feat:"bunker2",elev:"flat",city:"dubai",
+     desc:"ブルジュ・ハリファを望む砂漠の摩天楼ホール。左ドッグレッグ。"},
+    {n:6, name:"シンガポール",par:5,yards:552,dogleg:"",feat:"water_right|bunker2",elev:"flat",city:"singapore",
+     desc:"マリーナベイ・サンズを望む湾岸ロング。右のマリーナ湾がプレッシャーをかける。"},
+    {n:7, name:"シドニー",par:4,yards:402,dogleg:"",feat:"water_right|bunker2",elev:"flat",city:"sydney",
+     desc:"オペラハウスとハーバーを望むミドル。右の入り江を避けてフェアウェイキープ。"},
+    {n:8, name:"香港",par:3,yards:178,dogleg:"",feat:"water_front|bunker2",elev:"flat",city:"hongkong",
+     desc:"ヴィクトリア・ハーバーを望むショート。手前の湾を越えてグリーンへ。"},
+    {n:9, name:"リオデジャネイロ",par:4,yards:415,dogleg:"right",feat:"bunker2",elev:"flat",city:"rio",
+     desc:"キリスト像を望む前半の締め。右ドッグレッグでコパカバーナの海風を受ける。"},
+    {n:10,name:"平安京",par:4,yards:398,dogleg:"",feat:"bunker2",elev:"flat",city:"heian",
+     desc:"朱雀門と大極殿を望む都のミドル。朱色の都大路がフェアウェイを彩る。"},
+    {n:11,name:"江戸",par:5,yards:528,dogleg:"right",feat:"bunker2",elev:"flat",city:"edo",
+     desc:"江戸城天守を望むロング。右ドッグレッグで石垣の白壁を目印に。"},
+    {n:12,name:"戦国時代",par:4,yards:432,dogleg:"",feat:"bunker3",elev:"flat",city:"sengoku",
+     desc:"姫路城（白鷺城）を望むミドル。関ヶ原の合戦場を思わせる広い平野。城下町の屋根が続く。"},
+    {n:13,name:"ローマ",par:3,yards:186,dogleg:"",feat:"bunker3",elev:"flat",city:"rome",
+     desc:"コロッセオを望むショート。古代の闘技場を背に正確な一打を。"},
+    {n:14,name:"ベルサイユ",par:4,yards:446,dogleg:"",feat:"water_front|bunker2",elev:"flat",city:"versailles",
+     desc:"ヴェルサイユ宮殿と大運河を望むミドル。手前の運河を越えてグリーンへ。"},
+    {n:15,name:"インカ帝国",par:5,yards:541,dogleg:"left",feat:"bunker2",elev:"flat",city:"inca",
+     desc:"マチュピチュを望む高地のロング。左ドッグレッグで段々畑の石壁を越える。"},
+    {n:16,name:"大航海時代",par:4,yards:407,dogleg:"",feat:"water_left|bunker2",elev:"flat",city:"discovery",
+     desc:"ガレオン船と港町を望むミドル。左の港の水がプレッシャー。帆船を目印に。"},
+    {n:17,name:"古代エジプト",par:3,yards:201,dogleg:"",feat:"bunker4",elev:"flat",city:"egypt",
+     desc:"ギザの三大ピラミッドを望む砂漠のショート。スフィンクスが見守る中での一打。"},
+    {n:18,name:"古事記",par:4,yards:462,dogleg:"",feat:"water_front|bunker2",elev:"flat",city:"kojiki",
+     desc:"高天原の雲海を望む最終ホール。天の川を越え、天浮橋の先のグリーンへ。"},
+  ]},
 ];
+
+// =============================================
+// ★ N26: 18都市ワールドコース用データ
+// =============================================
+// skyTop/skyHor/skyGnd: 都市別の空色（夕景基調は維持）
+// ground: 外周地面色 / fog: 都市別の霧色 / trees: false の都市は樹木を置かない
+// lm: ランドマーク種別（_buildCityLandmark の分岐キー）
+const CITY_DATA={
+  tokyo:     {skyTop:0x232f5e,skyHor:0xd97e3f,skyGnd:0x1f2a14,ground:0x7a7f78,fog:0xc78f56,trees:true, lm:"tokyo"},
+  newyork:   {skyTop:0x25355e,skyHor:0xd8843f,skyGnd:0x22301a,ground:0x7a8a7a,fog:0xc78f56,trees:true, lm:"newyork"},
+  paris:     {skyTop:0x2a3a6e,skyHor:0xc88a5a,skyGnd:0x2a3416,ground:0x8a9a8a,fog:0xb89a6a,trees:true, lm:"paris"},
+  london:    {skyTop:0x2c3a5e,skyHor:0xc08048,skyGnd:0x2a3416,ground:0x7a8a7a,fog:0xa89878,trees:true, lm:"london"},
+  dubai:     {skyTop:0x2a2f5e,skyHor:0xe8a040,skyGnd:0x4a3416,ground:0xc8a868,fog:0xd8a860,trees:true, lm:"dubai"},
+  singapore: {skyTop:0x1e3058,skyHor:0xd08048,skyGnd:0x1e2e18,ground:0x6a8a7a,fog:0xb89868,trees:true, lm:"singapore"},
+  sydney:    {skyTop:0x1a2a5e,skyHor:0xc07a4a,skyGnd:0x1e2a20,ground:0x7a9ab0,fog:0xb09068,trees:true, lm:"sydney"},
+  hongkong:  {skyTop:0x1e2a58,skyHor:0xd07848,skyGnd:0x1e2a1e,ground:0x5a6a7a,fog:0xa88868,trees:true, lm:"hongkong"},
+  rio:       {skyTop:0x24385e,skyHor:0xd88a40,skyGnd:0x1e3418,ground:0x6a9a7a,fog:0xc09058,trees:true, lm:"rio"},
+  heian:     {skyTop:0x2a3058,skyHor:0xd88848,skyGnd:0x2a2a14,ground:0x9a8a6a,fog:0xc89858,trees:true, lm:"heian"},
+  edo:       {skyTop:0x283258,skyHor:0xd08040,skyGnd:0x22301a,ground:0x8a9a7a,fog:0xc08a58,trees:true, lm:"edo"},
+  sengoku:   {skyTop:0x2a3058,skyHor:0xd8843f,skyGnd:0x2a2a14,ground:0x8a9a6a,fog:0xc08a58,trees:true, lm:"sengoku"},
+  rome:      {skyTop:0x2c3258,skyHor:0xdc8840,skyGnd:0x342a16,ground:0xb09a78,fog:0xc89858,trees:true, lm:"rome"},
+  versailles:{skyTop:0x2a3a66,skyHor:0xcc8848,skyGnd:0x2a3416,ground:0x7a9a6a,fog:0xb89868,trees:true, lm:"versailles"},
+  inca:      {skyTop:0x24365e,skyHor:0xcc8440,skyGnd:0x2a3016,ground:0x8a7a5a,fog:0xb09060,trees:true, lm:"inca"},
+  discovery: {skyTop:0x1e2e58,skyHor:0xcc7c44,skyGnd:0x1e2a1c,ground:0x5a7a8a,fog:0xa89068,trees:true, lm:"discovery"},
+  egypt:     {skyTop:0x2e3058,skyHor:0xe8a848,skyGnd:0x4a3412,ground:0xd8b878,fog:0xd8a860,trees:false,lm:"egypt"},
+  kojiki:    {skyTop:0x3a2a5e,skyHor:0xd8a0c0,skyGnd:0x2e2440,ground:0x8a7ab0,fog:0xb090b8,trees:false,lm:"kojiki"},
+};
+// ビル用ファサードテクスチャの描画済みキャンバス（モジュールで共有。ホール毎に新しい
+// CanvasTexture を作る。loadHole が全シーン破棄時に CanvasTexture を dispose するため、
+// テクスチャ本体のキャッシュはできない）
+const _cityFacadeCanvases={};
+function _cityFacadeCanvas(kind){
+  if(_cityFacadeCanvases[kind])return _cityFacadeCanvases[kind];
+  const cv=document.createElement("canvas");cv.width=256;cv.height=512;
+  const cx=cv.getContext("2d");
+  let seed=kind.length*7919+13;
+  const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+  // 下地
+  if(kind==="glass"){cx.fillStyle="#232e3c";cx.fillRect(0,0,256,512);}
+  else if(kind==="concrete"){cx.fillStyle="#8a7f70";cx.fillRect(0,0,256,512);}
+  else if(kind==="historic"){cx.fillStyle="#b09a78";cx.fillRect(0,0,256,512);}
+  else{cx.fillStyle="#1a2030";cx.fillRect(0,0,256,512);} // neon
+  // 階層ラインと窓
+  const floors=kind==="historic"?10:18;
+  const cols=kind==="historic"?6:8;
+  const fh=512/floors, fw=256/cols;
+  for(let f=0;f<floors;f++){
+    const y=f*fh;
+    cx.fillStyle="rgba(0,0,0,0.25)";cx.fillRect(0,y+fh-2,256,2); // 階の区切り
+    for(let c=0;c<cols;c++){
+      const x=c*fw;
+      const lit=rnd()<0.28; // 点灯窓
+      let col;
+      if(kind==="glass")col=lit?"#ffd27a":(rnd()<0.5?"#3a4a5e":"#2c3a4c");
+      else if(kind==="concrete")col=lit?"#ffe0a0":(rnd()<0.5?"#4a4038":"#3c362e");
+      else if(kind==="historic")col=lit?"#ffe9b0":"#5a4a34";
+      else{const nc=["#ffd27a","#7ad0ff","#ff9ad0","#9affc0","#fff0a0"];col=lit?nc[Math.floor(rnd()*nc.length)]:"#28304a";}
+      cx.fillStyle=col;
+      if(kind==="historic"){cx.fillRect(x+fw*0.28,y+fh*0.22,fw*0.44,fh*0.5);} // 小窓
+      else{cx.fillRect(x+3,y+4,fw-6,fh-8);} // ガラス面
+      // 窓枠の光
+      cx.fillStyle="rgba(255,255,255,0.10)";
+      cx.fillRect(x+3,y+4,fw-6,2);
+    }
+  }
+  // 最上階の帯（コーニス）
+  cx.fillStyle="rgba(0,0,0,0.35)";cx.fillRect(0,0,256,10);
+  _cityFacadeCanvases[kind]=cv;
+  return cv;
+}
+// コロッセオ用アーチテクスチャ（描画済みキャンバス）
+let _cityArchCanvas=null;
+function _cityArchCanvasGet(){
+  if(_cityArchCanvas)return _cityArchCanvas;
+  const cv=document.createElement("canvas");cv.width=512;cv.height=256;
+  const cx=cv.getContext("2d");
+  cx.fillStyle="#cbb89a";cx.fillRect(0,0,512,256);
+  // 石の目地
+  cx.strokeStyle="rgba(90,70,50,0.35)";cx.lineWidth=2;
+  for(let y=0;y<=256;y+=32){cx.beginPath();cx.moveTo(0,y);cx.lineTo(512,y);cx.stroke();}
+  for(let x=0;x<=512;x+=64){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,256);cx.stroke();}
+  // アーチ2段
+  for(let row=0;row<2;row++){
+    const y0=28+row*104;
+    for(let i=0;i<8;i++){
+      const x0=8+i*64;
+      cx.fillStyle="#4a3826";
+      cx.beginPath();
+      cx.moveTo(x0,y0+64);cx.lineTo(x0,y0+26);
+      cx.arc(x0+24,y0+26,24,Math.PI,0);
+      cx.lineTo(x0+48,y0+64);cx.closePath();cx.fill();
+      cx.fillStyle="#2a2016";
+      cx.beginPath();
+      cx.moveTo(x0+6,y0+64);cx.lineTo(x0+6,y0+28);
+      cx.arc(x0+24,y0+28,18,Math.PI,0);
+      cx.lineTo(x0+42,y0+64);cx.closePath();cx.fill();
+    }
+  }
+  _cityArchCanvas=cv;
+  return cv;
+}
 
 function pointInPolygon2D(px,pz,poly){
   let inside=false;
@@ -2556,6 +2702,7 @@ class GolfGame{
       tg.amplitude=1.2; tg.freq=0.012;
     }
     this._terrainGen=tg;
+    this._cityHole=(course&&course.id==="cities18")?hole:null;
     this._buildSky(course);
     this._buildLighting(); // ★ ホールごとに全ライトを確実に初期化・追加！
     if(this.weather.type==="fog"){
@@ -2566,9 +2713,14 @@ class GolfGame{
     else if(this.weather.type==="rain")this.scene.fog=new THREE.Fog(0x2a3a45,60,420);
     else if(this.weather.type==="strongWind")this.scene.fog=new THREE.Fog(0x8aaabb,200,700);
     else this.scene.fog=new THREE.Fog(0xc78f56,300,900); /* preview v2 p1: warm haze */
+    if(course.id==="cities18"&&this.weather.type!=="rain"&&this.weather.type!=="fog"&&this.weather.type!=="strongWind"){
+      const _cs=CITY_DATA[hole.city||"tokyo"]||CITY_DATA.tokyo;
+      this.scene.fog=new THREE.Fog(_cs.fog,260,850);
+    }
     this._buildTerrain(hole,course);
     this._buildPin();this._buildPlayer();this._buildBallMesh();
     this._buildCourseLandmark(course);
+    if(course.id==="cities18")this._buildCityScenery(course,hole);
     this._hqUpgradeGround();
     try{ this._hqCourseDress(); }catch(e){}
     if(this.weather.rainIntensity>0)this._buildRain();
@@ -2681,6 +2833,7 @@ class GolfGame{
     const prof=course.terrainProfile||"";
     const isCoastal=prof==="coastal";
     const isLinks=prof==="links";
+    const isCities=(course.id==="cities18");
 
     // ★ 天候・コース別スカイカラー
     let skyTop, skyHorizon, skyGround;
@@ -2694,6 +2847,9 @@ class GolfGame{
       skyTop=0x253a6e; skyHorizon=0xd98a4a; skyGround=0x22301a; /* v4.20 パターン1: 海岸も夕景に統一 */
     } else if(isLinks){
       skyTop=0x2c3f66; skyHorizon=0xdd9250; skyGround=0x2c3416; /* v4.20 パターン1: リンクスも夕景に統一 */
+    } else if(isCities){
+      const cs=CITY_DATA[(this._cityHole&&this._cityHole.city)||"tokyo"]||CITY_DATA.tokyo;
+      skyTop=cs.skyTop; skyHorizon=cs.skyHor; skyGround=cs.skyGnd;
     } else {
       skyTop=0x232f5e; skyHorizon=0xd97e3f; skyGround=0x1f2a14; /* preview v2 p1: dusk sky */
     }
@@ -2816,6 +2972,8 @@ class GolfGame{
     const isStAndrews=(cid==="standrews"||cid==="standrews_new");
     const isSawgrass=(cid==="tpcsawgrass");
     const isToda=(cid==="toda"||cid==="toda_dark"||!!course.isToda2Way);
+    const isCities=(cid==="cities18");
+    const cityD=isCities?(CITY_DATA[hole.city||"tokyo"]||CITY_DATA.tokyo):null;
 
     // ═════════════════════════════════════════════════════════════
     // ★★★ 戸田パブリックゴルフコース (河川敷 9ホール2WAY) 構築 ★★★
@@ -3181,7 +3339,7 @@ class GolfGame{
     const isHilly=isHilly0;
 
     // コースプロファイル別の背景色（外周）
-    const outerColor=isLinks?(rain?0x3a3020:0xd4c080):isCoastal?(rain?0x1a2a1a:0x8ab090):(rain?0x2a2a18:0xc4aa70);
+    const outerColor=isCities?cityD.ground:isLinks?(rain?0x3a3020:0xd4c080):isCoastal?(rain?0x1a2a1a:0x8ab090):(rain?0x2a2a18:0xc4aa70);
 
     /* ─── helper: add mesh at y offset ─── */
     const add=(geo,color,py,px,pz,opts={})=>{
@@ -3824,7 +3982,7 @@ const bCntGreen=Math.min(bunkerCount,5);
     // コース変数はメソッド冒頭で定義済み（cid/isAugusta/isStAndrews/isPebble/isSawgrass）
 
     // Augusta: 密な樹木（マグノリア・パイン）、Links: 少なめ
-    const nTrees=mob?(isAugusta?10:isLinks?3:7):(isAugusta?26:isLinks?4:16);
+    const nTrees=(isCities&&cityD&&cityD.trees===false)?0:(isCities?(mob?4:8):(mob?(isAugusta?10:isLinks?3:7):(isAugusta?26:isLinks?4:16)));
     // Augusta専用: 左右に密に植樹（コース特徴）
     for(let t=0;t<nTrees;t++){
       let sx, sz, ttype, tsize;
@@ -3845,6 +4003,12 @@ const bCntGreen=Math.min(bunkerCount,5);
         sz=-TH*(0.08+Math.random()*0.82);
         ttype=Math.random()<0.4?"broad":"pine";
         tsize=1.4+Math.random()*2.0;
+      } else if(isCities){
+        // N26 cities18: 街路樹は小さめ・フェアウェイから離す（街並みを隠さない）
+        sx=(Math.random()>0.5?1:-1)*(32+Math.random()*36);
+        sz=-TH*(0.06+Math.random()*0.84);
+        ttype=Math.random()<0.45?"broad":"pine";
+        tsize=0.9+Math.random()*0.8;
       } else {
         sx=(Math.random()>0.5?1:-1)*(TW/2*0.50+Math.random()*TW*0.36);
         sz=-TH*(0.06+Math.random()*0.84);
@@ -4014,13 +4178,13 @@ const bCntGreen=Math.min(bunkerCount,5);
       const dlX=dlSide*(TW*0.25);
       // cid3 -> cid
       // Augusta特有の樹種・密度
-      const tCount=mob?(isAugusta?4:3):(isAugusta?8:6);
+      const tCount=mob?(isAugusta?4:3):(isCities?3:(isAugusta?8:6));
       const treeType=isAugusta?"broad":isLinks?"pine":"pine";
       for(let ti=0;ti<tCount;ti++){
         const spread=isAugusta?14:12;
         const tx=dlX+(Math.random()-0.5)*spread;
         const tz2=dlZ+(Math.random()-0.5)*18;
-        const sm=1.4+Math.random()*1.8;
+        const sm=isCities?(0.8+Math.random()*0.8):(1.4+Math.random()*1.8);
         this._addTree(tx,tz2,gen,sm,treeType);
       }
       // 反対サイドにも少数の木（フェアウェイ感）
@@ -4195,15 +4359,16 @@ const bCntGreen=Math.min(bunkerCount,5);
     const S=(v,r,m)=>new THREE.MeshStandardMaterial({color:v,roughness:(r===undefined?0.7:r),metalness:(m===undefined?0.05:m)});
     const wallW=S(0xf2ede2,0.8), wallStone=S(0x8d8d94,0.9), roofD=S(0x232733,0.6), roofG=S(0x1e4d32,0.65), gold=S(0xffcf56,0.25,0.85), glass=S(0xbfd9e8,0.15,0.4);
     const dark=(cid.indexOf("dark")>=0||cid.indexOf("divine")>=0);
+    const isCities=(cid==="cities18");
     /* 台座（地形外でも浮かないよう下へ伸ばす） */
-    const plinth=new THREE.Mesh(new THREE.BoxGeometry(30,26,16),wallStone); plinth.position.set(0,-13.4,0); grp.add(plinth);
+    if(!isCities){ const plinth=new THREE.Mesh(new THREE.BoxGeometry(30,26,16),wallStone); plinth.position.set(0,-13.4,0); grp.add(plinth); }
     function clubhouse(bodyMat, roofMat, cols){
       const b=new THREE.Mesh(new THREE.BoxGeometry(17,6.4,7),bodyMat); b.position.y=3.2; grp.add(b);
       const rf=new THREE.Mesh(new THREE.ConeGeometry(12.6,3.6,4),roofMat); rf.rotation.y=Math.PI/4; rf.position.y=8.2; grp.add(rf);
       if(cols){ for(let i=-2;i<=2;i++){ const c=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.36,6.2,10),wallW); c.position.set(i*3.1,3.1,3.9); grp.add(c); } }
       const win=new THREE.Mesh(new THREE.BoxGeometry(13,2.2,0.2),glass); win.position.set(0,3.6,3.55); grp.add(win);
     }
-    if(cid==="augusta_divine"){
+    if(isCities){ /* N26 cities18: クラブハウスは作らず、ランドマークは _buildCityScenery が描く */ } else if(cid==="augusta_divine"){
       for(let i=-3;i<=3;i++){ const c=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.6,8.4,12),wallW); c.position.set(i*2.9,4.2,2); grp.add(c); }
       const beam=new THREE.Mesh(new THREE.BoxGeometry(20.5,0.9,3),gold); beam.position.y=8.8; grp.add(beam);
       const pedShape=new THREE.Shape(); pedShape.moveTo(-10.2,0); pedShape.lineTo(10.2,0); pedShape.lineTo(0,3.2); pedShape.closePath();
@@ -4249,6 +4414,423 @@ const bCntGreen=Math.min(bunkerCount,5);
     this._landmarkGroup=grp;
     if(this.audio){ try{ this.audio.startAmbient(); let isBoss=false; try{ isBoss=(typeof B!=="undefined"&&B.holesCount>=3); }catch(e){} this.audio.setCrowd(isBoss); }catch(e){} }
   }
+  // ─────────────────────────────────────────────
+  // ★ N26: 18都市ワールドコースの街並み・ランドマーク
+  // ─────────────────────────────────────────────
+  _buildCityScenery(course,hole){
+    if(!this.scene||!hole)return;
+    const key=hole.city||"tokyo";
+    const cd=CITY_DATA[key]||CITY_DATA.tokyo;
+    const TW=this.terrainW,TH=this.terrainH;
+    const mob=this.isMobile;
+    const gp=this.greenPos||{x:0,z:-TH*0.97};
+    const gX=gp.x,gZv=gp.z;
+    const grp=new THREE.Group();
+    const S=(v,r,m)=>new THREE.MeshStandardMaterial({color:v,roughness:(r===undefined?0.75:r),metalness:(m===undefined?0.05:m)});
+    // 決定論的乱数（ホール番号シード。リロードで街並みが変わらない）
+    let seed=((hole.n||1)*2654435761)%2147483647;
+    const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+    const gyAt=(x,z)=>{try{const h=this.getGY(x,z);return isFinite(h)?h:0;}catch(e){return 0;}};
+    // ── ファサード付きビル1棟 ──
+    const tower=(x,z,w,h,d,kind,tint)=>{
+      const cv=_cityFacadeCanvas(kind);
+      const tx=new THREE.CanvasTexture(cv);
+      tx.colorSpace=THREE.SRGBColorSpace;
+      const side=new THREE.MeshStandardMaterial({map:tx,color:tint||0xffffff,roughness:0.6,metalness:0.15});
+      const top=new THREE.MeshStandardMaterial({color:0x2a2e33,roughness:0.9});
+      const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[side,side,top,top,side,side]);
+      const gy=gyAt(x,z);
+      m.position.set(x,gy+h/2-0.5,z);
+      grp.add(m);
+      // 屋上の小物（アンテナ）— シルエットの変化
+      if(h>34&&rnd()<0.5){
+        const ant=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.3,6+rnd()*8,6),S(0x3a3a3a,0.6,0.6));
+        ant.position.set(x+(rnd()-0.5)*w*0.4,gy+h+3,z+(rnd()-0.5)*d*0.4);grp.add(ant);
+      }
+      return m;
+    };
+    // ── スカイライン（ホール両側） ──
+    // 歴史都市は現代ビルではなく時代の家並み（低い建物＋瓦屋根）。古事記は雲海のみで建物なし。
+    const tallCities={tokyo:1,dubai:1.35,newyork:1.2,hongkong:1.25,singapore:1.05};
+    const hMul=tallCities[key]||0.8;
+    const isHist=["heian","edo","sengoku","rome","versailles","inca","discovery","egypt"].includes(key);
+    const nB=mob?7:13;
+    for(let i=0;i<nB;i++){
+      const side=i%2===0?1:-1;
+      const x=side*(132+rnd()*150);
+      const z=30-rnd()*(TH+130);
+      if(key==="kojiki")continue;
+      if(isHist){
+        const w=14+rnd()*14, d=12+rnd()*12, h=5+rnd()*6;
+        tower(x,z,w,h,d,"historic",key==="egypt"?0xd8b878:0xe8dcc0);
+        if(key!=="egypt"){
+          const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*0.72,3+rnd()*2,4),S(0x2e3440,0.8));
+          roof.rotation.y=Math.PI/4;
+          roof.position.set(x,gyAt(x,z)+h+1,z);grp.add(roof);
+        }
+        continue;
+      }
+      const w=16+rnd()*22, d=16+rnd()*20;
+      let h=(18+rnd()*46)*hMul;
+      if(h>95)h=95;
+      const kind=(key==="hongkong")?"neon":(rnd()<0.55?"glass":(rnd()<0.5?"concrete":"historic"));
+      const tint=[0xffffff,0xf0e8dc,0xdce8f0,0xe8e0d0][Math.floor(rnd()*4)];
+      tower(x,z,w,h,d,kind,tint);
+    }
+    // グリーン奥の背景（現代都市＝ビル列／歴史都市＝遠景の丘。時代考証のため分ける）
+    if(["tokyo","newyork","paris","london","dubai","singapore","sydney","hongkong","rio"].includes(key)){
+      for(let i=0;i<4;i++){
+        const x=gX-70+i*46+(rnd()-0.5)*10;
+        const z=gZv-120-rnd()*50;
+        tower(x,z,18+rnd()*10,20+rnd()*26,18,"glass",0xe8e0d0);
+      }
+    } else {
+      for(let i=0;i<3;i++){
+        const hill=new THREE.Mesh(new THREE.SphereGeometry(38+rnd()*22,12,8),
+          new THREE.MeshStandardMaterial({color:key==="egypt"?0xb89a68:key==="inca"?0x3a4a3a:0x2a4a26,roughness:0.95}));
+        hill.scale.set(1,0.28+rnd()*0.1,0.7);
+        hill.position.set(gX-90+i*90,-2,gZv-130-rnd()*40);
+        grp.add(hill);
+      }
+    }
+    // ── 街路（現代都市のみ。フェアウェイ脇の道路で街の読みを上げる） ──
+    if(["tokyo","newyork","paris","london","dubai","singapore","sydney","hongkong","rio"].includes(key)){
+      const roadM=new THREE.MeshBasicMaterial({color:0x3a3a3e});
+      for(const sd of [-1,1]){
+        const road=new THREE.Mesh(new THREE.PlaneGeometry(9,TH*1.05),roadM);
+        road.rotation.x=-Math.PI/2;road.position.set(sd*98,0.02,-TH/2);grp.add(road);
+        for(const fz of [0.3,0.65]){
+          const cross=new THREE.Mesh(new THREE.PlaneGeometry(100,8),roadM);
+          cross.rotation.x=-Math.PI/2;cross.position.set(sd*128,0.02,-TH*fz);grp.add(cross);
+        }
+      }
+    }
+    // ── ランドマーク（グリーン奥・中央） ──
+    const lm=this._buildCityLandmark(cd.lm,S,rnd);
+    if(lm){
+      const lmScale={heian:1.6,rome:1.3,kojiki:1.3,discovery:1.5}[key]||1;
+      lm.scale.setScalar(lmScale);
+      const gy=gyAt(gX,gZv-85);
+      lm.position.set(gX,gy,gZv-85);
+      grp.add(lm);
+    }
+    // ── 都市別の地面アクセント ──
+    if(key==="egypt"){
+      // 砂丘（グリーン奥と両側）
+      for(let i=0;i<5;i++){
+        const dune=new THREE.Mesh(new THREE.SphereGeometry(26+rnd()*22,12,8),S(0xc8a868,1.0));
+        dune.scale.set(1,0.16+rnd()*0.08,0.7);
+        dune.position.set((rnd()-0.5)*360,-0.4,gZv-40-rnd()*160);
+        grp.add(dune);
+      }
+    } else if(key==="kojiki"){
+      // 雲海（白い雲の塊を地面付近に。ランドマークと合わせて天界の印象に）
+      for(let i=0;i<10;i++){
+        const cl=new THREE.Group();
+        const cm=new THREE.MeshBasicMaterial({color:0xf4f0ff,transparent:true,opacity:0.85,fog:false});
+        for(let j=0;j<3;j++){
+          const s=new THREE.Mesh(new THREE.SphereGeometry(10+rnd()*10,10,8),cm);
+          s.scale.y=0.35;s.position.set(j*9-9+rnd()*4,rnd()*2,0);cl.add(s);
+        }
+        cl.position.set((rnd()-0.5)*300,1.5+rnd()*3,-rnd()*(TH+60));
+        grp.add(cl);
+      }
+    } else if(key==="discovery"||key==="sydney"||key==="hongkong"||key==="singapore"){
+      // 港の水面（ホール片側に広い水面）
+      const wx=key==="discovery"?-150:150;
+      const sea=new THREE.Mesh(new THREE.PlaneGeometry(190,TH*1.5),
+        new THREE.MeshPhongMaterial({color:0x0e4f86,transparent:true,opacity:0.9,shininess:200,specular:0x66aadd}));
+      sea.rotation.x=-Math.PI/2;sea.position.set(wx,-0.1,-TH/2);grp.add(sea);
+    }
+    this.scene.add(grp);
+    this._cityGroup=grp;
+  }
+  // ── 都市別ランドマーク（原点＝地面、グリーン奥に置く） ──
+  _buildCityLandmark(kind,S,rnd){
+    const g=new THREE.Group();
+    const box=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);g.add(m);return m;};
+    const cyl=(rt,rb,h,mat,x,y,z,seg)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||12),mat);m.position.set(x,y,z);g.add(m);return m;};
+    const cone=(r,h,mat,x,y,z,seg)=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,seg||4),mat);m.position.set(x,y,z);if(seg===4)m.rotation.y=Math.PI/4;g.add(m);return m;};
+    const sph=(r,mat,x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),mat);m.position.set(x,y,z);if(sx)m.scale.set(sx,sy,sz);g.add(m);return m;};
+    const verm=S(0xb83a1e,0.7), white=S(0xf0ece2,0.7), darkRoof=S(0x2e3440,0.65), stone=S(0x8a8a84,0.9);
+    if(kind==="tokyo"){
+      // 東京タワー（オレンジ×白の格子塔・高さ約62）
+      const org=S(0xe8541d,0.55,0.2), wht=S(0xf2f2f2,0.55,0.1);
+      const legPos=[[7,7,0.16,-0.16],[-7,7,-0.16,-0.16],[7,-7,0.16,0.16],[-7,-7,-0.16,0.16]];
+      for(const [lx,lz,rx,rz] of legPos){
+        const leg=new THREE.Mesh(new THREE.BoxGeometry(2.2,36,2.2),org);
+        leg.position.set(lx,18,lz);leg.rotation.x=rx;leg.rotation.z=rz;g.add(leg);
+      }
+      // 格子ブレース（前後2面×2段）
+      for(const y of [10,22]){
+        for(const s of [-1,1]){
+          const br=new THREE.Mesh(new THREE.BoxGeometry(13,0.5,0.5),org);
+          br.position.set(0,y,s*5.2);br.rotation.z=0.12;g.add(br);
+          const br2=new THREE.Mesh(new THREE.BoxGeometry(13,0.5,0.5),org);
+          br2.position.set(0,y,s*5.2);br2.rotation.z=-0.12;g.add(br2);
+        }
+      }
+      box(17,3,17,org,0,35.5,0); box(11,2.5,11,wht,0,47,0);
+      cyl(0.9,1.6,13,org,0,55,0,10); sph(0.9,S(0xffd27a,0.4,0.3),0,62,0);
+    } else if(kind==="newyork"){
+      // エンパイア・ステート・ビル（階段状＋尖塔・高さ約70）
+      const lime=S(0x9a8a78,0.8);
+      const cv=_cityFacadeCanvas("concrete");
+      const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
+      const fac=new THREE.MeshStandardMaterial({map:tx,color:0xcfc4ae,roughness:0.7,metalness:0.05});
+      box(22,8,22,lime,0,4,0);
+      const sh=new THREE.Mesh(new THREE.BoxGeometry(15,30,15),[fac,fac,lime,lime,fac,fac]);sh.position.set(0,23,0);g.add(sh);
+      const sh2=new THREE.Mesh(new THREE.BoxGeometry(11,12,11),[fac,fac,lime,lime,fac,fac]);sh2.position.set(0,44,0);g.add(sh2);
+      box(6.5,8,6.5,lime,0,54,0);
+      cyl(0.5,1.1,10,S(0x6a7a8a,0.4,0.6),0,63,0,8);
+      sph(0.8,S(0xffd27a,0.4,0.3),0,68.5,0);
+    } else if(kind==="paris"){
+      // エッフェル塔（鉄骨4脚＋展望台2段・高さ約75）
+      const iron=S(0x3a3230,0.6,0.35);
+      const legPos=[[9,9,0.22,-0.22],[-9,9,-0.22,-0.22],[9,-9,0.22,0.22],[-9,-9,-0.22,0.22]];
+      for(const [lx,lz,rx,rz] of legPos){
+        const leg=new THREE.Mesh(new THREE.CylinderGeometry(1.3,2.4,32,10),iron);
+        leg.position.set(lx,16,lz);leg.rotation.x=rx;leg.rotation.z=rz;g.add(leg);
+      }
+      box(21,2,21,iron,0,31,0);
+      const midPos=[[4,4,0.14,-0.14],[-4,4,-0.14,-0.14],[4,-4,0.14,0.14],[-4,-4,-0.14,0.14]];
+      for(const [lx,lz,rx,rz] of midPos){
+        const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.8,1.4,26,8),iron);
+        leg.position.set(lx,44,lz);leg.rotation.x=rx;leg.rotation.z=rz;g.add(leg);
+      }
+      box(11,2,11,iron,0,57,0);
+      cyl(0.8,1.7,17,iron,0,66.5,0,10);
+      sph(0.9,S(0xffd27a,0.4,0.3),0,75.5,0);
+      // 展望台の灯り
+      const lamp=new THREE.Mesh(new THREE.BoxGeometry(19,0.6,19),new THREE.MeshStandardMaterial({color:0xffe9a8,emissive:0xffca5f,emissiveIntensity:0.9}));
+      lamp.position.set(0,32.2,0);g.add(lamp);
+    } else if(kind==="london"){
+      // ビッグ・ベン（時計塔・高さ約55）＋国会議事堂風の棟
+      const stn=S(0x9a8a6a,0.85);
+      box(8.5,44,8.5,stn,0,22,0);
+      box(16,10,12,stn,-14,5,0);
+      // 時計盤（前後2面）
+      for(const s of [-1,1]){
+        const face=new THREE.Mesh(new THREE.CircleGeometry(2.9,24),S(0xf4f0e0,0.6));
+        face.position.set(0,39,s*4.35);if(s<0)face.rotation.y=Math.PI;g.add(face);
+        const hand1=new THREE.Mesh(new THREE.BoxGeometry(0.18,2.0,0.06),S(0x1a1a1a,0.6));
+        hand1.position.set(0.5,39.6,s*4.42);hand1.rotation.z=-0.9;g.add(hand1);
+        const hand2=new THREE.Mesh(new THREE.BoxGeometry(0.18,1.4,0.06),S(0x1a1a1a,0.6));
+        hand2.position.set(-0.4,39.4,s*4.42);hand2.rotation.z=0.7;g.add(hand2);
+      }
+      cone(6,12,S(0x1e4d32,0.7),0,50,0,4);
+      sph(0.7,S(0xffd27a,0.4,0.3),0,56.5,0);
+    } else if(kind==="dubai"){
+      // ブルジュ・ハリファ（段々先細り・高さ約110）
+      const gls=S(0x8aa0b8,0.25,0.45);
+      const tiers=[[17,22,11],[14,22,33],[11,20,54],[8.5,18,73],[6,16,90]];
+      for(const [w,h,y] of tiers){box(w,h,w,gls,0,y,0);}
+      // 翼（基部の張り出し）
+      box(10,14,6,gls,-12,7,0);box(10,14,6,gls,12,7,0);box(6,14,10,gls,0,7,-12);
+      cyl(0.4,1.2,14,S(0x6a7a8a,0.3,0.6),0,105,0,8);
+      sph(0.7,S(0xffd27a,0.4,0.3),0,112,0);
+    } else if(kind==="singapore"){
+      // マリーナベイ・サンズ（3塔＋船型屋上・高さ約55）
+      const cvS=_cityFacadeCanvas("glass");
+      const txS=new THREE.CanvasTexture(cvS);txS.colorSpace=THREE.SRGBColorSpace;
+      const facS=new THREE.MeshStandardMaterial({map:txS,color:0xdce8f0,roughness:0.55,metalness:0.2});
+      const dkS=S(0x2a2e33,0.9);
+      for(const tx of [-13,0,13]){
+        const t1=new THREE.Mesh(new THREE.BoxGeometry(9,26,9),[facS,facS,dkS,dkS,facS,facS]);t1.position.set(tx,13,0);g.add(t1);
+        const t2=new THREE.Mesh(new THREE.BoxGeometry(8,26,8),[facS,facS,dkS,dkS,facS,facS]);t2.position.set(tx+0.8,39,0);g.add(t2);
+      }
+      box(46,3.5,12,S(0x7a8898,0.55,0.2),0,53.5,0);
+      // スーパーツリー3本
+      for(const sx of [-24,24,30]){
+        cyl(0.8,1.2,17,S(0x2a5a44,0.8),sx,8.5,10,8);
+        cyl(4.5,4.5,1.2,S(0x2a6a4a,0.8),sx,17.5,10,12);
+      }
+    } else if(kind==="sydney"){
+      // オペラハウス（白い貝殻屋根・幅約46）
+      const shell=S(0xf4f2ea,0.5,0.05);
+      box(48,6,28,S(0xb8a888,0.85),0,3,0);
+      const shells=[[7,-17,6],[9.5,-8,7],[8.5,1,6.5],[7,10,6],[5.5,18,5]];
+      for(const [r,sx,sy] of shells){
+        const s=new THREE.Mesh(new THREE.SphereGeometry(r,16,10,0,Math.PI,0,Math.PI/2),shell);
+        s.scale.set(1,1.25,0.85);s.position.set(sx,6,sy-2);s.rotation.y=0.15;g.add(s);
+      }
+    } else if(kind==="hongkong"){
+      // 国際金融中心（IFC・ネオン窓・高さ約68）
+      const cv=_cityFacadeCanvas("neon");
+      const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
+      const fac=new THREE.MeshStandardMaterial({map:tx,color:0xffffff,roughness:0.55,metalness:0.2});
+      const dk=S(0x2a2e33,0.9);
+      const m1=new THREE.Mesh(new THREE.BoxGeometry(16,62,16),[fac,fac,dk,dk,fac,fac]);m1.position.set(0,31,0);g.add(m1);
+      const m2=new THREE.Mesh(new THREE.BoxGeometry(11,40,11),[fac,fac,dk,dk,fac,fac]);m2.position.set(-16,20,6);g.add(m2);
+      const m3=new THREE.Mesh(new THREE.BoxGeometry(11,34,11),[fac,fac,dk,dk,fac,fac]);m3.position.set(15,17,-6);g.add(m3);
+      cyl(0.5,1,7,S(0x6a7a8a,0.4,0.6),0,65.5,0,8);
+    } else if(kind==="rio"){
+      // キリスト像（コルコバードの丘＋像・高さ約48）
+      const hill=new THREE.Mesh(new THREE.ConeGeometry(40,36,16),S(0x1e4a24,0.95));
+      hill.position.set(0,18,-6);g.add(hill);
+      const robe=new THREE.Mesh(new THREE.ConeGeometry(2.4,10,10),S(0xe8e4da,0.6));
+      robe.position.set(0,40.5,-6);g.add(robe);
+      box(12,1.2,1.2,S(0xe8e4da,0.6),0,44,-6); // 両腕
+      sph(1.4,S(0xe8e4da,0.6),0,46.5,-6);
+      box(3.5,2.5,3.5,stone,0,36.5,-6); // 台座
+    } else if(kind==="heian"){
+      // 朱雀門＋大極殿（朱色の都）
+      cyl(0.9,1.1,12,verm,-6,6,0,10);cyl(0.9,1.1,12,verm,6,6,0,10);
+      box(17,1.3,1.6,verm,0,12.6,0);
+      cone(11.5,3.5,darkRoof,0,14.8,0,4);
+      // 大極殿（奥）
+      box(26,9,15,verm,0,4.5,-22);
+      box(26,1.5,16,white,0,9.8,-22);
+      cone(18,4.5,darkRoof,0,12.2,-22,4);
+      box(3,5,3,verm,0,12,-14); // 棟の小塔
+    } else if(kind==="edo"){
+      // 江戸城天守（石垣＋白壁3層・高さ約33）
+      box(26,9,26,stone,0,4.5,0);
+      box(17,7,15,white,0,12.5,0);
+      cone(13,3.2,darkRoof,0,18.6,0,4);
+      box(13,6,11,white,0,22.5,0);
+      cone(10.5,3,darkRoof,0,27,0,4);
+      box(9,5,8,white,0,30,0);
+      cone(7.5,2.8,darkRoof,0,33.6,0,4);
+      // 隅櫓
+      box(6,5,6,white,-14,11.5,6);cone(5,2.2,darkRoof,-14,15.2,6,4);
+    } else if(kind==="sengoku"){
+      // 姫路城（白鷺城・5層・高さ約38）＋城下町
+      box(30,7,26,stone,0,3.5,0);
+      box(19,9,15,white,0,11.5,0);
+      cone(14,3.5,darkRoof,0,17.7,0,4);
+      box(15,7,12,white,0,22.5,0);
+      cone(11.5,3.2,darkRoof,0,27.6,0,4);
+      box(11,6,9,white,0,31.5,0);
+      cone(9,2.8,darkRoof,0,35.9,0,4);
+      // 天守の小塔
+      box(5,4,5,white,10,14,8);cone(4.5,2,darkRoof,10,17,8,4);
+      // 城下町の家並み
+      for(let i=0;i<4;i++){
+        const hx=-24+i*7;
+        box(6,3.5,5,S(0x8a7a62,0.85),hx,1.75,20);
+        cone(4.5,2,darkRoof,hx,4.5,20,4);
+      }
+    } else if(kind==="rome"){
+      // コロッセオ（楕円アーチ3層・幅約60）
+      const cv=_cityArchCanvasGet();
+      const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
+      tx.wrapS=THREE.RepeatWrapping;tx.repeat.set(3,1);
+      const archMat=new THREE.MeshStandardMaterial({map:tx,roughness:0.9,side:THREE.DoubleSide});
+      const tiers=[[30,32,7,3.5],[27,29,7,10.5],[24,26,6,17]];
+      for(const [rt,rb,h,y] of tiers){
+        const t=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,28,1,true),archMat);
+        t.position.set(0,y,0);g.add(t);
+      }
+      cyl(24,24,1,S(0xc8a878,0.95),0,0.5,0,28); // アリーナ床
+      // 欠けた壁（遺跡感）
+      box(8,5,3,S(0xa8906a,0.95),-20,22.5,0);
+    } else if(kind==="versailles"){
+      // ヴェルサイユ宮殿（長大ファサード＋庭園＋大運河）
+      const cv=_cityFacadeCanvas("historic");
+      const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
+      const fac=new THREE.MeshStandardMaterial({map:tx,color:0xe8dcc0,roughness:0.75});
+      const crm=S(0xe8dcc0,0.75);
+      const main=new THREE.Mesh(new THREE.BoxGeometry(64,13,12),[fac,fac,crm,crm,fac,fac]);main.position.set(0,6.5,0);g.add(main);
+      box(16,18,15,crm,0,9,0);
+      const dome=new THREE.Mesh(new THREE.SphereGeometry(5,14,8,0,Math.PI*2,0,Math.PI/2),S(0x6a7a8a,0.4,0.5));
+      dome.position.set(0,18,0);g.add(dome);
+      box(20,10,10,crm,-42,5,0);box(20,10,10,crm,42,5,0);
+      // 庭園の花壇（手前）
+      for(let i=0;i<3;i++){
+        const bed=new THREE.Mesh(new THREE.PlaneGeometry(10,8),S(0x2a6a1a,0.9));
+        bed.rotation.x=-Math.PI/2;bed.position.set(-14+i*14,0.06,16);g.add(bed);
+      }
+      // 大運河（右手に伸びる水面）
+      const canal=new THREE.Mesh(new THREE.PlaneGeometry(12,80),
+        new THREE.MeshPhongMaterial({color:0x1a6090,transparent:true,opacity:0.88,shininess:180,specular:0x66aadd}));
+      canal.rotation.x=-Math.PI/2;canal.position.set(48,-0.05,-30);g.add(canal);
+    } else if(kind==="inca"){
+      // マチュピチュ（段々畑の石壁＋ワイナピチュ峰）
+      const stn2=S(0x8a7a62,0.95);
+      const terraces=[[52,3,0],[46,3,-4],[40,3,-8],[34,3,-12]];
+      terraces.forEach(([w,h,z],i)=>{box(w,h,10,stn2,0,1.5+i*3,z);});
+      // 石造りの家
+      for(let i=0;i<5;i++){
+        const hx=-18+i*9;
+        box(4.5,2.6,3.5,stn2,hx,13.8,-4-(i%2)*4);
+        cone(3.6,1.8,S(0x6a5a44,0.95),hx,16.3,-4-(i%2)*4,4);
+      }
+      const peak=new THREE.Mesh(new THREE.ConeGeometry(22,58,12),S(0x3a4a3a,0.95));
+      peak.position.set(28,29,-42);g.add(peak);
+      const peak2=new THREE.Mesh(new THREE.ConeGeometry(14,34,10),S(0x46543e,0.95));
+      peak2.position.set(-26,17,-38);g.add(peak2);
+    } else if(kind==="discovery"){
+      // ガレオン船（3本マスト＋白帆）＋港町＋灯台
+      const hull=S(0x6a4a28,0.85);
+      box(8,4,26,hull,0,2,0);
+      const bow=new THREE.Mesh(new THREE.ConeGeometry(4,7,4),hull);
+      bow.rotation.x=Math.PI/2;bow.rotation.y=Math.PI/4;bow.position.set(0,2,-16);g.add(bow);
+      box(7,5,6,hull,0,5.5,11);
+      const sailM=S(0xf0ead8,0.85);sailM.side=THREE.DoubleSide;
+      for(const mz of [-8,0,8]){
+        cyl(0.25,0.35,17,S(0x4a3420,0.9),0,12,mz,8);
+        const sail=new THREE.Mesh(new THREE.PlaneGeometry(7,9),sailM);
+        sail.position.set(0,13,mz);sail.rotation.y=0.12;g.add(sail);
+      }
+      const flag=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.4),new THREE.MeshBasicMaterial({color:0xc02020,side:THREE.DoubleSide}));
+      flag.position.set(1.2,20.5,0);g.add(flag);
+      // 港町
+      for(let i=0;i<4;i++){
+        const hx=-26+i*6;
+        box(5,3.5,4,S(0x9a8a72,0.85),hx,1.75,16);
+        cone(4,2,darkRoof,hx,4.5,16,4);
+      }
+      // 灯台（赤白）
+      cyl(1.6,2.2,9,S(0xc02020,0.7),-30,4.5,14,10);
+      cyl(1.3,1.6,9,white,-30,13.5,14,10);
+      sph(1.1,new THREE.MeshStandardMaterial({color:0xffe9a8,emissive:0xffca5f,emissiveIntensity:1.6}),-30,18.5,14);
+    } else if(kind==="egypt"){
+      // ギザの三大ピラミッド＋スフィンクス
+      const sand=S(0xd8b878,0.95);
+      const pyr=(r,h,x,z)=>{
+        const p=new THREE.Mesh(new THREE.ConeGeometry(r,h,4),sand);
+        p.rotation.y=Math.PI/4;p.position.set(x,h/2,z);g.add(p);
+        // 頂部のキャップストーン（金色）
+        const cap=new THREE.Mesh(new THREE.ConeGeometry(r*0.06,h*0.06,4),S(0xd8a828,0.4,0.6));
+        cap.rotation.y=Math.PI/4;cap.position.set(x,h-h*0.03,z);g.add(cap);
+      };
+      pyr(30,27,-16,-12);pyr(23,21,18,2);pyr(16,15,34,-16);
+      // スフィンクス
+      box(11,3.5,4.5,sand,0,1.75,20);
+      box(2.6,3.2,2.6,sand,0,5,22.5);
+      box(3,1.2,1.6,sand,-3.5,0.6,24);box(3,1.2,1.6,sand,3.5,0.6,24);
+    } else if(kind==="kojiki"){
+      // 高天原（雲海＋大鳥居＋天浮橋＋楼閣。天岩戸は本編モチーフのため使わない）
+      cyl(0.9,1.1,16,verm,-7,8,0,10);cyl(0.9,1.1,16,verm,7,8,0,10);
+      box(20,1.4,1.6,verm,0,16.5,0);
+      box(16,1,1.2,verm,0,14,0);
+      box(1.6,2.6,0.6,S(0x1a1a1a,0.7),0,15.2,0.9);
+      // 天浮橋（雲の上のアーチ橋）
+      const bridge=new THREE.Mesh(new THREE.TorusGeometry(15,1.3,8,20,Math.PI),S(0xc8a848,0.5,0.4));
+      bridge.position.set(0,4,-24);g.add(bridge);
+      // 浮かぶ岩と楼閣
+      const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(7,0),S(0x6a6a72,0.95,0.1));
+      rock.scale.set(1.4,0.7,1.1);rock.position.set(0,4,-34);g.add(rock);
+      box(9,5,7,S(0xc8a848,0.6,0.3),0,10.5,-34);
+      cone(7,3,S(0x8a2a1e,0.7),0,14.5,-34,4);
+      // 浮かぶ小岩2つ
+      for(const [fx,fy,fz] of [[-18,10,-18],[20,13,-28]]){
+        const fr=new THREE.Mesh(new THREE.DodecahedronGeometry(3.5,0),S(0x7a7a82,0.95,0.1));
+        fr.position.set(fx,fy,fz);g.add(fr);
+      }
+      // 神木（松）
+      cyl(0.4,0.6,5,S(0x4a3420,0.95),16,2.5,6,8);
+      cone(3,5,S(0x1e4a24,0.9),16,7,6,8);cone(2.4,4,S(0x245a28,0.9),16,10.5,6,8);
+      // 天の光
+      const glow=new THREE.Mesh(new THREE.PlaneGeometry(16,10),
+        new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:0.55,side:THREE.DoubleSide,fog:false}));
+      glow.position.set(0,12,-30);g.add(glow);
+      const pl=new THREE.PointLight(0xffd880,60,90,1.6);pl.position.set(0,12,-24);g.add(pl);
+    }
+    return g;
+  }
+
   _buildPin(){
     if(this.pinMesh)this.scene.remove(this.pinMesh);
     if(!this.scene)return;
@@ -8551,7 +9133,7 @@ this.yaw = 0;
 }
 Actor.prototype.load = function(loader){
 var self = this;
-loader.loadAsync("assets/chars/" + this.file + "?v=N25").then(function(gltf){
+loader.loadAsync("assets/chars/" + this.file + "?v=N26").then(function(gltf){
 var model = gltf.scene;
 /* MPFB 由来マテリアルは BLEND 指定だと同一メッシュ内の描画順が崩れて透けるため、
 テストページで実証した対処（不透明化＋alphaTest）を適用する。
