@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIT LAB v4.0.52 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
+<title>FIT LAB v4.0.53 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
 <meta name="description" content="絵を選ぶだけ。あなたの振りに合うドライバー（ヘッド63×シャフト202×グリップ38×ボール36）を物理アルゴリズムと2系統因果ロジックツリーで総合診断し、ベスト10でお渡しします。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -417,6 +417,22 @@ footer b{color:var(--ink2)}
   body{background:#fff}
   .wiz{display:block!important}
 }
+/* v4.0.53: PDF保存用シート（画面では非表示・印刷時のみ表示） */
+#print-sheet{display:none}
+@media print{
+  body>*:not(#print-sheet){display:none!important}
+  #print-sheet{display:block!important;color:#111;background:#fff;font-size:12px;line-height:1.7}
+  #print-sheet h1{font-size:20px;margin:0 0 4px}
+  #print-sheet h2{font-size:15px;margin:16px 0 6px;border-bottom:2px solid #111;padding-bottom:2px}
+  #print-sheet .ps-meta{font-size:11px;color:#444;margin:0 0 8px}
+  #print-sheet table{width:100%;border-collapse:collapse;font-size:11px;line-height:1.6}
+  #print-sheet th,#print-sheet td{border:1px solid #999;padding:3px 6px;text-align:left;vertical-align:top}
+  #print-sheet th{background:#eee}
+  #print-sheet .ps-inputs th{width:34%}
+  #print-sheet .ps-block,#print-sheet tr{break-inside:avoid}
+  #print-sheet .ps-prob{margin:0 0 6px}
+  #print-sheet .ps-prob b{display:block}
+}
 </style>
 </head>
 <body>
@@ -424,7 +440,7 @@ footer b{color:var(--ink2)}
 <header class="masthead">
   <div class="wrap masthead-in">
     <div class="brand">FIT LAB <span>— Driver Fitting</span></div>
-    <div class="masthead-note">2026.12 最新版 v4.0.52 ・ <b>ヘッド63 / シャフト202 / グリップ38 / ボール36</b>を収録</div>
+    <div class="masthead-note">2026.12 最新版 v4.0.53 ・ <b>ヘッド63 / シャフト202 / グリップ38 / ボール36</b>を収録</div>
     <span class="masthead-pill">診断は無料</span>
   </div>
 </header>
@@ -433,7 +449,7 @@ footer b{color:var(--ink2)}
 
   <!-- ================= HERO ================= -->
   <section class="hero">
-    <div class="kicker">Driver Total Fitting v4.0.52 · Head × Shaft × Grip × Ball Physics Engine</div>
+    <div class="kicker">Driver Total Fitting v4.0.53 · Head × Shaft × Grip × Ball Physics Engine</div>
     <h1>絵を選ぶだけ。<br>あなたの振りに合う<em>ドライバー</em>を、物理で選ぶ。</h1>
     <p class="lede">計測器の数値がなくても大丈夫です。普段の球の高さと球筋を絵で選ぶだけで、<b>ヘッド×シャフト×グリップ×ボール（コンプレッション・スピン・弾道窓）</b>まで4ギア一気通貫で物理演算し、トータル最適セッティングをベスト10でお渡しします。</p>
     <div class="hero-stats">
@@ -1078,6 +1094,7 @@ footer b{color:var(--ink2)}
 <div class="action-row no-print">
 <button type="button" id="btn-save-result" class="btn btn-ghost">診断結果を保存する</button>
 <button type="button" id="btn-copy-result" class="btn btn-ghost">結果をコピーする</button>
+<button type="button" id="btn-pdf-result" class="btn btn-ghost">PDFで保存</button>
 <button type="button" id="btn-print-result" class="btn btn-ghost">印刷する</button>
 </div>
 <p id="save-note" class="demo-note" aria-live="polite"></p>
@@ -1142,12 +1159,15 @@ footer b{color:var(--ink2)}
 </section>
 
 <footer>
-<b>FIT LAB — Driver Total Fitting v4.0.52 (Head × Shaft × Grip × Ball)</b><br>
+<b>FIT LAB — Driver Total Fitting v4.0.53 (Head × Shaft × Grip × Ball)</b><br>
 診断結果は目安であり、購入を保証するものではありません。シャフト・ヘッドの仕様値はメーカー公表値および仕様書の範囲に基づきます。価格は表示していません。購入・試打の前に、必ず取扱店で実打確認をしてください。<br>
 データ：2026年11月時点の各メーカー公表モデル。追加シャフトの一部は仕様書の重量帯・トルク範囲からの代表値です。<br>
 © 2026 FIT LAB
 </footer>
 </main>
+
+<!-- v4.0.53: PDF保存用シート（画面では非表示・印刷時のみ表示。内容は buildPrintSheet が生成） -->
+<div id="print-sheet" aria-hidden="true"></div>
 
 <script>
 
@@ -4849,6 +4869,14 @@ applyProGate();
 enhanceTop10(list);
 renderCatalog();
 };
+/* v4.0.53: 印刷シート用に診断データを保持し、描画のたびにシートを更新する */
+var lastDiagData = null;
+var _renderDiagnosis = renderDiagnosis;
+renderDiagnosis = function(data, top1, ctx){
+_renderDiagnosis(data, top1, ctx);
+try { lastDiagData = top1 ? buildDiagnosis(data, top1, ctx) : null; } catch(e){ lastDiagData = null; }
+try { buildPrintSheet(); } catch(e){}
+};
 function proUnlocked(){ try { return localStorage.getItem('pro_unlocked') === '1';} catch(e){ return false;}}
 function applyProGate(){
 var box = document.getElementById('top10-container');
@@ -4891,6 +4919,7 @@ if (panel) {
   var note = document.getElementById('pro-unlocked-note');
   if (note) note.hidden = !unlocked;
 }
+try { buildPrintSheet(); } catch(e){}
 }
 document.getElementById('btn-pro-unlock').addEventListener('click', function(){
 try { localStorage.setItem('pro_unlocked','1');} catch(e){}
@@ -4931,6 +4960,93 @@ if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.
 else { var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { done(document.execCommand('copy'));} catch(e){ done(false);} ta.remove();}
 });
 document.getElementById('btn-print-result').addEventListener('click', function(){ window.print();});
+
+/* ---- v4.0.53: PDF保存（印刷用シート） ---- */
+function psEsc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function psStripTags(s){ return String(s == null ? '' : s).replace(/<[^>]+>/g, ''); }
+function psInputDisplay(id){
+var el = document.getElementById(id); if (!el) return '';
+if (el.tagName === 'SELECT') { var o = el.options[el.selectedIndex]; return o ? o.text : el.value; }
+return el.value;
+}
+var PS_INPUT_ROWS = [
+['inp-gender','性別'],['inp-age','年代'],['inp-height','身長','cm'],['inp-weight','体重','kg'],
+['inp-sport','これまでのスポーツ経験'],['inp-tempo','切り返しのテンポ・タメの強さ'],
+['inp-iron','今使っている7番アイアンの種類'],['inp-glove','グローブサイズ','cm'],
+['inp-grip-size','グリップの太さ'],['inp-wrap-left','左手（上側）の巻き数'],['inp-wrap-right','右手（下側）の巻き数'],
+['inp-sweat','手汗・雨天・好みのグリップ感'],['inp-cord-ok','コード（糸入り）の許容度'],
+['inp-choke','クラブを短く握る（チョークダウン）頻度'],['inp-ball-goal','コースで最も優先したいこと'],
+['inp-green-spin','グリーンでの止まり方'],['inp-hs','ヘッドスピード HS','m/s'],
+['inp-bs','ボールスピード BS','m/s'],['inp-Carry','平均キャリー','yd'],['inp-Total','総飛距離','yd'],
+['inp-fw','18ホールの平均FWキープ数',''],['inp-ob','18ホールの平均OB数','']
+];
+var PS_HEIGHT_JA = {low:'① ライナー・低弾道', midlow:'② 中低弾道・強弾道', mid:'③ 標準・中弾道', high:'④ 高弾道', balloon:'⑤ 吹き上がり・ホップ', unknown:'⑥ 分からない・バラバラ'};
+var PS_FLIGHT_JA = {1:'① 左へ出て、さらに左へ巻く（プルフック・チーピン）', 2:'② 左へ出て、そのまま真っ直ぐ左（プルストレート）', 3:'③ 左へ出て、右へ曲がって戻る（プルフェード・スライス）', 4:'④ 真っ直ぐ出て、左へ曲がる（ストレートドロー・フック）', 5:'⑤ 真っ直ぐ出て、真っ直ぐ飛ぶ（ストレート）', 6:'⑥ 真っ直ぐ出て、右へ曲がる（ストレートフェード・スライス）', 7:'⑦ 右へ出て、左へ曲がって戻る（プッシュドロー・フック）', 8:'⑧ 右へ出て、そのまま真っ直ぐ右（プッシュストレート）', 9:'⑨ 右へ出て、さらに右へ曲がる（プッシュスライス）', 10:'⑩ 右にも左にも大きく散る（逆球）'};
+var PS_IMPACT_JA = {low_heel:'ロー・ヒール（下・根元）', high_heel:'ハイ・ヒール（上・根元）', center:'センター（芯付近）', high_toe:'ハイ・トゥ（上・先）', low_toe:'ロー・トゥ（下・先）'};
+var PS_SEASON_JA = {all:'通年・春秋ベース（15〜23℃）', summer:'夏場（28〜35℃・左ミス防止）', winter:'冬場（0〜10℃・キャリー補正）'};
+function buildPrintSheet(){
+var sheet = document.getElementById('print-sheet'); if (!sheet) return;
+var inputs = collectInputs();
+var now = new Date();
+var dateStr = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日';
+var ver = (document.title.match(/v\d+\.\d+\.\d+/) || [''])[0];
+var rows = PS_INPUT_ROWS.map(function(r){
+var v = psInputDisplay(r[0]);
+if (v === '') v = '未入力（自動推計）';
+else if (r[2]) v = v + r[2];
+return '<tr><th>' + psEsc(r[1]) + '</th><td>' + psEsc(v) + '</td></tr>';
+}).join('');
+rows += '<tr><th>球の高さ</th><td>' + psEsc(PS_HEIGHT_JA[inputs.height] || inputs.height) + '</td></tr>';
+rows += '<tr><th>よく出る球筋</th><td>' + psEsc(PS_FLIGHT_JA[inputs.flight] || inputs.flight) + '</td></tr>';
+rows += '<tr><th>打点</th><td>' + psEsc(PS_IMPACT_JA[inputs.impact] || inputs.impact) + '</td></tr>';
+rows += '<tr><th>季節モード</th><td>' + psEsc(PS_SEASON_JA[inputs.season] || inputs.season) + '</td></tr>';
+var unlocked = false; try { unlocked = localStorage.getItem('pro_unlocked') === '1'; } catch(e){}
+var top = '';
+if (lastTop10 && lastTop10.length) {
+top = '<table class="ps-top10"><thead><tr><th>順位</th><th>ヘッド</th><th>シャフト</th><th>グリップ</th><th>ボール</th><th>総合スコア</th></tr></thead><tbody>' +
+lastTop10.map(function(it, i){
+if (i < 4 && !unlocked) return '<tr><td>第' + (i+1) + '位</td><td colspan="4">Pro で表示</td><td>Pro で表示</td></tr>';
+return '<tr><td>第' + (i+1) + '位</td><td>' + psEsc(it.head.brand + ' ' + it.head.model + ' ' + it.chosenLoft) + '</td><td>' + psEsc(it.shaft.brand + ' ' + it.shaft.model + ' [' + it.shaft.flex + '] ' + it.shaft.weight + 'g') + '</td><td>' + psEsc(it.gripBest.grip.brand + ' ' + it.gripBest.grip.model) + '</td><td>' + psEsc(it.ballBest.ball.brand + ' ' + it.ballBest.ball.model) + '</td><td>' + it.score + '点</td></tr>';
+}).join('') + '</tbody></table>';
+} else {
+top = '<p>まだ診断結果がありません。「診断する」を押して結果を表示してください。</p>';
+}
+var diagHtml = '';
+var d = lastDiagData;
+if (d) {
+diagHtml += '<h2>今の問題点（' + d.problems.length + '件）</h2>';
+diagHtml += d.problems.map(function(p, i){
+return '<p class="ps-prob"><b>' + (i+1) + '. ' + psEsc(psStripTags(p.title)) + '（' + psEsc(p.sev) + '）</b>' + psEsc(p.desc) + '<br>' + psEsc(p.value) + '</p>';
+}).join('');
+if (!d.hasDirectionProblem) {
+diagHtml += '<p class="ps-prob"><b>方向性：問題なし（OK）</b>フェース・パスともに真っ直ぐで、左右のミス傾向はありません。方向性は今のままで大丈夫です。<br>' + psEsc(d.directionOkValue || '') + '</p>';
+}
+if (d.quadrantRow) {
+diagHtml += '<p class="ps-prob"><b>' + psEsc(psStripTags(d.quadrantRow.title)) + '（§3-2）</b>' + psEsc(d.quadrantRow.desc) + '<br>' + psEsc(d.quadrantRow.value) + '</p>';
+}
+if (d.gapInWindow) {
+diagHtml += '<p class="ps-prob"><b>弾道ギャップ：黄金ウィンドウ内（OK）</b>スピンも打出角も黄金ウィンドウに入っています。弾道ギャップの補正は不要です。</p>';
+}
+diagHtml += '<h2>改善点（' + d.improvements.length + '件）</h2>';
+diagHtml += d.improvements.map(function(im, i){
+var res;
+if (unlocked || im.teaser) res = '<br>結果：' + psEsc(im.result);
+else res = '<br>結果は Pro で表示';
+return '<p class="ps-prob"><b>' + (i+1) + '. ' + psEsc(im.title) + '</b>' + psEsc(im.desc) + res + '</p>';
+}).join('');
+} else {
+diagHtml = '<h2>今の問題点・改善点</h2><p>まだ診断結果がありません。「診断する」を押して結果を表示してください。</p>';
+}
+sheet.innerHTML =
+'<h1>FIT LAB 診断結果</h1>' +
+'<p class="ps-meta">診断日：' + psEsc(dateStr) + ' ・ FIT LAB ' + psEsc(ver) + ' ・ ヘッド63 / シャフト202 / グリップ38 / ボール36</p>' +
+'<section class="ps-block"><h2>問診回答</h2><table class="ps-inputs">' + rows + '</table></section>' +
+'<section class="ps-block"><h2>診断結果 ベスト10</h2>' + top + '</section>' +
+'<section class="ps-block">' + diagHtml + '</section>';
+}
+document.getElementById('btn-pdf-result').addEventListener('click', function(){ buildPrintSheet(); window.print(); });
+window.addEventListener('beforeprint', buildPrintSheet);
+window.buildPrintSheet = buildPrintSheet;
 
 /* ---- Gear catalogue (generated from the scoring DB) ---- */
 var catRendered = false;
