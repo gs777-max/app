@@ -20,7 +20,7 @@
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f6b5c'/%3E%3Ccircle cx='26' cy='26' r='9' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M18 44h20a8 8 0 0 0 8-8' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preload" as="image" href="./assets/cyber_holo_face.jpg" fetchpriority="high">
-  <title>AIボイス — 日常ではなす相棒 (v3.9.20)</title>
+  <title>AIボイス — 日常ではなす相棒 (v3.9.21)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -561,11 +561,33 @@
        縮め、最小ステージ（200px）にも収まるようにする。会話中のライブ字幕は2行の
        まま残す。説明文の内容は名前横の短い説明とほぼ同じため、隠しても情報は残る。
        720px = フル表示のオーバーレイが収まる境目（ステージ高さ約336px、オーバーレイ実測約302px・CSS計算約326px）＋余裕。 */
+    /* v3.9.21: 背の低い画面でライブ字幕がヒーローの口に重なる問題の修正。
+       v3.9.20 の圧縮（下パディング 12px）では字幕2行が口の高さに来て、2行目が
+       唇の左側に重なっていた（1280x640、ブラウザ実画面で確認）。実測（写真を
+       16/10 クロップに写像）：ハルの上唇上端はステージ高さの 0.84、ルナは
+       0.76。ルナが決定的で、唇上端はステージ下端から 0.24*H の高さにある。
+       固定pxのパディングでは VH 560〜720（H 176〜336）をカバーできないため、
+       下パディングを幅の 18% にする（ステージ 16/10 なので幅%は高さに比例：
+       18%W = 0.288H、ルナの唇上端 0.24H に対し余裕 0.03W＝1280x640 で約12px）。
+       オーバーレイがステージに収まるよう字幕の上マージンとピルの上下
+       パディングを計 6px 絞る（字幕 12→8px、ピル 8→7px）。 */
     @media (min-width: 720px) and (max-height: 720px) {
-      .hero-overlay { padding: 12px 14px 12px; }
+      .hero-overlay { padding: 12px 14px 18%; }
       .hero-name { font-size: 1.8rem; }
       .hero-personality { display: none; }
+      .hero-state-pill { padding: 7px 16px; }
+      .live-subtitle { margin-top: 8px; }
       #spectrum-canvas { display: none; }
+    }
+    /* v3.9.21 tier 2: ごく背の低い画面（VH 635px 以下）。2行字幕のオーバーレイは
+       VH 623 未満でステージに収まらないため、さらに圧縮する：名前 1.5rem、
+       ピル小型化、字幕は1行に絞る（line-clamp 1）。下パディング 18% は tier 1
+       と同じ規則で、口との余裕は幅に比例して保たれる。2行字幕は VH 636〜720
+       では残す。境界 635px は tier 1 が収まる下限（VH 629）に余裕を持たせた値。 */
+    @media (min-width: 720px) and (max-height: 635px) {
+      .hero-name { font-size: 1.5rem; }
+      .hero-state-pill { margin-top: 8px; padding: 6px 12px; font-size: 0.9rem; }
+      .live-subtitle { margin-top: 8px; -webkit-line-clamp: 1; }
     }
     @media (max-width: 560px) {
       .brand-sub { display: none; }
@@ -671,7 +693,7 @@
       <div class="partner-list" id="partner-list"></div>
     </section>
 
-    <p class="fineprint">AIボイス v3.9.20 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="https://muse.ai/s/patan8-12gan-qing-boisu-fxr6xcxmxdxq4xlxbxp/yZAqgKV4NhxX9dJYUSJX1mTix101J2GV_OQZSSqd3Ow" target="_blank" rel="noopener">ベータ版</a> <a href="./sakura.html">サクラと会話</a> <a href="./metan.html">めたんと会話</a></p>
+    <p class="fineprint">AIボイス v3.9.21 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="https://muse.ai/s/patan8-12gan-qing-boisu-fxr6xcxmxdxq4xlxbxp/yZAqgKV4NhxX9dJYUSJX1mTix101J2GV_OQZSSqd3Ow" target="_blank" rel="noopener">ベータ版</a> <a href="./sakura.html">サクラと会話</a> <a href="./metan.html">めたんと会話</a></p>
   </main>
 
   <!-- 親指ドック -->
@@ -3817,7 +3839,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      logMessage('AIボイス v3.9.20 を起動しました', 'info');
+      logMessage('AIボイス v3.9.21 を起動しました', 'info');
       checkAuth();
       startSpectrumVisualizer();
       updateEmotionMeters('joy');
