@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIT LAB v4.0.54 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
+<title>FIT LAB v4.0.55 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
 <meta name="description" content="絵を選ぶだけ。あなたの振りに合うドライバー（ヘッド63×シャフト202×グリップ38×ボール36）を物理アルゴリズムと2系統因果ロジックツリーで総合診断し、ベスト10でお渡しします。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -440,7 +440,7 @@ footer b{color:var(--ink2)}
 <header class="masthead">
   <div class="wrap masthead-in">
     <div class="brand">FIT LAB <span>— Driver Fitting</span></div>
-    <div class="masthead-note">2026.12 最新版 v4.0.54 ・ <b>ヘッド63 / シャフト202 / グリップ38 / ボール36</b>を収録</div>
+    <div class="masthead-note">2026.12 最新版 v4.0.55 ・ <b>ヘッド63 / シャフト202 / グリップ38 / ボール36</b>を収録</div>
     <span class="masthead-pill">診断は無料</span>
   </div>
 </header>
@@ -449,7 +449,7 @@ footer b{color:var(--ink2)}
 
   <!-- ================= HERO ================= -->
   <section class="hero">
-    <div class="kicker">Driver Total Fitting v4.0.54 · Head × Shaft × Grip × Ball Physics Engine</div>
+    <div class="kicker">Driver Total Fitting v4.0.55 · Head × Shaft × Grip × Ball Physics Engine</div>
     <h1>絵を選ぶだけ。<br>あなたの振りに合う<em>ドライバー</em>を、物理で選ぶ。</h1>
     <p class="lede">計測器の数値がなくても大丈夫です。普段の球の高さと球筋を絵で選ぶだけで、<b>ヘッド×シャフト×グリップ×ボール（コンプレッション・スピン・弾道窓）</b>まで4ギア一気通貫で物理演算し、トータル最適セッティングをベスト10でお渡しします。</p>
     <div class="hero-stats">
@@ -1160,7 +1160,7 @@ footer b{color:var(--ink2)}
 </section>
 
 <footer>
-<b>FIT LAB — Driver Total Fitting v4.0.54 (Head × Shaft × Grip × Ball)</b><br>
+<b>FIT LAB — Driver Total Fitting v4.0.55 (Head × Shaft × Grip × Ball)</b><br>
 診断結果は目安であり、購入を保証するものではありません。シャフト・ヘッドの仕様値はメーカー公表値および仕様書の範囲に基づきます。価格は表示していません。購入・試打の前に、必ず取扱店で実打確認をしてください。<br>
 データ：2026年11月時点の各メーカー公表モデル。追加シャフトの一部は仕様書の重量帯・トルク範囲からの代表値です。<br>
 © 2026 FIT LAB
@@ -3219,14 +3219,9 @@ footer b{color:var(--ink2)}
         // v2.1: シャフト重量は仕様書の重量帯テーブル中央値（超軽量40/標準49/軽量58/中量68.5/重量81g）を基準にする。
         // 仕様書の総重量式 0.72×W7I+16 は同書のシャフト帯と両立しない（標準カーボン: 288-259=29g vs 帯45-53g、
         // 超軽量: 269-259=10g vs 帯36-44g）ため、適合の主役であるシャフト帯を優先し、総重量はシャフト+259gで一意化する。
-        // v4.0.45: floor 36g (spec §1-1 lightest band 36–44g). Was 30g;
-        // the 34g light-preset target had no product behind it (DB
-        // lightest is 37.0g VANQUISH 3 R2). Ceiling 88g unchanged.
-        idealShaftWeight = Math.min(88, Math.max(36, +(ironInfo.shaftBand + tempoBonusWeight + ageWeightAdj).toFixed(1)));
-        idealDriverTotalWeight = Math.round(idealShaftWeight + 259); // ヘッド200+グリップ50+スリーブ9
+        idealShaftWeight = +(ironInfo.shaftBand + tempoBonusWeight + ageWeightAdj).toFixed(1);
       } else {
         idealShaftWeight = +(1.45 * rawHs - 2.0 + bodyWeightAdj + tempoBonusWeight + ageWeightAdj).toFixed(1);
-        idealDriverTotalWeight = Math.round(idealShaftWeight + 259); // v2.0: ヘッド200+グリップ50+スリーブ9
       }
 
       if (state.season === 'summer') {
@@ -3234,6 +3229,18 @@ footer b{color:var(--ink2)}
       } else if (state.season === 'winter') {
         idealShaftWeight = +(idealShaftWeight - 4.5).toFixed(1);
       }
+
+      // v4.0.55: clamp the prescribed target to the spec §1-1 shaft band
+      // [36, 88]g AFTER the season adjustment, in both iron branches, and
+      // derive the total from the clamped value so the two displays agree.
+      // v4.0.45 clamped only the known-iron branch (before the season
+      // adjustment): the unknown branch could prescribe e.g. 24g for a
+      // slow-swinging senior (no product exists: DB lightest is 37.0g
+      // VANQUISH 3 R2) and winter could push even a clamped 36g down to
+      // 31.5g, while the total still showed the pre-season value
+      // (e.g. 295g total beside a 31.5g shaft).
+      idealShaftWeight = Math.min(88, Math.max(36, idealShaftWeight));
+      idealDriverTotalWeight = Math.round(idealShaftWeight + 259); // ヘッド200+グリップ50+スリーブ9
 
       // Virtual Swing DNA (1-9 scale: Tempo / ToeDown / Kick)
       const dnaTempo = Math.min(9, Math.max(1, (tempo === 'fast' ? 8 : (tempo === 'smooth' ? 3 : 5)) + (sport === 'baseball' || sport === 'tennis' ? 1 : 0)));
