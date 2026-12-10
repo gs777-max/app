@@ -10155,7 +10155,15 @@
         ctx.fillText('TEE', teePt.x - 10, teePt.y + 20);
 
         // IPマーカー (Par 4/5 のみ、Par 3 では描画しない)
-        if (hole.par >= 4 && ipPts.length > 0) {
+        // ★ v24.19: 取込窓は IP マーカーを描かない（Par が未確定のため）。
+        //   完了後は公式Par優先。プリセット Par 3／公式 Par 4 のホール
+        //   （取手 H3・H7・H12・H16、戸田 H3・H7・H12）でマーカーが
+        //   欠け、逆にプリセット Par 4／公式 Par 3 のホール（取手 H2・
+        //   H5・H13・H15、戸田 H2・H9・H11）で誤って描かれるのを防ぐ。
+        //   予習モードの hole.par 読み2か所は refreshStudyMode が取込
+        //   完了時に再描画するため（成功パス・エラー／フォールバック時
+        //   とも）変更しない。
+        if (!headerParYardPending && (officialParOf(hole) ?? hole.par) >= 4 && ipPts.length > 0) {
           ipPts.forEach((pt, idx) => {
             ctx.fillStyle = '#f59e0b';
             ctx.strokeStyle = '#fff';
