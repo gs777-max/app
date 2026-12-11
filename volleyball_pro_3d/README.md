@@ -19,6 +19,34 @@ plus the v4.1 add-on layer:
   collection. Progress lives in the existing save object under
   `saveData.daily` / `saveData.unlockedUniforms`; old saves keep working.
 
+## Release history
+
+- **v1.2.0** (2026-12-11): `index.html` replaced by the Gemini Carbon
+  return (`20261211_neno_volleyball_LEGENDS_v3.3.1.html`, 7,369 lines,
+  403,826 bytes; md5 `995cc2c301f2ff7747b0e72509dddd7d` after version
+  alignment). The file called itself v1.5.1 internally; published
+  under our numbering as v1.2.0 (`APP_VERSION`, title badge, header
+  comment aligned — the only edits). Character model unchanged (Shoma
+  v5.1). Implemented from the 10 requests: animation clips wired to
+  match actions, version badge on title, 390px layout fixes, adaptive
+  bloom, true PvP in code (host routes guest input; CPU positioning
+  still auto-assists), 6v6 rally AI in code, daily missions 5→10 and
+  uniforms 4→8. Not done: offline service worker (request 8), 2-device
+  online verification (request 10); full match-end flow only partially
+  verified live (rally→point→serve proven, match to 5 points not yet).
+  Unrequested systems shipped as-is by user decision (2026-12-11
+  「このまま公開して」): 73-move system, 20 dirty tricks + VAR
+  referee cards, superhuman rare moves ON by default, CHEAT MODE (MAX)
+  button on the title screen, 5 difficulty levels, 5 save slots,
+  Tutorial Dojo. Known changes vs v1.1.0 HTML: serves always clear the
+  net (ballistic solver), spike speeds lowered (perfect 26.8→22.5),
+  single taps commit ~170 ms later (combo buffering), daily-mission
+  date mapping changes (modulo 5→10). Known regression: the serving
+  player is out of frame at 390px. Verified: node --check OK, no
+  prohibition violations (all 125 baseline IDs present, save keys
+  unchanged, ASSET_MANIFEST intact), Playwright 1280/390px — page
+  loads, match starts, scoring works (0-0→1-0), zero console errors.
+
 ## External assets (optional — `assets/` is empty by design)
 
 `assets/shoma.glb` already exists (built 2026-12-11, see below).
