@@ -322,3 +322,10 @@ assets/
 - Online play needs network access to the PeerJS cloud broker
   (`0.peerjs.com`); offline, the ONLINE VS button reports that PeerJS
   could not be loaded and career mode plays exactly as before.
+- Incident 2026-12-11 22:47 JST: the GitHub Pages builds for the
+  v1.2.0 merge (`3021bfe7`) and the next commit (`30716c3b`) both
+  failed instantly (duration 0, "Page build failed"), while the
+  v1.1.4 build 5 minutes earlier succeeded. `main` holds the new
+  files (verified via raw), so the live site keeps serving v1.1.0
+  HTML + v5.1 model until a build succeeds. This note itself is a
+  rebuild trigger to test whether the failure was transient.
