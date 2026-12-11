@@ -34,33 +34,56 @@ assets/
 
 ## Built assets
 
-- `assets/shoma.glb` (655 KB, md5 `081280b71ff0764611574a008d750e04`) —
-  Shoma (#10, WS), first real character. Anime cel style per the
-  reference image (attachment 1). **v2** (2026-12-11): full rework —
-  the user rejected v1 (421 KB) as looking nothing like the reference.
-  v2 closes the gaps: true ~7-head anime proportions (head Ø0.21–
-  0.24 m, chin 1.60 / crown 1.84, legs ~54% of height), detailed
-  flush anime face (almond eyes with lash wedges + fierce brows,
-  nose wedge, open shouting mouth with teeth), layered spiky hair
-  (23 spikes, back mane to the neck, red streaks), jersey with
-  purple side panels + gold piping, V-neck gold trim, big white
-  `10` with gold outline (front + back), muscular limbs with
-  fingers, bigger wrap-around knee pads, larger flame aura
-  (orange core + purple outer tongues). Heroic proportions per the
+- `assets/shoma.glb` (1,090,080 bytes, md5
+  `bba1df61f363ca9359a65de9982548da`) — Shoma (#10, WS), first real
+  character. Anime cel style per the reference image (attachment 1).
+  **v3** (2026-12-11): full rebuild from a real anatomical base mesh.
+  The user rejected v2 (655 KB, 11,692 tris) as 「全然だめ」 and
+  asked for the structure of the two new reference images (female
+  base mesh + male rigged base mesh). Tool: **MPFB 2.0.18**
+  (MakeHuman for Blender), already installed — nothing new was
+  installed. Male macro (gender 1.0, age 0.35, muscle 0.75,
+  weight 0.5, height 0.88, asian 1.0): body 1.669 m, head 0.234 m =
+  **7.13 heads**, joints measured at runtime from the `joint-*`
+  vertex groups. Pipeline: MPFB create → rotate 180° Z (face +Y)
+  → bake evaluated mesh → **delete the 5,778 helper verts**
+  (`HelperGeometry` + `JointCubes`, keeping only the `"body"`
+  vertex group — the v3 first-build defect was the helper-skirt
+  fusing the legs into a skirt and hiding the shorts) → decimate
+  0.6 → skin + jersey/shorts/sleeves as shells offset 0.012 along
+  normals → trims/number/face/hair/aura/pads/shoes positioned from
+  measured landmarks → 18-bone armature (same names as v1/v2) at
+  measured joint positions → 7 clips copied from v2 → join into
+  ONE mesh → region skinning → export. Anime styling on top of the
+  base mesh without breaking the anatomy: fierce anime face
+  (almond eyes, lash wedges, brows, nose wedge, open shouting
+  mouth), layered spiky hair with red streaks, red jersey with
+  purple sleeves + gold trim, white `10` front and back, black knee
+  pads, red shoes, flame aura. Heroic proportions per the
   commercial-direction note (user, 2026-12-11 11:27 JST); toon
   style kept, never photoreal.
   - Source: `~/workspace/volleyball_assets/shoma.blend`, built by
-    `~/workspace/volleyball_assets/build_shoma.py`
-    (Blender 4.5.15 LTS, headless). Gap list:
-    `~/workspace/volleyball_assets/shoma_v2_gap_list.md`;
-    v1 sources kept as `build_shoma_v1.py` / `shoma_v1.blend`.
-  - 11,692 tris, one skinned mesh + 18-bone armature (same bone
-    names as v1), 7 clips (`Idle`, `Run`, `Jump`, `Spike`,
-    `Receive`, `Block`, `Celebrate`; the game currently auto-plays
-    `Idle` only). Spike/Jump reworked to a dynamic jumping-spike
-    (windup twist → slam, legs split mid-air).
+    `~/workspace/volleyball_assets/build_shoma_v3.py`
+    (Blender 4.5.15 LTS, headless). v2 sources kept as
+    `build_shoma_v2.py` / `shoma_v2.blend`; v1 as
+    `build_shoma_v1.py` / `shoma_v1.blend`.
+  - 25,347 tris, one skinned mesh + 18-bone armature, 7 clips
+    (`Idle`, `Run`, `Jump`, `Spike`, `Receive`, `Block`,
+    `Celebrate`; the game currently auto-plays `Idle` only).
+    Bounding box 0.99 × 1.79 × 0.64 m (three.js), feet at −0.005.
+  - **v3.1** (same day): back number enlarged 0.30 → **0.40 m**
+    tall (gold backing 0.44), narrowed ×0.8 so it stays inside the
+    torso silhouette — rear-camera frames showed the 0.30 number as
+    only a white mark at rally angles. Front number stays 0.30 m
+    (already legible in-game).
+  - Female pipeline proven (Rin NOT modelled yet — proof of
+    concept only): `~/workspace/volleyball_assets/female_base.blend`
+    + `female_base.glb` (573,548 bytes; female macro gender 0.0,
+    age 0.30, muscle 0.35, height 0.58; same helper deletion,
+    16,052 tris, 18-bone armature, one `Idle` clip, 1.666 m tall).
+    Built by `~/workspace/volleyball_assets/build_female_base.py`.
   - Authoring convention (important for the other 7 athletes):
-    model faces Blender **+Y**, feet at Z=0, ~1.85 m tall. The
+    model faces Blender **+Y**, feet at Z=0, ~1.75 m tall. The
     game loader half-turns the clone (`clone.rotation.y = Math.PI`
     in `attachExternalModel`) because Blender +Y exports to glTF −Z
     while the procedural mesh faces +Z.
@@ -71,14 +94,32 @@ assets/
     — whole torso (jersey, number, panels, waist band) on `chest`,
     shorts/hips on `pelvis`, head/face/hair on `head`, aura on
     `chest`, limbs by nearest bone. Always verify a new `.glb`
-    standalone (bounding box ≈ 0.87 × 1.93 × 0.58 m for Shoma v2)
+    standalone (bounding box ≈ 0.99 × 1.79 × 0.64 m for Shoma v3)
     before trusting a Blender re-import: the importer adds a stray
     42-vert "Icosphere" object that is NOT in the file (the GLB
-    itself holds exactly 1 mesh + 1 skin + 7 animations).
+    itself holds exactly 1 mesh + 1 skin + 7 animations). MPFB
+    shape keys block `modifier_apply` — bake with
+    `bpy.data.meshes.new_from_object(depsgraph)` first, then delete
+    non-body verts with bmesh (baking alone does NOT remove them).
+    Workbench render crashes headless (missing `libEGL.so.1`) —
+    use Cycles CPU for renders.
+  - Back-`10` legibility (honest, 2026-12-11): standalone back
+    render — `10` huge, white with gold outline, unmistakable;
+    in-game front `10` clearly legible at 1280px in rally shots;
+    in-game rear camera (後方) — the enlarged number is visible as
+    a bold white/gold mark on his back, but when his torso is
+    turned ~45–60° tracking the ball the two digits foreshorten
+    and `10` is not reliably readable as two digits at 1280px.
+    Angle-dependent; the same applies to the procedural players'
+    numbers (their `2` reads only when square-on). At serve time
+    the serve panel covers his torso, so the back number cannot be
+    judged there either.
   - Verified 2026-12-11 in Playwright Chromium (localhost):
-    `shoma.glb` HTTP 200, no console errors, model upright,
-    correctly scaled, facing the right way at 1280px and 390px;
-    renaming the file away falls back to the procedural model.
+    `shoma.glb` HTTP 200, no console errors, no failed requests,
+    model upright, correctly scaled, facing the right way at
+    1280px and 390px, match starts (HUD, chip 翔馬 (WS), 0-0),
+    rally plays (score moved 0-1); renaming the file away falls
+    back to the procedural model.
 
 - `.glb`: a rigged character with clips named `Idle`, `Run`, `Jump`,
   `Spike`, `Receive`, `Block`, `Celebrate` (Idle is used; others are
