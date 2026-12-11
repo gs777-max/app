@@ -34,8 +34,8 @@ assets/
 
 ## Built assets
 
-- `assets/shoma.glb` (1,090,080 bytes, md5
-  `bba1df61f363ca9359a65de9982548da`) — Shoma (#10, WS), first real
+- `assets/shoma.glb` (1,981,452 bytes, md5
+  `8f690d64efee0f4140afa1bc73ab969b`) — Shoma (#10, WS), first real
   character. Anime cel style per the reference image (attachment 1).
   **v3** (2026-12-11): full rebuild from a real anatomical base mesh.
   The user rejected v2 (655 KB, 11,692 tris) as 「全然だめ」 and
@@ -103,23 +103,47 @@ assets/
     non-body verts with bmesh (baking alone does NOT remove them).
     Workbench render crashes headless (missing `libEGL.so.1`) —
     use Cycles CPU for renders.
-  - Back-`10` legibility (honest, 2026-12-11): standalone back
-    render — `10` huge, white with gold outline, unmistakable;
-    in-game front `10` clearly legible at 1280px in rally shots;
-    in-game rear camera (後方) — the enlarged number is visible as
-    a bold white/gold mark on his back, but when his torso is
-    turned ~45–60° tracking the ball the two digits foreshorten
-    and `10` is not reliably readable as two digits at 1280px.
-    Angle-dependent; the same applies to the procedural players'
-    numbers (their `2` reads only when square-on). At serve time
-    the serve panel covers his torso, so the back number cannot be
-    judged there either.
+  - **v4** (2026-12-11, `build_shoma_v4.py`, source
+    `~/workspace/volleyball_assets/shoma.blend`; v3 kept as
+    `shoma_v3.blend` / `build_shoma_v3.py`): full anime rebuild from
+    the approved 10 concept images (user: 「全部いいよ」; image 7 =
+    main face reference, image 8 = main full-body/proportions
+    reference). Same MPFB base, rig and clips as v3, but the face,
+    hair, jersey and aura are rebuilt as drawn-anime linework seated
+    IN the anatomy (v3's glued-on spheres/cones read as 「気持ち悪い」):
+    curved white eye patches + large brown iris discs + thick winged
+    lash + fierce angled brows, small nose line, open shouting mouth;
+    layered spiky hair following the skull; red jersey + purple
+    sleeves + gold trim + white `10` front (0.26 m) and back
+    (0.38 m, gold outline); clear waistband separation (no more
+    one-piece dress look); black knee pads, red shoes, stylised
+    flame aura. 48,272 tris, one skinned mesh + 18-bone armature,
+    7 clips, ~1.75 m, feet at y=0, facing Blender +Y.
+    Fixes found by viewing the renders (9 rounds): digits were
+    0.47× nominal size (now 0.55 front / 0.81 back); a stray purple
+    bar at the hip was the shorts-panel top row flung to x=0.50 by
+    `leg_r` catching the hanging fingertips (now filtered to the
+    thigh); the side panel floated as a fin off the deltoid (top rows
+    dropped); the fringe dived into the forehead and hid the brows
+    (sweep corrected to stay proud); the brow/lash strokes were
+    buried inside the head twice — first because `surf_y` only used
+    the `body` group and the forehead is the `scalp` group (now
+    included), then because `add_stroke`'s `flat_y=0.55` object scale
+    squashed the world Y by 0.55 (now 1.0, round tubes).
+  - Back-`10` legibility (honest, 2026-12-11, v4): standalone back
+    render — `10` huge (0.38 m), white with gold outline,
+    unmistakable; in-game front `10` clearly legible at 1280px;
+    in-game rear camera (後方) — Shoma reads clearly as the red #10
+    (hair, kit, flames all distinct), but in the captured rally
+    frames he was side-on so the `10` itself was not square-on, and
+    at serve time the serve panel covers his torso. Same
+    angle/distance limit as v3 and as the procedural players' numbers.
   - Verified 2026-12-11 in Playwright Chromium (localhost):
     `shoma.glb` HTTP 200, no console errors, no failed requests,
     model upright, correctly scaled, facing the right way at
     1280px and 390px, match starts (HUD, chip 翔馬 (WS), 0-0),
-    rally plays (score moved 0-1); renaming the file away falls
-    back to the procedural model.
+    rally plays (score moved 0-1 in the rear-camera run); rear
+    camera (後方) confirmed working with no errors.
 
 - `.glb`: a rigged character with clips named `Idle`, `Run`, `Jump`,
   `Spike`, `Receive`, `Block`, `Celebrate` (Idle is used; others are
