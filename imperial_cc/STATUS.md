@@ -48,7 +48,7 @@
 | middle_h5 | round13_patch_middle_h5.json | `65a381c6f319836d9fe80b827bb67d64` | 28135 | middle_h5_finished_view_r13.png | `d0293a840420cd905fdd5c482f62fbfd` | 1321399 |
 | middle_h6 | round14_patch_middle_h6.json | `105ed8047814d2e76ce57b4437769a8d` | 38422 | middle_h6_finished_view_r14.png | `a5ba36546df9f1c64e82333328a6a6ff` | 3770835 |
 | middle_h7 | round13_patch_middle_h7.json | `3f1e1aaeb8fe9045c314efb081478c44` | 13777 | middle_h7_finished_view_r13.png | `8fcfe7b02a00be8ef89f4d4b3580509d` | 2626572 |
-| middle_h8 | round14_patch_middle_h8.json | `8082d1068d34abfb8946b3d408bb75da` | 28846 | middle_h8_finished_view_r13.png | `9a73d3e22e6fbe9c57a16ded7e6b1539` | 2025167 |
+| middle_h8 | round14_patch_middle_h8.json | `8082d1068d34abfb8946b3d408bb75da` | 28846 | middle_h8_finished_view_r14.png | `2aa7adae50140632a95e085972dd165a` | 2010502 |
 | middle_h9 | round13_candidate_middle_h9.json | `686737f2805611a190e9c5adeaebd454` | 19465 | middle_h9_finished_view_r13.png | `849952a9d805eecf26af3b3aad525cd8` | 2312159 |
 | west_h1 | round13_patch_west_h1.json | `5811cdd34374ee1d37a0ba09b9a77431` | 28011 | west_h1_finished_view_r13.png | `5920b39c2b0d14896956d08ddda96a66` | 3829120 |
 | west_h2 | round14_patch_west_h2.json | `bc15b4458ee39490dc0520c0f0079cd2` | 19974 | west_h2_finished_view_r14.png | `1709e69dcd7a481e5f2438b2f69bcfd3` | 1498220 |
