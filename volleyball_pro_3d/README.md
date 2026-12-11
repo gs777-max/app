@@ -21,6 +21,32 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v1.3.0** (2026-12-12): `index.html` replaced by the Gemini Carbon
+  return (`20261211_neno_volleyball_LEGENDS_v3.4.1.html`, 8,470 lines,
+  474,793 bytes; md5 `46eaf2a82ce21914e7d1bd3755057c80` after version
+  alignment). The file called itself v1.7.1 internally; published
+  under our numbering as v1.3.0 (`APP_VERSION`, title badge, header
+  comment aligned — the only edits). Character model unchanged (Shoma
+  v5.1). New, unrequested: NEO-BROADCAST UI refresh — the whole theme
+  changed from paper-editorial to dark obsidian glass; story mode (3
+  routes, episode dialogues, 6 multi-endings, story log) — a story
+  modal now opens before every semi-final match by default
+  (skippable, toggleable OFF; choices grant match buffs); ZONE
+  awakening (overdrive gauge, spike ×1.15 for 10 s); 8 pair synergies
+  (up to +12% spike); trajectory aids (landing beacon, 18-dot arc
+  trail, impact crater for 105+ km/h smashes); rally-streak tracking.
+  Spike cap 28.5→30.5; base speeds unchanged. v1.2.0 systems
+  (73 moves, dirty tricks + VAR, superhuman ON, cheat button) untouched.
+  Still NOT fixed: 390px serve framing (server out of frame),
+  ~170 ms tap commit delay. Still undone: offline service worker
+  (request 8), 2-device online verification (request 10); full match
+  to 5 points / match-end screen still not verified live end-to-end.
+  Verified: node --check OK, no prohibition violations (all 189
+  baseline IDs present, save keys unchanged, ASSET_MANIFEST intact),
+  Playwright 1280/390px — page loads, match starts (after story
+  modal), scoring works (1280px 0-0→1-0, 390px 0-0→0-1), zero
+  console errors.
+
 - **v1.2.0** (2026-12-11): `index.html` replaced by the Gemini Carbon
   return (`20261211_neno_volleyball_LEGENDS_v3.3.1.html`, 7,369 lines,
   403,826 bytes; md5 `995cc2c301f2ff7747b0e72509dddd7d` after version
