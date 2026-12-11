@@ -21,6 +21,27 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v1.3.1** (2026-12-12): commercial-quality UI polish on v1.3.0
+  (user reference: Pro Yakyuu Spirits A / Power Pro screens).
+  `index.html` md5 `cc3195396e5fd5d4e8e7815a78b7c1d9` after version
+  alignment to v1.3.1. CSS-first: one appended `COMMERCIAL POLISH
+  v1.3.1` block (~280 lines, ID-scoped) — gold-gradient glossy
+  buttons with top gloss highlight throughout (title cards, hub,
+  PLAY MATCH CTA, serve buttons, story advance/Skip), gold-framed
+  story portrait, glossy gold header chips, gold Lv pill, gold
+  gradient SPEED text, gold ZONE glow. Dark NEO-BROADCAST identity
+  kept. Also fixed the 390px serve framing (3-line serve-camera
+  change to behind-the-server; server now fully visible at 390px
+  and 1280px) and a 390px HUD overflow (top bar wraps to a second
+  row; scoreboard fully visible). No gameplay values touched
+  (spike speeds, tap timing unchanged); all 222 baseline IDs and
+  save keys unchanged. Verified: node --check OK, Playwright
+  1280/390px — match starts (story Skip works), scoring works
+  (0-0→0-1 both sizes), zero console errors. Caveat: the serve
+  screenshot captured a teammate serving (rotation), not Shoma
+  himself; full match to 5 points / result screen still not
+  verified live end-to-end.
+
 - **v1.3.0** (2026-12-12): `index.html` replaced by the Gemini Carbon
   return (`20261211_neno_volleyball_LEGENDS_v3.4.1.html`, 8,470 lines,
   474,793 bytes; md5 `46eaf2a82ce21914e7d1bd3755057c80` after version
