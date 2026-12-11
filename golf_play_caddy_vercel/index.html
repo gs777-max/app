@@ -10102,14 +10102,23 @@
         const ipPts = currentIpCoords.map(toCanvas);
 
         // ルート線描画
-        ctx.strokeStyle = '#10b981';
-        ctx.lineWidth = 4;
-        ctx.setLineDash([]);
-        ctx.beginPath();
-        ctx.moveTo(teePt.x, teePt.y);
-        ipPts.forEach(pt => ctx.lineTo(pt.x, pt.y));
-        ctx.lineTo(pinPt.x, pinPt.y);
-        ctx.stroke();
+        // ★ v24.20: 取込窓はルート線を描かない。currentIpCoords はプリセット
+        //   Par で計算されており、プリセット Par 4／公式 Par 3 のホール
+        //   （取手 H2・H5・H13・H15、戸田 H2・H9・H11）では存在しない
+        //   ドッグレッグが描かれ、共有画像に凍結される。v24.19 の IP
+        //   マーカー抑制と同一の扱い。完了後は公式 Par で再計算された
+        //   IP 座標から描く。ティー／ピンマーカーと実ショット軌跡は
+        //   プリセット Par に依存しないため描き続ける。
+        if (!headerParYardPending) {
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 4;
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.moveTo(teePt.x, teePt.y);
+          ipPts.forEach(pt => ctx.lineTo(pt.x, pt.y));
+          ctx.lineTo(pinPt.x, pinPt.y);
+          ctx.stroke();
+        }
 
         // ★ 当該ホールの実ショット軌跡描画 (シアン破線 & 打数ラベル)
         if (holeShots.length > 0) {
