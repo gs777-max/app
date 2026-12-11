@@ -355,3 +355,10 @@ assets/
   files (verified via raw), so the live site keeps serving v1.1.0
   HTML + v5.1 model until a build succeeds. This note itself is a
   rebuild trigger to test whether the failure was transient.
+- Incident 2026-12-12 00:44 JST: the same instant failure hit the
+  v1.3.0 merge (`dc231463a5`, build 1455082123, duration 0, "Page
+  build failed"), and a concurrent unrelated merge's build
+  (`8db8d70a67`, 15:49:28Z) failed the same way — the failure is not
+  specific to this game's files. This note is again the rebuild
+  trigger. Pattern so far: instant-failure builds cluster, then a
+  later build succeeds; cause still unidentified.
