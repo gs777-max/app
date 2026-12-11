@@ -1,4 +1,24 @@
 <!DOCTYPE html>
+<!--
+  VOLLEYBALL LEGENDS — 構成マップ（v1.1.0 時点。行番号は目安）
+  単一HTMLファイル。機能・コンテンツの改善はこの1ファイルを直す。
+  詳細は HANDOFF.md、他AIへの依頼文は HANDOFF_TO_OTHER_AI.md を参照。
+
+  【HTML 画面】L153 canvas-container / L170 title-screen / L257 daily-challenge-box
+    L278 career-hub（タブ: stage L315 / roster L373 / skills L403 / collection L415）
+    L433 hud-layer（試合中のスコア・操作表示）
+  【JS データ】L706 ASSET_MANIFEST（.glb パス）/ L830 UNIFORMS / L836 DAILY_MISSIONS
+    L1214 CAREER_STAGES / L1337 MATCH_WIN_SKILLS / L1356 CHARACTER_ROSTER（選手8人）
+  【JS セーブ】L1436 SAVE_KEY（変更禁止）/ L1461 loadSaveData / L1476 persistSaveData
+  【JS 3D】L723-785 GLB/HDRI ローダー / L1968- Three.js scene・カメラ・ライト
+    L2339 VolleyballPlayer / L2400付近 attachExternalModel（.glb差し替え口）
+    L3792 updateBallPhysics（ボールの物理・判定）
+  【JS 機能】L843-895 デイリー / L951-1035 6v6 / L1037 OnlineNet（PeerJS・約30Hz同期）
+    L1546 CommercialAudioAndVoice / L786 setupPWA
+  【触ってはいけないもの】SAVE_KEY、既存の id="..."、ASSET_MANIFESTのパスと
+    アニメーション名（Idle/Run/Jump/Spike/Receive/Block/Celebrate）、
+    buildBodyMesh() のフォールバック、ライブラリのURL・バージョン。
+-->
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
@@ -2405,6 +2425,10 @@
           }
         });
         clone.scale.setScalar((this.profile.heightScale || 1) * 1.05);
+        // Blender-authored models face Blender +Y (forward), which exports
+        // to glTF -Z; the procedural mesh faces +Z, so half-turn the clone
+        // to match (consistent for both teams: root rotY 0 / PI applies on top).
+        clone.rotation.y = Math.PI;
         this.glbRoot = new THREE.Group();
         this.glbRoot.add(clone);
         this.root.add(this.glbRoot);
