@@ -34,34 +34,47 @@ assets/
 
 ## Built assets
 
-- `assets/shoma.glb` (421 KB, md5 `75021634ebaaa8e4ae0955c30df7724e`) —
+- `assets/shoma.glb` (655 KB, md5 `081280b71ff0764611574a008d750e04`) —
   Shoma (#10, WS), first real character. Anime cel style per the
-  reference image (attachment 1): bold outlines via toon materials,
-  spiky black hair with red streaks, red jersey with gold trim and
-  white `10` front/back, purple sleeves, black knee pads, red shoes,
-  subtle emissive flame-aura tongues behind the shoulders.
-  Heroic proportions (broad chest/shoulders, thick limbs) per the
-  commercial-direction note (user, 2026-12-11 11:27 JST): a striking,
-  confident silhouette that reads from far away; toon style kept,
-  never photoreal.
+  reference image (attachment 1). **v2** (2026-12-11): full rework —
+  the user rejected v1 (421 KB) as looking nothing like the reference.
+  v2 closes the gaps: true ~7-head anime proportions (head Ø0.21–
+  0.24 m, chin 1.60 / crown 1.84, legs ~54% of height), detailed
+  flush anime face (almond eyes with lash wedges + fierce brows,
+  nose wedge, open shouting mouth with teeth), layered spiky hair
+  (23 spikes, back mane to the neck, red streaks), jersey with
+  purple side panels + gold piping, V-neck gold trim, big white
+  `10` with gold outline (front + back), muscular limbs with
+  fingers, bigger wrap-around knee pads, larger flame aura
+  (orange core + purple outer tongues). Heroic proportions per the
+  commercial-direction note (user, 2026-12-11 11:27 JST); toon
+  style kept, never photoreal.
   - Source: `~/workspace/volleyball_assets/shoma.blend`, built by
     `~/workspace/volleyball_assets/build_shoma.py`
-    (Blender 4.5.15 LTS, headless).
-  - 7,070 tris, one skinned mesh + 18-bone armature, 7 clips
-    (`Idle`, `Run`, `Jump`, `Spike`, `Receive`, `Block`, `Celebrate`;
-    the game currently auto-plays `Idle` only).
+    (Blender 4.5.15 LTS, headless). Gap list:
+    `~/workspace/volleyball_assets/shoma_v2_gap_list.md`;
+    v1 sources kept as `build_shoma_v1.py` / `shoma_v1.blend`.
+  - 11,692 tris, one skinned mesh + 18-bone armature (same bone
+    names as v1), 7 clips (`Idle`, `Run`, `Jump`, `Spike`,
+    `Receive`, `Block`, `Celebrate`; the game currently auto-plays
+    `Idle` only). Spike/Jump reworked to a dynamic jumping-spike
+    (windup twist → slam, legs split mid-air).
   - Authoring convention (important for the other 7 athletes):
-    model faces Blender **+Y**, feet at Z=0, ~1.75 m tall. The
+    model faces Blender **+Y**, feet at Z=0, ~1.85 m tall. The
     game loader half-turns the clone (`clone.rotation.y = Math.PI`
     in `attachExternalModel`) because Blender +Y exports to glTF −Z
     while the procedural mesh faces +Z.
   - Build lessons: bone-parented meshes export with wrong relative
-    transforms in glTF (model measured 2.10 × 1.93 × 3.24 m in
-    three.js). Fix: join all parts into ONE mesh and skin it with
-    manual nearest-bone vertex groups. Always verify a new `.glb`
-    standalone in three.js (bounding box ≈ 0.83 × 1.85 × 0.52 m
-    for Shoma) before trusting a Blender re-import, which misplaces
-    bone-parented children.
+    transforms in glTF. Fix: join all parts into ONE mesh and skin
+    it with manual vertex groups. Pure nearest-bone skinning shears
+    the jersey in dynamic poses (v2 Spike render): use region rules
+    — whole torso (jersey, number, panels, waist band) on `chest`,
+    shorts/hips on `pelvis`, head/face/hair on `head`, aura on
+    `chest`, limbs by nearest bone. Always verify a new `.glb`
+    standalone (bounding box ≈ 0.87 × 1.93 × 0.58 m for Shoma v2)
+    before trusting a Blender re-import: the importer adds a stray
+    42-vert "Icosphere" object that is NOT in the file (the GLB
+    itself holds exactly 1 mesh + 1 skin + 7 animations).
   - Verified 2026-12-11 in Playwright Chromium (localhost):
     `shoma.glb` HTTP 200, no console errors, model upright,
     correctly scaled, facing the right way at 1280px and 390px;
