@@ -34,8 +34,8 @@ assets/
 
 ## Built assets
 
-- `assets/shoma.glb` (1,981,452 bytes, md5
-  `8f690d64efee0f4140afa1bc73ab969b`) — Shoma (#10, WS), first real
+- `assets/shoma.glb` (2,458,192 bytes, md5
+  `d2062008426c0d57c679a13cce8a0c51`) — Shoma (#10, WS), first real
   character. Anime cel style per the reference image (attachment 1).
   **v3** (2026-12-11): full rebuild from a real anatomical base mesh.
   The user rejected v2 (655 KB, 11,692 tris) as 「全然だめ」 and
@@ -144,6 +144,141 @@ assets/
     1280px and 390px, match starts (HUD, chip 翔馬 (WS), 0-0),
     rally plays (score moved 0-1 in the rear-camera run); rear
     camera (後方) confirmed working with no errors.
+  - **v5** (2026-12-11, `build_shoma_v5.py`, source
+    `~/workspace/volleyball_assets/shoma_v5.blend`; v4 kept as
+    `shoma_v4.blend` / `build_shoma_v4.py`): fundamental rebuild —
+    the face is no longer hand-built from geometric primitives
+    (that method failed 4 times; user rejected v4 2026-12-11 20:50
+    JST as 「似ても似つかない」「気持ち悪すぎる」). Method chosen:
+    **free anime base-mesh head graft (VRM/VRoid-style) + texture
+    restyle**. Evaluated in order: (a) VRoid Studio via Wine —
+    infeasible (no Wine on the VM; VRoid has no Linux build or
+    headless/CLI mode); (b) image-to-3D (Tripo/Meshy free tier) —
+    blocked (account signup required; Tripo free tier is
+    non-commercial, conflicts with the commercial premise; Meshy
+    API is a paid tier); (c) VRM Add-on for Blender — download
+    endpoint returned 403, so the add-on could not be installed;
+    workaround that worked: **Blender's built-in glTF importer
+    reads `.vrm` files directly** (copy to `.glb`), importing
+    geometry + UVs + textures + armature (VRM metadata ignored).
+    Source head: `shuaishuaicdp/VRM` (HuggingFace),
+    `base_male.vrm` — dataset card says CC-BY-4.0, but upstream
+    provenance of individual `.vrm` files is undocumented
+    (filenames suggest VRoid Hub derivatives); **confirm before
+    commercial use**. The face is the VRoid head itself: UV-mapped
+    drawn eyes/brows/mouth (no primitive face parts at all).
+    Restyle: iris recolored blue→brown (value-based mapping, PIL);
+    brows redrawn thick and angled fierce; open shouting mouth via
+    the model's own VRM expression shape keys (target_5=0.85,
+    target_3=1.0, baked into the mesh). Hair: scalp cap + **54
+    procedural hair cards** with an alpha strand texture (PIL,
+    brightened twice — first pass rendered near-black), each card
+    rolled ±0.45 rad so they fan instead of running parallel.
+    Body: same MPFB macro/rig/clips/jersey/shorts/aura as v4.
+    Fixes found by viewing the renders (7 rounds): the MPFB head
+    deletion needed a measured cylinder rule (z>1.435, r<0.145
+    around the neck axis) — two tuned ellipsoids left a SkinToon
+    remnant covering the VRoid face; the fringe rooted on the
+    mid-forehead and hung over the eyes (roots moved to the
+    hairline, phi ~60°, shortened); a proud neck cylinder cap
+    showed through the lower face as a grey slab (replaced by a
+    flat internal seal disc at z 1.44). 36,686 tris, 2,913,848
+    bytes, md5 `795080d9d6ba8de57b82c4e2e7c16dda`, one skinned
+    mesh + 18-bone armature (same names), 7 clips, ~1.67 m tall
+    (same body as v4; the ~1.75 m target is not met), feet at
+    y≈0 (min z −0.008), facing Blender +Y.
+    Honest vs concept images 7 (face) / 8 (hero): the face is now
+    a genuine anime face — brown irises with highlights, fierce
+    angled brows, open shouting mouth with teeth/tongue — the
+    first version that reads as drawn anime rather than a doll.
+    Remaining differences: hair spikes are finer than the
+    concept's chunky clumps and the side strands shorter; the
+    mouth is open (shouting) where concept 7's is closed and
+    stern; eyes slightly rounder than the concept's narrow fierce
+    eyes; flames are flat cards (flat from the side); a dark
+    shadow band sits under the chin at the throat.
+    Back-`10` (2026-12-11, v5): 0.38 m digits, clearly legible
+    in the standalone back render; in-game, Shoma reads clearly
+    as the red #10 (hair, kit, flames distinct) but the digits
+    themselves were not square-on in the captured rally frames —
+    same angle/distance limit as v3/v4.
+    Verified 2026-12-11 in Playwright Chromium (localhost):
+    `shoma.glb` HTTP 200, no console errors, no failed requests,
+    model upright, correctly scaled, facing the right way at
+    1280px and 390px, match starts (HUD, serve panel, chip
+    翔馬 (WS), 0-0); rear camera (後方) confirmed working with
+    no errors (burst of 5 rally frames).
+  - **v5.1** (2026-12-11, `build_shoma_v5.py`, source
+    `~/workspace/volleyball_assets/shoma.blend`; v5 kept as
+    `shoma_v5a.blend` / `build_shoma_v5a.py`; `.glb` also saved as
+    `~/workspace/volleyball_assets/shoma_v51.glb`): fix round for the
+    two v5 blockers (licence + face). **Licence — RESOLVED, head
+    kept.** The v5 head is pixiv's official VRoid Studio base model
+    "Base_Male", not an undocumented derivative. Evidence, all
+    checked 2026-12-11: (1) the file's embedded VRM meta declares
+    `licenseName: CC0`, `commercialUssageName: Allow`,
+    `author: VRoidプロジェクト`, exporter `VRoidStudio-0.14.0`
+    (SHA-256
+    `ab9af434a229283c192546486f9e6eb9cd855bf7d8d45b5037ac211938cb903c`,
+    byte-identical to the repo copy); (2) the HuggingFace dataset
+    card declares `license: cc-by-4.0`
+    (https://huggingface.co/datasets/shuaishuaicdp/VRM); (3) pixiv's
+    VRoid Studio FAQ lists the base models as CC0
+    (https://vroid.pixiv.help/hc/en-us/articles/4402614652569) and
+    the VRoid Studio Guidelines §1 expressly permit commercial use
+    in games (https://vroid.com/en/studio/guidelines), no credit
+    required. Chain-of-custody caveat: the copy arrived via a
+    third-party re-upload (OpenGameArt → HuggingFace), not directly
+    from pixiv; the embedded meta + pixiv's published terms are the
+    basis. **Face fixes vs v5:** closed stern mouth (target_5 = 0;
+    mouth texture redrawn as closed lips — 7 texture iterations to
+    find the visible UV strip; the mouth reads closed with a dark
+    under-lip shadow, not a thin centre line); brows redrawn ~2.5x
+    thicker + longer (brow_fierce2); heavy angled upper lash +
+    eyeline (lash_fierce / eyeline_fierce); eyes narrowed by a
+    0.75x vertical squash of the eye-feature verts (brows excluded
+    — an early version kinked them); jaw narrowed up to 6% (skin
+    verts, chin to below the eyes); head skin tinted warmer to match
+    the MPFB body (skin_warm / eyewhite_warm). **Hair:** 44 cards
+    (was 54), wider (0.09–0.13 m), chunkier strand texture (5 thick
+    clumps); side cards sweep back/down, not outward (v5 side
+    strands stuck out like wings); sideburns tucked down/back;
+    hairline lowered 13 mm. **Front "10":** digits 0.26 m → 0.21 m,
+    centres ±0.110 → ±0.082 — now reads clearly as "10" in the
+    standalone front render (v5 read as "1C"). Back "10" unchanged
+    (0.38 m). A throat-plug sphere was tried and REVERTED: it was
+    wider than the jaw and bulged out as a grey blob below the chin;
+    the small dark collar edge it was meant to hide is the jersey
+    collar rim, not the head — left as a known minor issue (also in
+    v5). 36,374 tris, 2,458,192 bytes, md5
+    `d2062008426c0d57c679a13cce8a0c51`, one skinned mesh + 18-bone
+    armature (same names), 7 clips, feet at y≈0, crown 1.67 m
+    (hair tips 1.78 m; the ~1.75 m target is the crown, not met —
+    same body as v3/v4/v5; the 1.44 m figure in the v5.1 brief was
+    the headless-body primitive, not the character height).
+    Honest vs concept images 7 (face) / 8 (hero): the face now reads
+    as the fierce masculine #10 — thick angled brows, narrow sharp
+    eyes with heavy lash, closed mouth, warm skin. Remaining
+    differences: the jaw is only slightly stronger (the 6% taper is
+    subtle; the face is still rounder than concept 7's angular jaw);
+    the mouth is closed lips with an under-shadow, not concept 7's
+    thin dark stern line (the mouth texture's UV compresses the
+    middle rows so a centre line will not resolve at this scale);
+    the hairline is still fairly straight (lower than v5, but the
+    fringe does not part like the concept's); the hair spikes are
+    chunkier but still card-based (flat from the side); a small dark
+    jagged edge remains at the collar (jersey rim, also in v5).
+    Back-`10` (2026-12-11, v5.1): 0.38 m digits, clearly legible in
+    the standalone back render; in-game legibility in a rally is
+    still unconfirmed — the verify script's serve-state screenshots
+    show Shoma from the side (serve stance), back not square-on
+    (same limit as v2–v5).
+    Verified 2026-12-11 in Playwright Chromium (localhost):
+    `shoma.glb` HTTP 200, no console errors, no failed requests,
+    model upright, correctly scaled, facing the right way at
+    1280px and 390px, match starts (HUD, serve panel, chip
+    翔馬 (WS), 0-0). Standalone renders (front/back/side/face/spike)
+    under `~/workspace/vbcheck/shots/shoma-v51-*.png`.
 
 - `.glb`: a rigged character with clips named `Idle`, `Run`, `Jump`,
   `Spike`, `Receive`, `Block`, `Celebrate` (Idle is used; others are
