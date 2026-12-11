@@ -1294,13 +1294,24 @@
     //     トータルも 266→268y (+2y。旧値はモデル理想を 2y 過小評価していた)。
     //     いずれも表示・分析のみで、物理計算 (キャリー/トータル/スピン/打出角)
     //     の数値は変えない。
+    //   2026-12-12 再フィット: 2026-12-09 の typAoA 校正 (1W +2°→-0.9° 等) で
+    //     理想条件の打球が変わったのに carryCorr/rollCorr/apexPow が旧条件のまま
+    //     だったため、低速域で最適キャリーがモデル理想を最大 10.1y (1W CHS31)
+    //     過大評価し、1W/3W/UT/5I の理想打球の apex がバンド下限を下回っていた。
+    //     現在の理想条件 (CHS 25〜62) で再フィット。ツアー速度 (r=1) の最適
+    //     キャリー/トータルは全クラブ不変 (carryK と rollYds+g を維持)。
+    //     最適キャリーのモデル理想との差はツアー速度の差 (1W +3.4y 等) から
+    //     全速度で ±1.5y 以内、最適トータルは ±2.6y 以内に収まる。
+    //     apexPow は 1W/3W/UT/5I のみ [低速側, 高速側] の2値化 (低速では
+    //     バンドを強く下げ、高速では下限の伸びを抑える)。理想打球の apex は
+    //     全クラブ・全速度でバンド内に入る。物理計算の数値は変えていない。
     const CLUB_IDEAL = {
-      '1W': { launchV: [10, 14], spin: [2000, 2900], smashMin: 1.45, carryK: 5.56, rollYds: 25, apexTopBonus: 0, tourChs: 50, carryCorr: [1.45, 1.65, 0.275, -0.355], apexPow: 1.4, rollCorr: [4.5, 0.3, 0.6, 3.6] },
-      '3W': { launchV: [9, 13],  spin: [3000, 4000], smashMin: 1.43, carryK: 5.36, rollYds: 18, apexTopBonus: 0, tourChs: 47, carryCorr: [1.45, 1.45, 0.365, -0.755], apexPow: 1.8, rollCorr: [17.75, 0.75, 1.1, 3.8] },
-      'UT': { launchV: [9, 13],  spin: [4000, 5500], smashMin: 1.39, carryK: 5.07, rollYds: 11, apexTopBonus: 0, tourChs: 44, carryCorr: [1.45, 1.40, 0.415, -0.740], apexPow: 1.75, rollCorr: [26.75, 0.7, 1.8, 2.4] },
-      '5I': { launchV: [10, 14], spin: [4500, 6000], smashMin: 1.35, carryK: 4.80, rollYds: 7,  apexTopBonus: 0, tourChs: 42, carryCorr: [1.45, 1.40, 0.450, -0.775], apexPow: 1.65, rollCorr: [31.5, 0.75, 2, 2] },
-      '7I': { launchV: [14, 18], spin: [5500, 7500], smashMin: 1.30, carryK: 4.52, rollYds: 2,  apexTopBonus: 2, tourChs: 40, carryCorr: [1.45, 1.60, 0.390, -0.790], apexPow: 1.4, rollCorr: [31.5, 0.85, 1.55, 1] },
-      'PW': { launchV: [21, 26], spin: [8000, 10000], smashMin: 1.20, carryK: 3.83, rollYds: 1,  apexTopBonus: 5, tourChs: 36, carryCorr: [1.95, 2.20, 0.280, -0.700], apexPow: 1.25, rollCorr: [15, 1.35, 0, -0.5] }
+      '1W': { launchV: [10, 14], spin: [2000, 2900], smashMin: 1.45, carryK: 5.56, rollYds: 25, apexTopBonus: 0, tourChs: 50, carryCorr: [1.42, 1.52, 0.315, -0.65], apexPow: [1.9, 1.0], rollCorr: [6, 0.4, 0.5, 4] },
+      '3W': { launchV: [9, 13],  spin: [3000, 4000], smashMin: 1.43, carryK: 5.36, rollYds: 18, apexTopBonus: 0, tourChs: 47, carryCorr: [1.43, 1.40, 0.45, -0.95], apexPow: [2.4, 0.95], rollCorr: [13.25, 0.5, 1.16, 4] },
+      'UT': { launchV: [9, 13],  spin: [4000, 5500], smashMin: 1.39, carryK: 5.07, rollYds: 11, apexTopBonus: 0, tourChs: 44, carryCorr: [1.41, 1.36, 0.505, -1.02], apexPow: [2.3, 0.95], rollCorr: [25, 0.7, 2, 2] },
+      '5I': { launchV: [10, 14], spin: [4500, 6000], smashMin: 1.35, carryK: 4.80, rollYds: 7,  apexTopBonus: 0, tourChs: 42, carryCorr: [1.37, 1.36, 0.57, -1.105], apexPow: [2.1, 0.95], rollCorr: [28.75, 0.7, 1.95, 2] },
+      '7I': { launchV: [14, 18], spin: [5500, 7500], smashMin: 1.30, carryK: 4.52, rollYds: 2,  apexTopBonus: 2, tourChs: 40, carryCorr: [1.25, 1.45, 0.42, -0.895], apexPow: 1.4, rollCorr: [35, 0.9, 2, 1] },
+      'PW': { launchV: [21, 26], spin: [8000, 10000], smashMin: 1.20, carryK: 3.83, rollYds: 1,  apexTopBonus: 5, tourChs: 36, carryCorr: [1.15, 1.53, 0.22, -0.56], apexPow: 1.25, rollCorr: [60, 1.95, -1, 0] }
     };
 
     const SHOT_COLORS = ['#38bdf8', '#f26522', '#a855f7', '#22c55e', '#facc15', '#ec4899'];
@@ -1728,7 +1739,8 @@
       // 最高到達点バンド: モデルの apex は chs に対し約2.4〜3.3乗で伸びるため、
       // 線形バンド (chs*0.62-6 / chs*0.78-4) では低速で下限を、高速で上限を外れる。
       // 線形バンド全体に r^apexPow を掛ける (r=1 では従来値と同一)。
-      const apexScale = Math.pow(rChs, ideal.apexPow);
+      const apexPow = Array.isArray(ideal.apexPow) ? (rChs < 1 ? ideal.apexPow[0] : ideal.apexPow[1]) : ideal.apexPow;
+      const apexScale = Math.pow(rChs, apexPow);
       const apexLinMin = Math.round(chs * 0.62 - 6);
       const apexLinMax = Math.round(chs * 0.78 - 4) + ideal.apexTopBonus;
       const optApexYds = {
