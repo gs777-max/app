@@ -1,12 +1,20 @@
-# ザ・インペリアルカントリークラブ — 現状メモ（Round 16 時点）
+# ザ・インペリアルカントリークラブ — 現状メモ（Round 17 時点）
 
-- 最終更新：2026-12-12 JST（Round 16：至急指示対応。新しいサイト・手法の探索を含む）
+- 最終更新：2026-12-12 JST（Round 17：西H7 OB線をユーザーのペン指示で新規作成）
 - 採用：**25/27**（東 9/9・中 9/9・西 7/9）。R15 の 23/27 から +2（中H9・東H4）。
-- コース全体：**NOT YET USABLE**（登録は全27ホール検証完了後のみ。25/27のため条件未達。アプリへの登録は含まない）。
-- ライブ書き込み：0件。全パッチは `CANDIDATE_ONLY_DO_NOT_WRITE_LIVE`（ステージングのみ）。
-- OB正規化：**v9**（`ob_normalized_v9.json`、31本・2280点、OBあり 21ホール・空 6ホール）。R16ではOB幾何の変更がないため v10 は構築していない。
-  - v9 md5 `6d943e844e4158beb6cdd867a50397c4`、181416 バイト。基底 v8 md5 `ff1eb6daad05e74b591acd03ff7144fe`（変更なし）。
-- HELD 2ホール：西H7（Blue／White／Red 未検出・OB全面HELD）・西H2（Black／White／Red 未検出）。
+- コース全体：**NOT YET USABLE**。ただしユーザー決定（2026-12-12 11:27 JST）で25ホール分を先にアプリへ登録済み（ライブKV `imperial_cc`）。西H7はBlackティーのみ・西H2はBlueティーのみ（未検出ティーは捏造なし）。西の2ホールは継続対応。
+- ライブ書き込み：登録POST 1件（2026-12-12、GET-diff一致）＋R17西H7 OB反映POST 1件（同日、GET-diffはサーバー時刻のみ差）。パッチ自体は `CANDIDATE_ONLY_DO_NOT_WRITE_LIVE`。
+- OB正規化：**v10**（`ob_normalized_v10.json`、32本・2317点、OBあり 22ホール・空 5ホール）。R17で西H7 OBを1本追加。
+  - v10 md5 `2442d8afa989203c5b418cd6e4c75b0d`、184094 バイト。基底 v9 md5 `6d943e844e4158beb6cdd867a50397c4`（変更なし）。
+- HELD 2ホール：西H7（Blue／White／Red 未検出。OBはR17で解決）・西H2（Black／White／Red 未検出）。
+
+## Round 17 の変更（西H7 OB新規作成。ユーザー指示 2026-12-12 11:37 JST「添付のように引け」）
+
+- 西H7（Par 3）：ユーザーのペン線（BlackティーK付近から北へ西側林帯に沿ってホール中盤まで）を範囲・方向の指示として、衛星の林内側縁に沿ってOB線を新規作成。1本・37点・119.6m。4ゲート ALL PASS（ペンとの距離 中央値1.51m・最大5.45m、交差0、ルート〜OB最短6.0m）。北端は密林角からペン北端へ4.4m橋渡し（座標・根拠はパッチに記録）。ペン範囲外（以北の散在木区間）には引いていない。
+  - 旧GIF再登録線（71点）は不採用（密林東側の開けたラフを走る）。R13パッチ `ob_held` に保存済み・復元可能。
+  - 採用数は25/27のまま（西H7はBlue／White／Red未検出でHELD継続。解決したのはOBのみ）。候補パッド（blob B）のBlue採用はユーザー決定「左対応」（2026-12-12 11:38 JST）で不採用。
+  - アプリ反映済み：ライブKVの西H7 3件（トップh16・東→西h16・西→中h7）の `boundaries.ob` を新線に置換、GET-diff一致。
+- 東H4形状判定基準：ユーザー決定「今の基準でよい」（2026-12-12 11:42 JST）で現行維持。東H4は現行基準では形状ゲート不合格（89.3°）だが、採用25/27のまま「形状だけ例外」として記録（同日11:44 JST決定）。教訓1161は未追認のまま一般化しない。
 
 ## Round 16 の変更（2ホール解決。ユーザー至急指示 2026-12-12 10:03・10:06 JST）
 
@@ -28,7 +36,7 @@
 
 ## 未解決・HELD（抜粋。詳細は各パッチの `held` を参照）
 
-- 西H7 OB南半分の部分線と、blob B のBlue採用：いずれも現行基準の変更を伴うため、ユーザー指示があるまで描かない・採用しない。
+- 西H7 Blue／White／Red ティー：未検出のまま。blob B のBlue採用はユーザー決定で不採用（2026-12-12）。
 - 東H4 Black（東側パッドの帰属）・OB東端・Redパッド建設時期：未確定。
 - 中H9 無名グラウンド2個（521.0y／601.2y）とGold：HELD。
 - 西H3 ペン東側の分岐（`west_h3_pen_east_branch`、約37m）：意味不明・林縁なし・1本の線に組込不可。ユーザー確認が必要。
@@ -67,7 +75,7 @@
 | west_h4 | round13_patch_west_h4.json | `6c157ec5b70e65b4770d3cae9b927d77` | 45609 | west_h4_finished_view_r13.png | `1d7838c0264eaabc2b7c410f89969111` | 3924328 |
 | west_h5 | round13_patch_west_h5.json | `7314112205381c275a1682420c729389` | 42061 | west_h5_finished_view_r13.png | `2f2bb5d7de4eb97cb1cd8df29f8bd069` | 1619634 |
 | west_h6 | round13_patch_west_h6.json | `93eee836e02ac675ff9efe6d38bef40c` | 14701 | west_h6_finished_view_r13.png | `c2882c71fa10d1fae64e4bb0ff21d284` | 1441759 |
-| west_h7 | round13_patch_west_h7.json | `6864aa9b1c8f67c765ad95f3720cfc52` | 15315 | west_h7_finished_view_r13.png | `665ebdee7a6052e6505339849033e27b` | 2315405 |
+| west_h7 | round17_patch_west_h7.json | `5f1826493726ad38386f1bce5bc3f389` | 13333 | west_h7_finished_view_r17.png | `f185a0b1f6af077cca02a1d545cbcc06` | 2336870 |
 | west_h8 | round13_patch_west_h8.json | `a1cc24cef58cbdc1d5b0d9a63b40d98e` | 16970 | west_h8_finished_view_r13.png | `1fecc1b640e9a063a9726053946ab419` | 4810815 |
 | west_h9 | round13_patch_west_h9.json | `29c5633ebd50ecc4fbd72208b862ba5b` | 15343 | west_h9_finished_view_r13.png | `4b1393294c69a0832b45afec6984cee8` | 2984451 |
 
@@ -87,12 +95,13 @@
 | west_h3_ob_compare_r15.png | `0f8b171fd25918297bf9008af1110bbd` | 4195718 |
 | middle_h9_ob_compare_r16.png | `5859c09169b1a339bd2627bbcd030bd1` | 2827278 |
 | east_h4_ob_compare_r16.png | `16595c1ac8e4cb70bad893d94ae27cca` | 1801726 |
+| west_h7_ob_compare_r17.png | `c2b3d4380e29b75ada818614d3584da5` | 2341180 |
 
 ## 備考
 
 - 東H5 の現行パッチは R9 フォローアップ（`round9_followup_patch_east_h5.json`）、完成図は R9f 版。
-- 中H9・東H4 の現行パッチと完成図は R16 版。西H7・西H2 は HELD のため現行パッチは R13／R14 版のまま。
+- 中H9・東H4 の現行パッチと完成図は R16 版。西H7 は R17 版（OB解決、ティーはHELD継続）。西H2 は HELD のため現行パッチは R14 版のまま。
 - 作業フォルダ：`~/workspace/smartcaddie-imperial/`。OB v9 構築・検証スクリプト：
   `work_phase2/round15_ob_build_v9.py`／`work_phase2/round15_ob_verify_v9.py`（検証2回実行、stdout バイト同一、159 PASS・0 FAIL、ALL_OK）。
-- 実行ログ：`~/workspace/goals/smartcaddie-pro/hidden_files/imperial-onboarding-2026-12-10.md` §48。
+- 実行ログ：`~/workspace/goals/smartcaddie-pro/hidden_files/imperial-onboarding-2026-12-10.md` §49。
 - 設計書 v2.62（教訓1156〜1161）公開済み。
