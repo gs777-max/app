@@ -31,7 +31,7 @@
   (function(){
     var TL = new THREE.TextureLoader();
     /* v4.9: アセット版数（boot 層の __GOAT_AV__ と連動）。テクスチャ/GLB の URL に付与する */
-    var AVQ = '?v=' + (window.__GOAT_AV__ || 'N27');
+    var AVQ = '?v=' + (window.__GOAT_AV__ || 'N28');
     function loadTex(name, srgb, rx, ry){
     var t = TL.load('assets/textures/' + name + '.png' + AVQ, function(){
       window.HQW._ready[name] = 1;
@@ -2965,7 +2965,7 @@ if(isFinite(px) && isFinite(pz) && Math.abs(px) <= 600 && Math.abs(pz) <= 600){ 
         nightCur65 += (nightTarget65 - nightCur65) * Math.min(1, dt * 2.2);
         if (Math.abs(nightTarget65 - nightCur65) < 0.01) nightCur65 = nightTarget65;
         if (skyUniforms && skyUniforms.uNight) skyUniforms.uNight.value = nightCur65;
-        /* v4.65 修正（N27 へ移植）: 太陽光の夜係数は refreshPurificationAtmosphere（浄化時しか呼ばれない）に
+        /* v4.65 修正（N28 へ移植）: 太陽光の夜係数は refreshPurificationAtmosphere（浄化時しか呼ばれない）に
            書いてあったため、夜になっても太陽が昼の強さのままだった。補間のたびに呼び直して
            太陽光を追従させる。半球光も同じタイミングで追従させる（1秒間隔の処理だけでは
            遅れ、paused 中は止まるため）。 */
@@ -3469,7 +3469,7 @@ scene.remove(m.mesh);
       var cDark = new THREE.Color(THEME.fogColor);
       var cPure = new THREE.Color(THEME.fogPure);
       scene.fog.color.copy(cDark.lerp(cPure, ratio));
-      /* v4.65 修正（N27 へ移植）: 夜は霧の色も暗くする（昼色の霧のままだと遠景が白く霞んで夜に見えない） */
+      /* v4.65 修正（N28 へ移植）: 夜は霧の色も暗くする（昼色の霧のままだと遠景が白く霞んで夜に見えない） */
       scene.fog.color.multiplyScalar(1 - 0.85 * (typeof nightCur65 === "number" ? nightCur65 : 0));
       /* v4.65: 夜イベント中は太陽光を暗くする（nightCur65 はイベント節で定義。未定義時は昼扱い） */
       sunLight.intensity = (1.25 + ratio * 0.55) * Math.PI * (1 - 0.90 * (typeof nightCur65 === "number" ? nightCur65 : 0));
@@ -5419,7 +5419,7 @@ scene.remove(m.mesh);
       if (!key) { npc.failed = true; return; }
       initRivalLoader(function (loader) {
         if (!loader) { if (rivalNpc === npc) npc.failed = true; return; }
-        loader.loadAsync("assets/chars/" + key + ".glb?v=N27").then(function (gltf) {
+        loader.loadAsync("assets/chars/" + key + ".glb?v=N28").then(function (gltf) {
           if (rivalNpc !== npc) { /* 読み込み中に状態が変わった場合は破棄して捨てる */
             gltf.scene.traverse(function (o) { if (o.geometry) { try { o.geometry.dispose(); } catch (e) {} } });
             return;
@@ -5817,7 +5817,7 @@ scene.remove(m.mesh);
       if (!key) { rec.failed = true; return; }
       initRivalLoader(function (loader) {
         if (!loader) { rec.failed = true; townLog("role loader unavailable:", def.role); return; }
-        loader.loadAsync("assets/chars/" + key + ".glb?v=N27").then(function (gltf) {
+        loader.loadAsync("assets/chars/" + key + ".glb?v=N28").then(function (gltf) {
           if (townDisposed) { gltf.scene.traverse(function (o) { if (o.geometry) { try { o.geometry.dispose(); } catch (e) {} } }); return; }
           var model = gltf.scene;
           /* N2/N3 で実証済みの透け対処＋別人化の色差し替え（ポロとキャップは無地マテリアルのため色替えがそのまま効く） */
