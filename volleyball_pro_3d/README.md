@@ -21,6 +21,30 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v1.4.0** (2026-12-12): large-scale renovation based on the
+  user's round-1/round-2 selections, with overall operation kept
+  simple (choose before the match; during play, one tap on one of
+  eight move slots). `index.html` md5
+  `dbd0f05ec4fe0b7f714dff33578a026a` after version alignment
+  (9,723 lines, 564,515 bytes). Added a pre-match 流派 system
+  （結界流 / 気弾流 / 圧点流 as the main path, plus position schools
+  and free-build), an 8-move bottom dock (4×2 at 390px, 1×8 at
+  1280px), special moves in 3 homage themes × 12 original-named
+  moves with school-linked / independent / mixed selection modes,
+  position-based move pools with tier badges and chain tags,
+  borderline-foul techniques with an alert meter, referee-gaze
+  multiplier and VAR challenge, tactics full cycle plus set plan
+  and AI advisor, and immersion layers (broadcast / manga speed
+  lines / theatre spotlight). 169 moves total. Existing systems
+  (story mode, ZONE, synergies, dirty tricks + VAR, superhuman
+  moves, cheat mode) remain; all 222 baseline IDs kept (56 new IDs
+  added) and save keys unchanged. Verified before publish:
+  node --check OK and Playwright 1280/390px checks passed.
+  Still unverified: live firing of gauge-50/100 special-move
+  cut-ins, a full match to 5 points / result screen end-to-end,
+  live 6v6 match, 2-device online play, and offline service
+  worker support.
+
 - **v1.3.1** (2026-12-12): commercial-quality UI polish on v1.3.0
   (user reference: Pro Yakyuu Spirits A / Power Pro screens).
   `index.html` md5 `cc3195396e5fd5d4e8e7815a78b7c1d9` after version
