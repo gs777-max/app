@@ -4556,15 +4556,22 @@
         text += `ピンまで残り${rawDist}ヤード。`;
       }
 
+      // ★ v24.23: 取込窓（headerParYardPending）はHUDのPlaysLikeが旧コース／
+      //   旧ホールの残像のため読み上げない（v24.21 SNSカードと同一規則）。
+      //   HUD未計算（「—」等、数値でない表示）も同様に省く。従来は「—」が
+      //   truthy で「PlaysLike推奨—ヤード」と読み、番手も parseInt 失敗時の
+      //   150y 前提で推奨していた。番手はPlaysLikeが使えない間、実測距離
+      //   （ティー上はティー→ピン、それ以外は現在地→ピン）で推奨する。
       const plEl = document.getElementById('hud-playslike-dist');
-      const playsLike = plEl ? plEl.innerText.replace('y', '') : '';
+      const playsLikeNum = (!headerParYardPending && plEl) ? parseInt(plEl.innerText, 10) : NaN;
       const relWind = document.getElementById('wind-relative-detail')?.innerText || '';
-      if (playsLike) {
+      if (Number.isFinite(playsLikeNum)) {
         // ★ 風未取得（表示「—」）の間は風の文言を入れない（実測に見える偽の読み上げをしない）。
-        text += (relWind && relWind !== '—') ? `風は${relWind.replace(/[()]/g, '')}、PlaysLike推奨${playsLike}ヤードです。` : `PlaysLike推奨${playsLike}ヤードです。`;
+        text += (relWind && relWind !== '—') ? `風は${relWind.replace(/[()]/g, '')}、PlaysLike推奨${playsLikeNum}ヤードです。` : `PlaysLike推奨${playsLikeNum}ヤードです。`;
       }
 
-      const targetDist = parseInt(playsLike, 10) || 150;
+      const targetDist = Number.isFinite(playsLikeNum) ? playsLikeNum
+        : (isAtTee ? currentYard : calcDistanceYards(userCoord, currentPinCoord));
       const recClub = recommendClubForDistance(targetDist);
       if (recClub) {
         text += `おすすめ番手は${recClub.name}です。`;
