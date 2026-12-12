@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0e11">
-<title>サクラと会話 — AIボイス (v3.9.23)</title>
+<title>サクラと会話 — AIボイス (v3.9.26)</title>
 <style>
   :root{ --bg:#0b0e11; --ink:#e8ecef; --muted:#9aa4ad; --accent:#7fd8c6; --card:#141a1f; --line:#26303a; --gold:#c9a86a; }
   *{ box-sizing:border-box; }
@@ -59,7 +59,7 @@
 </head>
 <body>
 <header>
-  <div><h1 id="pageH1">サクラと会話</h1><div class="sub" id="pageSub">19歳の女性・サクラとライブ会話 — AIボイス v3.9.23</div></div>
+  <div><h1 id="pageH1">サクラと会話</h1><div class="sub" id="pageSub">19歳の女性・サクラとライブ会話 — AIボイス v3.9.26</div></div>
   <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a>
 </header>
 <main>
@@ -78,7 +78,7 @@
     </div>
     <p id="stageErr" role="alert"></p>
     <p class="status" id="statusText">待機中</p>
-    <p class="subtitle">感情モードを選んでから「会話をはじめる」を押してください。マイクで話しかけると、サクラが声で返答します。</p>
+    <p class="subtitle" id="pageGuide">感情モードを選んでから「会話をはじめる」を押してください。マイクで話しかけると、サクラが声で返答します。</p>
     <section aria-label="キャラクターを選ぶ" id="charSection">
       <h2>キャラクターを選ぶ</h2>
       <p class="emo-meta">いまのキャラクター: <b id="charName">サクラ</b> <span id="charDesc">19歳の女性・明るく自然な会話パートナー（声：Leda）</span></p>
@@ -110,7 +110,7 @@
       <div class="transcript" id="transcript" aria-live="polite"></div>
       <div class="log" id="log"></div>
     </section>
-    <p class="fineprint">AIボイス v3.9.23 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a></p>
+    <p class="fineprint">AIボイス v3.9.26 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a></p>
   </div>
 </main>
 <script src="./assets/wawa-lipsync.umd.js"></script>
@@ -1055,6 +1055,7 @@
          v3.9.14: サクラに戻ったとき、直前に選んでいた新キャラの風のタブが選択表示のままになる不整合を修正。サクラ選択中はどの風タブも選択状態に見えない（styleTab=''）。グリッドは最後に見た風のまま残す（gridStyle）。
          v3.9.15: 会話ログと会話履歴のDOMノードが長時間の会話で際限なく増えるのを防ぐため、最新200件までに制限（capChildren／MAX_KEEP）。表示はスクロール付きのまま変わらず、見た目・挙動の変更なし。
          v3.9.23: 接続失敗時のエラー表示が disconnectSession() 末尾の setStatus('待機中') で上書きされ、失敗理由が見えない不具合を修正。disconnectSession(keepStatus) を追加し、トークン取得失敗・接続エラー・サーバーエラー（未ready時）・設定エラー（code 1007）の4経路では状態表示を保持する。通常の「会話を終える」・自動再接続上限・再接続経路は従来どおり。音声パラメータは変更なし。
+         v3.9.26: キャラクターを切り替えても状態表示下の説明文が「サクラが声で返答します」のまま変わらない不具合を修正。説明文に id="pageGuide" を付け、syncCharUI() で選択中キャラクターの short を使って更新する。初期表示はサクラのまま。音声パラメータは変更なし。
          同じ仕組み: POST /api/token でエフェメラルトークンを取り、
          wss BidiGenerateContentConstrained に WebSocket 接続する。
          生キーはブラウザに持たない。声は Leda。
@@ -1219,7 +1220,8 @@
         var cn = document.getElementById('charName'); if(cn) cn.textContent = c.name;
         var cd = document.getElementById('charDesc'); if(cd) cd.textContent = c.desc;
         var h1 = document.getElementById('pageH1'); if(h1) h1.textContent = c.short + 'と会話';
-        var sb = document.getElementById('pageSub'); if(sb) sb.textContent = c.sub + ' — AIボイス v3.9.23';
+        var sb = document.getElementById('pageSub'); if(sb) sb.textContent = c.sub + ' — AIボイス v3.9.26';
+        var pg = document.getElementById('pageGuide'); if(pg) pg.textContent = '感情モードを選んでから「会話をはじめる」を押してください。マイクで話しかけると、' + c.short + 'が声で返答します。';
         var st = document.getElementById('stageBox'); if(st) st.setAttribute('aria-label', c.name + 'の顔');
         if(faceImg) faceImg.alt = c.name + 'の写真';
         // v3.9.13: the Sakura face section stays visible: it is the return path to
@@ -1809,7 +1811,7 @@
       }
 
       window.addEventListener('DOMContentLoaded', async function(){
-        logLine('サクラと会話 v3.9.23 を起動しました');
+        logLine('サクラと会話 v3.9.26 を起動しました');
         buildEmoGrid();
         applyLids(FACES[faceKey]);
         faceShiftX = (FACES[faceKey] && FACES[faceKey].shiftX) || 0;
