@@ -21,6 +21,30 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v1.4.1** (2026-12-13): selectable move display count, from user
+  feedback that 8 on-screen moves was too many. `index.html` md5
+  `3df1e62a1741edccf4325e44b5e02bb3` (9,926 lines, 579,845 bytes). Display count
+  5 / 6 / 8 / 10 selectable in pre-match settings (default 5,
+  also changeable from the pause screen); mode A tier-priority
+  composition as the main path, with B free-build and C
+  auto-optimised selectable. Random is always slot 4 by default
+  in every count and mode, with a pre-match toggle to remove it
+  (slot 4 then takes the next composition move, or becomes
+  buildable in free-build). At 5 slots with Random included, the
+  right slot merges special (gauge 50) into super (gauge 100).
+  Strong instant pressed feedback on dock slots and pre-match
+  boxes (gold highlight + scale/glow on pointerdown, held briefly).
+  All 278 v1.4.0 IDs kept (14 new IDs added), save keys unchanged,
+  new settings additive under `saveData.v140` (old saves default
+  to 5 / tier / Random on). Verified before publish: node --check
+  OK, Playwright 1280/390px (default 5, pause switching 6/8/10,
+  slot 4 = Random at every count, Random-off state, free-build
+  and auto modes, scoring, shoma.glb HTTP 200, zero page errors).
+  Still unverified: live firing of gauge-50/100 special-move
+  cut-ins, a full match to 5 points / result screen end-to-end,
+  live 6v6 match, 2-device online play, and offline service
+  worker support.
+
 - **v1.4.0** (2026-12-12): large-scale renovation based on the
   user's round-1/round-2 selections, with overall operation kept
   simple (choose before the match; during play, one tap on one of
