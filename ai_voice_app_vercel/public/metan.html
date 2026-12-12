@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0e11">
-<title>めたんと会話 — AIボイス (v3.9.12)</title>
+<title>めたんと会話 — AIボイス (v3.9.27)</title>
 <style>
   :root{ --bg:#0b0e11; --ink:#e8ecef; --muted:#9aa4ad; --accent:#7fd8c6; --card:#141a1f; --line:#26303a; }
   *{ box-sizing:border-box; }
@@ -53,7 +53,7 @@
 </head>
 <body>
 <header>
-  <div><h1>めたんと会話</h1><div class="sub">20歳前後の明るく元気な若い女性・めたんとライブ会話 — AIボイス v3.9.12</div></div>
+  <div><h1>めたんと会話</h1><div class="sub">20歳前後の明るく元気な若い女性・めたんとライブ会話 — AIボイス v3.9.27</div></div>
   <a href="./sakura.html">サクラと会話</a> <a href="./index.html">メインページへ戻る</a>
 </header>
 <main>
@@ -97,7 +97,7 @@
       <div class="transcript" id="transcript" aria-live="polite"></div>
       <div class="log" id="log"></div>
     </section>
-    <p class="fineprint">AIボイス v3.9.12 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./sakura.html">サクラと会話</a> <a href="./index.html">メインページへ戻る</a></p>
+    <p class="fineprint">AIボイス v3.9.27 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./sakura.html">サクラと会話</a> <a href="./index.html">メインページへ戻る</a></p>
   </div>
 </main>
 <script src="./assets/wawa-lipsync.umd.js"></script>
@@ -792,6 +792,7 @@
          v3.9.7: ログインセッションがページ遷移を生き残らない不具合を修正（api/login.js の GET /api/login の Origin チェックを外す。同一オリジンの GET fetch はブラウザが Origin を送らないため 403 になっていた）。checkAuth の fetch に credentials:'same-origin' を明示。
          v3.9.11: 顔選択で顔が切り替わらない不具合を修正（サクラ側の実機報告と同根）。原因は顔画像の 'load' リスナーが else-if でしか付かず、初回画像がキャッシュ済み（complete）の場合にリスナーが付かなかったため、切り替え後の initWarp()（テクスチャ再アップロード）が呼ばれなかった。リスナーを無条件で付け、complete なら即 initWarp() する形に変更。クラウドブラウザ（冷えたキャッシュ）ではリスナーが付いていたため検証では OK に見えていた。
          v3.9.12: 会話ログと会話履歴のDOMノードが長時間の会話で際限なく増えるのを防ぐため、最新200件までに制限（capChildren／MAX_KEEP、サクラ側 v3.9.15 と同じ）。表示はスクロール付きのまま変わらず、見た目・挙動の変更なし。
+         v3.9.27: 接続失敗時のエラー表示が disconnectSession() 末尾の setStatus('待機中') で上書きされ、失敗理由が見えない不具合を修正（サクラ側 v3.9.23 と同じ）。disconnectSession(keepStatus) を追加し、トークン取得失敗・接続エラー・サーバーエラー（未ready時）・設定エラー（code 1007）の4経路では状態表示を保持する。通常の「会話を終える」・自動再接続上限・再接続経路は従来どおり。音声パラメータは変更なし。
          同じ仕組み: POST /api/token でエフェメラルトークンを取り、
          wss BidiGenerateContentConstrained に WebSocket 接続する。
          生キーはブラウザに持たない。声は Gemini プリビルト音声 Laomedeia (upbeat・明るく元気)。
@@ -1182,7 +1183,7 @@
         if(data.error){
           var msg = 'サーバーエラー (' + (data.error.code || data.error.status || 'unknown') + '): ' + (data.error.message || 'サーバーエラー');
           logLine(msg); setStatus('サーバーエラー');
-          if(!S.isSessionReady) disconnectSession();
+          if(!S.isSessionReady) disconnectSession(true); // v3.9.27: keep the error status visible
           return;
         }
         if(data.goAway){
@@ -1237,7 +1238,7 @@
           logLine('マイク＆オーディオエンジン起動中...');
           await startMicrophoneEngine();
           var liveToken = await ensureEphemeralToken();
-          if(!liveToken){ S.isConnecting = false; setStatus('トークンを取得できませんでした'); disconnectSession(); return; }
+          if(!liveToken){ S.isConnecting = false; setStatus('トークンを取得できませんでした'); disconnectSession(true); return; } // v3.9.27: keep the error status visible
           logLine('Gemini Live API (' + LIVE_MODEL_NAME + ') へ WebSocket 接続中...');
           var liveUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(liveToken);
           S.ws = new WebSocket(liveUrl);
@@ -1269,7 +1270,7 @@
             S.isConnecting = false;
             logLine('WebSocket 切断 (コード: ' + e.code + ')');
             if(S.expectClose){ S.expectClose = false; return; }
-            if(e.code === 1007){ setStatus('設定エラー'); disconnectSession(); return; }
+            if(e.code === 1007){ setStatus('設定エラー'); disconnectSession(true); return; } // v3.9.27: keep the error status visible
             if(S.reconnectAttempts < 3){
               var delayMs = Math.min(30000, 1000 * Math.pow(2, S.reconnectAttempts));
               S.reconnectAttempts++;
@@ -1289,7 +1290,7 @@
           S.isConnecting = false;
           logLine('セッション起動エラー: ' + err.name + ' - ' + err.message);
           setStatus('接続エラー: ' + err.message);
-          disconnectSession();
+          disconnectSession(true); // v3.9.27: keep the error status visible
         }
       }
 
@@ -1313,7 +1314,9 @@
         await startLiveSession();
       }
 
-      function disconnectSession(){
+      // v3.9.27: keepStatus=true keeps the caller's error status on screen
+      // instead of overwriting it with '待機中' (connect-failure paths).
+      function disconnectSession(keepStatus){
         S.expectClose = true; S.isConnecting = false; S.suppressAiAudio = false;
         if(S.reconnectTimer){ clearTimeout(S.reconnectTimer); S.reconnectTimer = null; }
         finalizeAiText();
@@ -1333,7 +1336,7 @@
         stopWawaPoll(); idleMouth();
         var bs = $('btnStart'); if(bs) bs.style.display = 'inline-flex';
         var bt = $('btnStop'); if(bt) bt.style.display = 'none';
-        setStatus('待機中');
+        if(!keepStatus) setStatus('待機中');
         logLine('セッション終了');
       }
 
@@ -1366,7 +1369,7 @@
       }
 
       window.addEventListener('DOMContentLoaded', async function(){
-        logLine('めたんと会話 v3.9.12 を起動しました');
+        logLine('めたんと会話 v3.9.27 を起動しました');
         buildEmoGrid();
         applyLids(FACES[faceKey]);
         document.querySelectorAll('#faceGrid .face-btn').forEach(function(b){
