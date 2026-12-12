@@ -1,25 +1,36 @@
-# ザ・インペリアルカントリークラブ — 現状メモ（Round 15 時点）
+# ザ・インペリアルカントリークラブ — 現状メモ（Round 16 時点）
 
-- 最終更新：2026-12-12 JST（Round 15：ユーザー確認フォローアップ）
-- 採用：**23/27**（東 8/9・中 8/9・西 7/9）。変更なし（R13 から採用数は変わらない）。
-- コース全体：**NOT YET USABLE**（登録は全27ホール検証完了後のみ。アプリへの登録は含まない）。
+- 最終更新：2026-12-12 JST（Round 16：至急指示対応。新しいサイト・手法の探索を含む）
+- 採用：**25/27**（東 9/9・中 9/9・西 7/9）。R15 の 23/27 から +2（中H9・東H4）。
+- コース全体：**NOT YET USABLE**（登録は全27ホール検証完了後のみ。25/27のため条件未達。アプリへの登録は含まない）。
 - ライブ書き込み：0件。全パッチは `CANDIDATE_ONLY_DO_NOT_WRITE_LIVE`（ステージングのみ）。
-- OB正規化：**v9**（`ob_normalized_v9.json`、31本・2280点、OBあり 21ホール・空 6ホール）。v8 は 31本・2,234点。
+- OB正規化：**v9**（`ob_normalized_v9.json`、31本・2280点、OBあり 21ホール・空 6ホール）。R16ではOB幾何の変更がないため v10 は構築していない。
   - v9 md5 `6d943e844e4158beb6cdd867a50397c4`、181416 バイト。基底 v8 md5 `ff1eb6daad05e74b591acd03ff7144fe`（変更なし）。
-- HELD 4ホール：中H9（White 未検出）・西H7（White 未検出・OB全面HELD）・西H2（White／Red／Black 未検出）・東H4（Red 未検出）。
+- HELD 2ホール：西H7（Blue／White／Red 未検出・OB全面HELD）・西H2（Black／White／Red 未検出）。
 
-## Round 15 の変更（3ホール。ユーザー決定 2026-12-12 08:08 JST）
+## Round 16 の変更（2ホール解決。ユーザー至急指示 2026-12-12 10:03・10:06 JST）
 
-- 西H3：OB 86点・503.0m → **132点・701.9m**（ペン東側の脚を追加。R14線＋18.0m接続橋＋平滑化した脚46点・180.9m、1本の開いた線）。
-  - 東への短い分岐（約37m）は意味不明・林縁なしのため描かず、`west_h3_pen_east_branch` としてHELDに残した。
-  - 林縁が検証できない2区間（約10m＋約5m）はユーザーの連続したペン線で橋渡しして描き、座標と距離をパッチと報告書に明記。
-- 東H2：遠縁（ループ北縁・西縁）の帰属を東H2のOBとして確定。形状変更なし（OB 64点・412.2m）。
-- 東H3：遠縁（ループ南縁・西縁・東縁）の帰属を東H3のOBとして確定。形状変更なし（OB 82点・554.3m）。
-- 3ホールとも 4ゲート ALL PASS。全ティー ±18y 以内。ルート・ティー・ピンは変更なし。
-- R14 の未解決2件（西H3ペン東側の脚、東H2・H3遠縁の帰属）は両方とも解決済み。
+- 中H9（Par 5）：White 494.9y（公式488、+6.9）・Black 624.7y（公式618、+6.7）を新規採用し、全4ティーが揃った。Blue 562.2/566、Red 441.7/437。4ゲート ALL PASS、交差全0。
+  - 解けた鍵：GSI airphoto（簡易空中写真 z18、第3ヴィンテージ）で南東端のBlack候補とEパッドが分離（Esriでは合体成分）＋PGM図ティー矩形6個と衛星パッド6個の順序対応＋PGMドット色校正（赤＝Red、青＝Blue、黄＝Black）。
+  - PGM描画の無名追加グラウンド2個（521.0y／601.2y）は公式ヤーデージがないためHELD（Goldと断定しない）。Gold HELD継続。
+  - Black点は境界断片96713043の外側4.26m（パッドが断片先端をまたぐ。断片はOSMフェアウェイポリゴンのため棄却理由にせず記録）。
+  - OBはR7候補159点のまま（候補計上。ホール採用とOB採用は別）。
+- 東H4（Par 3）：Red 113.7y（公式120、−6.3）を新規採用。Esri淡色マスクが直径約11–13mの円形パッド（99.2m²）を検出。Blue 182.8/173、White 151.3/155。4ゲート ALL PASS、交差全0。
+  - RedパッドはEsri 2025でのみ明瞭（Bing不鮮明、GSI/airphoto不可視）。建設時期は未決。採用根拠はEsriパッド＋PGM赤ドット＋GORA小円形前方パッド＋ヤーデージ一致＋ティー線上位置の組合せ。
+  - Black HELD継続：東側パッドは実在し199.7y（公式215、−15.3、±18y内）だが、大きさがPGM R4（大・無ドット）に合いR5（小・黄ドット＝Black）に合わず、身元未検証のため不採用。
+  - OB東端HELD継続（林がカート道で断片化、延長は教訓1076に反する）。OBはR12線16点のまま。
+  - 形状ゲート：最大転向89.3°は第1頂点のティーグラウンド起点キンク（除くと33.5°）。両値を記録し判定基準を明示した（親・ユーザーの追認が望ましい）。ルートはR13から不変。
+- 西H7（Par 3）：新規採用0。Black（中確信）187.0y（−8.0、PASS）維持。Blue／White／Red HELD。blob B（GSIのみ、示唆Blueから6.6m、A→B間隔18.4y≒公式19y）は最有力Blue候補だが、マーカー点証拠が教訓1089基準に届かない。
+  - OB全面HELD継続：35駅×4ヴィンテージで33駅中1駅のみ10m以内一致（広がり18–54m）。GIF線71点・61.2mは林内側縁上ではない。南半分の部分線はR13基準の変更になるため描かず、ユーザー判断事項。
+- 西H2（Par 3）：新規採用0。Blue 142.9y（+1.9、PASS）維持。Black／White／Red HELD。4ヴィンテージともWhite／Red示唆点にパッド縁なし。PGM 4マーカー／GORA 3パッドの割当て不可。OB 28点・162.5m、交差なし。
+- 新しいサイト・手法：GSI airphoto（第3ヴィンテージ、82タイル全て実画像）が決定的。Esri Waybackは当該地点で現行Esriとバイト同一（別ヴィンテージにならない、陰性確定）。Canny／Hough・テンプレートマッチング・HSV k-means・マルチヴィンテージ差分・Watershedは判別力なし。Shot Naviは閲覧可能に復旧（2026-12-12確認）。
+- 過去記録の訂正：R13「PGM Blue→Black間隔+7.3y矛盾」は精密再測定で再現せず（探索帯が西H7最上段赤パッドを外していた）。R14「西H2・H3はBing z19範囲外」は既存ボックスの話で、Bingは両ホールを覆う。西H2 OB長は162.5m（R14パッチ注記160.0mは陳腐化）。境界断片包含は棄却基準として無効（採用済みティーが断片外2.5〜43.6mに実在）。
 
 ## 未解決・HELD（抜粋。詳細は各パッチの `held` を参照）
 
+- 西H7 OB南半分の部分線と、blob B のBlue採用：いずれも現行基準の変更を伴うため、ユーザー指示があるまで描かない・採用しない。
+- 東H4 Black（東側パッドの帰属）・OB東端・Redパッド建設時期：未確定。
+- 中H9 無名グラウンド2個（521.0y／601.2y）とGold：HELD。
 - 西H3 ペン東側の分岐（`west_h3_pen_east_branch`、約37m）：意味不明・林縁なし・1本の線に組込不可。ユーザー確認が必要。
 - 東H6 境界の西側接続部 約90m は直線補間（低確度）。土道の西端も不明瞭。
 - 中H3 南OBの折れ角（グリーン南 約30m）は補間コーナー。西端延長は林外のため不採用。
@@ -35,7 +46,7 @@
 | east_h1 | round13_patch_east_h1.json | `8bac3b7fd3cd217cf311faf4fb15c743` | 11834 | east_h1_finished_view_r13.png | `01ade6c6d9f5357d2bbfa13378b16ba2` | 1252339 |
 | east_h2 | round15_patch_east_h2.json | `11099f09146ef1787deb4ce8c5f882ed` | 27141 | east_h2_finished_view_r14.png | `7fcc3ec22b1d101e9806a504eebf3ab4` | 1284192 |
 | east_h3 | round15_patch_east_h3.json | `752858c55dfbd774098f8bc4d511a7ae` | 28771 | east_h3_finished_view_r14.png | `58c46a4449da5ab411f65777facac71d` | 1391557 |
-| east_h4 | round13_patch_east_h4.json | `d875046cf310d168092c83f801a9e6d6` | 11651 | east_h4_finished_view_r13.png | `a65ccd75353d949ddb4ebf362568e7b6` | 1759786 |
+| east_h4 | round16_patch_east_h4.json | `93612683ef73e6ef9e623187e0856966` | 13610 | east_h4_finished_view_r16.png | `a931384f2770f101af25df7462b5d1ee` | 1610413 |
 | east_h5 | round9_followup_patch_east_h5.json | `4d88b1313b6bf1148ba17b3f98e4c6f5` | 28033 | east_h5_finished_view_r9f.png | `165e41d77ae3c4a44c1d2f0624e0c088` | 1177400 |
 | east_h6 | round14_patch_east_h6.json | `2c1bf3420f007761de5c6ad469c9d90d` | 55691 | east_h6_finished_view_r14.png | `e1ea9a82faf8709274267913906bf55c` | 1288246 |
 | east_h7 | round13_patch_east_h7.json | `833b835220ad85dd04061bbf9f84d1b4` | 23250 | east_h7_finished_view_r13.png | `e570c334f587946b660bf56752c40d4a` | 3059209 |
@@ -49,7 +60,7 @@
 | middle_h6 | round14_patch_middle_h6.json | `105ed8047814d2e76ce57b4437769a8d` | 38422 | middle_h6_finished_view_r14.png | `a5ba36546df9f1c64e82333328a6a6ff` | 3770835 |
 | middle_h7 | round13_patch_middle_h7.json | `3f1e1aaeb8fe9045c314efb081478c44` | 13777 | middle_h7_finished_view_r13.png | `8fcfe7b02a00be8ef89f4d4b3580509d` | 2626572 |
 | middle_h8 | round14_patch_middle_h8.json | `8082d1068d34abfb8946b3d408bb75da` | 28846 | middle_h8_finished_view_r14.png | `2aa7adae50140632a95e085972dd165a` | 2010502 |
-| middle_h9 | round13_candidate_middle_h9.json | `686737f2805611a190e9c5adeaebd454` | 19465 | middle_h9_finished_view_r13.png | `849952a9d805eecf26af3b3aad525cd8` | 2312159 |
+| middle_h9 | round16_patch_middle_h9.json | `4240c2021bcd7c8a74fecf178a0f89cb` | 40365 | middle_h9_finished_view_r16.png | `8f27af6fcd842f0ecb0e1fdc95bd8394` | 2460737 |
 | west_h1 | round13_patch_west_h1.json | `5811cdd34374ee1d37a0ba09b9a77431` | 28011 | west_h1_finished_view_r13.png | `5920b39c2b0d14896956d08ddda96a66` | 3829120 |
 | west_h2 | round14_patch_west_h2.json | `bc15b4458ee39490dc0520c0f0079cd2` | 19974 | west_h2_finished_view_r14.png | `1709e69dcd7a481e5f2438b2f69bcfd3` | 1498220 |
 | west_h3 | round15_patch_west_h3.json | `d342f0afe5d3c6cf1c4a25b09c76c3a9` | 30893 | west_h3_finished_view_r15.png | `0cdf5eca18e94bd938d2df3c58855261` | 3882723 |
@@ -60,7 +71,7 @@
 | west_h8 | round13_patch_west_h8.json | `a1cc24cef58cbdc1d5b0d9a63b40d98e` | 16970 | west_h8_finished_view_r13.png | `1fecc1b640e9a063a9726053946ab419` | 4810815 |
 | west_h9 | round13_patch_west_h9.json | `29c5633ebd50ecc4fbd72208b862ba5b` | 15343 | west_h9_finished_view_r13.png | `4b1393294c69a0832b45afec6984cee8` | 2984451 |
 
-## 新旧比較図（Round 14：9枚、Round 15：1枚）
+## 新旧比較図（Round 14：9枚、Round 15：1枚、Round 16：2枚）
 
 | ファイル | md5 | サイズ |
 |---|---|---|
@@ -74,12 +85,14 @@
 | west_h2_ob_compare_r14.png | `106dec8c6e26ea1db233f2862dae7092` | 961179 |
 | west_h3_ob_compare_r14.png | `c0687b0ade466f86f5e7795485c561e9` | 4671547 |
 | west_h3_ob_compare_r15.png | `0f8b171fd25918297bf9008af1110bbd` | 4195718 |
+| middle_h9_ob_compare_r16.png | `5859c09169b1a339bd2627bbcd030bd1` | 2827278 |
+| east_h4_ob_compare_r16.png | `16595c1ac8e4cb70bad893d94ae27cca` | 1801726 |
 
 ## 備考
 
 - 東H5 の現行パッチは R9 フォローアップ（`round9_followup_patch_east_h5.json`）、完成図は R9f 版。
-- 中H9 の現行パッチは R13 候補版（`round13_candidate_middle_h9.json`）。HELDホールのため候補のまま。
+- 中H9・東H4 の現行パッチと完成図は R16 版。西H7・西H2 は HELD のため現行パッチは R13／R14 版のまま。
 - 作業フォルダ：`~/workspace/smartcaddie-imperial/`。OB v9 構築・検証スクリプト：
-  `work_phase2/round15_ob_build_v9.py`／`work_phase2/round15_ob_verify_v9.py`（検証2回実行、stdout バイト同一、105 PASS・0 FAIL、ALL_OK）。
-- 実行ログ：`~/workspace/goals/smartcaddie-pro/hidden_files/imperial-onboarding-2026-12-10.md` §47。
-- 設計書 v2.58（教訓1121〜1136）公開済み。Round 15 の教訓追加案は §47 および各班報告書を参照（設計書 v2.61 への反映は別途）。
+  `work_phase2/round15_ob_build_v9.py`／`work_phase2/round15_ob_verify_v9.py`（検証2回実行、stdout バイト同一、159 PASS・0 FAIL、ALL_OK）。
+- 実行ログ：`~/workspace/goals/smartcaddie-pro/hidden_files/imperial-onboarding-2026-12-10.md` §48。
+- 設計書 v2.62（教訓1156〜1161）公開済み。
