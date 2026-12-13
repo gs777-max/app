@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  VOLLEYBALL LEGENDS — 構成マップ（v1.4.4 時点。NEO-BROADCAST UI全面刷新・キャラ掛け合い8組コンビシナジー・全6種マルチエンディング＆スポーツ号外演出搭載）
+  VOLLEYBALL LEGENDS — 構成マップ（v1.4.5 時点。NEO-BROADCAST UI全面刷新・キャラ掛け合い8組コンビシナジー・全6種マルチエンディング＆スポーツ号外演出搭載）
   単一HTMLファイル。機能・コンテンツの改善はこの1ファイルを直す。
   詳細は HANDOFF.md、他AIへの依頼文は HANDOFF_TO_OTHER_AI.md を参照。
 
@@ -740,6 +740,16 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
 .v143-fb-preview[data-feedback="spotlight"] .v143-fb-box { opacity: .15; filter: grayscale(.95); }
 .v143-fb-preview[data-feedback="spotlight"] .v143-fb-box.v142-sel { opacity: 1; filter: none; background: linear-gradient(rgba(250,204,21,.30), rgba(250,204,21,.30)), linear-gradient(180deg, rgba(30,41,59,.96), rgba(8,13,24,.96)); outline: 3px solid #ffffff; outline-offset: -3px; box-shadow: 0 0 32px rgba(250,204,21,1); transform: scale(1.08); }
 .v143-fb-preview[data-feedback="invert"] .v143-fb-box.v142-sel { background: #f8fafc; color: #14100c; transform: translateY(-18px) scale(1.18); box-shadow: 0 18px 30px rgba(0,0,0,.7), 0 0 0 3px #facc15; }
+/* v1.4.5 phone card-name fitting: names were truncating (scrollWidth>clientWidth) at 390px */
+@media (max-width: 700px) {
+#combo-dock .combo-chip { padding-left: 4px; padding-right: 4px; }
+#combo-dock [id^="combo-name-"] { letter-spacing: -0.02em; }
+#combo-dock[data-count="4"] [id^="combo-name-"] { font-size: 12px; }
+#combo-dock[data-count="5"] [id^="combo-name-"] { font-size: 10.5px; }
+#combo-dock[data-count="6"] [id^="combo-name-"], #combo-dock[data-count="8"] [id^="combo-name-"], #combo-dock[data-count="9"] [id^="combo-name-"] { font-size: 10px; }
+#combo-dock[data-count="7"] [id^="combo-name-"] { font-size: 10.5px; }
+#combo-dock[data-count="10"] [id^="combo-name-"] { font-size: 9.5px; }
+}
 /* v1.4.4 unmistakable selection (Space demo level), all modes/counts/contexts */
 #combo-dock { margin-top: 46px; }
 #combo-dock .combo-chip.v142-sel { z-index: 5; }
@@ -831,7 +841,7 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="text-[10px] font-black tracking-[0.18em] text-[#ff8570] text-outline-dark">ROAD TO OLYMPIC</span>
-            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v1.4.4</span>
+            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v1.4.5</span>
           </div>
           <div class="font-sport text-[11px] sm:text-xs font-bold text-[#f6efe0] truncate text-outline-dark">3Dアリーナ中継 ／ スローリプレイ ／ AI実況</div>
         </div>
@@ -2725,7 +2735,7 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
     }
 
 
-    const APP_VERSION = 'v1.4.4';
+    const APP_VERSION = 'v1.4.5';
     const SAVE_KEY = 'vb_legends_commercial_master_v3';
     const SAVE_SLOTS_KEY = 'vb_legends_slots_v1';
     const ACTIVE_SLOT_KEY = 'vb_legends_active_slot_v1';
@@ -5317,6 +5327,7 @@ document.getElementById('context-action-text').textContent = chain.note;
 gameState.v140LastMove = {...move, context};
 gameState.v140PendingMove = null;
 gameState.v140PendingSlot = 0;
+if (slot) v145MarkSlotDirect(slot, context, move, move.taps || 1); else v145MarkForMove(move, context, move.taps || 1);
 updateComboDockUI();
 }
 function v140SelectSlot(slot) {
@@ -6001,6 +6012,49 @@ updateComboDockUI();
       }
     }
 
+/* v1.4.5: selection mark follows REAL play, not only dock taps.
+   Root cause of "not fixed": the mark was set only in the dock pointerdown
+   handler, so one-hand court-tap charge/execution (the normal way to play,
+   e.g. spike feint) never set it, and a stale dock mark never updated. */
+function v145MarkTierOf(move, taps) {
+if (!move) return taps >= 4? 'random': (taps === 3? 'high': 'normal');
+if (move.tier === 'dirty' || move.tier === 'random' || taps >= 4) return 'random';
+if (move.tier) return move.tier;
+return taps === 3? 'high': 'normal';
+}
+function v145SlotForTier(moves, tier, taps) {
+let idx = moves.findIndex(m => m.tier === tier);
+if (idx < 0 && tier === 'random') idx = Math.min(3, moves.length - 1);
+if (idx < 0 && tier === 'super') idx = moves.length - 1;
+if (idx < 0 && tier === 'special') idx = moves.length - 1;
+if (idx < 0) idx = Math.max(0, Math.min(moves.length - 1, (taps || 1) - 1));
+return idx + 1;
+}
+function v145MarkForMove(move, context, taps) {
+const key = context || gameState.v140ManualContext || getCurrentComboPhaseKey();
+const moves = v140DockMoves(key);
+if (!moves.length) return;
+const tier = v145MarkTierOf(move, taps);
+let slot = move? moves.findIndex(m => m.id === move.id) + 1: 0;
+if (!slot && taps === 2 && tier === 'normal') {
+const normals = moves.map((m, i) => m.tier === 'normal'? i + 1: 0).filter(Boolean);
+slot = normals[1] || normals[0] || 0;
+}
+if (!slot) slot = v145SlotForTier(moves, tier, taps);
+gameState.v142MarkSlot = slot;
+gameState.v142MarkPhase = key;
+gameState.v142MarkTier = tier;
+gameState.v142MarkTaps = taps || 1;
+v142ApplyMark();
+}
+function v145MarkSlotDirect(slot, context, move, taps) {
+if (!slot) return;
+gameState.v142MarkSlot = slot;
+gameState.v142MarkPhase = context || gameState.v140ManualContext || getCurrentComboPhaseKey();
+gameState.v142MarkTier = v145MarkTierOf(move, taps);
+gameState.v142MarkTaps = taps || 1;
+v142ApplyMark();
+}
 function v142ApplyMark() {
 const dockEl = document.getElementById('combo-dock');
 if (!dockEl) return;
@@ -6017,13 +6071,17 @@ if (i !== mark && ribbon) ribbon.remove();
 }
 }
      function updateComboDockUI() {
-const __sig = [getCurrentComboPhaseKey(), gameState.v140ManualContext || '', Math.round(gameState.overdriveGauge), gameState.zoneTimer > 0 ? 1 : 0, gameState.refereeWatching ? 1 : 0, gameState.v140PendingSlot, gameState.v142MarkSlot || 0, gameState.tacticIdx, gameState.scorePlayer, gameState.scoreCpu, v140HeatLevel(), Math.floor(gameState.refereeAlert / 15), JSON.stringify(v140Settings())].join('|');
-if (gameState.__v140DockSig === __sig && document.getElementById('combo-name-1') && document.getElementById('combo-name-1').textContent) { v142ApplyMark(); return; }
-gameState.__v140DockSig = __sig;
 const autoKey = getCurrentComboPhaseKey();
 const key = gameState.v140ManualContext || autoKey;
 gameState.comboPhaseKey = key;
 const moves = v140DockMoves(key);
+if (gameState.v142MarkSlot && gameState.v142MarkPhase && gameState.v142MarkPhase !== key && gameState.v142MarkTier) {
+gameState.v142MarkSlot = v145SlotForTier(moves, gameState.v142MarkTier, gameState.v142MarkTaps);
+gameState.v142MarkPhase = key;
+}
+const __sig = [key, gameState.v140ManualContext || '', Math.round(gameState.overdriveGauge), gameState.zoneTimer > 0 ? 1 : 0, gameState.refereeWatching ? 1 : 0, gameState.v140PendingSlot, gameState.v142MarkSlot || 0, gameState.tacticIdx, gameState.scorePlayer, gameState.scoreCpu, v140HeatLevel(), Math.floor(gameState.refereeAlert / 15), JSON.stringify(v140Settings())].join('|');
+if (gameState.__v140DockSig === __sig && document.getElementById('combo-name-1') && document.getElementById('combo-name-1').textContent) { v142ApplyMark(); return; }
+gameState.__v140DockSig = __sig;
 const dockCount = v141Count();
 const dockEl = document.getElementById('combo-dock');
 if (dockEl) dockEl.setAttribute('data-count', String(dockCount));
@@ -6039,7 +6097,7 @@ if (!mv) continue;
 const meta = V140_TIER_META[mv.tier] || V140_TIER_META.normal;
 const cost = v140SlotGaugeCost(mv, i);
 const locked = cost > 0 && gameState.overdriveGauge < cost && gameState.zoneTimer <= 0;
-if (nameEl) nameEl.textContent = mv.short || mv.name;
+if (nameEl) { nameEl.textContent = mv.short || mv.name; const __nl = (mv.short || mv.name || '').length; nameEl.style.fontSize = (window.innerWidth < 700 && __nl >= 7)? '9px': ((window.innerWidth < 700 && __nl === 6)? '10px': ''); }
 if (tierEl) {
 tierEl.textContent = `${mv.__recommended? '★おすすめ ': ''}${cost > 0? `${meta.label} ${cost}${locked? ' 🔒': ''}`: meta.label}`;
 tierEl.style.color = meta.color;
@@ -6060,7 +6118,7 @@ btn.classList.toggle('v140-context-active', btn.getAttribute('data-v140-context'
 const dotsEl = document.getElementById('combo-dots-indicator');
 if (dotsEl) {
 const heat = v140HeatLevel();
-dotsEl.textContent = `${V140_CONTEXT_LABELS[key]} ｜ 熱量${heat === 3? 'MAX': heat}${gameState.v142MarkSlot? ` ｜ ✓選択中 ${gameState.v142MarkSlot}番目`: ''}`;
+dotsEl.textContent = `${V140_CONTEXT_LABELS[key]} ｜ 熱量${heat === 3? 'MAX': heat}${gameState.v142MarkSlot? ` ｜ ✓選択中 ${gameState.v142MarkSlot}番目`: ''} ｜ ${APP_VERSION}`;
 dotsEl.className = 'font-black text-[10px] sm:text-xs text-amber-300 tracking-wider whitespace-nowrap';
 }
 }
@@ -7512,6 +7570,9 @@ body.innerHTML = `
           gameState.comboTaps = Math.max(1, Math.min(4, forcedCount));
           audio.playComboChime(gameState.comboTaps);
           updateComboDockUI();
+        } else if (!gameState.v140PendingMove) {
+          const __st = Math.max(1, gameState.comboTaps || 1);
+          v145MarkForMove(getMoveInfoForPhase('serve', __st), 'serve', __st);
         }
         launchPlayerServeToss(floorHit);
         return;
@@ -7531,6 +7592,11 @@ body.innerHTML = `
       updateComboDockUI();
 
       const mv = gameState.v140PendingMove || getMoveInfoForPhase(getCurrentComboPhaseKey(), nextTaps);
+      if (forcedCount === null && mv) {
+        if (gameState.v140PendingSlot) v145MarkSlotDirect(gameState.v140PendingSlot, gameState.v140PendingContext, mv, nextTaps);
+        else v145MarkForMove(mv, gameState.v140ManualContext || getCurrentComboPhaseKey(), nextTaps);
+        updateComboDockUI();
+      }
       if (mv) {
         document.getElementById('context-action-text').textContent = `【${nextTaps}回チャージ】${mv.name} — ${mv.desc}`;
       }
@@ -7677,6 +7743,11 @@ const beforeTouch = gameState.touchCount;
 const beforeVel = gameState.ballVel.clone();
 const result = executeOneHandActionCore(floorHit, swipePowerMult, comboCount);
 const acted = gameState.phase!== beforePhase || gameState.touchCount!== beforeTouch || gameState.ballVel.distanceToSquared(beforeVel) > 0.04;
+if (acted) {
+if (pendingSlot) v145MarkSlotDirect(pendingSlot, pendingContext, pendingMove, comboCount);
+else v145MarkForMove(getMoveInfoForPhase(pendingContext, Math.max(1, Math.min(4, comboCount || 1))), gameState.v140ManualContext || pendingContext, Math.max(1, Math.min(4, comboCount || 1)));
+updateComboDockUI();
+}
 if (pendingMove && acted && gameState.phase!== 'serve_toss') {
 v140AfterExecuted(pendingMove, pendingSlot, pendingContext);
 } else if (!pendingMove && acted && comboCount >= 3) {
@@ -9928,6 +9999,7 @@ updateComboDockUI();
         btn.__v141PressTimer = setTimeout(() => btn.classList.remove('v141-pressed'), 480);
         gameState.v142MarkSlot = parseInt(btn.getAttribute('data-combo-pick'), 10);
         gameState.v142MarkPhase = gameState.v140ManualContext || getCurrentComboPhaseKey();
+        { const __dm = v140DockMoves(gameState.v142MarkPhase)[gameState.v142MarkSlot - 1]; gameState.v142MarkTier = v145MarkTierOf(__dm, __dm && __dm.taps); gameState.v142MarkTaps = (__dm && __dm.taps) || 1; }
         clearTimeout(gameState.__v142MarkTimer);
         v142ApplyMark();
         if (gameState.screen !== 'playing') return;

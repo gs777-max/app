@@ -21,6 +21,22 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v1.4.5** (2026-12-13): selection mark now follows real one-hand
+  play. Root cause of "marker never appears" (all contexts, PC and
+  phone): the mark was set only by tapping the dock itself, while
+  normal play charges/executes moves by tapping the court, which
+  never set or updated it (and a stale dock mark never moved).
+  Court-tap charge, drag execution and move execution now mark the
+  corresponding dock slot (A gold/red marker main, B spotlight /
+  C invert selectable, same strength), remapped to the equivalent
+  tier slot when the context auto-switches, persisting until the
+  next tap. Verified with court-taps-only play, an existing save
+  with feedbackStyle C (invert) preselected, and cheat mode + C,
+  in serve/receive/toss/spike/block after execution. Phone card
+  names no longer truncate at 390px (smaller fitted name font);
+  match status line now shows the version. `index.html` md5
+  `9b26134cfaf98924f83a6df6d7683237` (10,128 lines, 600,672 bytes).
+
 - **v1.4.4** (2026-12-13): unmistakable click-selection display in all
   dock modes (tier/free/auto), counts 4-10 and contexts, A marker main
   with B spotlight / C invert selectable. Selected card: solid gold
