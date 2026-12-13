@@ -21,6 +21,22 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v1.4.6** (2026-12-13): two new selectable options in pre-match
+  settings and pause, both default OFF, persisted additively under
+  `saveData.v140`. 「全スロット必殺技」 makes every dock slot a
+  special move (counts 4-10, all contexts, all dock modes
+  tier/free/auto; Random slot also becomes a special, random-pick
+  selection applies again when OFF). Distinct theme specials per
+  slot (mixed/independent theme selections respected, school-
+  exclusive special included), gauge costs scaled left-to-right
+  (5 slots: 10/20/35/50/100; right end is 超必殺100 and triggers
+  ZONE), locked display when gauge is insufficient, court-tap
+  charge marks and executes the corresponding special slot.
+  「ゲージ常にMAX」 pins the gauge at MAX (100) at all times, so
+  specials are usable from the very start and consumption never
+  reduces it; HUD shows MAX. OFF restores exact v1.4.5 behaviour.
+  `index.html` md5 `996918fe94c249e101eb05312fd0ebed` (10,253 lines, 609,922 bytes).
+
 - **v1.4.5** (2026-12-13): selection mark now follows real one-hand
   play. Root cause of "marker never appears" (all contexts, PC and
   phone): the mark was set only by tapping the dock itself, while

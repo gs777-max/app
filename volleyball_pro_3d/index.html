@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  VOLLEYBALL LEGENDS — 構成マップ（v1.4.5 時点。NEO-BROADCAST UI全面刷新・キャラ掛け合い8組コンビシナジー・全6種マルチエンディング＆スポーツ号外演出搭載）
+  VOLLEYBALL LEGENDS — 構成マップ（v1.4.6 時点。NEO-BROADCAST UI全面刷新・キャラ掛け合い8組コンビシナジー・全6種マルチエンディング＆スポーツ号外演出搭載）
   単一HTMLファイル。機能・コンテンツの改善はこの1ファイルを直す。
   詳細は HANDOFF.md、他AIへの依頼文は HANDOFF_TO_OTHER_AI.md を参照。
 
@@ -841,7 +841,7 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="text-[10px] font-black tracking-[0.18em] text-[#ff8570] text-outline-dark">ROAD TO OLYMPIC</span>
-            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v1.4.5</span>
+            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v1.4.6</span>
           </div>
           <div class="font-sport text-[11px] sm:text-xs font-bold text-[#f6efe0] truncate text-outline-dark">3Dアリーナ中継 ／ スローリプレイ ／ AI実況</div>
         </div>
@@ -1119,6 +1119,8 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
 <div id="v141-dock-preview" class="text-[11px] font-bold text-slate-200 bg-slate-950/70 border border-white/15 px-2.5 py-2"></div>
 <div class="flex flex-wrap items-center gap-1" id="v142-feedback-seg"></div>
 <div id="v143-feedback-preview"></div>
+<div id="v146-allspecial-seg" class="flex flex-wrap items-center gap-1"></div>
+<div id="v146-gaugemax-seg" class="flex flex-wrap items-center gap-1"></div>
 <div id="v142-random-pick"></div>
 <div id="v141-free-picks"></div>
 </section>
@@ -1594,6 +1596,8 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
         <div id="v141-pause-note" class="text-[10px] font-bold text-slate-300"></div>
         <div id="v142-pause-feedback" class="flex flex-wrap gap-1"></div>
         <div id="v143-pause-feedback-preview"></div>
+        <div id="v146-pause-allspecial" class="flex flex-wrap items-center gap-1"></div>
+        <div id="v146-pause-gaugemax" class="flex flex-wrap items-center gap-1"></div>
         <div id="v142-pause-random" class="flex flex-wrap items-center gap-1"></div>
       </div>
       <div class="space-y-2.5 pt-2">
@@ -2735,7 +2739,7 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
     }
 
 
-    const APP_VERSION = 'v1.4.5';
+    const APP_VERSION = 'v1.4.6';
     const SAVE_KEY = 'vb_legends_commercial_master_v3';
     const SAVE_SLOTS_KEY = 'vb_legends_slots_v1';
     const ACTIVE_SLOT_KEY = 'vb_legends_active_slot_v1';
@@ -4934,7 +4938,7 @@ schoolMode: 'theme', schoolId: 'kekkai', positionSchoolId: 'spiker', freeBuild: 
 specialMode: 'linked', specialTheme: 'kekkai', specialPick50: '', specialPick100: '', mixedSpecials: [],
 tacticId: 'power', setPlan: ['power', 'speed', 'defense'], advisorPersonality: 'attack',
 immersionIntensity: 'standard', poolTab: 'spiker', equippedHigh: {},
-displayCount: 5, dockMode: 'tier', dockRandom: true, dockFreeBuild: [], feedbackStyle: 'marker', dockRandomPick: ''
+displayCount: 5, dockMode: 'tier', dockRandom: true, dockFreeBuild: [], feedbackStyle: 'marker', dockRandomPick: '', allSpecial: false, gaugeAlwaysMax: false
 };
 }
 function v140Settings() {
@@ -4951,9 +4955,13 @@ if (typeof saveData.v140.dockRandomPick !== 'string') saveData.v140.dockRandomPi
 if (!['tier', 'free', 'auto'].includes(saveData.v140.dockMode)) saveData.v140.dockMode = 'tier';
 if (typeof saveData.v140.dockRandom !== 'boolean') saveData.v140.dockRandom = true;
 if (!Array.isArray(saveData.v140.dockFreeBuild)) saveData.v140.dockFreeBuild = [];
+if (typeof saveData.v140.allSpecial !== 'boolean') saveData.v140.allSpecial = false;
+if (typeof saveData.v140.gaugeAlwaysMax !== 'boolean') saveData.v140.gaugeAlwaysMax = false;
 return saveData.v140;
 }
 function v140Persist() { persistSaveData(true);}
+function v146GaugeMaxOn() { return !!v140Settings().gaugeAlwaysMax; }
+function v146PinGauge() { if (v146GaugeMaxOn()) gameState.overdriveGauge = 100; }
 function v140AllSpecialMoves() {
 return Object.values(V140_SPECIAL_THEMES).flatMap(t => t.moves.map(m => ({...m, theme: t.id, themeName: t.name, color: t.color})));
 }
@@ -5063,6 +5071,67 @@ const extra = poolAll.find(m => m.context === context && (m.tier === 'normal' ||
 || poolAll.find(m => !used.has(m.id)) || normals[1];
 return { normals, styleHigh, high, posHigh, borderline1, borderline2, borderline3, random, extra: {...extra} };
 }
+
+const V146_ALLSPECIAL_COSTS = {4:[10,25,50,100],5:[10,20,35,50,100],6:[10,15,25,35,50,100],7:[10,15,20,30,40,50,100],8:[10,15,20,25,35,40,50,100],9:[10,15,20,25,30,35,40,50,100],10:[10,15,20,25,30,35,40,45,50,100]};
+function v146SpecialPool(context) {
+const s = v140Settings();
+const theme = V140_SPECIAL_THEMES[v140ActiveThemeId()];
+const pool = [];
+const seen = new Set();
+const push = m => { if (m && !seen.has(m.id)) { seen.add(m.id); pool.push({...m}); } };
+// mixed-theme build first (respected where feasible)
+if (s.specialMode === 'mixed') s.mixedSpecials.map(v140FindMove).filter(Boolean).forEach(push);
+// independent picks are placed explicitly later; still include in pool
+// school-exclusive special variant for this context (theme schools)
+if (s.schoolMode === 'theme') {
+const pair = V140_SCHOOL_EXCLUSIVE[s.schoolId][context].high;
+if (!theme.moves.some(m => m.short === pair[1])) push({ id: `school_${s.schoolId}_${context}_special`, name: pair[0] + '・必殺', short: pair[1], context, tier: 'special', power: 1.14, desc: `${V140_SPECIAL_THEMES[s.schoolId].schoolName}専用必殺技`, chain: '連携成功で威力+12%', theme: s.schoolId, color: theme.color });
+}
+// active theme: context-matching specials, context supers, other specials, other supers
+const tm = theme.moves.map(m => ({...m, theme: theme.id, color: theme.color}));
+tm.filter(m => m.context === context && m.tier === 'special').forEach(push);
+tm.filter(m => m.context === context && m.tier === 'super').forEach(push);
+tm.filter(m => m.tier === 'special').forEach(push);
+tm.filter(m => m.tier === 'super').forEach(push);
+// other themes as overflow so 10 distinct slots always fill
+Object.values(V140_SPECIAL_THEMES).forEach(t => { if (t.id !== theme.id) t.moves.forEach(m => push({...m, theme: t.id, color: t.color})); });
+return pool;
+}
+function v146AllSpecialComposition(context) {
+const s = v140Settings();
+const count = v141Count();
+const costs = V146_ALLSPECIAL_COSTS[count];
+const pool = v146SpecialPool(context);
+let chosen = [];
+if (s.dockMode === 'free') {
+const picked = (s.dockFreeBuild || []).map(v140FindMove).filter(m => m && ['special','super'].includes(m.tier));
+const seen = new Set();
+picked.forEach(m => { if (!seen.has(m.id) && chosen.length < count - 1) { seen.add(m.id); chosen.push({...m}); } });
+pool.forEach(m => { if (chosen.length < count && !seen.has(m.id)) { seen.add(m.id); chosen.push(m); } });
+} else {
+chosen = pool.slice(0, count);
+}
+// independent-theme picks: 50 pick at the 50-cost slot, 100 pick at right end
+if (s.specialMode === 'independent') {
+const place = (id, idx) => {
+const mv = id ? v140FindMove(id) : null;
+if (!mv || idx < 0 || idx >= count) return;
+const dup = chosen.findIndex(m => m.id === mv.id);
+if (dup === idx) return;
+if (dup >= 0) { const tmp = chosen[idx]; chosen[idx] = chosen[dup]; chosen[dup] = tmp; }
+else chosen[idx] = {...mv};
+};
+place(s.specialPick50, costs.indexOf(50));
+place(s.specialPick100, count - 1);
+}
+const moves = chosen.slice(0, count).map((m, i) => ({...m, context, tier: i === count - 1 ? 'super' : 'special', __gaugeCost: costs[i], __allSpecial: true}));
+if (s.dockMode === 'auto') {
+let rec = 0;
+moves.forEach((m, i) => { if (gameState.zoneTimer > 0 || gameState.overdriveGauge >= costs[i]) rec = i; });
+moves[rec].__recommended = true;
+}
+return moves;
+}
 function v141TierComposition(context) {
 const s = v140Settings();
 const count = v141Count();
@@ -5080,6 +5149,7 @@ if (count === 9) return [src.normals[0], src.normals[1], src.styleHigh, R, src.h
 return [src.normals[0], src.normals[1], src.styleHigh, R, src.normals[2], src.high, src.borderline1, src.borderline2, special, superMove];
 }
 function v141FreePositions(count, random) {
+if (v140Settings().allSpecial) { const pos = []; for (let i = 1; i < count; i++) pos.push(i); return pos; }
 const fixed = new Set();
 if (random) fixed.add(4);
 if (count <= 7) fixed.add(count === 4? 3: count);
@@ -5120,6 +5190,7 @@ return moves;
 }
 function v140DockMoves(context) {
 const s = v140Settings();
+if (s.allSpecial) return v146AllSpecialComposition(context);
 if (s.dockMode === 'free') return v141FillFree(context, s.dockFreeBuild);
 if (s.dockMode === 'auto') return v141AutoComposition(context);
 if (s.schoolMode === 'free' && s.freeBuild.length) return v141FillFree(context, s.freeBuild);
@@ -5128,6 +5199,7 @@ return v141TierComposition(context);
 function v140DockMovesDefault(context) { return v141TierComposition(context);}
 function v140SlotGaugeCost(move, slot) {
 if (!move) return 0;
+if (typeof move.__gaugeCost === 'number') return move.__gaugeCost;
 if (move.tier === 'super') return 100;
 if (move.tier === 'special') return 50;
 return 0;
@@ -5157,6 +5229,16 @@ fbEl.innerHTML = '<span class="text-[11px] font-black text-slate-200">選択表�
 fbEl.querySelectorAll('[data-v142-pause-feedback]').forEach(b => b.addEventListener('click', () => { s.feedbackStyle = b.getAttribute('data-v142-pause-feedback'); v140Persist(); v141RenderPauseCount(); updateComboDockUI();}));
 }
 v143RenderFeedbackPreview(document.getElementById('v143-pause-feedback-preview'));
+const asPause = document.getElementById('v146-pause-allspecial');
+if (asPause) {
+asPause.innerHTML = '<span class="text-[11px] font-black text-amber-300">全スロット必殺技：</span>' + [[false,'OFF 通常構成'],[true,'ON 全部必殺技']].map(([v,label]) => `<button data-v146-pause-allspecial="${v?1:0}" class="v140-seg ${s.allSpecial === v? 'v140-seg-active': ''}">${label}</button>`).join('') + (s.allSpecial? '<span class="text-[10px] font-bold text-slate-300">ランダム枠も必殺技になります</span>': '');
+asPause.querySelectorAll('[data-v146-pause-allspecial]').forEach(b => b.addEventListener('click', () => { s.allSpecial = b.getAttribute('data-v146-pause-allspecial') === '1'; v140Persist(); v141RenderPauseCount(); updateComboDockUI();}));
+}
+const gmPause = document.getElementById('v146-pause-gaugemax');
+if (gmPause) {
+gmPause.innerHTML = '<span class="text-[11px] font-black text-amber-300">ゲージ常にMAX：</span>' + [[false,'OFF 通常'],[true,'ON 常にMAX']].map(([v,label]) => `<button data-v146-pause-gaugemax="${v?1:0}" class="v140-seg ${s.gaugeAlwaysMax === v? 'v140-seg-active': ''}">${label}</button>`).join('');
+gmPause.querySelectorAll('[data-v146-pause-gaugemax]').forEach(b => b.addEventListener('click', () => { s.gaugeAlwaysMax = b.getAttribute('data-v146-pause-gaugemax') === '1'; v146PinGauge(); v140Persist(); v141RenderPauseCount(); updateOverdriveHUD(); updateComboDockUI();}));
+}
 const rpPause = document.getElementById('v142-pause-random');
 if (rpPause) {
 const pickedP = s.dockRandomPick? Object.values(DIRTY_TRICK_POOL).flat().find(d => d.id === s.dockRandomPick): null;
@@ -5342,7 +5424,8 @@ document.getElementById('context-action-text').textContent = `🔒 ${move.name} 
 showCallout('LOCKED', 'text-slate-300', `ゲージ${cost}%必要`);
 return;
 }
-if (cost === 50) { gameState.overdriveGauge = Math.max(0, gameState.overdriveGauge - 50); updateOverdriveHUD();}
+if (cost > 0 && cost < 100 && gameState.zoneTimer <= 0 && !v146GaugeMaxOn()) { gameState.overdriveGauge = Math.max(0, gameState.overdriveGauge - cost); updateOverdriveHUD();}
+v146PinGauge();
 if (cost === 100) activateZoneAwakening();
 gameState.v140PendingMove = move;
 gameState.v140PendingSlot = slot;
@@ -5406,6 +5489,16 @@ if (modeSeg) modeSeg.innerHTML = seg([
 { id: 'tier', label: 'A 階級優先（主軸）'}, { id: 'free', label: 'B 自由編成'}, { id: 'auto', label: 'C おまかせ自動'}
 ], s.dockMode, 'data-v141-mode')
 + `<button data-v141-random="1" class="v140-seg ${s.dockRandom? 'v140-seg-active': ''}">🎲ランダム：${s.dockRandom? '4番目に固定': '外す'}</button>`;
+const asSeg = document.getElementById('v146-allspecial-seg');
+if (asSeg) asSeg.innerHTML = '<span class="text-[11px] font-black text-amber-300">全スロット必殺技：</span>' + seg([
+{ id: 'off', label: 'OFF 通常構成（初期値）'}, { id: 'on', label: 'ON 全部必殺技'}
+], s.allSpecial? 'on': 'off', 'data-v146-allspecial')
++ (s.allSpecial? '<span class="text-[10px] font-bold text-slate-300">全枠が必殺技（右端は超必殺100、左ほど低コスト）。ランダム枠も必殺技になり、ランダム技選定はOFF時に有効です。</span>': '');
+const gmSeg = document.getElementById('v146-gaugemax-seg');
+if (gmSeg) gmSeg.innerHTML = '<span class="text-[11px] font-black text-amber-300">ゲージ常にMAX：</span>' + seg([
+{ id: 'off', label: 'OFF 通常ゲージ（初期値）'}, { id: 'on', label: 'ON 常にMAX'}
+], s.gaugeAlwaysMax? 'on': 'off', 'data-v146-gaugemax')
++ (s.gaugeAlwaysMax? '<span class="text-[10px] font-bold text-slate-300">最初から必殺技・超必殺技が使えます。消費してもMAXのままです。</span>': '');
 const fbSeg = document.getElementById('v142-feedback-seg');
 if (fbSeg) fbSeg.innerHTML = '<span class="text-[11px] font-black text-slate-200">クリック選択の表示：</span>' + seg([
 { id: 'marker', label: 'A マーカー常駐（主軸）'}, { id: 'spotlight', label: 'B スポットライト'}, { id: 'invert', label: 'C 色反転＋飛び出し'}
@@ -5423,17 +5516,17 @@ const comp = v140DockMoves('serve').map((m, i) => `${i + 1}.${(V140_TIER_META[m.
 const modeNote = s.dockMode === 'tier'? '数を選べば構成も固定で決まります。必殺・超必殺は右端側で位置固定。'
 : (s.dockMode === 'free'? '必殺系（7個までは必殺→超必殺の進化1枠、8個以上は必殺・超必殺の2枠）と、ランダム入り時は4番目が固定。残りを自由編成できます。'
 : '流派・戦術・局面・警戒度で中身を自動最適化。★おすすめが光り、警戒が高いと反則枠を通常技へ自動回避します。');
-preview.innerHTML = `<b class="text-[#fde047]">表示${v141Count()}個の構成（サーブ局面の例）</b> ${comp}<br>${modeNote}${s.dockRandom? ' ランダムは必ず4番目です。' + (s.dockRandomPick? ' ランダム技は選定済みです。': ''): ' ランダムは外しています（4番目は反則ギリギリ）。'}`;
+preview.innerHTML = `<b class="text-[#fde047]">表示${v141Count()}個の構成（サーブ局面の例）</b> ${comp}<br>${s.allSpecial? '全スロット必殺技ON：全枠必殺技、コストは左から' + V146_ALLSPECIAL_COSTS[v141Count()].join('→') + '（右端は超必殺100でZONE発動）。ランダム枠も必殺技です。': modeNote + (s.dockRandom? ' ランダムは必ず4番目です。' + (s.dockRandomPick? ' ランダム技は選定済みです。': ''): ' ランダムは外しています（4番目は反則ギリギリ）。')}`;
 }
 const freePicks = document.getElementById('v141-free-picks');
 if (freePicks) {
 if (s.dockMode === 'free') {
 const freeMax = v141FreePositions(v141Count(), s.dockRandom).length;
-const chosen = s.dockFreeBuild.map(v140FindMove).filter(Boolean);
-freePicks.innerHTML = `<div class="text-[11px] font-black text-[#fde047] mb-1">自由編成（${chosen.length}/${freeMax}枠）— 未選択の枠は階級優先の構成で埋まります</div>
+const chosen = s.dockFreeBuild.map(v140FindMove).filter(m => m && (!s.allSpecial || ['special','super'].includes(m.tier)));
+freePicks.innerHTML = `<div class="text-[11px] font-black text-[#fde047] mb-1">自由編成（${chosen.length}/${freeMax}枠）— ${s.allSpecial? '必殺技から編成（右端の超必殺は固定）。未選択枠はテーマ必殺技で埋まります': '未選択の枠は階級優先の構成で埋まります'}</div>
 <div class="flex flex-wrap gap-1 mb-1">${chosen.map((m, i) => `<span class="v140-chip v140-chip-active">${m.short || m.name}</span>`).join('') || '<span class="text-[11px] text-slate-300">未編成（階級優先の初期編成）</span>'}</div>
 <div class="flex flex-wrap gap-1 max-h-32 overflow-y-auto pro-scroll pr-1">
-${catalog.filter(m => !['special', 'super', 'random'].includes(m.tier)).slice(0, 140).map(m => `<button data-v141-free-move="${m.id}" class="v140-chip ${s.dockFreeBuild.includes(m.id)? 'v140-chip-active': ''}">${m.short || m.name}</button>`).join('')}
+${catalog.filter(m => s.allSpecial? ['special','super'].includes(m.tier): !['special', 'super', 'random'].includes(m.tier)).slice(0, 140).map(m => `<button data-v141-free-move="${m.id}" class="v140-chip ${s.dockFreeBuild.includes(m.id)? 'v140-chip-active': ''}">${m.short || m.name}</button>`).join('')}
 </div>`;
 } else {
 freePicks.innerHTML = '';
@@ -5593,6 +5686,8 @@ panel.querySelectorAll('[data-v141-count]').forEach(b => b.addEventListener('cli
 panel.querySelectorAll('[data-v141-mode]').forEach(b => b.addEventListener('click', () => { s.dockMode = b.getAttribute('data-v141-mode'); v140Persist(); v140RenderPreMatch(); updateComboDockUI();}));
 panel.querySelectorAll('[data-v141-random]').forEach(b => b.addEventListener('click', () => { s.dockRandom = !s.dockRandom; v140Persist(); v140RenderPreMatch(); updateComboDockUI();}));
 panel.querySelectorAll('[data-v142-feedback]').forEach(b => b.addEventListener('click', () => { s.feedbackStyle = b.getAttribute('data-v142-feedback'); v140Persist(); v140RenderPreMatch(); updateComboDockUI();}));
+panel.querySelectorAll('[data-v146-allspecial]').forEach(b => b.addEventListener('click', () => { s.allSpecial = b.getAttribute('data-v146-allspecial') === 'on'; v140Persist(); v140RenderPreMatch(); updateComboDockUI();}));
+panel.querySelectorAll('[data-v146-gaugemax]').forEach(b => b.addEventListener('click', () => { s.gaugeAlwaysMax = b.getAttribute('data-v146-gaugemax') === 'on'; v146PinGauge(); v140Persist(); v140RenderPreMatch(); updateOverdriveHUD(); updateComboDockUI();}));
 panel.querySelectorAll('[data-v142-random-pick]').forEach(b => b.addEventListener('click', () => { s.dockRandomPick = b.getAttribute('data-v142-random-pick'); v140Persist(); v140RenderPreMatch(); updateComboDockUI();}));
 panel.querySelectorAll('[data-v142-random-reroll]').forEach(b => b.addEventListener('click', () => { const all = Object.values(DIRTY_TRICK_POOL).flat(); s.dockRandomPick = all[Math.floor(Math.random() * all.length)].id; v140Persist(); v140RenderPreMatch(); updateComboDockUI();}));
 panel.querySelectorAll('[data-v142-random-clear]').forEach(b => b.addEventListener('click', () => { s.dockRandomPick = ''; v140Persist(); v140RenderPreMatch(); updateComboDockUI();}));
@@ -5606,6 +5701,7 @@ v140Persist(); v140RenderPreMatch(); updateComboDockUI();
 }
 function v140InitMatchState() {
 const s = v140Settings();
+v146PinGauge();
 gameState.v140PendingMove = null;
 gameState.v140PendingSlot = 0;
 gameState.v140PendingContext = 'serve';
@@ -5624,6 +5720,7 @@ updateComboDockUI();
 }
 function v140Tick(dt) {
 if (gameState.screen!== 'playing') return;
+if (v146GaugeMaxOn() && gameState.overdriveGauge < 100) { gameState.overdriveGauge = 100; updateOverdriveHUD(); updateComboDockUI(); }
 if (gameState.tacticCooldown > 0) gameState.tacticCooldown = Math.max(0, gameState.tacticCooldown - dt);
 gameState.refereeGazeTimer -= dt;
 if (gameState.refereeGazeTimer <= 0) {
@@ -6034,6 +6131,15 @@ function v145MarkForMove(move, context, taps) {
 const key = context || gameState.v140ManualContext || getCurrentComboPhaseKey();
 const moves = v140DockMoves(key);
 if (!moves.length) return;
+if (v140Settings().allSpecial) {
+const slot = Math.max(1, Math.min(moves.length, taps || 1));
+gameState.v142MarkSlot = slot;
+gameState.v142MarkPhase = key;
+gameState.v142MarkTier = moves[slot - 1].tier;
+gameState.v142MarkTaps = taps || 1;
+v142ApplyMark();
+return;
+}
 const tier = v145MarkTierOf(move, taps);
 let slot = move? moves.findIndex(m => m.id === move.id) + 1: 0;
 if (!slot && taps === 2 && tier === 'normal') {
@@ -6076,7 +6182,12 @@ const key = gameState.v140ManualContext || autoKey;
 gameState.comboPhaseKey = key;
 const moves = v140DockMoves(key);
 if (gameState.v142MarkSlot && gameState.v142MarkPhase && gameState.v142MarkPhase !== key && gameState.v142MarkTier) {
+if (v140Settings().allSpecial) {
+gameState.v142MarkSlot = Math.max(1, Math.min(moves.length, gameState.v142MarkSlot));
+gameState.v142MarkTier = moves[gameState.v142MarkSlot - 1] ? moves[gameState.v142MarkSlot - 1].tier : gameState.v142MarkTier;
+} else {
 gameState.v142MarkSlot = v145SlotForTier(moves, gameState.v142MarkTier, gameState.v142MarkTaps);
+}
 gameState.v142MarkPhase = key;
 }
 const __sig = [key, gameState.v140ManualContext || '', Math.round(gameState.overdriveGauge), gameState.zoneTimer > 0 ? 1 : 0, gameState.refereeWatching ? 1 : 0, gameState.v140PendingSlot, gameState.v142MarkSlot || 0, gameState.tacticIdx, gameState.scorePlayer, gameState.scoreCpu, v140HeatLevel(), Math.floor(gameState.refereeAlert / 15), JSON.stringify(v140Settings())].join('|');
@@ -6650,15 +6761,17 @@ body.innerHTML = `
         if (vig) vig.classList.remove('hidden');
       } else {
         if (bar) bar.style.width = `${val}%`;
-        if (txt) txt.textContent = `${val}%`;
+        if (txt) txt.textContent = v146GaugeMaxOn() ? 'MAX' : `${val}%`;
         if (btn) btn.classList.toggle('hidden', val < 100);
         if (vig) vig.classList.add('hidden');
       }
     }
 
     function activateZoneAwakening() {
+      v146PinGauge();
       if (gameState.overdriveGauge < 100 || gameState.zoneTimer > 0) return;
       gameState.overdriveGauge = 0;
+      v146PinGauge();
       gameState.zoneTimer = 10.0;
       gameState.hitStopTimer = 0.08;
       gameState.cameraShake = 0.42;
@@ -7750,6 +7863,17 @@ updateComboDockUI();
 }
 if (pendingMove && acted && gameState.phase!== 'serve_toss') {
 v140AfterExecuted(pendingMove, pendingSlot, pendingContext);
+} else if (!pendingMove && acted && v140Settings().allSpecial && gameState.phase!== 'serve_toss') {
+const __moves = v140DockMoves(pendingContext);
+const __slot = Math.max(1, Math.min(__moves.length, comboCount || 1));
+const __mv = __moves[__slot - 1];
+const __cost = v140SlotGaugeCost(__mv, __slot);
+if (__mv && (gameState.zoneTimer > 0 || gameState.overdriveGauge >= __cost)) {
+if (__cost >= 100) activateZoneAwakening();
+else if (__cost > 0 && gameState.zoneTimer <= 0 && !v146GaugeMaxOn()) { gameState.overdriveGauge = Math.max(0, gameState.overdriveGauge - __cost); updateOverdriveHUD(); }
+v146PinGauge();
+v140AfterExecuted(__mv, __slot, pendingContext);
+}
 } else if (!pendingMove && acted && comboCount >= 3) {
 const mv = getMoveInfoForPhase(pendingContext, comboCount);
 if (mv) v140TriggerImmersion(comboCount === 4? 'decisive': 'special', mv);
@@ -9662,6 +9786,7 @@ return result;
       gameState.pointStreakPlayer = 0;
       const sbuff = gameState.storyMatchBuff;
       gameState.overdriveGauge = (sbuff && sbuff.zoneStart) ? sbuff.zoneStart : 0;
+      v146PinGauge();
       if (sbuff && sbuff.perfectBonus) gameState.skillBonus.perfectWindow += sbuff.perfectBonus;
       updateOverdriveHUD();
       updateRallyStreakHUD();
