@@ -4530,6 +4530,21 @@
       const hole = holeList[currentHoleIndex];
       if (!hole) return;
 
+      // ★ v24.25: 仮座標ホールでは距離・番手を読み上げない。HUD／ヘッダー／
+      //   SNSカードは仮座標の計算値（仮ティー→仮ピンの153y・プリセットPar）を
+      //   出さない設計だが、音声だけがその153yと番手を読み上げていた。
+      //   位置データ未取得であることだけを案内する。
+      if (hole.placeholder) {
+        const text = `第${hole.h}ホールは位置データ未取得のため、距離と番手の音声案内はできません。`;
+        const ut = new SpeechSynthesisUtterance(text);
+        ut.lang = 'ja-JP';
+        ut.rate = 1.05;
+        ut.pitch = 1.0;
+        window.speechSynthesis.speak(ut);
+        showCalibrationToast(`🗣️ 音声案内中: ${text.slice(0, 24)}...`);
+        return;
+      }
+
       const distToTee = calcDistanceYards(userCoord, currentTeeCoord);
       const isAtTee = distToTee < 35;
       const currentYard = calcDistanceYards(currentTeeCoord, currentPinCoord);
