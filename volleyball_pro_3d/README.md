@@ -21,6 +21,23 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v1.4.7** (2026-12-13): two new selectable options in pre-match
+  settings and pause, both default OFF, persisted additively under
+  `saveData.v140`. 「4クリックで止まらない」 removes the court-tap
+  charge cap of 4: taps keep counting up to the display count
+  (4-10; at count 4 the cap stays 4), the selection marker moves
+  slot by slot, status shows the charge count (MAX at the cap),
+  slots 5+ execute the corresponding dock move with its gauge
+  cost. OFF is exact legacy behaviour (cap 4, fast commit at 4).
+  「必殺技3カテゴリ自動選択」 auto-fills every slot with a random
+  special move balanced evenly across the three themes
+  結界/気弾/圧点 (5 slots 2/2/1, 7 slots 3/2/2, 10 slots 4/3/3),
+  distinct moves, shuffled positions, right end stays 超必殺100;
+  turning it ON also enables 「全スロット必殺技」. Re-rolled at
+  match start, with a 🎲引き直し button in settings and pause;
+  each card shows its category. `index.html` md5
+  `fb7e7f72c759db9068e4000c6af3f942` (10,348 lines, 618,736 bytes).
+
 - **v1.4.6** (2026-12-13): two new selectable options in pre-match
   settings and pause, both default OFF, persisted additively under
   `saveData.v140`. 「全スロット必殺技」 makes every dock slot a
