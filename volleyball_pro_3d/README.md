@@ -21,6 +21,23 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v1.4.9** (2026-12-14): phone match-HUD compaction (CSS only,
+  `max-width: 700px`; desktop untouched). Measured at 390x844 on
+  v1.4.8, the top HUD stack ended at y=260px (31% of the screen): the
+  invisible speed badge reserved a whole row, tactic/formation
+  buttons wrapped to two lines (47px tall, 布陣 split vertically),
+  and the athlete/referee/ZONE chips each took their own row. Now the
+  speed badge is a broadcast-style overlay pop above the dock (no
+  reserved row), the utility buttons stay on one 34px nowrap row,
+  chips share rows (athlete+referee, ZONE+guide), and the scoreboard
+  gives its saved padding to the opponent name (あおばジュニアVC no
+  longer truncated). Top HUD now ends at y=146px, freeing 114px of
+  court. Longest states together (VERY HARD + いかさま戦術 + 6v6 ROT
+  + card badge + rally pill + ZONE button + speed pop) wrap to
+  y=239px with no horizontal overflow. No IDs added/removed (310),
+  save keys unchanged, no behaviour change. `index.html` md5
+  `e846e5547d61f79b9a384ae105ae3220` (10,464 lines, 627,767 bytes).
+
 - **v1.4.8** (2026-12-13): 「ビデオ判定（VAR）」ON/OFF option in
   pre-match settings and pause, default ON (exact v1.4.7 behaviour),
   persisted additively as `saveData.v140.varEnabled` (old saves ON).
