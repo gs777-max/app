@@ -21,6 +21,29 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v1.4.2** (2026-12-13): unmistakable click-selection display +
+  display count 4-10, from user feedback that the v1.4.1 transient
+  gold flash still did not show which box was selected. `index.html`
+  md5 `cd445a18aacb90c1821f2bd7681f83b2` (10,013 lines, 589,815 bytes).
+  Selection feedback styles selectable in pre-match settings and
+  pause: A marker-resident (default; big gold triangle + check badge
+  + white/gold double frame, stays until the next phase), B
+  spotlight (selected slot bright, others dimmed to 20%), C invert
+  + pop-out (white card, dark text, lifted 1.15x). All instant on
+  pointerdown, no added input delay. Display count now
+  4 / 5 / 6 / 7 / 8 / 9 / 10 (default 5); mode A tier-priority as
+  main, B free-build and C auto-optimised selectable at every
+  count (390px: 7 = 4+3, 9 = 5+4 with wider bottom cards; 1280px
+  one row). Special slot merges special->super up to 7 slots and
+  splits at 8+. Random stays slot 4 by default with the removal
+  toggle kept (slot 4 becomes a borderline move, no duplicates).
+  New in all modes A/B/C: random-move selection button in pre-match
+  settings (pick any of the 20 dirty tricks, re-roll, or back to
+  auto-random; pause screen has re-roll/clear); the selected move
+  shows in the Random slot and persists. All 292 v1.4.1 IDs kept
+  (4 new IDs added), save keys unchanged, new settings additive
+  under `saveData.v140` (old saves default to 5 / tier / Random on /
+  marker / auto-random).
 - **v1.4.1** (2026-12-13): selectable move display count, from user
   feedback that 8 on-screen moves was too many. `index.html` md5
   `3df1e62a1741edccf4325e44b5e02bb3` (9,926 lines, 579,845 bytes). Display count
