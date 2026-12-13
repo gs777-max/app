@@ -2,17 +2,17 @@
 
 > このファイルは、VOLLEYBALL LEGENDS の開発を引き継ぐ人・AIのための構成書です。
 > 他AIに改修を頼むときは、このファイルと `HANDOFF_TO_OTHER_AI.md`（依頼文・禁止事項）も一緒に渡してください。
-> 版数：v1.1.0（2026-12-11）
+> 版数：v1.4.8（2026-12-13）※構成マップの行番号は旧版の目安。現行 index.html は10,409行、画面ID 310個
 
 ---
 
 ## 1. 概要
 
 - アプリ名：**VOLLEYBALL LEGENDS: ROAD TO OLYMPIC — COMMERCIAL MASTER EDITION**
-- 形式：単一HTMLファイル（`index.html`、約4,700行）＋ `assets/` 配下のモデル
+- 形式：単一HTMLファイル（`index.html`、10,409行、624,536バイト、md5 `cea140604079f691024d92699d54158a`）＋ `assets/` 配下のモデル
 - 公開先：GitHub Pages（`https://gs777-max.github.io/app/volleyball_pro_3d/`）
 - 対応：スマホ（390px）・デスクトップ（1280px〜）
-- 商用化前提。キャラは「映える」ようにかっこよく（トゥーン調を維持し、写実にはしない）。
+- 商用化前提（2026-12-13 ユーザー指示：3Dキャラのビジュアル・体型・動きをリアルで自然に高品質に、画面を商用ゲーム水準にかっこよく）。デザインは NEO-BROADCAST（暗い紺＋金）。全169技、流派（結界／気弾／圧点）、必殺技36、反則ギリギリ＋ビデオ判定、戦術、没入演出、表示数4〜10（既定5）、イレギュラー選択一式まで実装済み。詳細と禁止事項は `HANDOFF_TO_OTHER_AI.md`、改善依頼は `IMPROVEMENT_REQUESTS.md` を参照。
 
 ## 2. ファイル構成
 
@@ -23,7 +23,7 @@ volleyball_pro_3d/
   HANDOFF.md                  このファイル（構成書）
   HANDOFF_TO_OTHER_AI.md      他AIへの改修依頼文（禁止事項つき）
   assets/
-    shoma.glb                 翔馬のモデル（421KB、Blender製）
+    shoma.glb                 翔馬のモデル v5.1（2,458,192バイト、36,374 tris）
     rin.glb … aoi.glb         未制作（フォールバックで表示）
     hdri/
       olympic_arena.hdr       未取得（ステージ7のみ参照。無ければ RoomEnvironment）
@@ -72,13 +72,13 @@ volleyball_pro_3d/
 ## 5. 触ってはいけないもの
 
 - `SAVE_KEY`（`vb_legends_commercial_master_v3`）と旧キー `vb_legends_onehand_save_v2` の読み込み。
-- 既存の `id="..."`（約116か所の `getElementById` が参照）。
+- 既存の `id="..."`（310個。追加のみ可）。セーブキー4つ（`vb_legends_commercial_master_v3` / `vb_legends_onehand_save_v2` / `vb_legends_slots_v1` / `vb_legends_active_slot_v1`）。
 - `ASSET_MANIFEST` のパスとアニメーション名、`buildBodyMesh()` のフォールバック。
 - `CHARACTER_ROSTER` / `CAREER_STAGES` / `SKILLS` の構造（項目追加は可、削除・改名は不可）。
 - `OnlineNet` の通信内容（送るデータの名前・形）。
 - 外部ライブラリのURL・バージョン（Three.js `esm.sh/three@0.164.1`、Tailwind `cdn.tailwindcss.com`、PeerJS `1.5.4`、canvas-confetti `1.9.3`）。
 - 単一HTMLの構成（ファイルを分割しない）。PWA関連（インラインアイコン・Blob URLマニフェスト）。
-- デザインの方向性（スポーツ雑誌／チケットスタブ風、色 `#0d0b08` / `#e63b2e` / `#f6efe0`）。
+- デザインの方向性（NEO-BROADCAST：暗い紺＋金。旧・紙の編集デザイン色 `#0d0b08` / `#e63b2e` / `#f6efe0` には戻さない）。確定仕様（表示数既定5、ランダム既定4番目、選択マーカーはコートタップ経路でも必須、イレギュラー既定値、ビデオ判定既定ON）。
 
 ## 6. 検証手順（リリース前の絶対条件）
 
@@ -90,8 +90,8 @@ volleyball_pro_3d/
 
 ## 7. 既知の制限（未確認・未実施）
 
-- ゲームが自動再生するアニメーションは `Idle` のみ。`Run` / `Jump` / `Spike` など他のクリップはファイルに存在するが、試合中の見え方は未確認。
-- オンライン対戦は2台での端末間接続が未検証。現状はゲストがホスト側のCPU設定と対戦する形。
-- 6v6 の追加3人はフォーメーション／ローテーション層のみで、本格的な6人AIではない。
+- クリップ切替はコード実装済みだが、試合中の各クリップの見え方の通し確認は部分的。必殺カットイン（ゲージ50/100）とZONEの実発動、VARチャレンジ発動、チャージ10回到達は未実測。
+- オンライン対戦はゲスト入力振り分けまでコード実装済みだが、2台での端末間接続は未検証。
+- 6v6 は6人全員のラリーAIまでコード実装済みだが、実試合の通し確認は未実施。5点先取・結果画面までの通し確認も未実施。
 - サービスワーカーなし（オフライン起動は未保証）。
 - 実機（スマホGPU・タップ感触）での FPS は未計測。
