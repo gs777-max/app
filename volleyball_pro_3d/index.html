@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  VOLLEYBALL LEGENDS — 構成マップ（v1.4.8 時点。NEO-BROADCAST UI全面刷新・キャラ掛け合い8組コンビシナジー・全6種マルチエンディング＆スポーツ号外演出搭載）
+  VOLLEYBALL LEGENDS — 構成マップ（v1.4.9 時点。NEO-BROADCAST UI全面刷新・キャラ掛け合い8組コンビシナジー・全6種マルチエンディング＆スポーツ号外演出搭載）
   単一HTMLファイル。機能・コンテンツの改善はこの1ファイルを直す。
   詳細は HANDOFF.md、他AIへの依頼文は HANDOFF_TO_OTHER_AI.md を参照。
 
@@ -654,6 +654,61 @@
         width: 100%;
       }
     }
+    /* --- v1.4.9 phone HUD compaction (<=700px only; desktop untouched) ---
+       Measured at 390x844 on v1.4.8: the top HUD stack ended at y=260px
+       (31% of the screen) because the invisible speed badge reserved a
+       whole row, the tactic/formation buttons wrapped into two lines
+       (47px tall, 布陣 split vertically), and the athlete/referee/ZONE
+       chips each took their own row. Below: the speed badge becomes a
+       broadcast-style overlay pop above the dock (no reserved row),
+       utility buttons stay on one nowrap row, chips share rows, and the
+       scoreboard gives its saved padding to the opponent name
+       (あおばジュニアVC was truncated at 85px). Long states (VERY HARD,
+       いかさま戦術, 6v6 ROT, card badge) wrap to a second compact row
+       instead of overflowing. No IDs, save data or behaviour change. */
+    @media (max-width: 700px) {
+      #hud-layer > div:first-child { row-gap: 4px; }
+      /* scoreboard: tighter cells, wider opponent name */
+      #hud-layer > div:first-child > div:first-child > div:first-child { padding-left: 6px; padding-right: 6px; }
+      #hud-layer > div:first-child > div:first-child > div:nth-child(2),
+      #hud-layer > div:first-child > div:first-child > div:nth-child(3) { padding: 4px 7px; gap: 5px; }
+      #hud-stage-tag { font-size: 9px; white-space: nowrap; }
+      #hud-opponent-name { max-width: 112px; font-size: 11.5px; }
+      /* utility cluster: one compact row */
+      #hud-layer > div:first-child > div:last-child { row-gap: 4px; column-gap: 4px; }
+      #speed-badge {
+        position: absolute; right: 6px; bottom: 150px; z-index: 30;
+        pointer-events: none;
+      }
+      #hud-difficulty-badge, #rotation-indicator {
+        font-size: 9px; padding: 3px 5px; white-space: nowrap;
+      }
+      #hud-layer > div:first-child > div:last-child > div:last-child { gap: 3px; flex-wrap: wrap; }
+      #btn-tactic, #btn-formation {
+        font-size: 10px; padding: 7px 6px; min-height: 34px; white-space: nowrap;
+      }
+      #btn-camera, #btn-voice-match, #btn-bloom-match,
+      #btn-bgm-match, #btn-sound, #btn-pause {
+        font-size: 12px; padding: 7px 4px; min-height: 34px; white-space: nowrap;
+      }
+      /* chips: share rows instead of one row each */
+      #hud-layer > div:nth-child(2) { margin-top: 4px; }
+      #hud-layer > div:nth-child(2) > div:first-child { gap: 4px; }
+      #active-athlete-chip, #referee-alert-chip, #overdrive-chip {
+        padding: 4px 7px; gap: 4px;
+      }
+      #chip-gender-badge { font-size: 9px; padding: 1px 4px; }
+      #chip-name { font-size: 12px; white-space: nowrap; }
+      #chip-lv { font-size: 9px; }
+      #referee-alert-chip > span, #overdrive-chip > span { font-size: 9px; white-space: nowrap; }
+      #referee-alert-chip > div, #overdrive-chip > div { width: 30px; }
+      #referee-alert-val, #overdrive-val { font-size: 11px; }
+      #referee-gaze-label, #var-challenge-label, #referee-card-badge {
+        font-size: 8.5px; padding: 1px 3px; white-space: nowrap;
+      }
+      #btn-move-guide { font-size: 9.5px; padding: 5px 7px; white-space: nowrap; }
+      #rally-streak-pill { padding: 4px 7px; font-size: 10px; white-space: nowrap; }
+    }
  
 /* --- v1.4.0 large-scale renovation --- */
 #combo-dock { width: min(1180px, 100%); max-width: 1180px; grid-template-columns: repeat(5, minmax(0,1fr));}
@@ -841,7 +896,7 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="text-[10px] font-black tracking-[0.18em] text-[#ff8570] text-outline-dark">ROAD TO OLYMPIC</span>
-            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v1.4.8</span>
+            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v1.4.9</span>
           </div>
           <div class="font-sport text-[11px] sm:text-xs font-bold text-[#f6efe0] truncate text-outline-dark">3Dアリーナ中継 ／ スローリプレイ ／ AI実況</div>
         </div>
@@ -2747,7 +2802,7 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
     }
 
 
-    const APP_VERSION = 'v1.4.8';
+    const APP_VERSION = 'v1.4.9';
     const SAVE_KEY = 'vb_legends_commercial_master_v3';
     const SAVE_SLOTS_KEY = 'vb_legends_slots_v1';
     const ACTIVE_SLOT_KEY = 'vb_legends_active_slot_v1';
