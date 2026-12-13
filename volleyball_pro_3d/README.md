@@ -21,6 +21,15 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v1.4.4** (2026-12-13): unmistakable click-selection display in all
+  dock modes (tier/free/auto), counts 4-10 and contexts, A marker main
+  with B spotlight / C invert selectable. Selected card: solid gold
+  (A/B) or white inversion (C), big red ▼, red ✓ badge, red 選択中
+  ribbon and status line; mark persists until the next dock tap (the
+  v1.4.3 4-second expiry and translucent gold overlay were why users
+  still could not see it). `index.html` md5
+  `7162d9cb8543c594f0cd1c00abc8873b` (10,056 lines, 596,487 bytes).
+
 - **v1.4.3** (2026-12-13): click-selection display fix, from user
   feedback that the v1.4.2 A/B/C selector seemed to do nothing.
   `index.html` md5 `6fd1d4dd89a398117b248ed4cc492b5c` (10,036 lines,
