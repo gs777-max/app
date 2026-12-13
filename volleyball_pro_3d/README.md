@@ -21,6 +21,24 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v1.4.8** (2026-12-13): 「ビデオ判定（VAR）」ON/OFF option in
+  pre-match settings and pause, default ON (exact v1.4.7 behaviour),
+  persisted additively as `saveData.v140.varEnabled` (old saves ON).
+  OFF removes VAR challenges, video-judgement stoppages, the 要VAR
+  stamp and VAR cards from both borderline-foul moves and dirty
+  tricks; borderline moves stay usable and the referee alert meter
+  still accumulates for display only. HUD shows `VAR OFF` instead of
+  the remaining-challenge count. Turning OFF during a VAR check
+  cancels it and resumes play. Also 「イレギュラー一括」 bulk
+  switch (pre-match + pause): ON enables 全スロット必殺技 +
+  ゲージ常にMAX + 4クリックで止まらない + 必殺技3カテゴリ自動選択
+  and turns ビデオ判定 OFF together; OFF restores all-normal
+  (VAR ON). Individual toggles remain usable afterwards; the bulk
+  control shows a mixed state when only some are on. State derives
+  from the individual fields, no extra save semantics.
+  `index.html` md5
+  `cea140604079f691024d92699d54158a` (10,409 lines, 624,536 bytes).
+
 - **v1.4.7** (2026-12-13): two new selectable options in pre-match
   settings and pause, both default OFF, persisted additively under
   `saveData.v140`. 「4クリックで止まらない」 removes the court-tap
