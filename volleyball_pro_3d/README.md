@@ -21,6 +21,22 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v1.4.3** (2026-12-13): click-selection display fix, from user
+  feedback that the v1.4.2 A/B/C selector seemed to do nothing.
+  `index.html` md5 `6fd1d4dd89a398117b248ed4cc492b5c` (10,036 lines,
+  593,034 bytes). Root cause: the selected-box mark was cleared on
+  every phase/context change, and contexts auto-switch constantly
+  during a rally (receive/toss/attack/block), so in real play the
+  mark vanished within a fraction of a second; the settings screen
+  also had no preview, so changing A/B/C showed nothing there. Fix:
+  the mark now stays until the next dock tap (max 4 s) regardless of
+  phase changes, with a bigger triangle/check badge and thicker
+  frame (A), stronger dimming of the other boxes (B, 15%), and a
+  bigger invert pop-out (C); a live preview row under the selector
+  in pre-match settings and the pause screen shows the chosen style
+  immediately. Zero added input delay. All 296 v1.4.2 IDs kept
+  (2 new preview IDs added), save keys unchanged, no new save
+  fields.
 - **v1.4.2** (2026-12-13): unmistakable click-selection display +
   display count 4-10, from user feedback that the v1.4.1 transient
   gold flash still did not show which box was selected. `index.html`
