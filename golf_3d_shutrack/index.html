@@ -2410,13 +2410,19 @@
       // では 7I のスピン 7280rpm や PW のスピンロフト 50° が目盛り上限に張り付き、
       // 理想バンドごと見切れていた。バンドが旧目盛り内に収まるクラブ (1W) は
       // 従来の目盛りのまま。最高到達点は実測値が 46yds を超える場合のみ伸ばす。
+      // 2026-12-14: 低速・高速側の見切れも解消。理想条件スイープ (6クラブ×
+      // CHS25-62) で apex バンドが下限8yds未満になる組合せが42通り・上限46ydsを
+      // 超える組合せが43通り、スピンバンド下限が1400rpm未満になる組合せが5通り
+      // あり、バンドと実測値が目盛り端に張り付いていた。目盛りはバンドと実測値の
+      // 両方を含むまでだけ伸ばす。既定値と1Wツアー速度の目盛りは不変
+      // (PWツアー速度のボールスピード下限のみ、バンド下限の見切れ解消で45→43)。
       const sl = shot.optRanges.spinLoft;
       const gauges = [
-        { title: 'スピンロフト', unit: 'deg', min: sl.min < 8 ? sl.min - 5 : 8, max: sl.max > 28 ? sl.max + 5 : 28, val: shot.spinLoft, fmt: shot.spinLoft.toFixed(1), optMin: sl.min, optMax: sl.max },
-        { title: 'ボールスピード', unit: 'm/s', min: Math.floor(shot.chs * 1.25), max: Math.ceil(shot.chs * 1.54), val: shot.ballSpeed, fmt: shot.ballSpeed.toFixed(1), optMin: shot.optRanges.ballSpeed.min, optMax: shot.optRanges.ballSpeed.max },
-        { title: '打出角', unit: 'deg', min: 6, max: shot.optRanges.launchV.max > 24 ? shot.optRanges.launchV.max + 5 : 24, val: shot.launchV, fmt: shot.launchV.toFixed(1), optMin: shot.optRanges.launchV.min, optMax: shot.optRanges.launchV.max },
-        { title: 'スピン量', unit: 'rpm', min: 1400, max: shot.optRanges.spin.max > 5200 ? shot.optRanges.spin.max + 500 : 5200, val: shot.spinRate, fmt: String(shot.spinRate), optMin: shot.optRanges.spin.min, optMax: shot.optRanges.spin.max },
-        { title: '最高到達点', unit: 'yds', min: 8, max: shot.apexYards > 46 ? Math.ceil(shot.apexYards) + 4 : 46, val: shot.apexYards, fmt: shot.apexYards.toFixed(1), optMin: shot.optRanges.apex.min, optMax: shot.optRanges.apex.max }
+        { title: 'スピンロフト', unit: 'deg', min: Math.min(sl.min < 8 ? sl.min - 5 : 8, Math.floor(shot.spinLoft) - 2), max: Math.max(sl.max > 28 ? sl.max + 5 : 28, Math.ceil(shot.spinLoft) + 2), val: shot.spinLoft, fmt: shot.spinLoft.toFixed(1), optMin: sl.min, optMax: sl.max },
+        { title: 'ボールスピード', unit: 'm/s', min: Math.min(Math.floor(shot.chs * 1.25), Math.floor(shot.ballSpeed) - 1, Math.floor(shot.optRanges.ballSpeed.min)), max: Math.max(Math.ceil(shot.chs * 1.54), Math.ceil(shot.ballSpeed) + 1), val: shot.ballSpeed, fmt: shot.ballSpeed.toFixed(1), optMin: shot.optRanges.ballSpeed.min, optMax: shot.optRanges.ballSpeed.max },
+        { title: '打出角', unit: 'deg', min: Math.min(6, Math.floor(shot.launchV) - 1), max: Math.max(shot.optRanges.launchV.max > 24 ? shot.optRanges.launchV.max + 5 : 24, Math.ceil(shot.launchV) + 2), val: shot.launchV, fmt: shot.launchV.toFixed(1), optMin: shot.optRanges.launchV.min, optMax: shot.optRanges.launchV.max },
+        { title: 'スピン量', unit: 'rpm', min: Math.min(1400, Math.floor((Math.min(shot.optRanges.spin.min, shot.spinRate) - 200) / 100) * 100), max: Math.max(shot.optRanges.spin.max > 5200 ? shot.optRanges.spin.max + 500 : 5200, Math.ceil((shot.spinRate + 200) / 100) * 100), val: shot.spinRate, fmt: String(shot.spinRate), optMin: shot.optRanges.spin.min, optMax: shot.optRanges.spin.max },
+        { title: '最高到達点', unit: 'yds', min: Math.max(0, Math.min(8, Math.floor(Math.min(shot.optRanges.apex.min, shot.apexYards)) - 1)), max: Math.max(46, shot.optRanges.apex.max + 2, shot.apexYards > 46 ? Math.ceil(shot.apexYards) + 4 : 46), val: shot.apexYards, fmt: shot.apexYards.toFixed(1), optMin: shot.optRanges.apex.min, optMax: shot.optRanges.apex.max }
       ];
 
       const colW = w / gauges.length;
@@ -3367,7 +3373,15 @@
             club: item.params.club, chs: item.params.chs, aoa: item.params.aoa,
             clubPath: item.params.clubPath, faceAngle: item.params.faceAngle,
             dynamicLoft: item.params.dynamicLoft, dynamicLie: item.params.dynamicLie,
-            impactOffset: item.params.impactOffset, impactHeight: item.params.impactHeight
+            impactOffset: item.params.impactOffset, impactHeight: item.params.impactHeight,
+            // 環境とロフト連動も保存する (2026-12-14)。従来は保存しておらず、
+            // 向かい風5m/sで記録したショットが再読込時に無風で再計算され
+            // キャリーが約10y・トータルが約20y変わっていた。連動OFFで手動設定
+            // したロフトも、再表示時に連動ONだと上書きされていた。
+            autoCoupleLoft: item.params.autoCoupleLoft,
+            tempC: item.params.tempC, pressureHpa: item.params.pressureHpa,
+            altitudeM: item.params.altitudeM, airDensity: item.params.airDensity,
+            windSpeedMs: item.params.windSpeedMs, windDirDeg: item.params.windDirDeg
           }
         }));
         window.localStorage.setItem(SHOT_HISTORY_STORAGE_KEY, JSON.stringify({ version: 1, savedAt: new Date().toISOString(), shots }));
@@ -3430,7 +3444,14 @@
         chs: num(p.chs, 44.4), aoa: num(p.aoa, 0), clubPath: num(p.clubPath, 0),
         faceAngle: num(p.faceAngle, 0), dynamicLoft: num(p.dynamicLoft, 13),
         dynamicLie: num(p.dynamicLie, 56), impactOffset: num(p.impactOffset, 0),
-        impactHeight: num(p.impactHeight, 0)
+        impactHeight: num(p.impactHeight, 0),
+        // 環境が保存されていない旧データは標準環境 (20°C・無風・ρ1.204) で
+        // 再計算する (従来の表示と同一)。連動の記録がない旧データは保存済み
+        // ロフトをそのまま使うためOFF扱いにする。
+        autoCoupleLoft: p.autoCoupleLoft === true,
+        tempC: num(p.tempC, 20.0), pressureHpa: num(p.pressureHpa, 1013.25),
+        altitudeM: num(p.altitudeM, 25), airDensity: num(p.airDensity, 1.204),
+        windSpeedMs: num(p.windSpeedMs, 0.0), windDirDeg: num(p.windDirDeg, 180)
       };
       const merged = { ...state, ...params };
       return {
@@ -3564,6 +3585,10 @@
         row.addEventListener('click', (e) => {
           if (e.target.classList.contains('shot-vis-toggle') || e.target.closest('.shot-delete-btn')) return;
           Object.assign(state, item.params);
+          // 復元した環境・ロフト連動を入力UIにも反映する (2026-12-14)
+          const chkAutoLoft = document.getElementById('chk-auto-loft');
+          if (chkAutoLoft) chkAutoLoft.checked = !!state.autoCoupleLoft;
+          updateWeatherBadges();
           recalculateAndRefreshUI(true);
           // Mobile: close the drawer so the restored shot's 3D trajectory is visible (same as FAB)
           if (window.matchMedia('(max-width: 768px)').matches) {
@@ -4057,7 +4082,11 @@
         params: {
           club: state.club, chs: state.chs, aoa: state.aoa, clubPath: state.clubPath,
           faceAngle: state.faceAngle, dynamicLoft: state.dynamicLoft, dynamicLie: state.dynamicLie,
-          impactOffset: state.impactOffset, impactHeight: state.impactHeight
+          impactOffset: state.impactOffset, impactHeight: state.impactHeight,
+          autoCoupleLoft: state.autoCoupleLoft,
+          tempC: state.tempC, pressureHpa: state.pressureHpa,
+          altitudeM: state.altitudeM, airDensity: state.airDensity,
+          windSpeedMs: state.windSpeedMs, windDirDeg: state.windDirDeg
         },
         shot,
         color,
