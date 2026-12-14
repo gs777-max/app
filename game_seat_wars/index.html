@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   SEAT WARS ― 満員電車椅子取合戦 (単一ファイル版)
-  Version: 1.5.6
+  Version: 1.5.7
   Created: 20261107
   Three.js (CDN) によるブラウザ3D FPS。音楽は Internet Archive API から情景に合うクラシックをランダム再生。
   v1.1.0 (20261107): 路線・乗車駅セレクト、十字キー/Enter操作、スマホのタッチ操作（ジョイスティック/視点ドラッグ/ボタン）を復活。
@@ -22,6 +22,7 @@
   v1.5.4 (20261203): 窓外景色の多様化 — 駅通過時に流れる駅スラブが無地の箱＋黄色ラインだけだったのを、駅名ボード（3枚・プラットフォーム駅名標と同一内容、駅変更で描き直し）＋広告ポスター（2枚）にし、窓帯 y1.55–2.35 に収まる看板として取り付けた。看板は明暗サイクルでスラブと同じ明るさに連動し、トンネルでは暗く駅では明るい。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.5 (20261207): ホーム両端への吊り下げ駅名標の追加 — 中央の吊り下げ駅名標はスポーン付近でしか読めず、60mホームの端まで歩くと駅名を確認できなかった。両端（x=±14）に中央と同一サイズ・同一高さの両面吊り下げ駅名標を2枚追加し、3枚すべてが同一テクスチャを共有するため駅変更で一斉に描き直される。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.6 (20261211): トンネル明暗サイクルの強調 — 窓外景色の明るさが絶対時刻サイクルだけで決まり、駅停車中でも暗期に入ると窓の外が真っ暗になっていた。ドア開放中は明るさの目標値を1.0に固定（駅停車＝明るいホーム）し、トンネル下限を0.13→0.08に深めて駅とのコントラストを強め、目標値への追従を指数イージングにして到着・発車の明暗変化が滑らかになるようにした。走行中の34sサイクルは維持。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
+  v1.5.7 (20261215): 酔い軽減（prefers-reduced-motion対応） — OSの「動きを減らす」設定が有効な端末では、カメラの揺れ（疲労スウェイ・歩行ボブ・車両スウェイ・レール継ぎ目の衝撃）と加速時のFOVキックを通常の3割に抑え、画面遷移のトランジションも止める。状態を揺れで伝える設計は方向・相対変化を残して維持し、設定OFF時は従来と完全同一。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
 -->
 <html lang="ja">
 <head>
@@ -29,7 +30,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SEAT WARS ― 満員電車椅子取合戦</title>
 <style>
-  /* ============ SEAT WARS v1.5.6 — RUSH HOUR OPS ============
+  /* ============ SEAT WARS v1.5.7 — RUSH HOUR OPS ============
      ゼロベース刷新。旧ガラスモーフィズムを全廃し、東京の鉄道運行ボードを
      モチーフにしたフラット＆ソリッドなUIに。半透明・ぼかし・グラデーション
      は使わない。面は不透明、角は小さく、影はハードなオフセット。
@@ -167,6 +168,11 @@
     #btnStart{font-size:18px;}
     .fortune{font-size:36px;}
   }
+  /* v1.5.7: OSの「動きを減らす」設定では画面遷移の動きを止める（カメラの揺れはJS側で3割に抑制） */
+  @media (prefers-reduced-motion: reduce){
+    #vignette,#fadeblack,#halo{transition:none;}
+    #touchBtns button:active{transform:none;}
+  }
 </style>
 </head>
 <body>
@@ -193,7 +199,7 @@
     <header class="mast">
       <div class="eyebrow">TOKYO COMMUTER BATTLE<span class="eyebrow-ja">通勤サバイバル</span></div>
       <h1>SEAT WARS</h1>
-      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.6</span></div>
+      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.7</span></div>
       <p class="lede">朝の首都圏。座席は、戦場だ。一人称視点でホームの陣取りから乗車ダッシュ、下車予測の心理戦、そして着席防衛戦を戦い抜き、目的地まで生き延びろ。画面にゲージはない。視界の揺れ・心音・赤い視界が、あなたの状態を物語る。</p>
     </header>
     <section class="howto">
@@ -756,6 +762,11 @@ function freeSeatOf(n){if(n.seat>=0){seats[n.seat].takenBy=null;n.seat=-1;}n.gro
 const player={x:0,z:5.2,yaw:0,pitch:0,tYaw:0,tPitch:0,vx:0,vz:0,inside:false,speedWalk:3.8};
 /* v1.4.0 motion-feel state */
 let _bobPh=0,_swayEnv=0,_joltT=0,_joltNext=6,_swayRollNow=0;
+/* v1.5.7 reduced motion: OSの「動きを減らす」設定が有効ならカメラ運動を3割に抑える。
+   揺れで状態を伝える設計のため0にはせず、方向と相対変化は残す。設定変更にも追従。 */
+const _rmMQ=(window.matchMedia?window.matchMedia("(prefers-reduced-motion: reduce)"):null);
+let _rmK=(_rmMQ&&_rmMQ.matches)?0.3:1;
+if(_rmMQ&&_rmMQ.addEventListener)_rmMQ.addEventListener("change",e=>{_rmK=e.matches?0.3:1;});
 let lookSens=1.0;try{const _sv=parseFloat(localStorage.getItem("seatwars_sens"));if(_sv>=0.5&&_sv<=1.5)lookSens=_sv;}catch(e){}
 camera.position.set(player.x,1.62,player.z);
 /* pointer lock look */
@@ -1089,12 +1100,12 @@ function updatePlayer(dt){const st=stats();
   if(player.inside&&!G.seated){const s=nearestFreeSeat(0.85);if(s)trySit();}
   /* camera: seated = fixed low, standing = sway grows with fatigue */
   const sway=G.seated?0.004:(1-G.hp/100)*0.05+((keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight||joy.active)?0.012:0.004);
-  const bobY=Math.sin(G.time*7)*sway,bobR=Math.sin(G.time*5.3)*sway*0.6;
+  const bobY=Math.sin(G.time*7)*sway*_rmK,bobR=Math.sin(G.time*5.3)*sway*0.6*_rmK; /* v1.5.7: _rmK */
   /* --- v1.4.0 walking bob: phase advances with distance, amplitude scales with speed --- */
   const _spd=G.seated?0:Math.hypot(player.vx,player.vz);
   const _mv=Math.min(1,_spd/3.2);
   _bobPh+=dt*_spd*3.1;
-  const _wbY=Math.sin(_bobPh*2)*0.020*_mv,_wbR=Math.sin(_bobPh)*0.005*_mv;
+  const _wbY=Math.sin(_bobPh*2)*0.020*_mv*_rmK,_wbR=Math.sin(_bobPh)*0.005*_mv*_rmK;
   /* --- v1.4.0 train sway (two slow sines) + rail-joint jolts, only while running --- */
   const _running=(G.phase>=3&&!G.doorsOpen)?1:0;
   _swayEnv+=(_running-_swayEnv)*Math.min(1,dt*0.9);
@@ -1104,15 +1115,15 @@ function updatePlayer(dt){const st=stats();
   if(_joltT>0){_joltT+=dt;const _jp=_joltT/0.5;
     if(_jp>=1)_joltT=0;else _joltAmp=Math.sin(_jp*Math.PI*3)*(1-_jp)*_swayEnv;}
   joltLevel=Math.abs(_joltAmp);
-  const _swRoll=(Math.sin(G.time*0.9)*0.6+Math.sin(G.time*0.53+1.7)*0.4)*0.004*_swayEnv+_joltAmp*0.010;
-  const _swPitch=Math.sin(G.time*0.71+0.6)*0.0022*_swayEnv;
-  const _swHeave=Math.sin(G.time*1.7)*0.006*_swayEnv+_joltAmp*0.01;
+  const _swRoll=((Math.sin(G.time*0.9)*0.6+Math.sin(G.time*0.53+1.7)*0.4)*0.004*_swayEnv+_joltAmp*0.010)*_rmK;
+  const _swPitch=Math.sin(G.time*0.71+0.6)*0.0022*_swayEnv*_rmK;
+  const _swHeave=(Math.sin(G.time*1.7)*0.006*_swayEnv+_joltAmp*0.01)*_rmK;
   _swayRollNow=_swRoll;
   if(G.seated){const s=seats[G.seatIdx];camera.position.set(s.x+train.position.x,1.18+_swHeave,s.z);}
   else camera.position.set(player.x,1.62+bobY+_wbY+_swHeave,player.z);
   camera.rotation.order="YXZ";camera.rotation.y=player.yaw;camera.rotation.x=player.pitch+_swPitch;camera.rotation.z=bobR+_wbR+_swRoll;
   /* --- v1.4.0 FOV kick while a boost (acceleration) state is active --- */
-  const _fovT=fovBase+(G.boost>0?7:0);
+  const _fovT=fovBase+(G.boost>0?7*_rmK:0); /* v1.5.7: FOVキックも抑制 */
   if(Math.abs(_fovT-camera.fov)>0.01){camera.fov+=(_fovT-camera.fov)*Math.min(1,dt*5);camera.updateProjectionMatrix();}}
 /* ================= Detailed train fittings (Blender-style modelling) ================= */
 (function addTrainDetails(){
