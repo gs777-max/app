@@ -7981,6 +7981,23 @@
           if (pinMarker && map.hasLayer(pinMarker)) map.removeLayer(pinMarker);
         } catch (e) {}
         holeDataUnbound = true;
+        // ★ v24.26: 仮座標ホールへ切り替えたら予習プロットを終了する。
+        //   従来は前ホールのタイトル・一覧・マーカーが残り、地図タップが
+        //   前ホールの点列をこのホールのキーで保存してしまった。
+        if (typeof planMode !== 'undefined' && planMode) {
+          planMode = false;
+          planPoints = [];
+          const planBtnP = document.getElementById('btn-plan-plot');
+          if (planBtnP) planBtnP.classList.remove('active-amber');
+          const planPanelP = document.getElementById('plan-panel');
+          if (planPanelP) planPanelP.style.display = 'none';
+          if (planLayer && map) { try { map.removeLayer(planLayer); } catch (e) {} planLayer = null; }
+          const studyPanelP = document.getElementById('study-panel');
+          if (studyPanelP && typeof studyMode !== 'undefined' && studyMode) {
+            studyPanelP.style.display = 'block';
+            if (typeof refreshStudyMode === 'function') refreshStudyMode();
+          }
+        }
         // ★ 仮座標の間は計算値を出さない (旧コースの残像・中心→仮ピンの誤距離を出さない)
         setHudDistanceWaiting();
         updateGuideHoleInfo();
@@ -8026,7 +8043,15 @@
       lastFocusedCourseKey = courseKey;
       focusCurrentHole({ animate: !jump });
       updateGuideHoleInfo();
-      renderSavedPlanOverlay(); // 保存済み予習プロットを薄く重ねる (計画と実績の比較用)
+      // ★ v24.26: 予習プロット中はホール切替に追随する (予習モードと同一)。
+      //   従来は前ホールのタイトル・一覧・点列が残り、地図タップが前ホールの
+      //   点列を新ホールのキーで保存して新ホールの保存済みプロットを上書きした。
+      if (typeof planMode !== 'undefined' && planMode) {
+        planPoints = loadPlanPoints(currentCourse.id, hole.h);
+        renderPlanGraphics();
+      } else {
+        renderSavedPlanOverlay(); // 保存済み予習プロットを薄く重ねる (計画と実績の比較用)
+      }
       if (studyMode) refreshStudyMode(); // 📚 予習モード中はホール切替に追随して分析を更新
       if (isGreenContourMode) renderGreenContourCanvas();
 
@@ -9377,6 +9402,9 @@
     }
 
     function handlePlanTap(latlng) {
+      // ★ v24.26: 仮座標ホールにはプロットを保存しない (二重ガード)。
+      const hole = holeList[currentHoleIndex];
+      if (!planMode || !hole || hole.placeholder) return;
       planPoints.push([latlng.lat, latlng.lng]);
       savePlanPoints();
       renderPlanGraphics();
