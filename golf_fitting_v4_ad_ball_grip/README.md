@@ -462,3 +462,10 @@
 - 検証：node --check（2スクリプト）OK。jsdom 160 checks ALL PASS（3プリセット問題点5/4/4・改善点5・10カード・4ロック・デモ解除→再ロック・実エラー0、カタログ63/213/41/36、Section T/V/W/X/Y/Z 回帰、Section AA2 12チェック：4群の aria-pressed が各群ちょうど1件 true・role=button・群名・focus-visible CSS・クリック同期4件・プリセット同期）。CDP 390px＋1280px（docW 390/1265、横スクロールなし、footer v4.0.62、旧版表示なし、カタログ41、aria 実測 height 6/1・flight 10/1・impact 5/1・season 3/1、隠しselect 13個すべて1px、ナビ不透明 rgb(246, 241, 231)、3プリセットとも10カード・4ロック、実エラーは favicon 404 のみ。Google Fonts のトンネル失敗は検証環境の既知ノイズ）。スクリーンショット目視確認済み（390px：v4.0.62・63/213/41/36表示、右端切れなし）。
 - renew_v1 同期（ユーザー指示 2026-12-10）：renew_v1/index.html を main/index.html（v4.0.62）とバイト単位で同一にした（`cmp` で確認、md5 `0c8e23ca591114b2ef6211e1332ed2d1`）。リリースには main と renew_v1 の両方を含める。
 - 次回候補：数値入力の重複した `inputmode` 属性（身長・体重・グローブ・HS の4入力、表示影響なしのHTML妥当性）の整理。仕様書マスターテーブルの Diamana RB「先中」表記（DB との不一致は残るが、仕様書の変更は親の判断待ち）。
+
+## v4.0.63 (2026-12-15) — 数値入力のキーボード最適化（整数入力は numeric・小数入力は decimal）＋重複属性の整理
+
+- v4.0.62 の次回候補「数値入力の重複 `inputmode` 属性の整理」を実施。実測では重複は身長・体重の2入力（候補メモの4入力は誤り）。あわせて、スマホで数値入力を開いたときのキーボードを入力内容に合わせた：整数しか入らない身長・7番アイアン飛距離・平均キャリー・総飛距離・FWキープ数は `inputmode="numeric"`（小数点キーのない数字キーパッド）、小数があり得る体重・グローブサイズ・HS・BS・平均OB数は `inputmode="decimal"` のまま。エンジン・ギア・スコア・見た目の通常表示に変更なし（3プリセットの第1位・スコア・最適ボールは不変：ハード96点 TOUR B X、平均94点 Pro V1、軽90点 TOUR B RXS）。
+- 検証：node --check（2スクリプト）OK。jsdom 115 checks ALL PASS（3プリセット問題点5/4/4・改善点5・10カード・4ロック・デモ解除→再ロック・実エラー0、カタログ63/213/41/36、Section T/V/AA 回帰、Section AB 12チェック：numeric 5入力・decimal 5入力・重複属性なし・aria-pressed 4群各1件 true）。CDP 390px＋1280px（docW 390/1265、横スクロールなし、footer v4.0.63、旧版表示なし、カタログ41、inputmode 実測 numeric×5／decimal×5、aria 実測 height 6/1・flight 10/1・impact 5/1・season 3/1、隠しselect 13個すべて1px、ナビ不透明 rgb(246, 241, 231)、3プリセットとも10カード・4ロック、実エラーは favicon 404 のみ。Google Fonts のトンネル失敗は検証環境の既知ノイズ）。スクリーンショット目視確認済み（390px：v4.0.63・63/213/41/36表示、右端切れなし）。
+- renew_v1 同期（ユーザー指示 2026-12-10）：renew_v1/index.html を main/index.html（v4.0.63）とバイト単位で同一にした（`cmp` で確認、md5 `d0149e09f964b2582cb624c52f336e66`）。リリースには main と renew_v1 の両方を含める。
+- 次回候補：仕様書マスターテーブルの Diamana RB「先中」表記（DB との不一致は残るが、仕様書の変更は親の判断待ち）。
