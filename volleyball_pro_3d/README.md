@@ -21,6 +21,25 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v1.5.0** (2026-12-14): Gemini Neon return, analysed and verified
+  against v1.4.9 before publishing. Commercial visual upgrade: court /
+  arena-dome / LED-ribbon / jersey / face / ball procedural textures,
+  fresnel rim light, stage landmarks, zero-overlap HUD polish, and a
+  full-width diagonal special/super/ZONE cut-in banner. New options:
+  protagonist rename (title/hub/roster, persisted additively as
+  `saveData.v140.heroName`, default 翔馬） and render-load setting
+  AUTO/高画質/軽量 (`saveData.v140.perfMode`, default auto, pre-match +
+  pause). Prologue replay button. Input commit window shortened
+  (dock taps immediate 0.0s, court-tap charge 0.135s, urgent save
+  0.04s). IDs 310 -> 326 (additions only; one SVG gradient template id
+  renamed), save keys unchanged, no new external URLs/tracking, no
+  embedded assets. Verified 390x844 + 1280x800 via court-tap real play
+  path (marker 30/30 both, scoring 0-1, shoma.glb HTTP 200, zero page
+  errors). Header map version aligned to v1.5.0 on publish.
+  `index.html` md5 `af56a32b9af35667ed0463f3c6158722`
+  (11,919 lines, 725,351 bytes; return as received md5
+  `0b5b314da9e4cf411b7f192c317906c6`).
+
 - **v1.4.9** (2026-12-14): phone match-HUD compaction (CSS only,
   `max-width: 700px`; desktop untouched). Measured at 390x844 on
   v1.4.8, the top HUD stack ended at y=260px (31% of the screen): the
