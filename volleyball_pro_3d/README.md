@@ -21,6 +21,21 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v1.7.0** (2026-12-14): NEON return, analysed and verified against
+  v1.5.0 before publishing. Kojiki x Olympus grand mythos story
+  (prologue + 8 mythological chapters + 3 divine routes + 6 endings,
+  hero-name substitution throughout), special moves expanded
+  3 themes x 24 = 72 with school-ultimate FX/SFX, character/GLB
+  modelling and orientation refresh, online sync improvements,
+  camera polish. IDs 326 -> 330 (additions only), save keys
+  unchanged, no new external URLs/tracking, no embedded assets.
+  Verified 390x844 + 1280x800 via court-tap real play path
+  (marker 12/12 both, scoring 0-1 at 390px, story skip, irregular
+  bulk ON all-special/VAR OFF/gauge MAX, shoma.glb HTTP 200,
+  zero page errors, no horizontal overflow).
+  `index.html` md5 `8416d06624ec506b28ee74bf8bde97d8`
+  (12,982 lines, 814,708 bytes).
+
 - **v1.5.0** (2026-12-14): Gemini Neon return, analysed and verified
   against v1.4.9 before publishing. Commercial visual upgrade: court /
   arena-dome / LED-ribbon / jersey / face / ball procedural textures,
