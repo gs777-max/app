@@ -21,6 +21,18 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v1.7.1** (2026-12-15): daily improvement — accessibility polish
+  only, no visual/behaviour/save change for pointer users. Icon-only
+  HUD buttons (voice/bloom/BGM/sound/pause) and the hero-name close
+  button gain `aria-label`s (title alone is not a reliable accessible
+  name); the online room-code and hero-name inputs gain labels; the
+  3D arena container is `role="img"` with a label. Keyboard users get
+  a gold `:focus-visible` outline, and `prefers-reduced-motion`
+  collapses CSS animation/transition durations. IDs unchanged (330),
+  save keys unchanged. Based on v1.7.0
+  (md5 `8416d06624ec506b28ee74bf8bde97d8`).
+  `index.html` md5 `df37aba89d82ccec70ff5799460dbf8b`.
+
 - **v1.7.0** (2026-12-14): NEON return, analysed and verified against
   v1.5.0 before publishing. Kojiki x Olympus grand mythos story
   (prologue + 8 mythological chapters + 3 divine routes + 6 endings,
