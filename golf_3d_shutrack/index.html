@@ -366,11 +366,11 @@
 
       <!-- Quick Calibration Presets -->
       <div class="hidden xl:flex items-center gap-1 ml-1">
-        <button data-preset="screen1" class="preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#f26522] text-white shadow transition">
-          画像1再現 (ヒール下・4305rpm)
+        <button data-preset="screen1" class="preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-gray-200 border border-[#383b43] transition">
+          画像1再現 (ヒール下)
         </button>
         <button data-preset="screen2" class="preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-gray-200 border border-[#383b43] transition">
-          画像2再現 (144.2y)
+          画像2再現
         </button>
         <button data-preset="tour_pure" class="preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-gray-200 border border-[#383b43] transition">
           芯・ストレート
@@ -1600,7 +1600,11 @@
         const sinA = Math.sin(spinAxisRad);
 
         const ox = -rightX * cosA;
-        const oy = -sinA;
+        // oy の符号 (2026-12-15 修正): spinAxis 負=ドロー(左曲がり)・正=フェード。
+        // 旧 -sinA ではドロー軸で cx>0 (右向きMagnus) になり、純ドロー(パス+4・
+        // フェース0)が右6.0y・トゥ+10mmが右22.5yと、表示・判定と逆に曲がっていた。
+        // +sinA でドローは左へ曲がる。縦揚力 cy は oy に依存しないため不変。
+        const oy = sinA;
         const oz = -rightZ * cosA;
 
         const ux = rvx / vRel;
@@ -3246,9 +3250,9 @@
           warnings.path = true;
           advices.push(`❌パス(${curPath}°)がカット軌道です。ドローにはインサイドアウト(+4°付近)が必要です。`);
         }
-        if (ftp < -1.5) {
+        if (ftp < -3.5) { // 理想FTP-2°の許容-1.5° (旧-1.5では理想ドロー自体を否定していた)
           warnings.face = true;
-          advices.push(`❌フェースがかぶりすぎ(FaceToPath: ${ftp}°)。フェースをあと${(Math.abs(ftp) - 1).toFixed(1)}°開くかヒール寄りで相殺してください。`);
+          advices.push(`❌フェースがかぶりすぎ(FaceToPath: ${ftp}°)。フェースをあと${(Math.abs(ftp) - 2).toFixed(1)}°開くかヒール寄りで相殺してください。`);
         } else if (ftp > 3) {
           warnings.face = true;
           advices.push(`❌フェースが開きすぎてプッシュアウトします。`);
@@ -3262,9 +3266,9 @@
           warnings.path = true;
           advices.push(`❌パス(${curPath}°)がインサイド軌道です。フェードにはアウトサイドイン(-4°付近)が必要です。`);
         }
-        if (ftp > 1.5) {
+        if (ftp > 3.5) { // 理想FTP+2°の許容+1.5° (旧+1.5では理想フェード自体を否定していた)
           warnings.face = true;
-          advices.push(`❌フェースが開きすぎ(FaceToPath: ${ftp}°)。フェースをあと${(ftp - 1).toFixed(1)}°閉じるかトゥ寄りで相殺してください。`);
+          advices.push(`❌フェースが開きすぎ(FaceToPath: ${ftp}°)。フェースをあと${(ftp - 2).toFixed(1)}°閉じるかトゥ寄りで相殺してください。`);
         } else if (ftp < -3) {
           warnings.face = true;
           advices.push(`❌フェースが閉じすぎて左へ引っ掛けます。`);
@@ -3312,7 +3316,8 @@
       else if (shot.spinRate > spinBand.max) dev('spin', 'card-spin', 'スピン量', (shot.spinRate - spinBand.max) / 500, `スピンが${shot.spinRate}rpmで理想${spinBand.min}〜${spinBand.max}rpmより多く、吹け上がって飛距離をロスしています。`);
       if (shot.smashFactor < ideal.smashMin) dev('smash', 'card-smash', 'ミート率', (ideal.smashMin - shot.smashFactor) * 20, `ミート率が${shot.smashFactor.toFixed(3)}で理想${ideal.smashMin}以上に届かず、初速をロスしています。`);
       const carryShort = shot.optCarryYards - shot.carryYards;
-      if (carryShort > 10) dev('carry', 'card-carry', 'キャリー', carryShort / 15, `キャリーが${shot.carryYards.toFixed(1)}yで最適${shot.optCarryYards}yより${carryShort.toFixed(0)}y短くなっています。`);
+      // 分母10でscore>1と発火条件(>10y)を一致させる (旧/15は10〜15y不足が無言で捨てられた)
+      if (carryShort > 10) dev('carry', 'card-carry', 'キャリー', carryShort / 10, `キャリーが${shot.carryYards.toFixed(1)}yで最適${shot.optCarryYards}yより${carryShort.toFixed(0)}y短くなっています。`);
       devs.sort((a, b) => b.score - a.score);
       const worst = devs[0] || null;
       if (worst) advices.unshift(`🎯 一番の改善ポイント：${worst.label}が理想から離れています。${worst.detail}`);
@@ -3641,10 +3646,10 @@
     // 11. EVENT LISTENERS & KEYBOARD ACCESSIBILITY
     // ============================================================================
     const PRESET_CONFIGS = {
-      screen1: { club: '1W', chs: 44.4, aoa: 0.4, clubPath: -9.8, faceAngle: -8.4, dynamicLoft: 12.9, dynamicLie: 44.3, impactOffset: -3.0, impactHeight: -6.0 },
-      screen2: { club: '1W', chs: 34.6, aoa: -1.6, clubPath: -6.5, faceAngle: -10.2, dynamicLoft: 17.4, dynamicLie: 45.0, impactOffset: 2.0, impactHeight: -2.0 },
-      tour_pure: { club: '1W', chs: 46.0, aoa: 2.5, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 13.5, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0 },
-      high_toe_draw: { club: '1W', chs: 45.5, aoa: 3.0, clubPath: 1.5, faceAngle: 0.5, dynamicLoft: 13.2, dynamicLie: 56.0, impactOffset: 12.0, impactHeight: 8.0 },
+      screen1: { club: '1W', chs: 44.4, aoa: 0.4, clubPath: -9.8, faceAngle: -8.4, dynamicLoft: 12.9, dynamicLie: 44.3, impactOffset: -3.0, impactHeight: -6.0, autoCoupleLoft: false },
+      screen2: { club: '1W', chs: 34.6, aoa: -1.6, clubPath: -6.5, faceAngle: -10.2, dynamicLoft: 17.4, dynamicLie: 45.0, impactOffset: 2.0, impactHeight: -2.0, autoCoupleLoft: false },
+      tour_pure: { club: '1W', chs: 46.0, aoa: 2.5, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 13.5, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false },
+      high_toe_draw: { club: '1W', chs: 45.5, aoa: 3.0, clubPath: 1.5, faceAngle: 0.5, dynamicLoft: 13.2, dynamicLie: 56.0, impactOffset: 12.0, impactHeight: 8.0, autoCoupleLoft: false },
       // 選手・平均値プリセット (2026-12-03): ドライバー。数値は TrackMan 公表値が基準。
       // (推定) は公表の総飛距離等からの推定。適用時はロフト自動連動をOFFにし、公表の
       // 打ち出し角に合うダイナミックロフトを直接設定する (連動式では再現できないため)。
@@ -3734,6 +3739,10 @@
         const cfg = PRESET_CONFIGS[btn.dataset.preset];
         if (!cfg) return;
         Object.assign(state, cfg);
+        // プリセットのロフトを連動式で上書きしないよう、チェック表示も合わせる
+        // (2026-12-15: 画像2は連動ONのままだとロフト17.4°→9.4°・キャリー約39y減)
+        const chkPill = document.getElementById('chk-auto-loft');
+        if (chkPill) chkPill.checked = !!state.autoCoupleLoft;
 
         document.querySelectorAll('.preset-pill').forEach(p => {
           p.className = p.dataset.preset === btn.dataset.preset
@@ -4268,18 +4277,27 @@
         aoa: state.aoa,
         dynamicLoft: state.dynamicLoft,
         impactOffset: state.impactOffset,
-        impactHeight: state.impactHeight
+        impactHeight: state.impactHeight,
+        autoCoupleLoft: state.autoCoupleLoft
       };
       document.getElementById('btn-undo-ideal').classList.remove('hidden');
 
       const target = document.getElementById('ai-target-shape')?.value || 'straight';
+      // AoA・ロフトは番手基準 (typAoA・静的ロフト) からの差で入れる (2026-12-15)。
+      // 旧式はクラブ無関係にドライバー値 (AoA+2°・ロフト13°台) を入れ、連動ONでは
+      // そのロフト自体も上書きされていた。1W では従来値と同一 (typAoA-0.9・loft10.5)。
+      const specIdeal = CLUBS[state.club] || CLUBS['1W'];
+      const idealAoa = (d) => Math.max(-10, Math.min(10, +(specIdeal.typAoA + d).toFixed(1)));
+      const idealLoft = (d) => +(specIdeal.loft + d).toFixed(1);
       if (target === 'straight') {
-        Object.assign(state, { clubPath: 0.0, faceAngle: 0.0, aoa: 2.0, dynamicLoft: 13.2, impactOffset: 0.0, impactHeight: 1.0 });
+        Object.assign(state, { clubPath: 0.0, faceAngle: 0.0, aoa: idealAoa(2.9), dynamicLoft: idealLoft(2.7), impactOffset: 0.0, impactHeight: 1.0, autoCoupleLoft: false });
       } else if (target === 'draw') {
-        Object.assign(state, { clubPath: 4.0, faceAngle: 2.0, aoa: 2.8, dynamicLoft: 13.0, impactOffset: 2.0, impactHeight: 1.5 });
+        Object.assign(state, { clubPath: 4.0, faceAngle: 2.0, aoa: idealAoa(3.7), dynamicLoft: idealLoft(2.5), impactOffset: 2.0, impactHeight: 1.5, autoCoupleLoft: false });
       } else if (target === 'fade') {
-        Object.assign(state, { clubPath: -4.0, faceAngle: -2.0, aoa: 1.0, dynamicLoft: 13.4, impactOffset: -1.5, impactHeight: 0.5 });
+        Object.assign(state, { clubPath: -4.0, faceAngle: -2.0, aoa: idealAoa(1.9), dynamicLoft: idealLoft(2.9), impactOffset: -1.5, impactHeight: 0.5, autoCoupleLoft: false });
       }
+      const chkIdeal = document.getElementById('chk-auto-loft');
+      if (chkIdeal) chkIdeal.checked = !!state.autoCoupleLoft;
       recalculateAndRefreshUI(false);
       update3DTrajectoryInRange(state.currentShot, true);
     });
@@ -4288,6 +4306,8 @@
       if (!state.previousBeforeIdeal) return;
       Object.assign(state, state.previousBeforeIdeal);
       state.previousBeforeIdeal = null;
+      const chkUndo = document.getElementById('chk-auto-loft');
+      if (chkUndo) chkUndo.checked = !!state.autoCoupleLoft;
       document.getElementById('btn-undo-ideal').classList.add('hidden');
       recalculateAndRefreshUI(false);
       update3DTrajectoryInRange(state.currentShot, true);
