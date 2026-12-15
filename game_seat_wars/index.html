@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   SEAT WARS ― 満員電車椅子取合戦 (単一ファイル版)
-  Version: 1.5.7
+  Version: 1.5.8
   Created: 20261107
   Three.js (CDN) によるブラウザ3D FPS。音楽は Internet Archive API から情景に合うクラシックをランダム再生。
   v1.1.0 (20261107): 路線・乗車駅セレクト、十字キー/Enter操作、スマホのタッチ操作（ジョイスティック/視点ドラッグ/ボタン）を復活。
@@ -23,6 +23,7 @@
   v1.5.5 (20261207): ホーム両端への吊り下げ駅名標の追加 — 中央の吊り下げ駅名標はスポーン付近でしか読めず、60mホームの端まで歩くと駅名を確認できなかった。両端（x=±14）に中央と同一サイズ・同一高さの両面吊り下げ駅名標を2枚追加し、3枚すべてが同一テクスチャを共有するため駅変更で一斉に描き直される。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.6 (20261211): トンネル明暗サイクルの強調 — 窓外景色の明るさが絶対時刻サイクルだけで決まり、駅停車中でも暗期に入ると窓の外が真っ暗になっていた。ドア開放中は明るさの目標値を1.0に固定（駅停車＝明るいホーム）し、トンネル下限を0.13→0.08に深めて駅とのコントラストを強め、目標値への追従を指数イージングにして到着・発車の明暗変化が滑らかになるようにした。走行中の34sサイクルは維持。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.7 (20261215): 酔い軽減（prefers-reduced-motion対応） — OSの「動きを減らす」設定が有効な端末では、カメラの揺れ（疲労スウェイ・歩行ボブ・車両スウェイ・レール継ぎ目の衝撃）と加速時のFOVキックを通常の3割に抑え、画面遷移のトランジションも止める。状態を揺れで伝える設計は方向・相対変化を残して維持し、設定OFF時は従来と完全同一。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
+  v1.5.8 (20261215): おみくじ結果の空白修正 — スタート画面でおみくじを引くと「？」の枠が空白のままになり、運勢の結果（大吉など）と効果文が出勤前に読めなかった（結果はプレイ中HUDにだけ表示されていた）。引いた直後に枠へ運勢の大字と効果文を表示するようにした。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
 -->
 <html lang="ja">
 <head>
@@ -124,6 +125,7 @@
   .shrine{background:var(--panel);border:1px solid var(--line);padding:16px;text-align:center;}
   .shrine-head{font-size:11px;font-weight:800;letter-spacing:.3em;color:var(--muted);}
   .fortune{font-size:44px;color:var(--yel);font-weight:900;letter-spacing:.1em;margin:6px 0 12px;min-height:54px;line-height:1.2;}
+  .fortune-msg{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em;line-height:1.5;margin-top:4px;}
   .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
   .field{display:flex;flex-direction:column;gap:6px;font-size:11px;font-weight:800;letter-spacing:.2em;color:var(--muted);}
   .field select{appearance:none;-webkit-appearance:none;font-family:inherit;font-size:15px;font-weight:600;padding:12px 36px 12px 12px;border-radius:8px;background-color:var(--panel2);background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23ffc800' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;color:var(--paper);border:1px solid var(--line2);min-width:0;width:100%;letter-spacing:0;}
@@ -199,7 +201,7 @@
     <header class="mast">
       <div class="eyebrow">TOKYO COMMUTER BATTLE<span class="eyebrow-ja">通勤サバイバル</span></div>
       <h1>SEAT WARS</h1>
-      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.7</span></div>
+      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.8</span></div>
       <p class="lede">朝の首都圏。座席は、戦場だ。一人称視点でホームの陣取りから乗車ダッシュ、下車予測の心理戦、そして着席防衛戦を戦い抜き、目的地まで生き延びろ。画面にゲージはない。視界の揺れ・心音・赤い視界が、あなたの状態を物語る。</p>
     </header>
     <section class="howto">
@@ -1248,10 +1250,10 @@ fillStations();
 document.querySelectorAll("#buildBtns button").forEach(b=>{if(b.dataset.build==="leg")b.classList.add("sel");
 b.onclick=()=>{buildType=b.dataset.build;document.querySelectorAll("#buildBtns button").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");};});
 $("btnFortune").onclick=()=>{fortune=FORTUNES[Math.floor(Math.random()*FORTUNES.length)];
-$("fortuneTxt").textContent="";announce("",0);
+$("fortuneTxt").innerHTML=fortune.n+'<div class="fortune-msg">'+fortune.msg+'</div>';announce("",0);
 $("btnFortune").textContent="引き直し不可（一日一回）";$("btnFortune").disabled=true;
 $("omikuji").innerHTML="⛩ おみくじ<br>"+fortune.msg;};
-$("btnStart").onclick=()=>{if(!fortune){fortune=FORTUNES[2];$("fortuneTxt").textContent="";
+$("btnStart").onclick=()=>{if(!fortune){fortune=FORTUNES[2];$("fortuneTxt").innerHTML=fortune.n+'<div class="fortune-msg">'+fortune.msg+'</div>';
 $("omikuji").innerHTML="⛩ おみくじ<br>"+fortune.msg;}
 startGame();};
 /* v1.4.0 mouse-sensitivity slider (persisted) */
