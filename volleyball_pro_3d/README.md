@@ -21,6 +21,28 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v1.8.0** (2026-12-15): other-AI (NEON) return, analysed against
+  v1.7.1, fixed and verified before publishing. Adds a mythos
+  open-world RPG mode (3 chronicles x 5 stages, 3D exploration,
+  orbs/NPC dialogue/fate branching/boss matches/multi-endings,
+  progress additive under `saveData.v140.owRpg`), a title-screen
+  previous-version/classic switch, and special-match rules for RPG
+  boss battles. IDs 330 -> 366 (additions only), save keys
+  unchanged, no new external URLs/tracking, no embedded assets.
+  Fixes on publish: the rollback modal pointed at a missing
+  `old/index.html` and named v1.7.0; `old/index.html` now ships the
+  preserved v1.7.1 (asset paths adjusted to `../assets/`) and the
+  modal text/command block was corrected to v1.7.1.
+  `HANDOVER_SUMMARY.md` added (concise development handover).
+  Verified 390x844 + 1280x800 via court-tap real play path
+  (marker 22/22 both, story skip, open-world modal/explore/exit,
+  irregular bulk ON/OFF, shoma.glb HTTP 200, zero page errors,
+  no horizontal overflow; score progression not observed within
+  the SwiftShader window, same behaviour on v1.7.1 baseline).
+  `index.html` md5 `f51203213c305f56fff2b9e2da6114fe`
+  (15,175 lines, 936,429 bytes; return as received md5
+  `1d87c5ca24b8a87b0a92951bb5fe7a69`).
+
 - **v1.7.1** (2026-12-15): daily improvement — accessibility polish
   only, no visual/behaviour/save change for pointer users. Icon-only
   HUD buttons (voice/bloom/BGM/sound/pause) and the hero-name close

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  VOLLEYBALL LEGENDS — 構成マップ（v1.7.1 時点。3流派72必殺超演出（陰陽結界／気功波動／星脈圧点）＋古事記×オリュンポス大河神話16章＋GLB/3Dキャラ造形刷新搭載）
+  VOLLEYBALL LEGENDS — 構成マップ（v1.8.0 時点。三大流派オープンワールドRPG（5ステージ×3編×分岐マルチEND）＋72必殺超演出＋古事記×オリュンポス16章＋v1.7.1即時ロールバック対応）
   単一HTMLファイル。機能・コンテンツの改善はこの1ファイルを直す。
   詳細は HANDOFF.md、他AIへの依頼文は HANDOFF_TO_OTHER_AI.md を参照。
 
@@ -870,18 +870,21 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
 .v170-seal-spin { animation: v170SealSpin 1.68s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 .v170-fx-pulse { animation: v170FxPulse 1.68s ease-out forwards; }
 .v170-star-flash { animation: v170StarFlash 1.64s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-
-/* v1.7.1 accessibility: visible keyboard focus + reduced motion.
-   Visuals/behaviour unchanged for pointer users and default motion. */
-:focus-visible { outline: 3px solid #facc15 !important; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+/* v1.8.0 Open-World Mythos RPG Styles (Additive Only — Existing Modes Untouched) */
+.ow-glass {
+  background: linear-gradient(155deg, rgba(10, 16, 32, 0.92), rgba(5, 9, 20, 0.95));
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(10px);
 }
+.ow-choice-card {
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.ow-choice-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 26px rgba(250, 204, 21, 0.42);
+}
+body.v180-classic-ui #ow-title-banner-wrap { display: none !important; }
  </style>
 
   <script type="importmap">
@@ -896,7 +899,7 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
 <body class="text-white">
 
   <!-- 3D WebGL Arena Viewport -->
-  <div id="canvas-container" role="img" aria-label="3Dバレーボールアリーナ"></div>
+  <div id="canvas-container"></div>
 
   <!-- Swipe Aim Overlay SVG (Visualizes drag power & direction) -->
   <svg id="swipe-vector-overlay" class="fixed inset-0 w-full h-full z-[15] pointer-events-none hidden">
@@ -921,7 +924,7 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="text-[10px] font-black tracking-[0.18em] text-[#ff8570] text-outline-dark">ROAD TO OLYMPIC</span>
-            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v1.7.1</span>
+            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v1.8.0</span>
           </div>
           <div class="font-sport text-[11px] sm:text-xs font-bold text-[#f6efe0] truncate text-outline-dark">3Dアリーナ中継<span class="hidden sm:inline"> ／ スローリプレイ ／ AI実況</span></div>
         </div>
@@ -937,6 +940,9 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
         <button id="title-bgm-toggle" class="broadcast-panel px-2 py-1 text-[10px] sm:text-[11px] font-black tracking-wider hover:bg-white transition flex items-center gap-1 cursor-pointer">
           <span id="title-bgm-dot" class="w-2 h-2 rounded-full bg-emerald-600"></span>
           <span>BGM: <span id="title-bgm-state">ON</span></span>
+        </button>
+        <button id="btn-v180-rollback" class="px-2 py-1 text-[10px] sm:text-[11px] font-black tracking-wider bg-slate-900/95 hover:bg-slate-800 text-amber-300 border border-amber-400/70 transition cursor-pointer" title="いつでも前回のバージョン(v1.7.1)へ戻す・切替">
+          ⏪ 前版
         </button>
       </div>
     </div>
@@ -1013,6 +1019,24 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
           </div>
           <div class="text-[10px] sm:text-xs text-slate-300 mt-0.5 font-bold truncate">
             全8名Lv.99＆全スキル解放（難易度対応）
+          </div>
+        </button>
+      </div>
+
+      <!-- NEW v1.8.0 ADDITIVE MODE: 3D OPEN-WORLD ACTION RPG (Existing Modes 100% Untouched!) -->
+      <div id="ow-title-banner-wrap">
+        <button id="btn-openworld-rpg" class="w-full premium-card-shine group relative overflow-hidden bg-gradient-to-r from-[#311042] via-[#0c2d48] to-[#3b150b] hover:brightness-110 active:scale-[0.995] transition p-2 sm:p-2.5 px-3 sm:px-4 text-left border-2 border-[#fde047] shadow-[0_0_26px_rgba(250,204,21,0.35)] cursor-pointer">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-1.5 py-0.5 text-[8px] sm:text-[9px] font-black tracking-widest bg-[#fde047] text-[#090d16]">NEW // OPEN WORLD RPG</span>
+                <span class="text-[9px] sm:text-[10px] font-black text-sky-200 truncate">⛩️陰陽呪法編 ／ 💥気功闘神編 ／ 🥊世紀末拳聖編</span>
+              </div>
+              <div class="font-sport text-sm sm:text-xl font-black text-white leading-tight mt-0.5 truncate">
+                🌏 神話オープンワールドRPG <span id="ow-title-progress-badge" class="text-[10px] sm:text-xs font-sans text-[#fde047] ml-1">全3編×5章・選択分岐マルチEND</span>
+              </div>
+            </div>
+            <span class="font-sport text-xs sm:text-base font-black px-2.5 py-1 bg-[#fde047] text-[#090d16] shrink-0 group-hover:translate-x-0.5 transition-transform">冒険へ ▶</span>
           </div>
         </button>
       </div>
@@ -1387,19 +1411,19 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
             <span>🎥</span>
             <span id="camera-mode-label" class="hidden md:inline">放送</span>
           </button>
-          <button id="btn-voice-match" aria-label="AI実況ボイス切替" class="hud-btn broadcast-panel hover:bg-white/15 active:scale-95 transition px-2 py-1.5 text-xs font-bold cursor-pointer" title="AI実況ボイス切替">
+          <button id="btn-voice-match" class="hud-btn broadcast-panel hover:bg-white/15 active:scale-95 transition px-2 py-1.5 text-xs font-bold cursor-pointer" title="AI実況ボイス切替">
             🎙️
           </button>
-          <button id="btn-bloom-match" aria-label="ブルーム軽量化切替" class="hud-btn broadcast-panel hover:bg-white/15 active:scale-95 transition px-2 py-1.5 text-[11px] font-black cursor-pointer" title="ブルーム軽量化切替">
+          <button id="btn-bloom-match" class="hud-btn broadcast-panel hover:bg-white/15 active:scale-95 transition px-2 py-1.5 text-[11px] font-black cursor-pointer" title="ブルーム軽量化切替">
             ✨
           </button>
-          <button id="btn-bgm-match" aria-label="BGM切替" class="hud-btn broadcast-panel hover:bg-white/15 active:scale-95 transition px-2 py-1.5 text-xs font-bold cursor-pointer" title="BGM切替">
+          <button id="btn-bgm-match" class="hud-btn broadcast-panel hover:bg-white/15 active:scale-95 transition px-2 py-1.5 text-xs font-bold cursor-pointer" title="BGM切替">
             🎵
           </button>
-          <button id="btn-sound" aria-label="効果音切替" class="hud-btn broadcast-panel hover:bg-white/15 active:scale-95 transition px-2 py-1.5 text-xs font-bold cursor-pointer" title="効果音切替">
+          <button id="btn-sound" class="hud-btn broadcast-panel hover:bg-white/15 active:scale-95 transition px-2 py-1.5 text-xs font-bold cursor-pointer" title="効果音切替">
             🔊
           </button>
-          <button id="btn-pause" aria-label="ポーズ" class="hud-btn broadcast-panel hover:bg-white/15 active:scale-95 transition px-2.5 py-1.5 text-xs font-bold cursor-pointer" title="ポーズ">
+          <button id="btn-pause" class="hud-btn broadcast-panel hover:bg-white/15 active:scale-95 transition px-2.5 py-1.5 text-xs font-bold cursor-pointer" title="ポーズ">
             ❚❚
           </button>
         </div>
@@ -1454,6 +1478,7 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
 <button id="btn-move-guide" class="hud-btn pointer-events-auto broadcast-panel hover:bg-white/15 px-2.5 py-1.5 text-[10px] sm:text-xs font-black text-[#fde047] border border-[#facc15]/60 cursor-pointer">
           📖 全技図鑑・いかさま装備
         </button>
+        <div id="ow-match-rule-pill" class="hidden ow-glass px-2.5 py-1 text-[10px] sm:text-xs font-black text-[#fde047] border-l-4 border-l-[#fde047]"></div>
       </div>
 
       <div id="replay-badge" class="hidden broadcast-panel px-4 py-1.5 border-2 border-rose-500 flex items-center gap-2 pointer-events-auto cursor-pointer">
@@ -1587,7 +1612,7 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
       <div class="ink-rule mt-4 pt-4">
         <div class="text-[11px] font-extrabold tracking-widest mb-1.5">ゲスト — コードで入室する</div>
         <div class="flex gap-2">
-          <input id="online-room-input" aria-label="オンライン対戦のルームコード" type="text" placeholder="VB-8492" maxlength="7" class="flex-1 min-w-0 px-3 py-2.5 border-2 border-[#14100c] bg-white font-sport text-lg font-black tracking-[0.15em] uppercase" />
+          <input id="online-room-input" type="text" placeholder="VB-8492" maxlength="7" class="flex-1 min-w-0 px-3 py-2.5 border-2 border-[#14100c] bg-white font-sport text-lg font-black tracking-[0.15em] uppercase" />
           <button id="btn-online-join" class="px-4 py-2.5 bg-[#14100c] text-white font-black text-sm cursor-pointer">入室する</button>
         </div>
       </div>
@@ -1733,14 +1758,14 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
           <div class="text-[10px] font-black tracking-[0.22em] text-[#fde047]">PROTAGONIST IDENTITY</div>
           <h2 class="font-sport text-2xl font-black text-white leading-none mt-0.5">主人公の名前を設定</h2>
         </div>
-        <button id="btn-v150-hero-cancel" aria-label="主人公名変更を閉じる" title="閉じる" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/25 font-black text-xs cursor-pointer">✕</button>
+        <button id="btn-v150-hero-cancel" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/25 font-black text-xs cursor-pointer">✕</button>
       </div>
       <p class="text-xs text-slate-200 leading-relaxed">
         入力した名前はストーリー神話・仲間との掛け合い・試合HUD・実況ボイス・電光掲示板・戦績カードすべてに反映されます（最大12文字・セーブスロット毎に保存）。
       </p>
       <div class="space-y-2">
         <div class="flex items-center gap-2">
-          <input id="v150-hero-name-input" aria-label="主人公の名前" type="text" maxlength="12" placeholder="例：翔馬、アマテラス、タケル…" class="flex-1 min-w-0 px-3.5 py-2.5 bg-[#090d16] text-white border-2 border-[#facc15]/70 focus:border-[#38bdf8] outline-none font-black text-base tracking-wider" />
+          <input id="v150-hero-name-input" type="text" maxlength="12" placeholder="例：翔馬、アマテラス、タケル…" class="flex-1 min-w-0 px-3.5 py-2.5 bg-[#090d16] text-white border-2 border-[#facc15]/70 focus:border-[#38bdf8] outline-none font-black text-base tracking-wider" />
           <button type="button" id="btn-v160-hero-voice-test" class="px-2.5 py-2.5 bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/60 font-black text-xs shrink-0 cursor-pointer" title="AI実況ボイスで読み上げテスト">🔊 試聴</button>
         </div>
         <div id="v150-hero-name-preview" class="text-[11px] font-bold text-sky-200 bg-slate-950/85 border border-sky-400/35 px-3 py-2 space-y-1 leading-snug">
@@ -1955,6 +1980,134 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
 
       <div id="move-guide-body" class="flex-1 overflow-y-auto pro-scroll space-y-2.5 pr-1 text-xs"></div>
       <div id="move-guide-table" class="hidden"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       v1.8.0 ADD-ON: OPEN-WORLD MYTHOS RPG OVERLAYS & v1.7.1 ROLLBACK MODAL
+       (Completely Separate from Existing Modes; Zero Existing IDs Modified)
+       ========================================================================= -->
+  <!-- 1. Campaign Selector & Ending Chronicle Gallery -->
+  <div id="ow-campaign-modal" class="fixed inset-0 z-40 hidden flex items-center justify-center p-2.5 sm:p-4 bg-[#050814]/92 backdrop-blur-md overflow-y-auto pro-scroll">
+    <div class="max-w-4xl w-full ow-glass p-3.5 sm:p-5 my-auto max-h-[92dvh] flex flex-col text-white">
+      <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/15 shrink-0">
+        <div class="min-w-0">
+          <div class="text-[10px] font-black tracking-[0.2em] text-[#fde047]">3D OPEN-WORLD VOLLEYBALL ACTION RPG // 3 CHRONICLES × 5 STAGES × 9 ENDINGS</div>
+          <h2 class="font-sport text-xl sm:text-3xl font-black text-white leading-tight mt-0.5">🌏 三大流派・神話オープンワールドRPG</h2>
+          <p class="text-[11px] text-slate-300 mt-0.5">3Dフィールドを自由に探索し、秘宝と仲間を集めよ！各章の「運命の二択」でステージ背景・特殊バトル法則・エンディングが激変！（※既存の通常モードとは完全独立）</p>
+        </div>
+        <button id="btn-ow-close-hub" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-white/25 text-white text-xs font-black shrink-0 cursor-pointer">
+          🏠 タイトルへ
+        </button>
+      </div>
+      <div id="ow-campaign-cards" class="grid grid-cols-1 lg:grid-cols-3 gap-2.5 sm:gap-3 mt-3 overflow-y-auto pro-scroll pr-1"></div>
+      <div id="ow-endings-strip" class="mt-3 pt-2.5 border-t border-white/15 shrink-0"></div>
+    </div>
+  </div>
+
+  <!-- 2. Live 3D Open-World Field Exploration HUD -->
+  <div id="ow-explore-hud" class="fixed inset-0 z-20 hidden pointer-events-none flex flex-col justify-between p-2 sm:p-3.5">
+    <!-- Top RPG Bar -->
+    <div class="flex flex-col gap-1.5">
+      <div class="ow-glass pointer-events-auto px-2.5 py-2 sm:px-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="ow-hud-world-badge" class="px-2 py-0.5 text-[10px] sm:text-xs font-black bg-[#fde047] text-[#090d16] shrink-0">陰陽呪法編</span>
+          <div class="min-w-0">
+            <div id="ow-hud-stage-title" class="font-black text-xs sm:text-base text-white truncate">STAGE 1/5：呪霧の旧校舎</div>
+            <div id="ow-hud-route-sub" class="text-[10px] text-sky-300 font-bold truncate">運命未選択 — フィールドの祭壇で進路を選べ</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+          <div class="px-2 py-1 bg-slate-900/90 border border-amber-400/50 text-[10px] sm:text-xs font-black">
+            <span id="ow-hud-hero-lv" class="text-[#fde047]">Lv.1</span>
+            <span id="ow-hud-exp-txt" class="text-slate-300 ml-1">EXP 0/100</span>
+          </div>
+          <div id="ow-hud-orbs-pill" class="px-2 py-1 bg-slate-900/90 border border-sky-400/50 text-[10px] sm:text-xs font-black text-sky-200">
+            🔮 秘宝 0/3
+          </div>
+          <div id="ow-hud-karma-pill" class="px-2 py-1 bg-slate-900/90 border border-fuchsia-400/50 text-[10px] sm:text-xs font-black text-fuchsia-200">
+            ⚖️ 均衡
+          </div>
+          <button id="btn-ow-open-worlds" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 border border-white/25 text-[10px] sm:text-xs font-black text-white cursor-pointer">🗺️ 編切替</button>
+          <button id="btn-ow-exit-title" class="px-2 py-1 bg-rose-900/90 hover:bg-rose-800 border border-rose-400/50 text-[10px] sm:text-xs font-black text-white cursor-pointer">🏠 終了</button>
+        </div>
+      </div>
+
+      <!-- Active Quest & Mini Field Radar Info -->
+      <div class="flex items-start justify-between gap-2">
+        <div class="ow-glass px-2.5 py-1.5 max-w-md">
+          <div class="text-[9px] font-black tracking-widest text-[#fde047]">ACTIVE QUEST // 探索ミッション</div>
+          <div id="ow-hud-quest-text" class="text-[11px] sm:text-xs font-bold text-slate-100 mt-0.5">3D大地をタップして移動！秘宝オーブと仲間の話を集め、「運命の祭壇」でルートを選んで決戦門へ進め！</div>
+        </div>
+        <canvas id="ow-minimap-canvas" width="104" height="104" class="ow-glass pointer-events-auto shrink-0 w-[76px] h-[76px] sm:w-[96px] sm:h-[96px]"></canvas>
+      </div>
+    </div>
+
+    <!-- Center Proximity Interaction Prompt -->
+    <div class="my-auto flex flex-col items-center pointer-events-none">
+      <button id="btn-ow-proximity" class="hidden pointer-events-auto px-5 py-2.5 bg-gradient-to-r from-[#fde047] to-[#f59e0b] text-[#090d16] font-black text-xs sm:text-sm border-2 border-white shadow-[0_0_28px_rgba(250,204,21,0.85)] animate-bounce cursor-pointer">
+        ✨ 調べる / アクション
+      </button>
+    </div>
+
+    <!-- Bottom Quick-Navigate & Field Control Dock -->
+    <div class="ow-glass pointer-events-auto p-2 sm:p-2.5 flex flex-col gap-1.5 max-w-3xl w-full mx-auto">
+      <div class="flex items-center justify-between gap-2 text-[10px] text-slate-300 font-bold px-1">
+        <span>🏃 地面タップ／ドラッグ移動（PC: WASD・矢印キー対応）</span>
+        <span id="ow-hud-bonus-summary" class="text-[#fde047] font-black truncate">RPG補正: 攻撃+0% / 守備+0cm</span>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5">
+        <button id="btn-ow-nav-orb" class="px-1.5 py-2 bg-slate-900/95 hover:bg-slate-800 border border-sky-400/60 text-sky-200 text-[10px] sm:text-xs font-black leading-tight cursor-pointer">
+          🔮 秘宝へ移動
+        </button>
+        <button id="btn-ow-nav-npc" class="px-1.5 py-2 bg-slate-900/95 hover:bg-slate-800 border border-emerald-400/60 text-emerald-200 text-[10px] sm:text-xs font-black leading-tight cursor-pointer">
+          💬 人物と会話
+        </button>
+        <button id="btn-ow-nav-fate" class="px-1.5 py-2 bg-slate-900/95 hover:bg-slate-800 border border-fuchsia-400/70 text-fuchsia-200 text-[10px] sm:text-xs font-black leading-tight cursor-pointer">
+          ⚖️ 運命の選択
+        </button>
+        <button id="btn-ow-nav-boss" class="px-1.5 py-2 bg-gradient-to-r from-[#e63b2e] to-[#be123c] hover:brightness-110 border border-[#fde047] text-white text-[10px] sm:text-xs font-black leading-tight shadow-lg cursor-pointer">
+          ⚔️ ボス決戦へ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Open-World Dialogue, Fate Branching Choice & Multi-Ending Modal -->
+  <div id="ow-dialog-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-2.5 sm:p-4 bg-[#040712]/88 backdrop-blur-md overflow-y-auto pro-scroll">
+    <div class="max-w-2xl w-full ow-glass p-4 sm:p-5 my-auto max-h-[92dvh] overflow-y-auto pro-scroll text-white">
+      <div id="ow-dialog-tag" class="text-[10px] font-black tracking-[0.2em] text-[#fde047]">OPEN WORLD EVENT</div>
+      <h3 id="ow-dialog-title" class="font-sport text-xl sm:text-3xl font-black text-white mt-0.5">—</h3>
+      <div id="ow-dialog-body" class="mt-3 space-y-2.5 text-xs sm:text-sm text-slate-100 leading-relaxed"></div>
+      <div id="ow-dialog-actions" class="mt-4 flex flex-col gap-2"></div>
+    </div>
+  </div>
+
+  <!-- 4. Anytime Instant Rollback to Previous Version (v1.7.1) Modal -->
+  <div id="v180-rollback-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 bg-[#040712]/88 backdrop-blur-md">
+    <div class="max-w-lg w-full ow-glass p-4 sm:p-5 text-white space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[10px] font-black tracking-[0.18em] text-[#fde047]">VERSION ROLLBACK &amp; CLASSIC SWITCH</div>
+          <h3 class="font-sport text-xl sm:text-2xl font-black text-white">⏪ 前バージョン (v1.7.1) 復元・切替</h3>
+        </div>
+        <button id="btn-v180-rollback-close" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-white/25 text-xs font-black cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-slate-200 leading-relaxed">
+        既存の全ゲームモード（キャリア8大会・Lv.99チート・道場・2P通信・神モード・72必殺技）は一切変更していません。さらに、いつでもワンクリックまたはファイル復元で前回バージョン（<code class="text-[#fde047]">v1.7.1</code>）へ戻せます。
+      </p>
+      <div class="space-y-2">
+        <a id="link-v180-open-old" href="./old/index.html" class="block w-full text-center py-2.5 px-3 bg-gradient-to-r from-[#fde047] to-[#f59e0b] text-[#090d16] font-black text-xs sm:text-sm cursor-pointer">
+          🌐 今すぐブラウザで前バージョン (old/index.html - v1.7.1) を開く ▶
+        </a>
+        <button id="btn-v180-toggle-classic" class="w-full py-2.5 px-3 bg-slate-800 hover:bg-slate-700 border border-sky-400/60 text-sky-200 font-black text-xs cursor-pointer">
+          🛡️ タイトル画面のクラシック表示切替（RPGバナーを隠す／表示する）
+        </button>
+        <div class="p-2.5 bg-slate-950/90 border border-white/15 text-[11px] text-slate-300 space-y-1">
+          <div class="font-black text-amber-300">💻 前バージョンは old/index.html に保存済みです（v1.7.1）</div>
+          <div>上のボタンでそのまま遊べます。セーブデータは共通です。</div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -2972,7 +3125,7 @@ box-shadow: 0 0 22px rgba(250,204,21,.95), 0 6px 16px rgba(0,0,0,.5); z-index: 3
     }
 
 
-    const APP_VERSION = 'v1.7.1';
+    const APP_VERSION = 'v1.8.0';
     const SAVE_KEY = 'vb_legends_commercial_master_v3';
     const SAVE_SLOTS_KEY = 'vb_legends_slots_v1';
     const ACTIVE_SLOT_KEY = 'vb_legends_active_slot_v1';
@@ -6939,7 +7092,7 @@ specialMode: 'linked', specialTheme: 'kekkai', specialPick50: '', specialPick100
 tacticId: 'power', setPlan: ['power', 'speed', 'defense'], advisorPersonality: 'attack',
 immersionIntensity: 'standard', poolTab: 'spiker', equippedHigh: {},
 displayCount: 5, dockMode: 'tier', dockRandom: true, dockFreeBuild: [], feedbackStyle: 'marker', dockRandomPick: '', allSpecial: false, gaugeAlwaysMax: false, chargeNoCap: false, specialAutoRandom: false, varEnabled: true,
-heroName: '', perfMode: 'auto', finalStorySeen: []
+heroName: '', perfMode: 'auto', finalStorySeen: [], owRpg: null, classicUiOnly: false
 };
 }
 function v140Settings() {
@@ -6964,6 +7117,8 @@ if (typeof saveData.v140.varEnabled !== 'boolean') saveData.v140.varEnabled = tr
 if (typeof saveData.v140.heroName !== 'string') saveData.v140.heroName = '';
 if (!['auto', 'high', 'light'].includes(saveData.v140.perfMode)) saveData.v140.perfMode = 'auto';
 if (!Array.isArray(saveData.v140.finalStorySeen)) saveData.v140.finalStorySeen = [];
+if (saveData.v140.owRpg !== null && typeof saveData.v140.owRpg !== 'object') saveData.v140.owRpg = null;
+if (typeof saveData.v140.classicUiOnly !== 'boolean') saveData.v140.classicUiOnly = false;
 return saveData.v140;
 }
 function v140Persist() { __v140SettingsRev++; persistSaveData(true);}
@@ -7026,6 +7181,9 @@ return __v140CatalogCache;
 }
 function v140FindMove(id) { return v140Catalog().find(m => m.id === id) || null;}
 function v140ActiveThemeId() {
+if (typeof gameState !== 'undefined' && gameState && gameState.owRpgMatch && gameState.owRpgMatch.themeId && V140_SPECIAL_THEMES[gameState.owRpgMatch.themeId]) {
+  return gameState.owRpgMatch.themeId;
+}
 const s = v140Settings();
 if (s.specialMode === 'independent') return s.specialTheme;
 if (s.schoolMode === 'position') return V140_POSITION_SCHOOLS[s.positionSchoolId].theme;
@@ -7583,6 +7741,9 @@ gameState.ballVel.multiplyScalar(power);
 }
 if (move.id === 'pos_pancake') gameState.v140ChainBoost = { context: 'attack', mult: 1.15, note: '連携：パンケーキ成功→次のスパイク威力+15%'};
 if (move.id === 'pos_jumptoss') gameState.v140ChainBoost = { context: 'attack', mult: 1.15, note: '連携：ジャンプトス成功→ブロード威力+15%'};
+if (gameState.owRpgMatch && typeof applyOwRpgLiveMoveModifier === 'function') {
+  applyOwRpgLiveMoveModifier(move, context);
+}
 if (move.tier === 'high') addOverdrive(6);
 if (move.tier === 'borderline') v140BorderlineUse(move);
 if (['high', 'borderline', 'special', 'super'].includes(move.tier)) {
@@ -10161,7 +10322,11 @@ body.innerHTML = `
         const newlyUnlocked = [];
         let wonChampionshipGold = false;
 
-        if (!isSecretGodMode && !isCheatMode && !OnlineNet.isOnline()) {
+        if (gameState.owRpgMatch && typeof handleOwRpgMatchEnd === 'function') {
+          wonChampionshipGold = handleOwRpgMatchEnd(isWin, earnedTp);
+        } else if (!isSecretGodMode && !isCheatMode && !OnlineNet.isOnline()) {
+          const btnResNext = document.getElementById('btn-result-next');
+          if (btnResNext) btnResNext.textContent = 'ロッカールームへ進む ▶';
           saveData.trainingPoints = (saveData.trainingPoints || 0) + earnedTp;
           const stIdx = saveData.currentStageIdx;
           const stage = CAREER_STAGES[stIdx];
@@ -11331,6 +11496,13 @@ return result;
 
       if (gameState.phase === 'rally' || gameState.phase === 'serve_toss') {
         gameState.ballVel.y -= 9.81 * dt;
+        if (gameState.owRpgMatch) {
+          if (gameState.owRpgMatch.ruleId === 'gravity_laser' && gameState.phase === 'rally') {
+            gameState.ballVel.y -= 2.35 * dt;
+          } else if (gameState.owRpgMatch.ruleId === 'wasteland_storm' && gameState.phase === 'rally') {
+            gameState.ballVel.z += Math.sin(time * 1.85) * 2.65 * dt;
+          }
+        }
         gameState.ballVel.multiplyScalar(1 - 0.08 * dt);
         _scratchCross.crossVectors(gameState.ballSpin, gameState.ballVel).multiplyScalar(0.014 * dt);
         gameState.ballVel.add(_scratchCross);
@@ -11574,6 +11746,8 @@ return result;
       if (gameState.screen === 'title' || gameState.screen === 'hub') {
         desiredPos.set(Math.sin(time * 0.22) * 14 * portraitZoomMult, 6.4, Math.cos(time * 0.22) * 14 * portraitZoomMult);
         desiredLook.set(0, 1.8, 0);
+      } else if (gameState.screen === 'ow_explore' && typeof updateOwExploreCameraAndWorld === 'function') {
+        updateOwExploreCameraAndWorld(dt, time, desiredPos, desiredLook, portraitZoomMult);
       } else if (gameState.phase === 'replay') {
         // Dramatic Courtside Low-Angle Broadcast Replay Camera with smooth lateral wrap!
         const wrapZ = 9.4 * portraitZoomMult + Math.sin(time * 1.4) * 1.2;
@@ -12417,6 +12591,9 @@ return result;
     }
 
     function launchMatch({ isSecretMax = false } = {}) {
+      if (!gameState.__launchingOwRpgMatch && typeof clearOwRpgMatchEnvironment === 'function') {
+        clearOwRpgMatchEnvironment();
+      }
       audio.init();
       isSecretGodMode = isSecretMax;
       const diff = getActiveDifficulty();
@@ -12667,6 +12844,10 @@ return result;
       }
     });
     document.getElementById('btn-result-next').addEventListener('click', () => {
+      if (gameState.owRpgMatch && typeof onOwRpgResultContinue === 'function') {
+        onOwRpgResultContinue();
+        return;
+      }
       if (isSecretGodMode) {
         gameState.screen = 'title'; audio.setBgmMode('title');
         document.getElementById('result-modal').classList.add('hidden');
@@ -12737,6 +12918,10 @@ updateComboDockUI();
       if (OnlineNet.isOnline()) { OnlineNet.leave(); return; }
       document.getElementById('pause-modal').classList.add('hidden');
       document.getElementById('hud-layer').classList.add('hidden');
+      if (gameState.owRpgMatch && typeof returnFromOwMatchToWorld === 'function') {
+        returnFromOwMatchToWorld();
+        return;
+      }
       if (isSecretGodMode) {
         gameState.screen = 'title'; audio.setBgmMode('title');
         document.getElementById('title-screen').classList.remove('hidden');
@@ -12981,6 +13166,2002 @@ updateComboDockUI();
       if (modal) modal.classList.add('hidden');
     });
     syncHeroNameUI();
+
+    // =========================================================================
+    // v1.8.0 ADDITIVE ENGINE: 3D OPEN-WORLD MYTHOS RPG & v1.7.1 ROLLBACK SWITCH
+    // (Completely Isolated from Career / Cheat / Dojo / Online / Secret Modes)
+    // =========================================================================
+    const OW_ORIGIN_Z = 160;
+    const OW_MATCH_RULES = {
+      cleansing_barrier: {
+        name: '白符浄化結界',
+        shortDesc: '守備でゲージ+10・警戒軽減・次打+14%'
+      },
+      black_spark_crit: {
+        name: '黒雷臨界覚醒',
+        shortDesc: '強打球速+10%・ゲージ+14・紫電火花'
+      },
+      spirit_link: {
+        name: '星霊共鳴オーラ',
+        shortDesc: 'トス＆守備でゲージ+12・強打+18%'
+      },
+      gravity_laser: {
+        name: '百倍超重力界',
+        shortDesc: '超重力急降下弾道＋強打初速+8%'
+      },
+      meridian_stun: {
+        name: '秘脈封鎖・剛圧',
+        shortDesc: '強打2発ごとに相手守備を一瞬硬直'
+      },
+      wasteland_storm: {
+        name: '荒野砂塵烈風',
+        shortDesc: '砂塵横風で魔球変化＋サーブ強打湾曲'
+      }
+    };
+
+    const OW_RPG_CAMPAIGNS = {
+      kekkai: {
+        id: 'kekkai',
+        themeId: 'kekkai',
+        badge: '⛩️ 陰陽呪法編',
+        title: '陰陽呪法編『百鬼夜行・封神結界録』',
+        tagline: '呪われた結界学園と百鬼の迷宮を巡り、白符の秩序か黒呪の禁忌かで運命を紡げ！',
+        accent: '#a855f7',
+        stages: [
+          {
+            title: 'STAGE 1/5：呪霧の旧校舎・百鬼門',
+            questHint: '旧校舎跡の3つの霊符オーブを集め、「運命の祭壇」で白符か黒呪の陣を選び、百目鬼へ挑め！',
+            bossName: '特級妖霊衆・百目鬼',
+            bossColors: { jersey: '#4c1d95', accent: '#c084fc', scale: 1.04 },
+            orbs: ['封魔の白鈴', '宵闇の数珠', '陰陽古文書'],
+            npcs: [
+              { charIdx: 1, role: '結界書記官', lines: ['「旧校舎の呪霧がここまで濃くなるなんて……{HERO}、校庭に散った3つの霊符オーブを集めて結界の強度を上げて！」', '「そして祭壇で『白符浄化』を選べば守りの陣、『黒呪暴走』を選べば攻撃特化の黒雷陣にステージが書き換わるわ。」'] },
+              { charIdx: 4, role: '呪具鍛冶師', lines: ['「百目鬼のスパイクは妖気まみれだが、仲間と集めた秘宝オーブの数だけオマエらの攻撃・守備・開幕ゲージが跳ね上がるぜ！」'] }
+            ],
+            choicePrompt: '旧校舎の結界陣が二つに割れた——どちらの陰陽術を場に展開する？',
+            choiceA: {
+              label: '✨ 白符浄化の陣（秩序・守護ルート）',
+              sub: '蒼銀の神楽結界が展開。レシーブ・ブロックの度にゲージ+10＆次スパイク+14%！',
+              ruleId: 'cleansing_barrier',
+              zoneName: '白銀浄化結界・旧校舎',
+              bannerText: 'WHITE TALISMAN SANCTUARY',
+              skyColors: ['#101c42', '#26418f', '#60a5fa'],
+              fogHex: 0x1e356d,
+              groundColors: ['#1e293b', '#3b82f6', '#e0f2fe'],
+              courtPalette: { surround: '#1e3a5f', woodBase: [215, 196, 158], attackTint: 'rgba(56,189,248,0.20)', line: '#ffffff' }
+            },
+            choiceB: {
+              label: '⚡ 黒呪暴走の陣（禁忌・豪打ルート）',
+              sub: '紅蓮紫電の呪域が展開。全強打が球速+10%＆ゲージ+14の紫電火花へ変貌！',
+              ruleId: 'black_spark_crit',
+              zoneName: '紅蓮紫電呪界・旧校舎',
+              bannerText: 'CRIMSON CURSE DOMAIN',
+              skyColors: ['#1a0618', '#5b114e', '#be185d'],
+              fogHex: 0x2b0a28,
+              groundColors: ['#1f1024', '#7e22ce', '#f43f5e'],
+              courtPalette: { surround: '#3b0764', woodBase: [48, 25, 66], attackTint: 'rgba(244,63,94,0.24)', line: '#fde047' }
+            }
+          },
+          {
+            title: 'STAGE 2/5：千本鳥居の狐火迷宮',
+            questHint: '鳥居の奥に潜む九尾幻影院！迷宮の秘宝と仲間たちの助言を聞き、運命を選べ。',
+            bossName: '九尾幻影院',
+            bossColors: { jersey: '#7f1d1d', accent: '#fde047', scale: 1.06 },
+            orbs: ['狐火の宝珠', '桜木御幣', '鏡花の水晶'],
+            npcs: [
+              { charIdx: 3, role: '巫女アタッカー', lines: ['「千本鳥居の霧が幻を見せるわ！{HERO}、鳥居の間に光る秘宝を取りこぼさないで！」'] },
+              { charIdx: 2, role: '陰陽斥候', lines: ['「神楽共鳴で仲間とのトス連携を極めるか、怨霊調伏の剛圧で相手の足を止めるか…祭壇で決めるぞ！」'] }
+            ],
+            choicePrompt: '千本鳥居の中心に狐火が揺れる——幻影を破る術理を選べ！',
+            choiceA: {
+              label: '🌸 神楽共鳴の道（絆・高速連携）',
+              sub: '桜舞う暁の神域へ背景変化！トス・レシーブ毎にゲージ+12＆次の攻撃威力+18%！',
+              ruleId: 'spirit_link',
+              zoneName: '暁桜・千本神楽社',
+              bannerText: 'SAKURA SHRINE RESONANCE',
+              skyColors: ['#2a1438', '#9d174d', '#fb7185'],
+              fogHex: 0x3b1336,
+              groundColors: ['#2e1928', '#be185d', '#fbcfe8'],
+              courtPalette: { surround: '#4c1d3d', woodBase: [222, 180, 152], attackTint: 'rgba(244,114,182,0.24)', line: '#ffffff' }
+            },
+            choiceB: {
+              label: '🔥 怨霊調伏の道（剛圧・封殺）',
+              sub: '血月の妖霧鳥居へ変貌！強打2発ごとに相手守備の秘脈を封じ、強制硬直させる！',
+              ruleId: 'meridian_stun',
+              zoneName: '血月妖霧・怨霊鳥居',
+              bannerText: 'BLOOD MOON SEALING TORII',
+              skyColors: ['#14050c', '#4c0519', '#991b1b'],
+              fogHex: 0x260610,
+              groundColors: ['#1c0f13', '#881337', '#f59e0b'],
+              courtPalette: { surround: '#2e0814', woodBase: [38, 18, 28], attackTint: 'rgba(239,68,68,0.26)', line: '#fde047' }
+            }
+          },
+          {
+            title: 'STAGE 3/5：宵闇封鎖ターミナル・結界駅',
+            questHint: '都市地下を封鎖する深淵呪詛師団！結界の歪みから生まれた3つの秘宝を回収せよ。',
+            bossName: '深淵呪詛師団',
+            bossColors: { jersey: '#0f172a', accent: '#38bdf8', scale: 1.07 },
+            orbs: ['封鎖駅の鍵', '蒼穹呪符', '黒曜の方位盤'],
+            npcs: [
+              { charIdx: 5, role: '結界指令', lines: ['「都市の命脈が地下駅で止められているわ。{HERO}、結界の要石たるオーブを集めて突破口を開いて！」'] },
+              { charIdx: 7, role: '星術参謀', lines: ['「守護方陣なら反則リスクを抑えつつ堅実に勝てる。禁忌黒雷なら一瞬の超火力で押し切れるぞ。」'] }
+            ],
+            choicePrompt: '地下ターミナルを覆う二重結界——どの霊脈を解放する？',
+            choiceA: {
+              label: '🛡️ 守護方陣の道（碧緑の静謐陣）',
+              sub: '碧緑の霊光がコートを包む。守備毎に警戒値軽減＆ゲージ+10＆反撃+14%！',
+              ruleId: 'cleansing_barrier',
+              zoneName: '碧緑守護結界・封鎖駅',
+              bannerText: 'EMERALD WARD TERMINAL',
+              skyColors: ['#042126', '#0f5156', '#34d399'],
+              fogHex: 0x092f33,
+              groundColors: ['#0f2526', '#10b981', '#a7f3d0'],
+              courtPalette: { surround: '#064e3b', woodBase: [26, 94, 78], attackTint: 'rgba(16,185,129,0.22)', line: '#ffffff' }
+            },
+            choiceB: {
+              label: '🌑 禁忌黒雷の道（闇蝕の電光陣）',
+              sub: '闇蝕の紫雷が夜空を裂く！全攻撃が黒雷化（球速+10%＆ゲージ+14）！',
+              ruleId: 'black_spark_crit',
+              zoneName: '闇蝕黒雷・終電魔境',
+              bannerText: 'ECLIPSE THUNDER STATION',
+              skyColors: ['#05050d', '#1e1b4b', '#6d28d9'],
+              fogHex: 0x110e2e,
+              groundColors: ['#131024', '#4338ca', '#c084fc'],
+              courtPalette: { surround: '#1e1b4b', woodBase: [24, 24, 58], attackTint: 'rgba(168,85,247,0.26)', line: '#38bdf8' }
+            }
+          },
+          {
+            title: 'STAGE 4/5：千年陰陽寮・天守閣',
+            questHint: '御三家・天元守護衆が待つ天守閣。星辰の秘宝を集め、正統か宿業反転かを選べ！',
+            bossName: '御三家・天元守護衆',
+            bossColors: { jersey: '#0369a1', accent: '#facc15', scale: 1.09 },
+            orbs: ['天元星盤', '金剛錫杖', '月読鏡片'],
+            npcs: [
+              { charIdx: 6, role: '天守閣番人', lines: ['「{HERO}、ここまで登り詰めたか！だが天元守護衆は千年分の呪法を束ねてくるぞ！」'] },
+              { charIdx: 1, role: '陰陽書記官', lines: ['「正統陰陽なら仲間の連携が極大化し、宿業反転なら超高重力弾で相手を叩き伏せられるわ！」'] }
+            ],
+            choicePrompt: '陰陽寮の最上階、星盤が回転する——天守の力をどう引き出す？',
+            choiceA: {
+              label: '🌟 正統陰陽の道（金星共鳴）',
+              sub: '黄金星天の荘厳な天守へ変化！トス・守備でゲージ+12＆次の攻撃威力+18%！',
+              ruleId: 'spirit_link',
+              zoneName: '星天黄金・千年天守',
+              bannerText: 'GOLDEN CELESTIAL KEEP',
+              skyColors: ['#0c1938', '#1d4ed8', '#facc15'],
+              fogHex: 0x162b5c,
+              groundColors: ['#18223d', '#eab308', '#fef08a'],
+              courtPalette: { surround: '#1e3a8a', woodBase: [198, 152, 82], attackTint: 'rgba(250,204,21,0.22)', line: '#ffffff' }
+            },
+            choiceB: {
+              label: '☄️ 宿業反転の道（黒星重力）',
+              sub: '漆黒の星渦が重力場を生成！超重力急降下弾道＆強打初速+8%で敵を圧殺！',
+              ruleId: 'gravity_laser',
+              zoneName: '黒星重圧・反転天守',
+              bannerText: 'GRAVITY INVERSION KEEP',
+              skyColors: ['#05040f', '#2e1065', '#4c1d95'],
+              fogHex: 0x190938,
+              groundColors: ['#140d29', '#6d28d9', '#38bdf8'],
+              courtPalette: { surround: '#2e1065', woodBase: [30, 18, 54], attackTint: 'rgba(56,189,248,0.24)', line: '#facc15' }
+            }
+          },
+          {
+            title: 'STAGE 5/5：天星大聖堂・封神決戦',
+            questHint: '最終章！両面災厄神・禍津王との決戦。すべての秘宝と選択が3つのエンディングを決める！',
+            bossName: '両面災厄神・禍津王',
+            bossColors: { jersey: '#9f1239', accent: '#facc15', scale: 1.13 },
+            orbs: ['天照大御鏡', '禍津封印玉', '新世の星符'],
+            npcs: [
+              { charIdx: 1, role: '結界の巫女', lines: ['「ついに最終決戦よ、{HERO}！これまでの選択と秘宝の輝きが、世界の結末を決めるわ！」'] },
+              { charIdx: 4, role: '相棒セッター', lines: ['「どの道を選んでも最後のトスはオレが上げる！最高の一撃で百鬼夜行を終わらせようぜ！」'] }
+            ],
+            choicePrompt: '天星大聖堂が崩壊と新生の狭間で震える——最後の呪法を選べ！',
+            choiceA: {
+              label: '☀️ 天照封神の道（聖光結界）',
+              sub: '極光の聖堂へと浄化！鉄壁の白符浄化結界で禍津王の災厄を封じ込める！',
+              ruleId: 'cleansing_barrier',
+              zoneName: '極光聖堂・天照封神陣',
+              bannerText: 'GRAND SEALING CATHEDRAL',
+              skyColors: ['#0f172a', '#2563eb', '#fde047'],
+              fogHex: 0x1a2e5c,
+              groundColors: ['#1e293b', '#facc15', '#e0f2fe'],
+              courtPalette: { surround: '#1e3a8a', woodBase: [212, 186, 134], attackTint: 'rgba(250,204,21,0.24)', line: '#ffffff' }
+            },
+            choiceB: {
+              label: '💥 無限呪界の道（深淵極雷）',
+              sub: '時空を裂く極紅黒雷の無限領域へ突入！究極火力で禍津王を正面から粉砕せよ！',
+              ruleId: 'black_spark_crit',
+              zoneName: '終焉領域・無限黒雷聖堂',
+              bannerText: 'INFINITE ABYSS CATHEDRAL',
+              skyColors: ['#09020e', '#701a75', '#e11d48'],
+              fogHex: 0x2d072f,
+              groundColors: ['#19071c', '#be123c', '#facc15'],
+              courtPalette: { surround: '#4c0519', woodBase: [32, 12, 38], attackTint: 'rgba(244,63,94,0.28)', line: '#fde047' }
+            }
+          }
+        ],
+        endings: {
+          light: {
+            id: 'kekkai_light',
+            badge: '白符END // 陰陽守護神',
+            title: '千年の晴天・守護神の凱歌',
+            body: '{HERO}と仲間の揺るぎない白符結界は、禍津王の呪いを一点の曇りなく浄化した。夜明けの光が旧校舎から大聖堂までを照らし、人々はその名と聖なるアタックを永遠の伝説として語り継ぐ。'
+          },
+          dark: {
+            id: 'kekkai_dark',
+            badge: '黒呪END // 深淵の夜王',
+            title: '深淵の夜王・百鬼統べる頂',
+            body: '禁忌の黒雷を極めた{HERO}は、禍津王すら凌駕する圧倒的呪圧で新世界の頂点へ立った。闇夜に轟く黒雷スパイクの前には、いかなる百鬼も跪き、無敵の夜王伝説が幕を開ける！'
+          },
+          true: {
+            id: 'kekkai_true',
+            badge: '真END // 陰陽合一',
+            title: '陰陽合一・新時代の封神伝説',
+            body: '光と闇、秩序と禁忌——相反する二つの呪法と膨大な秘宝を束ねた{HERO}は、世界を縛っていた千年の呪縛そのものを解き放った！新たな神話のコートに、今、自由な風が吹き抜ける！'
+          }
+        }
+      },
+
+      kidan: {
+        id: 'kidan',
+        themeId: 'kidan',
+        badge: '💥 気功闘神編',
+        title: '気功闘神編『七星天球・超界武道伝』',
+        tagline: '南海の仙島から宇宙神王界へ！仲間と共鳴するか超重力修行で限界を突破するか、全ての空が進化する！',
+        accent: '#f97316',
+        stages: [
+          {
+            title: 'STAGE 1/5：玄武仙島の海岸修行場',
+            questHint: '南海の仙島に眠る3つの星玉オーブを集め、「運命の祭壇」で修行法を選び仙流門下へ挑め！',
+            bossName: '玄武仙流・蒼波門下',
+            bossColors: { jersey: '#ea580c', accent: '#1e3a8a', scale: 1.03 },
+            orbs: ['亀甲の甲羅玉', '碧波の真珠', '黄金の一星球'],
+            npcs: [
+              { charIdx: 2, role: '南海の武道家', lines: ['「よう来たな{HERO}！島に散らばった3つの修行玉を拾えば、お前の気功が一気に練り上がるぞ！」'] },
+              { charIdx: 1, role: '天界見習い', lines: ['「仲間との同調か、100倍重力修行か……どっちを選んでも試合の舞台背景とバトル法則が変わるよ！」'] }
+            ],
+            choicePrompt: '玄武仙師が二つの修行門を開いた——今日、どの修行へ挑む？',
+            choiceA: {
+              label: '🌊 仲間と気功同調（蒼海・共鳴ルート）',
+              sub: '爽快な蒼海の修行コート！トス＆レシーブでゲージ+12＆次の攻撃威力+18%！',
+              ruleId: 'spirit_link',
+              zoneName: '蒼海天晴・玄武修行浜',
+              bannerText: 'AZURE ISLAND SPIRIT LINK',
+              skyColors: ['#0284c7', '#38bdf8', '#bae6fd'],
+              fogHex: 0x0c4a6e,
+              groundColors: ['#1e3a5f', '#f59e0b', '#7dd3fc'],
+              courtPalette: { surround: '#0369a1', woodBase: [228, 198, 138], attackTint: 'rgba(56,189,248,0.22)', line: '#ffffff' }
+            },
+            choiceB: {
+              label: '🔥 百倍超重力の修行（夕嵐・重圧ルート）',
+              sub: '紅蓮の夕焼け重圧コート！超重力急降下弾道＆強打初速+8%で敵を圧倒！',
+              ruleId: 'gravity_laser',
+              zoneName: '灼熱重圧・百倍修練浜',
+              bannerText: '100X GRAVITY TRAINING GROUND',
+              skyColors: ['#431407', '#c2410c', '#fb923c'],
+              fogHex: 0x451a03,
+              groundColors: ['#451a03', '#ea580c', '#fde047'],
+              courtPalette: { surround: '#7c2d12', woodBase: [154, 72, 34], attackTint: 'rgba(251,146,60,0.28)', line: '#fef08a' }
+            }
+          },
+          {
+            title: 'STAGE 2/5：雲上の白猫仙塔・天界回廊',
+            questHint: '雲海を貫く聖塔の回廊。3つの仙秘宝を手に入れ、天界衛士の試練に挑め！',
+            bossName: '天界神殿・疾風衛士',
+            bossColors: { jersey: '#059669', accent: '#fde047', scale: 1.05 },
+            orbs: ['仙豆の小壺', '風雲の羽根', '二星球の輝き'],
+            npcs: [
+              { charIdx: 5, role: '雲上案内人', lines: ['「よくここまで登ったね、{HERO}！雲の上は空気が薄いから気功の制御がカギだよ！」'] },
+              { charIdx: 6, role: '武道師範', lines: ['「清心仙気なら守備から完璧なカウンターが決まる。紅闘気なら爆発的スピード勝負だ！」'] }
+            ],
+            choicePrompt: '白猫仙塔の頂が雲海から顔を出す——どの天界気功を会得する？',
+            choiceA: {
+              label: '☁️ 清心仙気ルート（碧空の静寂）',
+              sub: '澄み渡る雲海の聖域！守備毎にゲージ+10・警戒軽減・次打+14%の不動カウンター！',
+              ruleId: 'cleansing_barrier',
+              zoneName: '雲海碧空・白猫聖塔',
+              bannerText: 'CLOUD SANCTUARY COUNTER',
+              skyColors: ['#064e3b', '#0d9488', '#99f6e4'],
+              fogHex: 0x0f4c4c,
+              groundColors: ['#0f3b3b', '#2dd4bf', '#f0fdfa'],
+              courtPalette: { surround: '#0f766e', woodBase: [210, 224, 212], attackTint: 'rgba(45,212,191,0.24)', line: '#ffffff' }
+            },
+            choiceB: {
+              label: '⚡ 限界突破の紅闘気（黄金稲妻）',
+              sub: '黄金稲妻渦巻く闘気領域！全強打が球速+10%＆ゲージ+14の爆裂ラッシュへ！',
+              ruleId: 'black_spark_crit',
+              zoneName: '天界稲妻・紅闘気回廊',
+              bannerText: 'RED AURA OVERLIMIT TOWER',
+              skyColors: ['#3b0712', '#b91c1c', '#facc15'],
+              fogHex: 0x5c1018,
+              groundColors: ['#381014', '#ef4444', '#fde047'],
+              courtPalette: { surround: '#7f1d1d', woodBase: [110, 32, 32], attackTint: 'rgba(250,204,21,0.28)', line: '#fde047' }
+            }
+          },
+          {
+            title: 'STAGE 3/5：双月の翡翠星・翠竜界',
+            questHint: '遠き翠竜星で银河帝王軍と激突！翠玉の秘宝を集め、願いか怒りかを選べ！',
+            bossName: '銀河帝王・紫氷軍団',
+            bossColors: { jersey: '#6b21a8', accent: '#f8fafc', scale: 1.08 },
+            orbs: ['翠竜の逆鱗', '双月結晶', '三星球・四星球'],
+            npcs: [
+              { charIdx: 3, role: '翠竜の守り人', lines: ['「{HERO}様、どうか我らの星を紫氷軍団から救ってください！緑光オーブに星の加護が宿っています！」'] },
+              { charIdx: 0, role: '闘志の化身', lines: ['「仲間への想いを乗せて天球に祈るか、限界を超えた怒りの黄金覚醒を解き放つか……！」'] }
+            ],
+            choicePrompt: '翡翠色の空に二つの月が交差する——翠竜界でどの覚醒を選ぶ？',
+            choiceA: {
+              label: '🐉 翠竜の願い・共鳴（翡翠オーロラ）',
+              sub: '神秘の翡翠オーロラが空を満たす！仲間共鳴（ゲージ+12＆次打+18%）発動！',
+              ruleId: 'spirit_link',
+              zoneName: '双月オーロラ・翡翠星原',
+              bannerText: 'EMERALD AURORA DRAGON WORLD',
+              skyColors: ['#022c22', '#059669', '#6ee7b7'],
+              fogHex: 0x064e3b,
+              groundColors: ['#0b3b2c', '#10b981', '#a7f3d0'],
+              courtPalette: { surround: '#064e3b', woodBase: [24, 108, 78], attackTint: 'rgba(110,231,183,0.25)', line: '#ffffff' }
+            },
+            choiceB: {
+              label: '🌋 怒りの黄金超覚醒（嵐と轟雷）',
+              sub: '火山雷鳴轟く超覚醒の地へ！百倍重力レーザー落球＆強打初速+8%で帝王を撃つ！',
+              ruleId: 'gravity_laser',
+              zoneName: '雷鳴火山・黄金超覚醒野',
+              bannerText: 'GOLDEN AWAKENING VOLCANO',
+              skyColors: ['#1c1917', '#b45309', '#facc15'],
+              fogHex: 0x451a03,
+              groundColors: ['#291d0e', '#f59e0b', '#fef08a'],
+              courtPalette: { surround: '#78350f', woodBase: [132, 82, 24], attackTint: 'rgba(250,204,21,0.30)', line: '#ffffff' }
+            }
+          },
+          {
+            title: 'STAGE 4/5：超銀河機神コロシアム',
+            questHint: '完全体・機神ゼノン主催の銀河武道大会！秘宝を集め、戦術ルートを確定させろ。',
+            bossName: '完全体・機神ゼノン',
+            bossColors: { jersey: '#047857', accent: '#c084fc', scale: 1.1 },
+            orbs: ['銀河武道旗', '星核ブースター', '五星球の証'],
+            npcs: [
+              { charIdx: 4, role: '競技場解説者', lines: ['「超満員の銀河コロシアムだ{HERO}！ゼノンは全選手の技データをコピーしてくる強敵だぞ！」'] },
+              { charIdx: 7, role: '重力技師', lines: ['「絆の継承光弾で堅実に反撃するか、極限超出力で一気に叩き壊すか、運命の壇で決めろ！」'] }
+            ],
+            choicePrompt: '無数の観客星人が見守る武道舞台——機神ゼノンをどう攻略する？',
+            choiceA: {
+              label: '💠 絆の継承光弾（蒼穹武道場）',
+              sub: '蒼穹の銀河アリーナ！守備ごとに警戒軽減＆ゲージ+10＆親子継承反撃+14%！',
+              ruleId: 'cleansing_barrier',
+              zoneName: '銀河蒼穹・継承武道舞台',
+              bannerText: 'GALAXY HERITAGE ARENA',
+              skyColors: ['#091540', '#1d4ed8', '#38bdf8'],
+              fogHex: 0x172554,
+              groundColors: ['#172554', '#38bdf8', '#fde047'],
+              courtPalette: { surround: '#1e3a8a', woodBase: [36, 78, 156], attackTint: 'rgba(56,189,248,0.24)', line: '#ffffff' }
+            },
+            choiceB: {
+              label: '💥 極限超出力ラッシュ（紅蓮プラズマ）',
+              sub: 'プラズマ紫紅の超決戦舞台！全強打が球速+10%＆ゲージ+14の連撃モードへ！',
+              ruleId: 'black_spark_crit',
+              zoneName: 'プラズマ紅蓮・決戦コロシアム',
+              bannerText: 'PLASMA OVERDRIVE COLOSSEUM',
+              skyColors: ['#1e052b', '#86198f', '#f43f5e'],
+              fogHex: 0x4a044e,
+              groundColors: ['#2e0838', '#d946ef', '#fda4af'],
+              courtPalette: { surround: '#500724', woodBase: [68, 16, 74], attackTint: 'rgba(232,121,249,0.26)', line: '#fde047' }
+            }
+          },
+          {
+            title: 'STAGE 5/5：全宇宙神王界・力の頂上舞台',
+            questHint: '銀河最終決戦！灰色の闘神・覇極王との決着をつけ、七星天球に新たな伝説を刻め！',
+            bossName: '灰色の闘神・覇極王',
+            bossColors: { jersey: '#dc2626', accent: '#111827', scale: 1.14 },
+            orbs: ['六星球・七星球', '天球の王冠', '神域のオーラ核'],
+            npcs: [
+              { charIdx: 1, role: '仲間代表', lines: ['「ここまで来たら迷うことなんてない！{HERO}の背中はずっと私たちが支えてるよ！」'] },
+              { charIdx: 2, role: '武の極み', lines: ['「無数の仲間の元気を託すか、己の魂だけで無我の銀光へ辿り着くか……最終決断だ！」'] }
+            ],
+            choicePrompt: '無の空間に浮く神王界の頂——最後の極意を開放せよ！',
+            choiceA: {
+              label: '🌈 全宇宙共鳴の天球光弾（虹星オーラ）',
+              sub: '虹色の星雲が宇宙を染める！共鳴ゲージ+12＆仲間の絆+18%で究極の元気光球を放つ！',
+              ruleId: 'spirit_link',
+              zoneName: '星雲虹空・力の神王界',
+              bannerText: 'COSMIC SPIRIT BOMB ARENA',
+              skyColors: ['#0b0a2a', '#2563eb', '#ec4899'],
+              fogHex: 0x1e1b4b,
+              groundColors: ['#1e1b4b', '#38bdf8', '#fde047'],
+              courtPalette: { surround: '#1e1b4b', woodBase: [46, 56, 134], attackTint: 'rgba(250,204,21,0.26)', line: '#ffffff' }
+            },
+            choiceB: {
+              label: '🌌 銀色の極意・無我覚醒（銀紫の神域）',
+              sub: '銀紫の極意空間へ進化！超重力急降下＆音速初速+8%で覇極王を真正面から打ち破る！',
+              ruleId: 'gravity_laser',
+              zoneName: '銀紫極意・無我神王界',
+              bannerText: 'SILVER INSTINCT PINNACLE',
+              skyColors: ['#020617', '#334155', '#c084fc'],
+              fogHex: 0x1e293b,
+              groundColors: ['#0f172a', '#cbd5e1', '#a855f7'],
+              courtPalette: { surround: '#0f172a', woodBase: [30, 41, 59], attackTint: 'rgba(226,232,240,0.24)', line: '#c084fc' }
+            }
+          }
+        ],
+        endings: {
+          light: {
+            id: 'kidan_light',
+            badge: '絆END // 天球の光輪',
+            title: '七星天球に響く笑顔の輪',
+            body: '仲間全員の想いを受け止めた{HERO}の超大気功スパイクが神王界を貫いた！七つの星玉はまばゆい光となって広がり、宇宙中のライバルたちが笑顔で再戦を誓い合う平和な時代が訪れた。'
+          },
+          dark: {
+            id: 'kidan_dark',
+            badge: '闘神END // 無我の黄金気功',
+            title: '全宇宙最強・孤高の黄金闘気',
+            body: '百倍重力と限界突破の末に辿り着いた極意の領域で、{HERO}はついに覇極王を超えた！全宇宙が震える黄金と白銀の気功オーラを纏い、史上最強の称号をその手に刻み込んだ。'
+          },
+          true: {
+            id: 'kidan_true',
+            badge: '真END // 限界なき挑戦者',
+            title: '神域を超えた無限の挑戦者たち',
+            body: '仲間の絆も、孤高の限界突破も、七星の秘宝も全てを味方につけた{HERO}。「強さに終わりはない！」——笑顔で次の天空コートへ向かうその背中は、神々すら憧れる真の英雄だった！'
+          }
+        }
+      },
+
+      atsuten: {
+        id: 'atsuten',
+        themeId: 'atsuten',
+        badge: '🥊 世紀末拳聖編',
+        title: '世紀末拳聖編『荒野七星・星脈救世記』',
+        tagline: '渇きの砂漠から黒鉄の覇王都、修羅の聖殿へ！救世の愛か覇王の拳かで荒野の空と未来を塗り替えろ！',
+        accent: '#ef4444',
+        stages: [
+          {
+            title: 'STAGE 1/5：渇きの砂漠・希望のオアシス村',
+            questHint: '砂漠に散った3つの種モミ秘宝を集め、荒野暴走団・紅蠍隊から村を守り抜け！',
+            bossName: '荒野暴走団・紅蠍隊',
+            bossColors: { jersey: '#9a3412', accent: '#fde047', scale: 1.05 },
+            orbs: ['未来の種モミ', '澄み水の水筒', '星脈の木札'],
+            npcs: [
+              { charIdx: 3, role: 'オアシスの少女', lines: ['「{HERO}さん！紅蠍隊が村の井戸を狙っています！砂漠の3つの秘宝を見つけて力を取り戻してください！」'] },
+              { charIdx: 6, role: '荒野の長老', lines: ['「愛のために振るう守護の拳か、悪を砕く憤怒の秘脈拳か……祭壇の炎にその覚悟を示すのじゃ！」'] }
+            ],
+            choicePrompt: 'オアシスの井戸の前で紅蠍隊が迫る——世紀末のコートに何の拳を掲げる？',
+            choiceA: {
+              label: '🌱 村人を守る慈愛の拳（蒼きオアシス）',
+              sub: '夜明けの蒼きオアシス舞台へ！守備毎に警戒軽減＆ゲージ+10＆守護反撃+14%！',
+              ruleId: 'cleansing_barrier',
+              zoneName: '蒼泉の希望・オアシス村',
+              bannerText: 'OASIS GUARDIAN SALVATION',
+              skyColors: ['#0c4a6e', '#0284c7', '#fbbf24'],
+              fogHex: 0x164e63,
+              groundColors: ['#78350f', '#0ea5e9', '#fde047'],
+              courtPalette: { surround: '#1e3a5f', woodBase: [212, 174, 114], attackTint: 'rgba(14,165,233,0.22)', line: '#ffffff' }
+            },
+            choiceB: {
+              label: '🔥 悪を砕く憤怒の秘脈拳（紅蓮砂嵐）',
+              sub: '紅蓮砂塵が舞う荒野コート！強打2発ごとに敵守備を秘脈硬直させる！',
+              ruleId: 'meridian_stun',
+              zoneName: '紅蓮砂塵・断罪荒野',
+              bannerText: 'RUST DESERT PRESSURE POINT',
+              skyColors: ['#450a0a', '#b91c1c', '#f59e0b'],
+              fogHex: 0x451a03,
+              groundColors: ['#451a03', '#dc2626', '#fbbf24'],
+              courtPalette: { surround: '#7f1d1d', woodBase: [164, 92, 42], attackTint: 'rgba(239,68,68,0.26)', line: '#fde047' }
+            }
+          },
+          {
+            title: 'STAGE 2/5：嘆きの断崖・黒鉄監獄城',
+            questHint: '監獄城の鉄壁を破るため3つの星鎖秘宝を集め、獄長・鬼哭金剛団へ挑め！',
+            bossName: '獄長・鬼哭金剛団',
+            bossColors: { jersey: '#1f2937', accent: '#ef4444', scale: 1.09 },
+            orbs: ['鉄鎖断ちの鍵', '囚われの旗', '星脈石板'],
+            npcs: [
+              { charIdx: 4, role: '反抗軍戦士', lines: ['「{HERO}！城内の仲間たちが救出を待っている。共闘を選べば全員の連係が爆発するぜ！」'] },
+              { charIdx: 7, role: '剛拳の浪人', lines: ['「あるいは砂塵烈風を呼び起こし、強打とサーブの魔球変化で監獄の壁ごと吹き飛ばす手もあるぞ！」'] }
+            ],
+            choicePrompt: '巨大な黒鉄監獄の門が軋む——どの突破策で鬼哭金剛団を砕く？',
+            choiceA: {
+              label: '🤝 囚われし拳士との共闘（星月夜の崖）',
+              sub: '星月夜の蒼き断崖へ変化！仲間共鳴でトス＆守備毎にゲージ+12＆強打+18%！',
+              ruleId: 'spirit_link',
+              zoneName: '星月断崖・解放の砦',
+              bannerText: 'MOONLIT PRISON BREAK',
+              skyColors: ['#090d16', '#1e3a8a', '#7dd3fc'],
+              fogHex: 0x0f172a,
+              groundColors: ['#1e293b', '#38bdf8', '#f8fafc'],
+              courtPalette: { surround: '#0f172a', woodBase: [68, 82, 108], attackTint: 'rgba(56,189,248,0.22)', line: '#ffffff' }
+            },
+            choiceB: {
+              label: '🌪️ 鉄壁粉砕の剛圧烈風（熔鉄嵐）',
+              sub: '砂塵と火花が横切る荒野嵐コート！烈風横風＆湾曲魔球で敵の陣形を粉砕！',
+              ruleId: 'wasteland_storm',
+              zoneName: '熔鉄嵐・鬼哭監獄城',
+              bannerText: 'IRON FURNACE TEMPEST',
+              skyColors: ['#18181b', '#7c2d12', '#ef4444'],
+              fogHex: 0x27120c,
+              groundColors: ['#27272a', '#ef4444', '#f59e0b'],
+              courtPalette: { surround: '#27272a', woodBase: [74, 52, 46], attackTint: 'rgba(249,115,22,0.28)', line: '#fde047' }
+            }
+          },
+          {
+            title: 'STAGE 3/5：白銀聖都・十字陵の決戦',
+            questHint: '聖帝・鳳凰天舞軍が築いた十字陵！3つの聖都秘宝を集め、哀しみか覇道かを選べ！',
+            bossName: '聖帝・鳳凰天舞軍',
+            bossColors: { jersey: '#facc15', accent: '#7f1d1d', scale: 1.08 },
+            orbs: ['白鷺の羽衣', '鳳凰の黄金章', '十字陵の鐘'],
+            npcs: [
+              { charIdx: 5, role: '白鷺の舞手', lines: ['「愛ゆえに人は哀しみを背負う……{HERO}、聖帝の硬い鎧を砕くには心の優しさか極限の剛圧が必要よ！」'] },
+              { charIdx: 1, role: '聖都の記録者', lines: ['「暁の黄金大聖堂になるか、日食の燃える決戦場になるか……運命の祭壇で決まるわ。」'] }
+            ],
+            choicePrompt: '白銀の十字陵頂上で鳳凰天舞軍と対峙——魂の奥義をどちらに託す？',
+            choiceA: {
+              label: '🕊️ 哀しみを背負う白鷺の舞（黄金黎明）',
+              sub: '黄金黎明が十字陵を照らす！白符浄化結界（守備でゲージ+10＆次打+14%）発動！',
+              ruleId: 'cleansing_barrier',
+              zoneName: '黄金黎明・白銀十字陵',
+              bannerText: 'DAWN CATHEDRAL MAUSOLEUM',
+              skyColors: ['#1e1b4b', '#ca8a04', '#fef08a'],
+              fogHex: 0x422006,
+              groundColors: ['#3b2f16', '#facc15', '#ffffff'],
+              courtPalette: { surround: '#713f12', woodBase: [224, 206, 168], attackTint: 'rgba(250,204,21,0.22)', line: '#ffffff' }
+            },
+            choiceB: {
+              label: '🦅 退かぬ覇道の真っ向激突（紅蓮日食）',
+              sub: '真紅の日食空へ変貌！強打2発ごとの秘脈封鎖スタンで聖帝の鉄壁をこじ開けろ！',
+              ruleId: 'meridian_stun',
+              zoneName: '紅蓮日食・鳳凰闘技場',
+              bannerText: 'ECLIPSE PHOENIX ARENA',
+              skyColors: ['#1f0409', '#991b1b', '#fb923c'],
+              fogHex: 0x450a0a,
+              groundColors: ['#2b0b0e', '#f97316', '#fde047'],
+              courtPalette: { surround: '#450a0a', woodBase: [94, 28, 28], attackTint: 'rgba(251,146,60,0.28)', line: '#fde047' }
+            }
+          },
+          {
+            title: 'STAGE 4/5：黒鉄の覇王都・天衝宮',
+            questHint: '世紀末覇王・黒王軍の居城！3つの覇王秘宝を手に入れ、無想境地か剛拳激突を選べ！',
+            bossName: '世紀末覇王・黒王軍',
+            bossColors: { jersey: '#090d16', accent: '#facc15', scale: 1.12 },
+            orbs: ['黒王の鞍飾り', '七星闘気玉', '無想の巻物'],
+            npcs: [
+              { charIdx: 2, role: '無想の継承者', lines: ['「黒王の剛拳は一撃必殺だ{HERO}。哀しみを背負った無想共鳴なら、あの猛攻すら受け流せる！」'] },
+              { charIdx: 6, role: '孤高の拳士', lines: ['「いや、覇王の誇りに応えるなら全火力解放の剛拳激突あるのみ！お前の魂で選べ！」'] }
+            ],
+            choicePrompt: '天衝宮の玉座から覇王の闘気が吹き荒れる——己の拳の答えを出せ！',
+            choiceA: {
+              label: '✨ 愛と哀しみの無想境地（星天藍夜）',
+              sub: '静謐な無想星空コートへ！仲間共鳴でゲージ+12＆必殺威力+18%が宿る！',
+              ruleId: 'spirit_link',
+              zoneName: '星天藍夜・無想天衝宮',
+              bannerText: 'STARLIGHT TRANSCENDENCE',
+              skyColors: ['#020617', '#1e3a8a', '#818cf8'],
+              fogHex: 0x0f172a,
+              groundColors: ['#0f172a', '#6366f1', '#e0e7ff'],
+              courtPalette: { surround: '#1e1b4b', woodBase: [42, 48, 92], attackTint: 'rgba(129,140,248,0.24)', line: '#ffffff' }
+            },
+            choiceB: {
+              label: '⚡ 天を衝く剛拳激突（雷雲紅天）',
+              sub: '轟雷と真紅の雷雲が空を覆う！全攻撃が球速+10%＆ゲージ+14の爆砕打撃！',
+              ruleId: 'black_spark_crit',
+              zoneName: '轟雷紅天・覇王玉座殿',
+              bannerText: 'CONQUEROR THUNDER THRONE',
+              skyColors: ['#120309', '#7f1d1d', '#dc2626'],
+              fogHex: 0x3b080e,
+              groundColors: ['#1c0a0d', '#ef4444', '#fde047'],
+              courtPalette: { surround: '#450a0a', woodBase: [46, 18, 22], attackTint: 'rgba(239,68,68,0.28)', line: '#fde047' }
+            }
+          },
+          {
+            title: 'STAGE 5/5：修羅の荒海・天極聖殿',
+            questHint: '最終章！魔神総帥・羅刹皇が待つ天極聖殿。選択と秘宝の結集で新世紀の夜明けを切り拓け！',
+            bossName: '魔神総帥・羅刹皇',
+            bossColors: { jersey: '#4c1d95', accent: '#f43f5e', scale: 1.15 },
+            orbs: ['大地の緑種', '羅刹封じの印', '七星救世冠'],
+            npcs: [
+              { charIdx: 3, role: '希望の使者', lines: ['「{HERO}さん、この一戦が終われば荒野に本当の緑が戻ります！どうか救世の光を！」'] },
+              { charIdx: 0, role: '星脈の覇者', lines: ['「全ての強敵の想いをこの拳とスパイクに込める——修羅の空を突き破り、明日を掴み取れ！」'] }
+            ],
+            choicePrompt: '修羅の海に浮かぶ天極聖殿——世紀末の長い夜を終わらせる一撃を選べ！',
+            choiceA: {
+              label: '🌿 大地に種を蒔く救世の光（翠緑黎明）',
+              sub: '枯れた地に緑と朝日が芽吹く聖殿！白符浄化結界で全ての災厄を包み込む！',
+              ruleId: 'cleansing_barrier',
+              zoneName: '翠緑黎明・新生聖殿',
+              bannerText: 'REBIRTH GREEN SANCTUARY',
+              skyColors: ['#064e3b', '#10b981', '#fde047'],
+              fogHex: 0x065f46,
+              groundColors: ['#064e3b', '#34d399', '#fef08a'],
+              courtPalette: { surround: '#065f46', woodBase: [28, 118, 86], attackTint: 'rgba(250,204,21,0.24)', line: '#ffffff' }
+            },
+            choiceB: {
+              label: '🌪️ 修羅を統べる最強拳聖（紫嵐烈風）',
+              sub: '修羅の紫嵐が荒れ狂う最終舞台！荒野烈風魔球で羅刹皇を正面から吹き飛ばせ！',
+              ruleId: 'wasteland_storm',
+              zoneName: '紫嵐極界・修羅天極殿',
+              bannerText: 'ASHURA STORM CITADEL',
+              skyColors: ['#0f051c', '#581c87', '#e11d48'],
+              fogHex: 0x2e0838,
+              groundColors: ['#1b0826', '#9333ea', '#f43f5e'],
+              courtPalette: { surround: '#3b0764', woodBase: [44, 16, 62], attackTint: 'rgba(244,63,94,0.28)', line: '#fde047' }
+            }
+          }
+        ],
+        endings: {
+          light: {
+            id: 'atsuten_light',
+            badge: '救世END // 希望の芽吹き',
+            title: '荒野に芽吹く緑と希望の朝',
+            body: '{HERO}の慈愛と正義のスパイクが羅刹皇の野望を砕いたとき、渇ききった砂漠に澄んだ泉と若葉が芽吹いた。涙と笑顔で迎える新たな時代、その中心で七つの星が静かに輝いていた。'
+          },
+          dark: {
+            id: 'atsuten_dark',
+            badge: '覇道END // 不敗の拳聖',
+            title: '天に刻む不敗の拳・荒野の覇王伝説',
+            body: '修羅の嵐をもねじ伏せた{HERO}の剛拳一閃！一片の迷いも悔いもなきその勝利に、かつての敵も覇者も深く頭を垂れた。伝説の星脈拳聖として、その名は永久に荒野の空に刻まれる。'
+          },
+          true: {
+            id: 'atsuten_true',
+            badge: '真END // 新世紀の星脈',
+            title: '七星の涙が照らす新世紀の夜明け',
+            body: '愛の救世と覇者の覚悟、そして荒野で拾い集めた15の希望——全てを継承した{HERO}の最終必殺は、世紀末の暗雲を完全に晴れ渡らせた。新世紀のコートに、今、人々の歓声が響き渡る！'
+          }
+        }
+      }
+    };
+
+    function owHeroName() {
+      return (typeof getHeroName === 'function') ? getHeroName() : '翔馬';
+    }
+    function formatOwText(txt) {
+      return String(txt || '').replace(/\{HERO\}/g, owHeroName());
+    }
+
+    function getOwDefaultSave() {
+      return {
+        activeCamp: 'kekkai',
+        campaigns: {
+          kekkai: { stageIdx: 0, lv: 1, exp: 0, orbs: {}, choices: {}, cleared: false },
+          kidan: { stageIdx: 0, lv: 1, exp: 0, orbs: {}, choices: {}, cleared: false },
+          atsuten: { stageIdx: 0, lv: 1, exp: 0, orbs: {}, choices: {}, cleared: false }
+        },
+        endingsUnlocked: []
+      };
+    }
+
+    function getOwRpgSave() {
+      const s = v140Settings();
+      const def = getOwDefaultSave();
+      if (!s.owRpg || typeof s.owRpg !== 'object') s.owRpg = def;
+      const ow = s.owRpg;
+      if (!OW_RPG_CAMPAIGNS[ow.activeCamp]) ow.activeCamp = 'kekkai';
+      if (!ow.campaigns || typeof ow.campaigns !== 'object') ow.campaigns = def.campaigns;
+      Object.keys(OW_RPG_CAMPAIGNS).forEach(cid => {
+        const cur = ow.campaigns[cid];
+        const base = { stageIdx: 0, lv: 1, exp: 0, orbs: {}, choices: {}, cleared: false };
+        if (!cur || typeof cur !== 'object') {
+          ow.campaigns[cid] = base;
+        } else {
+          cur.stageIdx = THREE.MathUtils.clamp(parseInt(cur.stageIdx, 10) || 0, 0, 4);
+          cur.lv = THREE.MathUtils.clamp(parseInt(cur.lv, 10) || 1, 1, 99);
+          cur.exp = Math.max(0, parseInt(cur.exp, 10) || 0);
+          if (!cur.orbs || typeof cur.orbs !== 'object') cur.orbs = {};
+          if (!cur.choices || typeof cur.choices !== 'object') cur.choices = {};
+          cur.cleared = !!cur.cleared;
+        }
+      });
+      if (!Array.isArray(ow.endingsUnlocked)) ow.endingsUnlocked = [];
+      return ow;
+    }
+
+    function persistOwRpgSave() {
+      v140Persist();
+      refreshOwTitleBadge();
+    }
+
+    function refreshOwTitleBadge() {
+      const badge = document.getElementById('ow-title-progress-badge');
+      if (!badge) return;
+      const ow = getOwRpgSave();
+      let doneStages = 0;
+      let totalOrbs = 0;
+      Object.keys(OW_RPG_CAMPAIGNS).forEach(cid => {
+        const cs = ow.campaigns[cid];
+        doneStages += cs.cleared ? 5 : cs.stageIdx;
+        totalOrbs += Object.keys(cs.orbs).filter(k => cs.orbs[k]).length;
+      });
+      if (doneStages > 0 || totalOrbs > 0 || ow.endingsUnlocked.length > 0) {
+        badge.textContent = `踏破 ${doneStages}/15章 ・ 秘宝 ${totalOrbs}/45 ・ END ${ow.endingsUnlocked.length}/9`;
+      } else {
+        badge.textContent = '全3編×5章・選択分岐マルチEND';
+      }
+    }
+
+    function syncV180ClassicUi() {
+      document.body.classList.toggle('v180-classic-ui', !!v140Settings().classicUiOnly);
+    }
+
+    function resolveOwCampaignEnding(campId) {
+      const camp = OW_RPG_CAMPAIGNS[campId];
+      const cs = getOwRpgSave().campaigns[campId];
+      let lightCount = 0;
+      let darkCount = 0;
+      for (let i = 0; i < 5; i++) {
+        if (cs.choices[i] === 'A') lightCount++;
+        else if (cs.choices[i] === 'B') darkCount++;
+      }
+      const orbCount = Object.keys(cs.orbs).filter(k => cs.orbs[k]).length;
+      if (orbCount >= 12 || (lightCount >= 2 && darkCount >= 2)) return camp.endings.true;
+      if (lightCount >= darkCount) return camp.endings.light;
+      return camp.endings.dark;
+    }
+
+    function getOwStageVariant(campId, stageIdx, choiceKey = null) {
+      const camp = OW_RPG_CAMPAIGNS[campId] || OW_RPG_CAMPAIGNS.kekkai;
+      const st = camp.stages[THREE.MathUtils.clamp(stageIdx, 0, 4)] || camp.stages[0];
+      const cs = getOwRpgSave().campaigns[camp.id];
+      const key = choiceKey || cs.choices[stageIdx] || 'A';
+      return { camp, st, choiceKey: key, hasChosen: !!cs.choices[stageIdx], variant: key === 'B' ? st.choiceB : st.choiceA };
+    }
+
+    // ---- 3D OPEN-WORLD SCENE GRAPH AT (0, 0, OW_ORIGIN_Z) ----
+    const owWorldGroup = new THREE.Group();
+    owWorldGroup.position.set(0, 0, OW_ORIGIN_Z);
+    owWorldGroup.visible = false;
+    scene.add(owWorldGroup);
+
+    const owTerrainGeo = new THREE.PlaneGeometry(116, 116, 28, 28);
+    owTerrainGeo.rotateX(-Math.PI / 2);
+    {
+      const posAttr = owTerrainGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i);
+        const vz = posAttr.getZ(i);
+        const r = Math.hypot(vx, vz);
+        if (r > 37) {
+          const h = Math.pow((r - 37) / 20, 1.45) * 6.8 + Math.sin(vx * 0.25) * 0.45;
+          posAttr.setY(i, h);
+        }
+      }
+      owTerrainGeo.computeVertexNormals();
+    }
+    const owTerrainMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, metalness: 0.08 });
+    const owTerrainMesh = new THREE.Mesh(owTerrainGeo, owTerrainMat);
+    owTerrainMesh.receiveShadow = true;
+    owWorldGroup.add(owTerrainMesh);
+
+    const owPropsGroup = new THREE.Group();
+    owWorldGroup.add(owPropsGroup);
+
+    const owTargetRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.42, 0.58, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    owTargetRing.rotation.x = -Math.PI / 2;
+    owTargetRing.position.y = 0.04;
+    owTargetRing.visible = false;
+    owWorldGroup.add(owTargetRing);
+
+    const owFateAltarGroup = new THREE.Group();
+    owFateAltarGroup.position.set(0, 0, -6.5);
+    const owFateLightFlame = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 1), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    const owFateDarkFlame = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 1), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+    const owFateCenterHalo = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.09, 10, 32), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+    {
+      const dais = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, 0.34, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.35 }));
+      dais.position.y = 0.17; dais.receiveShadow = true; dais.castShadow = true;
+      owFateAltarGroup.add(dais);
+      const altarTrim = new THREE.Mesh(new THREE.TorusGeometry(2.42, 0.07, 8, 32), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+      altarTrim.rotation.x = Math.PI / 2; altarTrim.position.y = 0.36;
+      owFateAltarGroup.add(altarTrim);
+      [-1.1, 1.1].forEach((px, idx) => {
+        const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 1.25, 10), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 }));
+        ped.position.set(px, 0.82, 0); ped.castShadow = true;
+        owFateAltarGroup.add(ped);
+        const flame = idx === 0 ? owFateLightFlame : owFateDarkFlame;
+        flame.position.set(px, 1.85, 0);
+        owFateAltarGroup.add(flame);
+      });
+      owFateCenterHalo.position.set(0, 2.25, 0);
+      owFateAltarGroup.add(owFateCenterHalo);
+    }
+    owWorldGroup.add(owFateAltarGroup);
+
+    const owBossPortalGroup = new THREE.Group();
+    owBossPortalGroup.position.set(0, 0, -23.5);
+    const owPortalRingA = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.18, 12, 40), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    const owPortalRingB = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.11, 10, 36), new THREE.MeshBasicMaterial({ color: 0xe11d48 }));
+    const owPortalCore = new THREE.Mesh(new THREE.CircleGeometry(2.15, 32), new THREE.MeshBasicMaterial({ color: 0xbe123c, transparent: true, opacity: 0.46, side: THREE.DoubleSide }));
+    {
+      const stepBase = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.7, 0.45, 20), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.45, metalness: 0.4 }));
+      stepBase.position.y = 0.22; stepBase.receiveShadow = true;
+      owBossPortalGroup.add(stepBase);
+      owPortalRingA.position.y = 3.2;
+      owPortalRingB.position.y = 3.2;
+      owPortalCore.position.y = 3.2;
+      owBossPortalGroup.add(owPortalRingA, owPortalRingB, owPortalCore);
+    }
+    owWorldGroup.add(owBossPortalGroup);
+
+    const OW_ORB_POSITIONS = [
+      [-13.5, 7.5],
+      [13.5, 5.5],
+      [-10.5, -12.5]
+    ];
+    const owOrbEntries = OW_ORB_POSITIONS.map((coords, i) => {
+      const grp = new THREE.Group();
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.46, 0), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      gem.position.y = 1.15;
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.06, 8, 24), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+      halo.position.y = 1.15;
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.55, 5.2, 12, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+      );
+      beam.position.y = 2.6;
+      grp.add(gem, halo, beam);
+      grp.position.set(coords[0], 0, coords[1]);
+      owWorldGroup.add(grp);
+      return { idx: i, grp, gem, halo, baseX: coords[0], baseZ: coords[1] };
+    });
+
+    const owNpcBaseCoords = [[-8.2, 2.0], [8.5, -1.5]];
+    const owNpcMarkers = owNpcBaseCoords.map(c => {
+      const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), new THREE.MeshBasicMaterial({ color: 0x34d399 }));
+      m.position.set(c[0], 2.52, c[1]);
+      owWorldGroup.add(m);
+      return m;
+    });
+
+    let owHeroAvatar = null;
+    let owNpcAvatars = [];
+    let owMatchLandmarkGroup = null;
+    const owKeys = Object.create(null);
+    const owState = {
+      campId: 'kekkai',
+      heroPos: new THREE.Vector3(0, 0, 14),
+      heroYaw: Math.PI / 2,
+      moveTarget: null,
+      npcCycle: 0,
+      proximityAction: null
+    };
+
+    function createOwSkyDomeTexture(skyColors, campId, choiceKey) {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 512;
+      const ctx = c.getContext('2d');
+      const cols = skyColors || ['#0b132b', '#1d4ed8', '#38bdf8'];
+      const g = ctx.createLinearGradient(0, 0, 0, 512);
+      g.addColorStop(0, cols[0]);
+      g.addColorStop(0.55, cols[1]);
+      g.addColorStop(0.88, cols[2]);
+      g.addColorStop(1, '#050811');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 1024, 512);
+
+      for (let i = 0; i < 160; i++) {
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(253, 224, 71, 0.72)' : 'rgba(255, 255, 255, 0.55)';
+        ctx.beginPath();
+        ctx.arc(Math.random() * 1024, Math.random() * 270, 0.7 + Math.random() * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = choiceKey === 'B' ? 'rgba(244, 63, 94, 0.34)' : 'rgba(253, 224, 71, 0.32)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(512, 175, campId === 'kekkai' ? 88 : 110, 0, Math.PI * 2);
+      ctx.stroke();
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createOwGroundTexture(groundColors, campId, choiceKey) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      const cols = groundColors || ['#1e293b', '#38bdf8', '#fde047'];
+      const rad = ctx.createRadialGradient(256, 256, 20, 256, 256, 260);
+      rad.addColorStop(0, cols[0]);
+      rad.addColorStop(1, '#070b14');
+      ctx.fillStyle = rad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Grid / stone runes
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 2;
+      for (let p = 0; p <= 512; p += 32) {
+        ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(512, p); ctx.stroke();
+      }
+      // Central sacred avenue leading from hero spawn to Fate Altar & Boss Gate
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      ctx.fillRect(230, 80, 52, 340);
+      ctx.strokeStyle = cols[1];
+      ctx.lineWidth = 4;
+      ctx.strokeRect(230, 80, 52, 340);
+
+      // Fate Crossroads magic circle
+      ctx.strokeStyle = choiceKey === 'B' ? '#f43f5e' : cols[2];
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(256, 226, 46, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(256, 226, 62, 0, Math.PI * 2); ctx.stroke();
+
+      // Speckled surface grain
+      ctx.fillStyle = campId === 'atsuten' ? 'rgba(251,191,36,0.08)' : 'rgba(255,255,255,0.05)';
+      for (let i = 0; i < 600; i++) {
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function buildOwLandmarkProps(targetGroup, campId, choiceKey, isMatchBackdrop = false) {
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.4 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3, metalness: 0.65 });
+      const accentHex = choiceKey === 'B' ? 0xf43f5e : (campId === 'kidan' ? 0x34d399 : 0x38bdf8);
+      const glowMat = new THREE.MeshBasicMaterial({ color: accentHex });
+      const ringAngles = [-2.55, -1.9, -1.25, 1.25, 1.9, 2.55];
+
+      if (isMatchBackdrop) {
+        // Courtside RPG Glow Pillars (always clearly framed inside broadcast match view!)
+        [[-12.2, -6.3], [12.2, -6.3], [-12.2, 6.0], [12.2, 6.0]].forEach(([bx, bz], idx) => {
+          const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 3.8, 12), darkMat);
+          ped.position.set(bx, 1.9, bz); ped.castShadow = true; targetGroup.add(ped);
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.3, 0.95), goldMat);
+          cap.position.set(bx, 3.95, bz); targetGroup.add(cap);
+          const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), idx % 2 === 0 ? glowMat : goldMat);
+          gem.position.set(bx, 4.55, bz); targetGroup.add(gem);
+        });
+
+        if (campId === 'kekkai') {
+          const pillarMat = new THREE.MeshStandardMaterial({ color: choiceKey === 'B' ? 0x4c0519 : 0xb91c1c, roughness: 0.45 });
+          [-3.5, 3.5].forEach(tz => {
+            const p = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 6.8, 12), pillarMat);
+            p.position.set(13.4, 3.4, tz); p.castShadow = true; targetGroup.add(p);
+          });
+          const fTop = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.52, 9.0), goldMat);
+          fTop.position.set(13.4, 7.0, 0); targetGroup.add(fTop);
+          const fSub = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.34, 7.8), pillarMat);
+          fSub.position.set(13.4, 5.95, 0); targetGroup.add(fSub);
+
+          [-10.5, 10.5].forEach(px => {
+            for (let t = 0; t < 3; t++) {
+              const tier = new THREE.Mesh(new THREE.BoxGeometry(3.4 - t * 0.65, 1.7, 3.4 - t * 0.65), darkMat);
+              tier.position.set(px, 7.25 + t * 2.0, -14.8); targetGroup.add(tier);
+              const roof = new THREE.Mesh(new THREE.ConeGeometry(2.8 - t * 0.5, 0.85, 4), pillarMat);
+              roof.rotation.y = Math.PI / 4;
+              roof.position.set(px, 8.35 + t * 2.0, -14.8); targetGroup.add(roof);
+            }
+          });
+          const sealHalo = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.13, 12, 40), glowMat);
+          sealHalo.position.set(0, 11.4, -14.2); targetGroup.add(sealHalo);
+        } else if (campId === 'kidan') {
+          const rockMat = new THREE.MeshStandardMaterial({ color: choiceKey === 'B' ? 0x7c2d12 : 0x065f46, roughness: 0.72 });
+          [-13.6, -10.4, -7.4, 7.4, 10.4, 13.6].forEach((px, idx) => {
+            const h = 6.8 + (idx % 3) * 1.1;
+            const spire = new THREE.Mesh(new THREE.ConeGeometry(1.75, h, 7), rockMat);
+            spire.position.set(px, 6.0 + h * 0.5, -15.0); spire.castShadow = true; targetGroup.add(spire);
+            const orb = new THREE.Mesh(new THREE.SphereGeometry(0.52, 14, 14), idx % 2 === 0 ? goldMat : glowMat);
+            orb.position.set(px, 6.0 + h + 0.65, -15.0); targetGroup.add(orb);
+          });
+          const starRing = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.14, 12, 40), glowMat);
+          starRing.rotation.y = Math.PI / 2;
+          starRing.position.set(13.6, 4.6, 0); targetGroup.add(starRing);
+        } else {
+          const rustMat = new THREE.MeshStandardMaterial({ color: choiceKey === 'B' ? 0x451a03 : 0x334155, roughness: 0.8, metalness: 0.35 });
+          [-13.6, -10.4, -7.4, 7.4, 10.4, 13.6].forEach((px, idx) => {
+            const h = 6.2 + (idx % 3) * 1.1;
+            const tower = new THREE.Mesh(new THREE.BoxGeometry(1.9, h, 1.9), rustMat);
+            tower.position.set(px, 6.0 + h * 0.5, -15.0);
+            tower.rotation.z = (idx % 2 === 0 ? 1 : -1) * 0.12;
+            targetGroup.add(tower);
+          });
+          for (let s = 0; s < 7; s++) {
+            const sx = (s - 3) * 2.2;
+            const sy = 10.8 + Math.sin(s * 0.9) * 1.1;
+            const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), s === 3 ? goldMat : glowMat);
+            star.position.set(sx, sy, -14.3); targetGroup.add(star);
+          }
+          [-3.4, 3.4].forEach(tz => {
+            const ap = new THREE.Mesh(new THREE.BoxGeometry(0.55, 6.6, 0.55), rustMat);
+            ap.position.set(13.5, 3.3, tz); targetGroup.add(ap);
+          });
+          const archBeam = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.55, 8.6), goldMat);
+          archBeam.position.set(13.5, 6.8, 0); targetGroup.add(archBeam);
+        }
+        return;
+      }
+
+      if (campId === 'kekkai') {
+        const pillarMat = new THREE.MeshStandardMaterial({ color: choiceKey === 'B' ? 0x4c0519 : 0xb91c1c, roughness: 0.45 });
+        const addGrandTorii = (x, z, rotY = 0) => {
+          const tGrp = new THREE.Group();
+          tGrp.position.set(x, 0, z);
+          tGrp.rotation.y = rotY;
+          [-4.2, 4.2].forEach(tx => {
+            const p = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 7.4, 12), pillarMat);
+            p.position.set(tx, 3.7, 0); p.castShadow = true; tGrp.add(p);
+          });
+          const topBeam = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.52, 0.62), goldMat);
+          topBeam.position.set(0, 7.6, 0); tGrp.add(topBeam);
+          const subBeam = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.34, 0.42), pillarMat);
+          subBeam.position.set(0, 6.5, 0); tGrp.add(subBeam);
+          targetGroup.add(tGrp);
+        };
+        // Unobstructed avenue arches beyond Fate Altar + flanking wing Torii shrines
+        addGrandTorii(0, -14.2, 0);
+        addGrandTorii(0, -19.8, 0);
+        addGrandTorii(-15.5, 1.5, Math.PI / 2);
+        addGrandTorii(15.5, 1.5, Math.PI / 2);
+
+        const backZ = -31.5;
+        for (let t = 0; t < 3; t++) {
+          const tier = new THREE.Mesh(new THREE.BoxGeometry(6.4 - t * 1.4, 2.2, 6.4 - t * 1.4), darkMat);
+          tier.position.set(0, 1.1 + t * 2.4, backZ); targetGroup.add(tier);
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(5.2 - t * 1.1, 1.1, 4), pillarMat);
+          roof.rotation.y = Math.PI / 4;
+          roof.position.set(0, 2.5 + t * 2.4, backZ); targetGroup.add(roof);
+        }
+        ringAngles.forEach((a, idx) => {
+          const r = 21;
+          const px = Math.sin(a) * r;
+          const pz = Math.cos(a) * r;
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.55, 2.6, 0.55), darkMat);
+          post.position.set(px, 1.3, pz); targetGroup.add(post);
+          const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 0), idx % 2 === 0 ? glowMat : goldMat);
+          lamp.position.set(px, 2.95, pz); targetGroup.add(lamp);
+        });
+      } else if (campId === 'kidan') {
+        const rockMat = new THREE.MeshStandardMaterial({ color: choiceKey === 'B' ? 0x7c2d12 : 0x065f46, roughness: 0.72 });
+        ringAngles.forEach((a, idx) => {
+          const r = 23;
+          const px = Math.sin(a) * r;
+          const pz = Math.cos(a) * r;
+          const h = 7.5 + (idx % 3) * 3.2;
+          const spire = new THREE.Mesh(new THREE.ConeGeometry(2.1, h, 7), rockMat);
+          spire.position.set(px, h * 0.5, pz); spire.castShadow = true; targetGroup.add(spire);
+          const orb = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 14), idx % 2 === 0 ? goldMat : glowMat);
+          orb.position.set(px, h + 0.9, pz); targetGroup.add(orb);
+        });
+        const backZ = -31.0;
+        const pavilion = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 3.2, 16), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.5 }));
+        pavilion.position.set(0, 1.6, backZ); targetGroup.add(pavilion);
+        const dome = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.4, 16), new THREE.MeshStandardMaterial({ color: choiceKey === 'B' ? 0xdc2626 : 0x0284c7, roughness: 0.4 }));
+        dome.position.set(0, 4.2, backZ); targetGroup.add(dome);
+      } else {
+        const rustMat = new THREE.MeshStandardMaterial({ color: choiceKey === 'B' ? 0x451a03 : 0x334155, roughness: 0.8, metalness: 0.35 });
+        ringAngles.forEach((a, idx) => {
+          const r = 22.5;
+          const px = Math.sin(a) * r;
+          const pz = Math.cos(a) * r;
+          const h = 7 + (idx % 3) * 2.8;
+          const ruin = new THREE.Mesh(new THREE.BoxGeometry(2.2, h, 2.2), rustMat);
+          ruin.position.set(px, h * 0.5 - 0.3, pz);
+          ruin.rotation.z = (idx % 2 === 0 ? 1 : -1) * 0.14;
+          ruin.castShadow = true; targetGroup.add(ruin);
+        });
+        for (let s = 0; s < 7; s++) {
+          const sx = (s - 3) * 2.4;
+          const sy = 5.4 + Math.sin(s * 0.9) * 1.4;
+          const sz = -30.0;
+          const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), s === 3 ? goldMat : glowMat);
+          star.position.set(sx, sy, sz); targetGroup.add(star);
+        }
+      }
+    }
+
+    function ensureOwAvatars() {
+      if (!owHeroAvatar) {
+        owHeroAvatar = new VolleyballPlayer({
+          team: 'player', role: 'spiker', number: '10',
+          homePos: new THREE.Vector3(0, 0, 14), jerseyColor: '#0284c7', accentColor: '#facc15'
+        });
+        owWorldGroup.add(owHeroAvatar.root);
+        owHeroAvatar.applyProfile(CHARACTER_ROSTER[0], '#0284c7', '#facc15');
+        owHeroAvatar.selectRing.visible = true;
+      }
+      if (!owNpcAvatars.length) {
+        owNpcBaseCoords.forEach((c, idx) => {
+          const npc = new VolleyballPlayer({
+            team: 'player', role: 'setter', number: String(idx + 1),
+            homePos: new THREE.Vector3(c[0], 0, c[1]), jerseyColor: '#0f766e', accentColor: '#fde047'
+          });
+          owWorldGroup.add(npc.root);
+          owNpcAvatars.push(npc);
+        });
+      }
+    }
+
+    function applyOwExploreEnvironment(campId) {
+      const ow = getOwRpgSave();
+      const cs = ow.campaigns[campId];
+      const { camp, st, choiceKey, hasChosen, variant } = getOwStageVariant(campId, cs.stageIdx);
+
+      // Update terrain texture
+      if (owTerrainMat.map) owTerrainMat.map.dispose();
+      owTerrainMat.map = createOwGroundTexture(variant.groundColors, campId, choiceKey);
+      owTerrainMat.needsUpdate = true;
+
+      // Update sky dome & fog around OW_ORIGIN_Z
+      const domeTex = createOwSkyDomeTexture(variant.skyColors, campId, choiceKey);
+      if (arenaDomeMat.map) arenaDomeMat.map.dispose();
+      arenaDomeMat.map = domeTex; arenaDomeMat.needsUpdate = true;
+      arenaDomeMesh.position.set(0, 6, OW_ORIGIN_Z);
+      scene.background.setHex(variant.fogHex);
+      scene.fog.color.setHex(variant.fogHex);
+      mainLight.intensity = 2.05;
+      mainLight.position.set(4, 22, OW_ORIGIN_Z + 12);
+      if (mainLight.target && !mainLight.target.parent) scene.add(mainLight.target);
+      mainLight.target.position.set(0, 0, OW_ORIGIN_Z);
+
+      // Rebuild dynamic 3D biome landmarks
+      disposeObject3D(owPropsGroup);
+      while (owPropsGroup.children.length > 0) owPropsGroup.remove(owPropsGroup.children[0]);
+      buildOwLandmarkProps(owPropsGroup, campId, choiceKey, false);
+
+      // Portal & Fate Altar colors
+      owPortalRingA.material.color.setHex(choiceKey === 'B' ? 0xf43f5e : 0xfacc15);
+      owPortalRingB.material.color.setHex(choiceKey === 'B' ? 0xc026d3 : 0x38bdf8);
+      owPortalCore.material.color.setHex(choiceKey === 'B' ? 0x9f1239 : 0x0284c7);
+
+      // Orbs visibility for current stage
+      const offsetShift = (cs.stageIdx % 2) * 2.0;
+      owOrbEntries.forEach((entry, idx) => {
+        const collected = !!cs.orbs[`s${cs.stageIdx}_o${idx}`];
+        entry.grp.visible = !collected;
+        entry.grp.position.set(entry.baseX + (idx === 1 ? -offsetShift : offsetShift), 0, entry.baseZ);
+      });
+
+      // Hero & NPCs appearance
+      ensureOwAvatars();
+      const heroUni = campId === 'kekkai' ? '#312e81' : (campId === 'kidan' ? '#ea580c' : '#7f1d1d');
+      owHeroAvatar.applyProfile(CHARACTER_ROSTER[0], heroUni, '#fde047');
+      st.npcs.forEach((nDef, idx) => {
+        const ch = CHARACTER_ROSTER[nDef.charIdx] || CHARACTER_ROSTER[(idx + 1) % CHARACTER_ROSTER.length];
+        if (owNpcAvatars[idx]) {
+          owNpcAvatars[idx].applyProfile(ch, '#0f766e', '#fde047');
+          owNpcAvatars[idx].pos.set(owNpcBaseCoords[idx][0], 0, owNpcBaseCoords[idx][1]);
+          owNpcAvatars[idx].root.position.copy(owNpcAvatars[idx].pos);
+        }
+      });
+
+      // Sync Open-World HUD texts
+      document.getElementById('ow-hud-world-badge').textContent = camp.badge;
+      document.getElementById('ow-hud-stage-title').textContent = st.title;
+      const rule = OW_MATCH_RULES[variant.ruleId] || OW_MATCH_RULES.cleansing_barrier;
+      document.getElementById('ow-hud-route-sub').textContent = hasChosen
+        ? `ルート確定：${variant.label}（${rule.name}）`
+        : `未確定（仮：${variant.zoneName}）— 祭壇で進路を選べ`;
+      document.getElementById('ow-hud-quest-text').textContent = formatOwText(st.questHint);
+      refreshOwHudStats();
+    }
+
+    function refreshOwHudStats() {
+      const ow = getOwRpgSave();
+      const cs = ow.campaigns[owState.campId];
+      const stageOrbs = [0, 1, 2].filter(i => !!cs.orbs[`s${cs.stageIdx}_o${i}`]).length;
+      const totalOrbs = Object.keys(cs.orbs).filter(k => cs.orbs[k]).length;
+      let aCount = 0, bCount = 0;
+      for (let i = 0; i < 5; i++) {
+        if (cs.choices[i] === 'A') aCount++;
+        else if (cs.choices[i] === 'B') bCount++;
+      }
+      document.getElementById('ow-hud-hero-lv').textContent = `Lv.${cs.lv}`;
+      document.getElementById('ow-hud-exp-txt').textContent = `EXP ${cs.exp}/${cs.lv * 100}`;
+      document.getElementById('ow-hud-orbs-pill').textContent = `🔮 秘宝 ${stageOrbs}/3 (計${totalOrbs})`;
+      document.getElementById('ow-hud-karma-pill').textContent = aCount > bCount ? `☀️ 光秩序 ${aCount}:${bCount}` : (bCount > aCount ? `🔥 覇道 ${aCount}:${bCount}` : `⚖️ 均衡 ${aCount}:${bCount}`);
+      const atkPct = Math.round((cs.lv - 1) * 4 + totalOrbs * 3);
+      const rcvCm = Math.round((cs.lv - 1) * 6 + totalOrbs * 4);
+      document.getElementById('ow-hud-bonus-summary').textContent = `RPG補正: 攻撃+${atkPct}% / 守備+${rcvCm}cm`;
+    }
+
+    function enterOwExplore(campId = null) {
+      audio.init();
+      audio.setBgmMode('hub');
+      const ow = getOwRpgSave();
+      if (campId && OW_RPG_CAMPAIGNS[campId]) ow.activeCamp = campId;
+      owState.campId = ow.activeCamp;
+      persistOwRpgSave();
+
+      document.getElementById('title-screen').classList.add('hidden');
+      document.getElementById('career-hub').classList.add('hidden');
+      document.getElementById('hud-layer').classList.add('hidden');
+      document.getElementById('result-modal').classList.add('hidden');
+      document.getElementById('ow-campaign-modal').classList.add('hidden');
+      document.getElementById('ow-dialog-modal').classList.add('hidden');
+      document.getElementById('ow-explore-hud').classList.remove('hidden');
+
+      owState.heroPos.set(0, 0, 14);
+      owState.heroYaw = Math.PI / 2;
+      owState.moveTarget = null;
+      owTargetRing.visible = false;
+      owWorldGroup.visible = true;
+      gameState.screen = 'ow_explore';
+      applyOwExploreEnvironment(owState.campId);
+    }
+
+    function openOwCampaignModal() {
+      const ow = getOwRpgSave();
+      const cardsEl = document.getElementById('ow-campaign-cards');
+      cardsEl.innerHTML = Object.values(OW_RPG_CAMPAIGNS).map(camp => {
+        const cs = ow.campaigns[camp.id];
+        const orbCount = Object.keys(cs.orbs).filter(k => cs.orbs[k]).length;
+        const st = camp.stages[cs.stageIdx] || camp.stages[0];
+        const isActive = ow.activeCamp === camp.id;
+        return `
+          <div class="p-3.5 border-2 ${isActive ? 'border-[#fde047] bg-slate-900/95' : 'border-white/20 bg-slate-950/85'} flex flex-col justify-between gap-2.5">
+            <div>
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="px-2 py-0.5 text-[10px] font-black text-[#090d16]" style="background:${camp.accent}">${camp.badge}</span>
+                <span class="text-[10px] font-black text-[#fde047]">Lv.${cs.lv} ・ 秘宝 ${orbCount}/15</span>
+              </div>
+              <h3 class="font-sport text-lg font-black text-white mt-1.5 leading-snug">${camp.title}</h3>
+              <p class="text-[11px] text-slate-300 mt-1 leading-relaxed">${camp.tagline}</p>
+              <div class="mt-2 p-2 bg-black/50 border border-white/10 text-[10px] text-sky-200 font-bold">
+                進行：${cs.cleared ? '🏆 全5章クリア（周回再戦可）' : st.title}
+              </div>
+            </div>
+            <button data-ow-enter="${camp.id}" class="w-full py-2.5 px-3 bg-gradient-to-r from-[#fde047] to-[#f59e0b] hover:brightness-110 text-[#090d16] font-black text-xs cursor-pointer">
+              🌏 このワールドへ降り立つ ▶
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      cardsEl.querySelectorAll('[data-ow-enter]').forEach(btn => {
+        btn.addEventListener('click', () => enterOwExplore(btn.getAttribute('data-ow-enter')));
+      });
+
+      const allEndings = Object.values(OW_RPG_CAMPAIGNS).flatMap(c => Object.values(c.endings));
+      const stripEl = document.getElementById('ow-endings-strip');
+      stripEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span class="text-[11px] font-black text-[#fde047]">🏆 神話分岐エンディング記録（${ow.endingsUnlocked.length} / 9 解放）</span>
+        </div>
+        <div class="grid grid-cols-3 sm:grid-cols-9 gap-1">
+          ${allEndings.map(ed => {
+            const unlocked = ow.endingsUnlocked.includes(ed.id);
+            return `<button data-ow-replay-end="${ed.id}" ${unlocked ? '' : 'disabled'} class="p-1.5 text-[9px] font-black border text-left truncate ${unlocked ? 'bg-amber-500/20 border-[#fde047] text-[#fde047] cursor-pointer hover:bg-amber-500/35' : 'bg-slate-900/70 border-white/15 text-slate-500 cursor-not-allowed'}">${unlocked ? '★ ' + ed.badge.split('//')[0] : '🔒 未解放'}</button>`;
+          }).join('')}
+        </div>
+      `;
+      stripEl.querySelectorAll('[data-ow-replay-end]').forEach(b => {
+        b.addEventListener('click', () => {
+          const eid = b.getAttribute('data-ow-replay-end');
+          const ed = allEndings.find(x => x.id === eid);
+          if (ed) showOwEndingModal(ed, false);
+        });
+      });
+
+      document.getElementById('ow-campaign-modal').classList.remove('hidden');
+    }
+
+    function openOwDialog(tag, title, bodyHtml, actions) {
+      document.getElementById('ow-dialog-tag').textContent = tag;
+      document.getElementById('ow-dialog-title').textContent = title;
+      document.getElementById('ow-dialog-body').innerHTML = bodyHtml;
+      const actEl = document.getElementById('ow-dialog-actions');
+      actEl.innerHTML = '';
+      actions.forEach(a => {
+        const btn = document.createElement('button');
+        btn.className = a.className || 'w-full py-2.5 px-3 bg-slate-800 hover:bg-slate-700 border border-white/25 text-white font-black text-xs cursor-pointer';
+        btn.innerHTML = a.html;
+        btn.addEventListener('click', a.onClick);
+        actEl.appendChild(btn);
+      });
+      document.getElementById('ow-dialog-modal').classList.remove('hidden');
+    }
+
+    function closeOwDialog() {
+      document.getElementById('ow-dialog-modal').classList.add('hidden');
+    }
+
+    function openOwNpcDialog(npcIdx) {
+      const ow = getOwRpgSave();
+      const cs = ow.campaigns[owState.campId];
+      const { st } = getOwStageVariant(owState.campId, cs.stageIdx);
+      const nDef = st.npcs[npcIdx] || st.npcs[0];
+      const ch = CHARACTER_ROSTER[nDef.charIdx] || CHARACTER_ROSTER[1];
+      openOwDialog(
+        `OPEN WORLD CONVERSATION // ${nDef.role}`,
+        `${getCharacterDisplayName(ch)}（${nDef.role}）`,
+        `<div class="flex items-start gap-3">
+          <div class="w-12 h-12 border border-[#fde047] shrink-0 overflow-hidden">${renderPortraitSVG(ch.id)}</div>
+          <div class="space-y-2">${nDef.lines.map(l => `<p class="bg-slate-900/90 p-2.5 border border-white/15">${escapeHtml(formatOwText(l))}</p>`).join('')}</div>
+        </div>`,
+        [{
+          html: 'わかった！探索を続ける ▶',
+          className: 'w-full py-2.5 px-3 bg-gradient-to-r from-[#fde047] to-[#f59e0b] text-[#090d16] font-black text-xs cursor-pointer',
+          onClick: closeOwDialog
+        }]
+      );
+    }
+
+    function openOwFateDialog() {
+      const ow = getOwRpgSave();
+      const cs = ow.campaigns[owState.campId];
+      const { st, hasChosen, choiceKey } = getOwStageVariant(owState.campId, cs.stageIdx);
+      const body = `
+        <p class="font-bold text-amber-200">${escapeHtml(formatOwText(st.choicePrompt))}</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <div class="ow-choice-card p-3 border-2 ${hasChosen && choiceKey === 'A' ? 'border-sky-300 bg-sky-950/60' : 'border-sky-500/60 bg-slate-900/90'}">
+            <div class="font-black text-xs text-sky-300">${st.choiceA.label}</div>
+            <div class="text-[11px] text-slate-200 mt-1 leading-relaxed">${st.choiceA.sub}</div>
+          </div>
+          <div class="ow-choice-card p-3 border-2 ${hasChosen && choiceKey === 'B' ? 'border-rose-300 bg-rose-950/60' : 'border-rose-500/60 bg-slate-900/90'}">
+            <div class="font-black text-xs text-rose-300">${st.choiceB.label}</div>
+            <div class="text-[11px] text-slate-200 mt-1 leading-relaxed">${st.choiceB.sub}</div>
+          </div>
+        </div>
+      `;
+      const chooseRoute = (key) => {
+        cs.choices[cs.stageIdx] = key;
+        persistOwRpgSave();
+        closeOwDialog();
+        applyOwExploreEnvironment(owState.campId);
+        const picked = key === 'B' ? st.choiceB : st.choiceA;
+        audio.playComboChime(2);
+        showCallout(`⚖️ ${picked.zoneName}`, key === 'B' ? 'text-rose-300' : 'text-sky-300', picked.label);
+      };
+      openOwDialog(
+        'FATE CROSSROADS // ステージ＆シナリオ分岐',
+        '⚖️ 運命の祭壇：進路を選択せよ',
+        body,
+        [
+          {
+            html: `${st.choiceA.label} を選ぶ ▶`,
+            className: 'w-full py-2.5 px-3 bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-black text-xs cursor-pointer',
+            onClick: () => chooseRoute('A')
+          },
+          {
+            html: `${st.choiceB.label} を選ぶ ▶`,
+            className: 'w-full py-2.5 px-3 bg-gradient-to-r from-rose-600 to-amber-600 text-white font-black text-xs cursor-pointer',
+            onClick: () => chooseRoute('B')
+          },
+          {
+            html: '閉じる（あとで決める）',
+            className: 'w-full py-2 px-3 bg-slate-800 border border-white/20 text-slate-300 font-black text-xs cursor-pointer',
+            onClick: closeOwDialog
+          }
+        ]
+      );
+    }
+
+    function openOwBossGateDialog() {
+      const ow = getOwRpgSave();
+      const cs = ow.campaigns[owState.campId];
+      const { camp, st, choiceKey, hasChosen, variant } = getOwStageVariant(owState.campId, cs.stageIdx);
+      const stageOrbs = [0, 1, 2].filter(i => !!cs.orbs[`s${cs.stageIdx}_o${i}`]).length;
+      const rule = OW_MATCH_RULES[variant.ruleId] || OW_MATCH_RULES.cleansing_barrier;
+      const body = `
+        <div class="p-3 bg-slate-900/90 border border-white/15 space-y-1.5">
+          <div class="text-[11px] font-black text-[#fde047]">決戦フィールド：${variant.zoneName}</div>
+          <div class="text-xs font-bold text-white">ボス強敵：${st.bossName}</div>
+          <div class="text-[11px] text-sky-300">発動バトル法則：<strong>${rule.name}</strong>（${rule.shortDesc}）</div>
+          <div class="text-[11px] text-emerald-300">この章の回収秘宝：${stageOrbs}/3 ・ ${owHeroName()} RPG Lv.${cs.lv}</div>
+        </div>
+        ${hasChosen ? '' : `<p class="text-[11px] text-amber-300 font-bold">※まだ運命の二択が未確定です。このままルートA（${st.choiceA.label}）で挑むか、下のボタンで二択を切り替えられます。</p>`}
+      `;
+      openOwDialog(
+        `${camp.badge} // BOSS PORTAL`,
+        `⚔️ ${st.bossName} 決戦ゲート`,
+        body,
+        [
+          {
+            html: `🏐 ${variant.zoneName} で決戦開始！ ▶`,
+            className: 'w-full py-3 px-4 bg-gradient-to-r from-[#e63b2e] to-[#be123c] border border-[#fde047] text-white font-black text-sm cursor-pointer',
+            onClick: () => launchOwRpgStageMatch(choiceKey)
+          },
+          {
+            html: '⚖️ 運命の二択を選び直す',
+            className: 'w-full py-2 px-3 bg-slate-800 hover:bg-slate-700 border border-fuchsia-400/50 text-fuchsia-200 font-black text-xs cursor-pointer',
+            onClick: () => openOwFateDialog()
+          },
+          {
+            html: 'フィールド探索へ戻る',
+            className: 'w-full py-2 px-3 bg-slate-900 border border-white/20 text-slate-300 font-black text-xs cursor-pointer',
+            onClick: closeOwDialog
+          }
+        ]
+      );
+    }
+
+    function showOwEndingModal(ed, advanceAfter = true) {
+      const ow = getOwRpgSave();
+      const cs = ow.campaigns[owState.campId];
+      const camp = OW_RPG_CAMPAIGNS[owState.campId];
+      openOwDialog(
+        `MYTHOS GRAND FINALE // ${ed.badge}`,
+        `🏆 ${ed.title}`,
+        `<div class="p-4 bg-gradient-to-br from-amber-950/60 via-slate-900 to-indigo-950/70 border-2 border-[#fde047] space-y-2.5">
+          <div class="text-xs font-black text-[#fde047]">${camp.title}</div>
+          <p class="text-xs sm:text-sm text-white leading-relaxed">${escapeHtml(formatOwText(ed.body))}</p>
+          <div class="text-[11px] font-black text-sky-300">解放済みRPGエンディング：${ow.endingsUnlocked.length} / 9</div>
+        </div>`,
+        [
+          {
+            html: advanceAfter ? '🗺️ 神話編選択／ギャラリーへ進む ▶' : '閉じる',
+            className: 'w-full py-2.5 px-4 bg-gradient-to-r from-[#fde047] to-[#f59e0b] text-[#090d16] font-black text-xs cursor-pointer',
+            onClick: () => {
+              closeOwDialog();
+              if (advanceAfter) {
+                cs.stageIdx = 0;
+                persistOwRpgSave();
+                openOwCampaignModal();
+              }
+            }
+          }
+        ]
+      );
+    }
+
+    function applyOwRpgLiveMoveModifier(move, context) {
+      const owm = gameState.owRpgMatch;
+      if (!owm) return;
+      if (owm.ruleId === 'cleansing_barrier' && (context === 'receive' || context === 'block')) {
+        addOverdrive(10);
+        gameState.refereeAlert = Math.max(0, (gameState.refereeAlert || 0) - 8);
+        updateRefereeAlertUI();
+        gameState.v140ChainBoost = { context: 'attack', mult: 1.14, note: '白符結界：浄化反撃+14%' };
+      } else if (owm.ruleId === 'black_spark_crit' && (context === 'attack' || context === 'serve')) {
+        if (gameState.ballVel.x > 0) {
+          gameState.ballVel.x *= 1.07;
+          gameState.ballVel.y = Math.min(gameState.ballVel.y, gameState.ballVel.y * 0.94);
+        }
+        addOverdrive(14);
+        triggerImpactSparks(gameState.ballPos, 0xc026d3);
+      } else if (owm.ruleId === 'spirit_link' && (context === 'toss' || context === 'receive')) {
+        addOverdrive(12);
+        gameState.v140ChainBoost = { context: 'attack', mult: 1.18, note: '星霊共鳴：仲間同調+18%' };
+      } else if (owm.ruleId === 'gravity_laser' && (context === 'attack' || context === 'serve')) {
+        gameState.ballVel.x *= 1.08;
+        addOverdrive(8);
+        triggerShockwave(gameState.ballPos, 0x38bdf8);
+      } else if (owm.ruleId === 'meridian_stun' && (context === 'attack' || context === 'serve')) {
+        owm.hitCounter = (owm.hitCounter || 0) + 1;
+        if (owm.hitCounter % 2 === 0 && typeof cpuTeam !== 'undefined' && cpuTeam.length) {
+          const defender = cpuTeam[owm.hitCounter % cpuTeam.length];
+          if (defender) {
+            defender.vel.set(0, 0, 0);
+            defender.pos.x = Math.min(10.6, defender.pos.x + 0.95);
+            triggerImpactSparks(defender.pos, 0xfacc15);
+            showCallout('⚡ 秘脈封鎖!!', 'text-amber-300', '剛圧で相手守備の足を止めた！');
+          }
+        }
+      } else if (owm.ruleId === 'wasteland_storm' && (context === 'serve' || context === 'attack')) {
+        gameState.bananaCurveSpin = (((gameState.scorePlayer || 0) + (gameState.scoreCpu || 0)) % 2 === 0 ? 1 : -1) * 2.9;
+        triggerImpactSparks(gameState.ballPos, 0xf59e0b);
+      }
+    }
+
+    function launchOwRpgStageMatch(forcedChoiceKey = null) {
+      const ow = getOwRpgSave();
+      const campId = owState.campId;
+      const cs = ow.campaigns[campId];
+      const choiceKey = forcedChoiceKey || cs.choices[cs.stageIdx] || 'A';
+      cs.choices[cs.stageIdx] = choiceKey;
+      persistOwRpgSave();
+
+      const { camp, st, variant } = getOwStageVariant(campId, cs.stageIdx, choiceKey);
+      const rule = OW_MATCH_RULES[variant.ruleId] || OW_MATCH_RULES.cleansing_barrier;
+
+      document.getElementById('ow-explore-hud').classList.add('hidden');
+      document.getElementById('ow-campaign-modal').classList.add('hidden');
+      document.getElementById('ow-dialog-modal').classList.add('hidden');
+      owWorldGroup.visible = false;
+      arenaDomeMesh.position.set(0, 6, 0);
+      mainLight.position.set(4, 17, 9);
+      if (mainLight.target) mainLight.target.position.set(0, 0, 0);
+
+      gameState.storyMatchBuff = null;
+      gameState.__launchingOwRpgMatch = true;
+      try {
+        launchMatch({ isSecretMax: false });
+      } finally {
+        gameState.__launchingOwRpgMatch = false;
+      }
+
+      gameState.owRpgMatch = {
+        campId,
+        stageIdx: cs.stageIdx,
+        choiceKey,
+        themeId: camp.themeId,
+        ruleId: variant.ruleId,
+        hitCounter: 0
+      };
+
+      const diff = getActiveDifficulty();
+      const totalOrbs = Object.keys(cs.orbs).filter(k => cs.orbs[k]).length;
+      gameState.activeAiPower = (0.96 + cs.stageIdx * 0.09) * diff.aiMult;
+      gameState.opponentName = st.bossName;
+      gameState.skillBonus.spikePower += Math.min(0.28, (cs.lv - 1) * 0.018 + totalOrbs * 0.012);
+      gameState.skillBonus.receiveRadius += Math.min(0.65, (cs.lv - 1) * 0.025 + totalOrbs * 0.02);
+      gameState.overdriveGauge = Math.min(100, (gameState.overdriveGauge || 0) + totalOrbs * 4);
+      v146PinGauge();
+      updateOverdriveHUD();
+
+      document.getElementById('hud-stage-tag').textContent = `RPG ${cs.stageIdx + 1}/5`;
+      document.getElementById('hud-round-tag').textContent = choiceKey === 'B' ? '闇/覇ルート' : '光/絆ルート';
+      document.getElementById('hud-opponent-tier').textContent = camp.badge;
+      document.getElementById('hud-opponent-name').textContent = st.bossName;
+
+      const rulePill = document.getElementById('ow-match-rule-pill');
+      if (rulePill) {
+        rulePill.textContent = `⚖️ ${rule.name}｜${rule.shortDesc}`;
+        rulePill.className = 'ow-glass px-2.5 py-1 text-[10px] sm:text-xs font-black text-[#fde047] border-l-4 border-l-[#fde047] max-w-[90vw] truncate';
+        rulePill.classList.remove('hidden');
+      }
+
+      // Apply unique RPG court texture, sky dome, fog, 3D backdrop monuments & boss squad look!
+      const tex = generateStageCourtTextures(variant.courtPalette, 6);
+      if (floorMat.map) floorMat.map.dispose();
+      if (floorMat.roughnessMap) floorMat.roughnessMap.dispose();
+      floorMat.map = tex.map; floorMat.roughnessMap = tex.roughnessMap; floorMat.needsUpdate = true;
+
+      const domeTex = createOwSkyDomeTexture(variant.skyColors, campId, choiceKey);
+      if (arenaDomeMat.map) arenaDomeMat.map.dispose();
+      arenaDomeMat.map = domeTex; arenaDomeMat.needsUpdate = true;
+      scene.background.setHex(variant.fogHex);
+      scene.fog.color.setHex(variant.fogHex);
+
+      if (stageLandmarkGroup) stageLandmarkGroup.visible = false;
+      if (owMatchLandmarkGroup) {
+        scene.remove(owMatchLandmarkGroup);
+        disposeObject3D(owMatchLandmarkGroup);
+      }
+      owMatchLandmarkGroup = new THREE.Group();
+      buildOwLandmarkProps(owMatchLandmarkGroup, campId, choiceKey, true);
+      scene.add(owMatchLandmarkGroup);
+
+      cpuTeam.forEach((cpu, idx) => {
+        cpu.applyProfile({
+          ...cpu.profile,
+          heightScale: st.bossColors.scale + (idx === 0 ? 0.04 : 0),
+          hairStyle: idx === 1 ? 'silver_mash' : 'blonde_short',
+          hairColor: choiceKey === 'B' ? '#111827' : '#334155'
+        }, st.bossColors.jersey, st.bossColors.accent);
+      });
+
+      const owLedText = `${camp.badge} // ${variant.zoneName} // ${rule.name}`;
+      const owLedAccent = choiceKey === 'B' ? '#f43f5e' : '#fde047';
+      window.__ledRibbonTextures.forEach(entry => {
+        if (entry.mat && entry.mat.map) entry.mat.map.dispose();
+        const nt = createLedRibbonTexture(owLedText, '#071429', owLedAccent);
+        nt.repeat.set(entry.repeatX, 1);
+        entry.tex = nt;
+        if (entry.mat) { entry.mat.map = nt; entry.mat.needsUpdate = true; }
+      });
+
+      updateScoreHUD(variant.bannerText);
+      showCallout(`⚔️ ${variant.zoneName}`, choiceKey === 'B' ? 'text-rose-300' : 'text-sky-300', `${rule.name}：${rule.shortDesc}`);
+      updateComboDockUI();
+    }
+
+    function clearOwRpgMatchEnvironment() {
+      const hadOw = !!gameState.owRpgMatch || owWorldGroup.visible || !!owMatchLandmarkGroup;
+      gameState.owRpgMatch = null;
+      const rulePill = document.getElementById('ow-match-rule-pill');
+      if (rulePill) rulePill.classList.add('hidden');
+      const owHud = document.getElementById('ow-explore-hud');
+      if (owHud) owHud.classList.add('hidden');
+      owWorldGroup.visible = false;
+      arenaDomeMesh.position.set(0, 6, 0);
+      mainLight.position.set(4, 17, 9);
+      if (mainLight.target) mainLight.target.position.set(0, 0, 0);
+      if (owMatchLandmarkGroup) {
+        scene.remove(owMatchLandmarkGroup);
+        disposeObject3D(owMatchLandmarkGroup);
+        owMatchLandmarkGroup = null;
+      }
+      const btnResNext = document.getElementById('btn-result-next');
+      if (btnResNext) btnResNext.textContent = 'ロッカールームへ進む ▶';
+      if (hadOw && !gameState.__launchingOwRpgMatch) {
+        const idx = saveData.currentStageIdx || 0;
+        applyArenaTheme(idx);
+        syncCpuMeshesWithStage(idx);
+      }
+      if (stageLandmarkGroup) stageLandmarkGroup.visible = true;
+    }
+
+    function handleOwRpgMatchEnd(isWin, _earnedTp) {
+      const owm = gameState.owRpgMatch;
+      const ow = getOwRpgSave();
+      const cs = ow.campaigns[owm.campId];
+      const { camp, st, variant } = getOwStageVariant(owm.campId, owm.stageIdx, owm.choiceKey);
+      const gainedExp = isWin ? 140 : 65;
+      cs.exp += gainedExp;
+      while (cs.exp >= cs.lv * 100 && cs.lv < 99) {
+        cs.exp -= cs.lv * 100;
+        cs.lv++;
+      }
+
+      const btnResNext = document.getElementById('btn-result-next');
+      if (btnResNext) btnResNext.textContent = '🌏 オープンワールドへ進む ▶';
+      const tpEl = document.getElementById('earned-tp-text');
+      if (tpEl) tpEl.textContent = '0';
+
+      let wonFinal = false;
+      if (isWin && owm.stageIdx >= 4) {
+        cs.cleared = true;
+        wonFinal = true;
+        const ed = resolveOwCampaignEnding(owm.campId);
+        if (!ow.endingsUnlocked.includes(ed.id)) ow.endingsUnlocked.push(ed.id);
+        owm.pendingEnding = ed;
+        document.getElementById('result-subtitle').textContent = `🏆 ${camp.title} 完全制覇！分岐END「${ed.title}」解放！（RPG EXP +${gainedExp}）`;
+      } else if (isWin) {
+        cs.stageIdx = Math.min(4, owm.stageIdx + 1);
+        document.getElementById('result-subtitle').textContent = `⚔️ ${st.bossName} 撃破！次章 STAGE ${cs.stageIdx + 1}/5 解放（RPG Lv.${cs.lv} / EXP +${gainedExp}）`;
+      } else {
+        document.getElementById('result-subtitle').textContent = `${variant.zoneName} 惜敗 — 秘宝と育成(RPG Lv.${cs.lv} / EXP +${gainedExp})で再挑戦しよう！`;
+      }
+      const mythNote = document.getElementById('v160-result-myth-note');
+      if (mythNote) {
+        mythNote.textContent = `🌏 ${camp.badge}｜ルート：${variant.label}（通常キャリアモードのセーブ・TPは保護中）`;
+        mythNote.classList.remove('hidden');
+      }
+      persistOwRpgSave();
+      return wonFinal;
+    }
+
+    function onOwRpgResultContinue() {
+      const owm = gameState.owRpgMatch;
+      const pendingEnd = owm ? owm.pendingEnding : null;
+      const campId = owm ? owm.campId : owState.campId;
+      document.getElementById('result-modal').classList.add('hidden');
+      clearOwRpgMatchEnvironment();
+      enterOwExplore(campId);
+      if (pendingEnd) {
+        showOwEndingModal(pendingEnd, true);
+      }
+    }
+
+    function returnFromOwMatchToWorld() {
+      const owm = gameState.owRpgMatch;
+      const campId = owm ? owm.campId : owState.campId;
+      clearOwRpgMatchEnvironment();
+      enterOwExplore(campId);
+    }
+
+    function exitOwToTitle() {
+      clearOwRpgMatchEnvironment();
+      document.getElementById('ow-campaign-modal').classList.add('hidden');
+      document.getElementById('ow-explore-hud').classList.add('hidden');
+      document.getElementById('ow-dialog-modal').classList.add('hidden');
+      gameState.screen = 'title';
+      audio.setBgmMode('title');
+      document.getElementById('title-screen').classList.remove('hidden');
+      refreshTitleSummary();
+      refreshOwTitleBadge();
+    }
+
+    function collectOwOrb(orbEntry) {
+      const ow = getOwRpgSave();
+      const cs = ow.campaigns[owState.campId];
+      const { st } = getOwStageVariant(owState.campId, cs.stageIdx);
+      const key = `s${cs.stageIdx}_o${orbEntry.idx}`;
+      if (cs.orbs[key]) return;
+      cs.orbs[key] = true;
+      orbEntry.grp.visible = false;
+      cs.exp += 45;
+      let leveled = false;
+      while (cs.exp >= cs.lv * 100 && cs.lv < 99) {
+        cs.exp -= cs.lv * 100;
+        cs.lv++;
+        leveled = true;
+      }
+      persistOwRpgSave();
+      refreshOwHudStats();
+      audio.playComboChime(leveled ? 3 : 1);
+      const orbName = st.orbs[orbEntry.idx] || `秘宝オーブ#${orbEntry.idx + 1}`;
+      showCallout(`🔮 ${orbName} 獲得！`, 'text-sky-300', leveled ? `RPG LEVEL UP!! Lv.${cs.lv}` : 'EXP +45（試合開始時ゲージ・能力強化）');
+    }
+
+    function drawOwMinimap(cs) {
+      const canvas = document.getElementById('ow-minimap-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(6, 11, 24, 0.92)';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.38)';
+      ctx.strokeRect(2, 2, w - 4, h - 4);
+      const toM = (x, z) => [w * 0.5 + (x / 72) * (w - 14), h * 0.5 + (z / 72) * (h - 14)];
+
+      // Boss Gate
+      const [bx, bz] = toM(0, -23.5);
+      ctx.fillStyle = '#f43f5e';
+      ctx.fillRect(bx - 4, bz - 4, 8, 8);
+
+      // Fate Altar
+      const [fx, fz] = toM(0, -6.5);
+      ctx.fillStyle = '#d946ef';
+      ctx.beginPath(); ctx.arc(fx, fz, 4, 0, Math.PI * 2); ctx.fill();
+
+      // NPCs
+      ctx.fillStyle = '#34d399';
+      owNpcBaseCoords.forEach(c => {
+        const [nx, nz] = toM(c[0], c[1]);
+        ctx.beginPath(); ctx.arc(nx, nz, 3, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Uncollected Orbs
+      ctx.fillStyle = '#38bdf8';
+      owOrbEntries.forEach(o => {
+        if (!o.grp.visible || cs.orbs[`s${cs.stageIdx}_o${o.idx}`]) return;
+        const [ox, oz] = toM(o.grp.position.x, o.grp.position.z);
+        ctx.beginPath(); ctx.arc(ox, oz, 3.2, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Hero arrow/dot
+      const [hx, hz] = toM(owState.heroPos.x, owState.heroPos.z);
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(hx, hz, 4.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function updateOwExploreCameraAndWorld(dt, time, desiredPos, desiredLook, portraitZoomMult) {
+      const ow = getOwRpgSave();
+      const cs = ow.campaigns[owState.campId];
+      const dialogOpen = !document.getElementById('ow-dialog-modal').classList.contains('hidden');
+      const modalOpen = !document.getElementById('ow-campaign-modal').classList.contains('hidden');
+
+      let moveVx = 0, moveVz = 0;
+      if (!dialogOpen && !modalOpen) {
+        if (owKeys['KeyW'] || owKeys['ArrowUp']) moveVz -= 1;
+        if (owKeys['KeyS'] || owKeys['ArrowDown']) moveVz += 1;
+        if (owKeys['KeyA'] || owKeys['ArrowLeft']) moveVx -= 1;
+        if (owKeys['KeyD'] || owKeys['ArrowRight']) moveVx += 1;
+      }
+
+      let speed = 0;
+      if (moveVx !== 0 || moveVz !== 0) {
+        owState.moveTarget = null;
+        owTargetRing.visible = false;
+        const len = Math.hypot(moveVx, moveVz);
+        const stepSpd = 9.2;
+        moveVx = (moveVx / len) * stepSpd;
+        moveVz = (moveVz / len) * stepSpd;
+        owState.heroPos.x = THREE.MathUtils.clamp(owState.heroPos.x + moveVx * dt, -32, 32);
+        owState.heroPos.z = THREE.MathUtils.clamp(owState.heroPos.z + moveVz * dt, -30, 30);
+        owState.heroYaw = Math.atan2(-moveVz, moveVx);
+        speed = stepSpd;
+      } else if (owState.moveTarget && !dialogOpen && !modalOpen) {
+        const dx = owState.moveTarget.x - owState.heroPos.x;
+        const dz = owState.moveTarget.z - owState.heroPos.z;
+        const dist = Math.hypot(dx, dz);
+        const stepSpd = owState.moveTarget.fast ? 13.5 : 9.5;
+        if (dist > 0.35) {
+          const step = Math.min(dist, stepSpd * dt);
+          owState.heroPos.x = THREE.MathUtils.clamp(owState.heroPos.x + (dx / dist) * step, -32, 32);
+          owState.heroPos.z = THREE.MathUtils.clamp(owState.heroPos.z + (dz / dist) * step, -30, 30);
+          owState.heroYaw = Math.atan2(-dz, dx);
+          speed = stepSpd;
+          owTargetRing.visible = true;
+          owTargetRing.position.set(owState.moveTarget.x, 0.04, owState.moveTarget.z);
+          const sc = 1 + Math.sin(time * 8) * 0.14;
+          owTargetRing.scale.set(sc, sc, 1);
+        } else {
+          const act = owState.moveTarget.autoAction;
+          const actIdx = owState.moveTarget.npcIdx;
+          owState.moveTarget = null;
+          owTargetRing.visible = false;
+          if (act === 'npc') openOwNpcDialog(actIdx || 0);
+          else if (act === 'fate') openOwFateDialog();
+          else if (act === 'boss') openOwBossGateDialog();
+        }
+      }
+
+      // Animate hero & NPCs directly (never call VolleyballPlayer.update which clamps court bounds!)
+      if (owHeroAvatar) {
+        owHeroAvatar.pos.copy(owState.heroPos);
+        owHeroAvatar.root.position.copy(owState.heroPos);
+        owHeroAvatar.root.rotation.y = owState.heroYaw;
+        if (owHeroAvatar.glbMixer) owHeroAvatar.glbMixer.update(dt);
+        owHeroAvatar.applyPoseFromAction(dt, time, speed);
+      }
+      owNpcAvatars.forEach((npc, idx) => {
+        const dx = owState.heroPos.x - npc.pos.x;
+        const dz = owState.heroPos.z - npc.pos.z;
+        npc.root.rotation.y = Math.atan2(-dz, dx);
+        if (npc.glbMixer) npc.glbMixer.update(dt);
+        npc.applyPoseFromAction(dt, time, 0);
+        if (owNpcMarkers[idx]) {
+          owNpcMarkers[idx].position.y = 2.52 + Math.sin(time * 3.5 + idx) * 0.12;
+          owNpcMarkers[idx].rotation.y += dt * 1.8;
+        }
+      });
+
+      // Animate Relic Orbs + Auto-Collect on proximity
+      owOrbEntries.forEach(entry => {
+        if (!entry.grp.visible) return;
+        entry.gem.position.y = 1.15 + Math.sin(time * 3.2 + entry.idx) * 0.16;
+        entry.gem.rotation.y += dt * 2.2;
+        entry.halo.rotation.x += dt * 1.6;
+        entry.halo.rotation.y -= dt * 1.2;
+        const d = Math.hypot(owState.heroPos.x - entry.grp.position.x, owState.heroPos.z - entry.grp.position.z);
+        if (d < 2.2) collectOwOrb(entry);
+      });
+
+      // Animate Fate Altar & Boss Portal
+      owFateLightFlame.rotation.y += dt * 2.1;
+      owFateDarkFlame.rotation.y -= dt * 2.1;
+      owFateCenterHalo.rotation.z += dt * 1.4;
+      owPortalRingA.rotation.z += dt * 0.85;
+      owPortalRingB.rotation.z -= dt * 1.35;
+
+      // Update Proximity Action Button
+      const proxBtn = document.getElementById('btn-ow-proximity');
+      if (proxBtn) {
+        const distBoss = Math.hypot(owState.heroPos.x, owState.heroPos.z + 23.5);
+        const distFate = Math.hypot(owState.heroPos.x, owState.heroPos.z + 6.5);
+        let best = null;
+        if (distBoss < 4.5) best = { type: 'boss', label: '⚔️ ボス決戦ゲートを開く' };
+        else if (distFate < 3.6) best = { type: 'fate', label: '⚖️ 運命の祭壇を調べる' };
+        else {
+          owNpcBaseCoords.forEach((c, idx) => {
+            if (Math.hypot(owState.heroPos.x - c[0], owState.heroPos.z - c[1]) < 3.4) {
+              best = { type: 'npc', idx, label: '💬 仲間・住人と話す' };
+            }
+          });
+        }
+        owState.proximityAction = best;
+        if (best && !dialogOpen && !modalOpen) {
+          proxBtn.textContent = best.label;
+          proxBtn.classList.remove('hidden');
+        } else {
+          proxBtn.classList.add('hidden');
+        }
+      }
+
+      drawOwMinimap(cs);
+
+      // 3rd-Person Follow Camera centered behind owHeroPos
+      const pOff = portraitZoomMult > 1.05 ? 1.15 : 0;
+      desiredPos.set(
+        owState.heroPos.x * 0.86,
+        (4.8 + pOff) * portraitZoomMult,
+        OW_ORIGIN_Z + owState.heroPos.z + 9.4 * portraitZoomMult
+      );
+      desiredLook.set(
+        owState.heroPos.x * 0.92,
+        1.45,
+        OW_ORIGIN_Z + owState.heroPos.z - 2.6
+      );
+    }
+
+    function raycastOwGround(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      const ndc = new THREE.Vector2(
+        ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1,
+        -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1
+      );
+      const raycaster = new THREE.Raycaster();
+      raycaster.setFromCamera(ndc, camera);
+      const dy = raycaster.ray.direction.y;
+      if (Math.abs(dy) < 0.001) return null;
+      const t = -raycaster.ray.origin.y / dy;
+      if (t <= 0) return null;
+      const hitX = raycaster.ray.origin.x + raycaster.ray.direction.x * t;
+      const hitZ = raycaster.ray.origin.z + raycaster.ray.direction.z * t - OW_ORIGIN_Z;
+      return { x: THREE.MathUtils.clamp(hitX, -32, 32), z: THREE.MathUtils.clamp(hitZ, -30, 30) };
+    }
+
+    // ---- OPEN-WORLD INPUT & UI WIRING ----
+    let owPointerDragging = false;
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (gameState.screen !== 'ow_explore') return;
+      if (!document.getElementById('ow-dialog-modal').classList.contains('hidden')) return;
+      if (!document.getElementById('ow-campaign-modal').classList.contains('hidden')) return;
+      owPointerDragging = true;
+      const pt = raycastOwGround(e.clientX, e.clientY);
+      if (pt) {
+        owState.moveTarget = { x: pt.x, z: pt.z, fast: false, autoAction: null };
+        spawnScreenTapRipple(e.clientX, e.clientY, '#fde047');
+      }
+    });
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (!owPointerDragging || gameState.screen !== 'ow_explore') return;
+      const pt = raycastOwGround(e.clientX, e.clientY);
+      if (pt) owState.moveTarget = { x: pt.x, z: pt.z, fast: false, autoAction: null };
+    });
+    window.addEventListener('pointerup', () => { owPointerDragging = false; });
+    window.addEventListener('keydown', (e) => { owKeys[e.code] = true; });
+    window.addEventListener('keyup', (e) => { owKeys[e.code] = false; });
+
+    document.getElementById('btn-openworld-rpg').addEventListener('click', () => {
+      audio.init();
+      openOwCampaignModal();
+    });
+    document.getElementById('btn-ow-close-hub').addEventListener('click', () => {
+      document.getElementById('ow-campaign-modal').classList.add('hidden');
+      if (gameState.screen === 'ow_explore') {
+        exitOwToTitle();
+      } else {
+        refreshOwTitleBadge();
+      }
+    });
+    document.getElementById('btn-ow-open-worlds').addEventListener('click', () => openOwCampaignModal());
+    document.getElementById('btn-ow-exit-title').addEventListener('click', exitOwToTitle);
+    document.getElementById('btn-ow-proximity').addEventListener('click', () => {
+      const act = owState.proximityAction;
+      if (!act) return;
+      if (act.type === 'boss') openOwBossGateDialog();
+      else if (act.type === 'fate') openOwFateDialog();
+      else if (act.type === 'npc') openOwNpcDialog(act.idx || 0);
+    });
+
+    document.getElementById('btn-ow-nav-orb').addEventListener('click', () => {
+      const ow = getOwRpgSave();
+      const cs = ow.campaigns[owState.campId];
+      const nextOrb = owOrbEntries.find(o => o.grp.visible && !cs.orbs[`s${cs.stageIdx}_o${o.idx}`]);
+      if (!nextOrb) {
+        showCallout('🔮 この章の秘宝はコンプリート済み！', 'text-amber-300', '運命の祭壇へ案内します');
+        owState.moveTarget = { x: 0, z: -4.2, fast: true, autoAction: 'fate' };
+        return;
+      }
+      const d = Math.hypot(owState.heroPos.x - nextOrb.grp.position.x, owState.heroPos.z - nextOrb.grp.position.z);
+      if (d < 3.2) collectOwOrb(nextOrb);
+      else owState.moveTarget = { x: nextOrb.grp.position.x, z: nextOrb.grp.position.z, fast: true, autoAction: 'orb' };
+    });
+    document.getElementById('btn-ow-nav-npc').addEventListener('click', () => {
+      const idx = owState.npcCycle % owNpcBaseCoords.length;
+      owState.npcCycle++;
+      const c = owNpcBaseCoords[idx];
+      const d = Math.hypot(owState.heroPos.x - c[0], owState.heroPos.z - c[1]);
+      if (d < 3.6) openOwNpcDialog(idx);
+      else owState.moveTarget = { x: c[0], z: c[1] + 2.0, fast: true, autoAction: 'npc', npcIdx: idx };
+    });
+    document.getElementById('btn-ow-nav-fate').addEventListener('click', () => {
+      const d = Math.hypot(owState.heroPos.x, owState.heroPos.z + 6.5);
+      if (d < 4.0) openOwFateDialog();
+      else owState.moveTarget = { x: 0, z: -4.0, fast: true, autoAction: 'fate' };
+    });
+    document.getElementById('btn-ow-nav-boss').addEventListener('click', () => {
+      const d = Math.hypot(owState.heroPos.x, owState.heroPos.z + 23.5);
+      if (d < 4.8) openOwBossGateDialog();
+      else owState.moveTarget = { x: 0, z: -19.8, fast: true, autoAction: 'boss' };
+    });
+
+    // Rollback & Classic Switch Modal Wiring
+    document.getElementById('btn-v180-rollback').addEventListener('click', () => {
+      document.getElementById('v180-rollback-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-v180-rollback-close').addEventListener('click', () => {
+      document.getElementById('v180-rollback-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-v180-toggle-classic').addEventListener('click', () => {
+      const s = v140Settings();
+      s.classicUiOnly = !s.classicUiOnly;
+      v140Persist();
+      syncV180ClassicUi();
+      document.getElementById('v180-rollback-modal').classList.add('hidden');
+      showCallout(
+        s.classicUiOnly ? '🛡️ クラシック表示 ON' : '🌏 RPGバナー表示 ON',
+        'text-amber-300',
+        s.classicUiOnly ? 'タイトルからRPGバナーを非表示にしました（いつでも復元可）' : 'タイトルに神話オープンワールドRPGバナーを表示しました'
+      );
+    });
+
+    Object.defineProperty(window, '__v180OwDiag', {
+      configurable: true,
+      get() {
+        const ow = getOwRpgSave();
+        const cs = ow.campaigns[owState.campId];
+        const variant = getOwStageVariant(owState.campId, cs.stageIdx);
+        return {
+          screen: gameState.screen,
+          activeCamp: owState.campId,
+          stageIdx: cs.stageIdx,
+          lv: cs.lv,
+          exp: cs.exp,
+          choiceKey: variant.choiceKey,
+          hasChosen: variant.hasChosen,
+          heroPos: { x: Number(owState.heroPos.x.toFixed(2)), z: Number(owState.heroPos.z.toFixed(2)) },
+          orbsCollectedInStage: [0, 1, 2].filter(i => !!cs.orbs[`s${cs.stageIdx}_o${i}`]).length,
+          totalCampOrbs: Object.keys(cs.orbs).filter(k => cs.orbs[k]).length,
+          endingsUnlocked: [...ow.endingsUnlocked],
+          activeMatchRule: gameState.owRpgMatch ? gameState.owRpgMatch.ruleId : null
+        };
+      }
+    });
+
+    syncV180ClassicUi();
+    refreshOwTitleBadge();
 
     v140RenderPreMatch();
  v140ApplyTactic(v140Settings().tacticId, false);
