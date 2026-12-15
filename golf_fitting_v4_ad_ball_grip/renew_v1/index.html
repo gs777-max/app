@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIT LAB v4.0.64 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
+<title>FIT LAB v4.0.65 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
 <meta name="description" content="絵を選ぶだけ。あなたの振りに合うドライバー（ヘッド63×シャフト213×グリップ41×ボール36）を物理アルゴリズムと2系統因果ロジックツリーで総合診断し、ベスト10でお渡しします。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -444,7 +444,7 @@ footer b{color:var(--ink2)}
 <header class="masthead">
   <div class="wrap masthead-in">
     <div class="brand">FIT LAB <span>— Driver Fitting</span></div>
-    <div class="masthead-note">2026.12 最新版 v4.0.64 ・ <b>ヘッド63 / シャフト213 / グリップ41 / ボール36</b>を収録</div>
+    <div class="masthead-note">2026.12 最新版 v4.0.65 ・ <b>ヘッド63 / シャフト213 / グリップ41 / ボール36</b>を収録</div>
     <span class="masthead-pill">診断は無料</span>
   </div>
 </header>
@@ -453,7 +453,7 @@ footer b{color:var(--ink2)}
 
   <!-- ================= HERO ================= -->
   <section class="hero">
-    <div class="kicker">Driver Total Fitting v4.0.64 · Head × Shaft × Grip × Ball Physics Engine</div>
+    <div class="kicker">Driver Total Fitting v4.0.65 · Head × Shaft × Grip × Ball Physics Engine</div>
     <h1>絵を選ぶだけ。<br>あなたの振りに合う<em>ドライバー</em>を、物理で選ぶ。</h1>
     <p class="lede">計測器の数値がなくても大丈夫です。普段の球の高さと球筋を絵で選ぶだけで、<b>ヘッド×シャフト×グリップ×ボール（コンプレッション・スピン・弾道窓）</b>まで4ギア一気通貫で物理演算し、トータル最適セッティングをベスト10でお渡しします。</p>
     <div class="hero-stats">
@@ -1116,7 +1116,7 @@ footer b{color:var(--ink2)}
 <p id="cat-counts">読み込み中…</p>
 </div>
 <div class="cat-tools no-print">
-<input type="text" id="cat-q" placeholder="モデル名で検索（例：VENTUS、Diamana、Qi35）" aria-label="ギアを検索">
+<input type="text" id="cat-q" placeholder="モデル名で検索（例：VENTUS、Diamana、Qi4D。全角・複数語OK）" aria-label="ギアを検索">
 <select id="cat-brand" aria-label="メーカーで絞り込み"><option value="">すべてのメーカー</option></select>
 <select id="cat-kick" aria-label="調子で絞り込み">
 <option value="">すべての調子</option>
@@ -1167,7 +1167,7 @@ footer b{color:var(--ink2)}
 </section>
 
 <footer>
-<b>FIT LAB — Driver Total Fitting v4.0.64 (Head × Shaft × Grip × Ball)</b><br>
+<b>FIT LAB — Driver Total Fitting v4.0.65 (Head × Shaft × Grip × Ball)</b><br>
 診断結果は目安であり、購入を保証するものではありません。シャフト・ヘッドの仕様値はメーカー公表値および仕様書の範囲に基づきます。価格は表示していません。購入・試打の前に、必ず取扱店で実打確認をしてください。<br>
 データ：2026年11月時点の各メーカー公表モデル。追加シャフトの一部は仕様書の重量帯・トルク範囲からの代表値です。<br>
 © 2026 FIT LAB
@@ -5118,26 +5118,34 @@ window.buildPrintSheet = buildPrintSheet;
 /* ---- Gear catalogue (generated from the scoring DB) ---- */
 var catRendered = false;
 function renderCatalog(){
-var q = (document.getElementById('cat-q').value || '').toLowerCase();
+/* v4.0.65: normalize the catalog query (NFKC: full-width letters/digits
+   and full-width spaces become half-width) and match every space-separated
+   word (AND), so "ＶＥＮＴＵＳ", "VENTUS  TR" (double space) and
+   "TR VENTUS" (reversed order) all find the same rows as "VENTUS TR".
+   The haystack is normalized the same way. */
+function catNorm(t){ return String(t || '').normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim(); }
+var qTokens = catNorm(document.getElementById('cat-q').value).split(' ').filter(Boolean);
+var q = qTokens.join(' ');
+function catMatch(hay){ var h = catNorm(hay); return qTokens.every(function(t){ return h.indexOf(t) >= 0; }); }
 var brand = document.getElementById('cat-brand').value;
 var kick = document.getElementById('cat-kick').value;
 document.getElementById('cat-counts').textContent = 'ヘッド' + HEAD_DB.length + '・シャフト' + SHAFT_DB.length + '・グリップ' + GRIP_DB.length + '・ボール' + BALL_DB.length + 'モデルを収録（診断と同じデータベースから表示）';
 var heads = HEAD_DB.filter(function(h){
-return (!brand || h.brand === brand) && (!q || (h.brand + ' ' + h.model).toLowerCase().indexOf(q) >= 0);
+return (!brand || h.brand === brand) && (!q || catMatch(h.brand + ' ' + h.model));
 });
 var hb = document.getElementById('cat-heads');
 hb.innerHTML = heads.map(function(h){
 return '<tr><td>' + h.brand + '</td><td><b>' + h.model + '</b></td><td>' + h.baseLofts.map(function(l){return l.toFixed(1)+'°';}).join(' / ') + '</td><td>' + h.moiClass.toLocaleString() + ' g·cm²</td><td>' + h.category + '</td></tr>';
 }).join('') || '<tr><td colspan="5">該当するヘッドがありません。</td></tr>';
 var shafts = SHAFT_DB.filter(function(s){
-return (!brand || s.brand === brand) && (!kick || s.kick === kick) && (!q || (s.brand + ' ' + s.model).toLowerCase().indexOf(q) >= 0);
+return (!brand || s.brand === brand) && (!kick || s.kick === kick) && (!q || catMatch(s.brand + ' ' + s.model));
 });
 var sb = document.getElementById('cat-shafts');
 sb.innerHTML = shafts.map(function(s){
 return '<tr><td>' + s.brand + '</td><td><b>' + s.model + '</b></td><td>' + s.flex + '</td><td>' + s.weight + 'g</td><td>' + s.kick + '</td><td>' + s.torque + '°</td></tr>';
 }).join('') || '<tr><td colspan="6">該当するシャフトがありません。</td></tr>';
 var grips = GRIP_DB.filter(function(g){
-  return (!brand || g.brand === brand) && (!q || (g.id + ' ' + g.brand + ' ' + g.model + ' ' + g.material).toLowerCase().indexOf(q) >= 0);
+  return (!brand || g.brand === brand) && (!q || catMatch(g.id + ' ' + g.brand + ' ' + g.model + ' ' + g.material));
 });
 var gb = document.getElementById('cat-grips');
 if (gb) {
@@ -5148,7 +5156,7 @@ if (gb) {
   }).join('') || '<tr><td colspan="9">該当するグリップがありません。</td></tr>';
 }
 var balls = BALL_DB.filter(function(b){
-  return (!brand || b.brand === brand) && (!q || (b.id + ' ' + b.brand + ' ' + b.model + ' ' + b.note).toLowerCase().indexOf(q) >= 0);
+  return (!brand || b.brand === brand) && (!q || catMatch(b.id + ' ' + b.brand + ' ' + b.model + ' ' + b.note));
 });
 var bb = document.getElementById('cat-balls');
 if (bb) {
