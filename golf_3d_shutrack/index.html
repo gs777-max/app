@@ -2682,8 +2682,10 @@
       rangeScene.background = new THREE.Color(isDay ? 0x8bb8e8 : 0x050811);
       rangeScene.fog = new THREE.FogExp2(isDay ? 0x9ec2e6 : 0x050811, 0.0016);
       if (turfMesh) {
+        const oldTurfTex = turfMesh.material.map;
         turfMesh.material.map = createProceduralTurfTexture(isDay);
         turfMesh.material.needsUpdate = true;
+        if (oldTurfTex) oldTurfTex.dispose();
       }
 
       document.getElementById('btn-theme-day').className = isDay
@@ -2703,8 +2705,21 @@
     rangeScene.add(activeBall3D);
 
     function update3DTrajectoryInRange(currentShot, animateFlight = false) {
+      // 前回までの軌跡メッシュを GPU から解放する (2026-12-16)。従来は
+      // remove のみで geometry/material/texture が dispose されず、入力の
+      // たびに履歴最大100件分のチューブが再構築され続けてメモリが増えていた。
+      // アニメーション参照も旧ジオメトリを指すため先に止める (animate 時は
+      // 下で新しい参照に置き換わる)。
+      state.activeFlightAnim = null;
       while (trajectory3DGroup.children.length) {
-        trajectory3DGroup.remove(trajectory3DGroup.children[0]);
+        const child = trajectory3DGroup.children[0];
+        trajectory3DGroup.remove(child);
+        // Sprite のジオメトリは全スプライト共有のため解放しない
+        if (child.geometry && !child.isSprite) child.geometry.dispose();
+        if (child.material) {
+          if (child.material.map) child.material.map.dispose();
+          child.material.dispose();
+        }
       }
 
       const shotsToRender = [];
@@ -2837,7 +2852,13 @@
       if (mobileSel) mobileSel.value = val;
     }
 
+    // 気象取得の競合対策 (2026-12-16): コースを続けて切り替えると古い応答が
+    // 後から届いて新しい選択を上書きしていた。リクエスト番号を持ち、最新で
+    // ない応答 (成功・失敗・GPSコールバック) は一切反映しない。
+    let weatherRequestSeq = 0;
+
     async function syncOpenMeteoWeather(val) {
+      const req = ++weatherRequestSeq;
       if (val === 'std') {
         // 既定条件は初期 state と同一（20.0°C・25m・ρ1.204）。ラベル・初期表示と一致させ、
         // 「標準大気」を選ぶ＝開いたときの条件に戻す。15°C/0m に戻すと密度が変わり飛距離が変わるため行わない。
@@ -2852,39 +2873,73 @@
         return;
       }
 
-      if (val === 'gps' && navigator.geolocation) {
+      if (val === 'gps') {
+        // GPS非対応端末では従来 val.split(',') に落ちて座標が NaN になり、
+        // 標高・気圧・密度まで NaN 化して全数値が NaN になっていた。
+        // 拒否時と同じく霞ヶ関CCへフォールバックし、表示も戻す。
+        const fallback = () => {
+          if (req !== weatherRequestSeq) return;
+          setWeatherSelectValue('35.915,139.406,45');
+          fetchMeteoCoords(35.915, 139.406, 45, req);
+        };
+        if (!navigator.geolocation) { fallback(); return; }
         navigator.geolocation.getCurrentPosition(
-          (pos) => fetchMeteoCoords(pos.coords.latitude, pos.coords.longitude, 30),
-          // GPS拒否時は霞ヶ関CCの気象でフォールバックするため、選択表示も霞ヶ関CCに戻して取得元を正直に表示する
-          () => { setWeatherSelectValue('35.915,139.406,45'); fetchMeteoCoords(35.915, 139.406, 45); }
+          (pos) => { if (req === weatherRequestSeq) fetchMeteoCoords(pos.coords.latitude, pos.coords.longitude, 30, req); },
+          fallback
         );
         return;
       }
 
       const [lat, lon, alt] = val.split(',').map(Number);
-      await fetchMeteoCoords(lat, lon, alt);
+      await fetchMeteoCoords(lat, lon, alt, req);
     }
 
-    async function fetchMeteoCoords(lat, lon, fallbackAlt) {
+    async function fetchMeteoCoords(lat, lon, fallbackAlt, req) {
+      if (req === undefined) req = ++weatherRequestSeq;
+      const alt = Number.isFinite(fallbackAlt) ? fallbackAlt : 25;
+      // 座標が不正なら取得せず、直前の環境のまま失敗表示にする (NaN伝播防止)
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+        state.weatherFailed = true;
+        updateWeatherBadges();
+        recalculateAndRefreshUI(true);
+        return;
+      }
+      let timer = null;
       try {
-        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,surface_pressure,wind_speed_10m,wind_direction_10m`);
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        if (controller) timer = setTimeout(() => controller.abort(), 10000);
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,surface_pressure,wind_speed_10m,wind_direction_10m`,
+          controller ? { signal: controller.signal } : undefined);
+        if (req !== weatherRequestSeq) return; // 古い応答は捨てる
         if (!res.ok) throw new Error('Open-Meteo HTTP ' + res.status);
         const data = await res.json();
+        if (req !== weatherRequestSeq) return;
         const cur = data.current || {};
-        state.tempC = typeof cur.temperature_2m === 'number' ? cur.temperature_2m : 20.0;
-        state.pressureHpa = typeof cur.surface_pressure === 'number' ? cur.surface_pressure : 1013.25;
-        state.altitudeM = typeof data.elevation === 'number' ? Math.round(data.elevation) : fallbackAlt;
-        state.windSpeedMs = typeof cur.wind_speed_10m === 'number' ? +(cur.wind_speed_10m / 3.6).toFixed(1) : 2.0;
-        state.windDirDeg = typeof cur.wind_direction_10m === 'number' ? Math.round(cur.wind_direction_10m) : 180;
-        state.airDensity = +((state.pressureHpa * 100) / (287.058 * (state.tempC + 273.15))).toFixed(3);
+        // typeof NaN === 'number' のため有限性で判定し、全部そろってから
+        // 一括で state に入れる (途中まで書き換わった状態を作らない)
+        const fin = (v, fallback) => (Number.isFinite(v) ? v : fallback);
+        const tempC = fin(cur.temperature_2m, 20.0);
+        const pressureHpa = fin(cur.surface_pressure, 1013.25);
+        const airDensity = +((pressureHpa * 100) / (287.058 * (tempC + 273.15))).toFixed(3);
+        if (!Number.isFinite(airDensity) || airDensity <= 0) throw new Error('Open-Meteo invalid density');
+        state.tempC = tempC;
+        state.pressureHpa = pressureHpa;
+        state.altitudeM = Number.isFinite(data.elevation) ? Math.round(data.elevation) : alt;
+        state.windSpeedMs = Number.isFinite(cur.wind_speed_10m) ? Math.max(0, +(cur.wind_speed_10m / 3.6).toFixed(1)) : 2.0;
+        state.windDirDeg = Number.isFinite(cur.wind_direction_10m) ? ((Math.round(cur.wind_direction_10m) % 360) + 360) % 360 : 180;
+        state.airDensity = airDensity;
         state.weatherFailed = false;
       } catch (e) {
-        // 取得失敗時は直前の値で計算を続けるが、バッジで失敗が分かるようにする
+        if (req !== weatherRequestSeq) return; // 古い失敗で最新表示を汚さない
+        // 取得失敗時は直前の値をそのまま使う (バッジ表示どおり)。従来は
+        // 「直前の値で計算中」と表示しながら標高・気圧・密度をコース標高
+        // 由来の値に書き換えており、Mexico City 失敗で既定キャリーが
+        // 234.1→241.7y に変わっていた。
         state.weatherFailed = true;
-        state.altitudeM = fallbackAlt;
-        state.pressureHpa = +(1013.25 * Math.pow(1 - (0.0065 * fallbackAlt) / 288.15, 5.255)).toFixed(1);
-        state.airDensity = +((state.pressureHpa * 100) / (287.058 * (state.tempC + 273.15))).toFixed(3);
+      } finally {
+        if (timer !== null) clearTimeout(timer);
       }
+      if (req !== weatherRequestSeq) return;
       document.getElementById('inp-wind-spd').value = state.windSpeedMs;
       document.getElementById('inp-wind-dir').value = state.windDirDeg;
       updateWeatherBadges();
@@ -3413,10 +3468,14 @@
       if (raw === null) return null; // never saved: seed defaults (first run only)
       try {
         const parsed = JSON.parse(raw);
-        if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.shots)) return null;
+        if (!parsed || parsed.version !== 1 || !Array.isArray(parsed.shots)) return { corrupt: true };
         return parsed.shots;
       } catch (e) {
-        return null;
+        // 保存データが壊れている場合はシードで上書きしない (2026-12-16)。
+        // 従来は初回扱いになり、initDefaultShotHistory の save で元の
+        // データが消えていた。空で開始し、保存はユーザーの次の記録・
+        // 削除操作まで行わない。
+        return { corrupt: true };
       }
     }
 
@@ -3472,6 +3531,12 @@
 
     function initDefaultShotHistory() {
       const storedShots = loadShotHistory();
+      if (storedShots !== null && storedShots.corrupt) {
+        state.shotHistory = [];
+        renderShotHistorySidebar();
+        updateHistoryPersistenceNote();
+        return;
+      }
       if (storedShots !== null) {
         // Saved history exists (possibly empty after the user cleared it):
         // restore it as-is and never re-seed the defaults over it.
@@ -3479,6 +3544,17 @@
           .map((stored, i) => rebuildShotFromStored(stored, i))
           .filter(Boolean)
           .slice(0, SHOT_HISTORY_MAX_ITEMS);
+        // ID重複・不正IDを一意化する (2026-12-16)。削除は id 一致で絞るため、
+        // 同じミリ秒に記録された等で重複すると1件消すつもりが複数消えていた。
+        const seenIds = new Set();
+        for (const item of state.shotHistory) {
+          if (!Number.isFinite(item.id) || seenIds.has(item.id)) {
+            let nid = Date.now();
+            while (seenIds.has(nid)) nid++;
+            item.id = nid;
+          }
+          seenIds.add(item.id);
+        }
         // Seed-label refresh (2026-12-08): the 5 default shots carry the model
         // carry in their label, e.g. 'ハイトゥ・ドロー (231.4y)'. Physics
         // recalibrations changed the carry (PR #217 off-center loss), so labels
@@ -3504,7 +3580,16 @@
       ];
 
       state.shotHistory = presets.map((p, i) => {
-        const merged = { ...state, ...p };
+        // シードにも環境とロフト連動を持たせる (2026-12-16)。従来 params に
+        // 環境がなく、気象を変えた後に初回セッションのシード行をクリック
+        // すると現在の気象で再計算され、ラベル・サイドバーの数値と食い違って
+        // いた。標準環境・連動OFFで固定し、保存・再読込後も同じになる。
+        const params = {
+          ...p, autoCoupleLoft: false,
+          tempC: 20.0, pressureHpa: 1013.25, altitudeM: 25, airDensity: 1.204,
+          windSpeedMs: 0.0, windDirDeg: 180
+        };
+        const merged = { ...state, ...params };
         const shot = calculateShotPhysics(merged);
         return {
           id: i + 1,
@@ -3513,7 +3598,7 @@
           // (PR #217: e.g. ハイトゥ・ドロー 181.5y vs model 231.4y). Computing
           // it here keeps the sidebar and the main display in agreement.
           label: `${p.label} (${shot.carryYards.toFixed(1)}y)`,
-          params: p,
+          params,
           shot,
           color: SHOT_COLORS[i % SHOT_COLORS.length],
           visible: true
@@ -4085,8 +4170,10 @@
           if (m) nextNum = Math.max(nextNum, parseInt(m[1], 10) + 1);
         }
       }
+      let recordId = Date.now();
+      while (state.shotHistory.some((h) => h.id === recordId)) recordId++;
       state.shotHistory.unshift({
-        id: Date.now(),
+        id: recordId,
         label: `ショット #${nextNum}`,
         params: {
           club: state.club, chs: state.chs, aoa: state.aoa, clubPath: state.clubPath,
