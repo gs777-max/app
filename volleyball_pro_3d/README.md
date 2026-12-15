@@ -21,6 +21,34 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v2.0.3** (2026-12-15): other-AI (NEON) return, analysed against
+  v1.8.0, fixed and verified before publishing. Expands the mythos
+  open-world RPG into a three-path chronicle (3 paths x 5 chapters plus
+  a 3-act genesis finale = 18 chapters, 12 endings, 24 party chats,
+  6-emotion cinema scenes, chronicle/relationship/replay modal, relief
+  terrain, party follow, camera/quality controls) and adds all-mode
+  real-time live auto-save/resume (career, cheat, RPG, tutorial, secret
+  god; optional auto-resume on boot). IDs 366 -> 412 (additions only),
+  existing four save keys unchanged, no new external URLs/tracking, no
+  embedded assets. Fixes on publish: OW exit/tutorial buttons now call
+  the current wrapped functions so cinema overlays close and live-save
+  hooks run; pause save-and-quit also closes cinema overlays; the
+  return's separate live-session key was migrated to additive
+  `saveData.v140.liveSessionV203` (legacy key read once then removed,
+  normal career fields preserved during cheat/secret snapshots); an
+  original-work technique phrase was renamed; the 390px resume banner
+  now stacks vertically instead of squeezing text. Verified 390x844 +
+  1280x800 via court-tap real play path (390: marker 17/17, score 0-1;
+  1280: marker 22/22, score not observed in SwiftShader window), story
+  skip, RPG modal/explore/exit with cinema closed, legacy-save migration
+  with sentinel career data preserved, reload resume banner, pause
+  bulk ON/OFF, save-quit/resume restoring 0-1, shoma.glb HTTP 200,
+  zero page errors, no horizontal overflow.
+  `index.html` md5 `fa9bf80b4ed3e04cd06a69463b6c42ae`
+  (18,364 lines, 1,163,542 bytes; return as received md5
+  `bf831f87f230850ad9f907ce6d3e0bc4`, 18,281 lines, 1,159,384 bytes;
+  file name said v2.0.1 but all three version spots said v2.0.3).
+
 - **v1.8.0** (2026-12-15): other-AI (NEON) return, analysed against
   v1.7.1, fixed and verified before publishing. Adds a mythos
   open-world RPG mode (3 chronicles x 5 stages, 3D exploration,
