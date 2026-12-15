@@ -3019,6 +3019,18 @@
     function hasOfficialPar(hole) { return !!(hole && typeof hole.officialPar === 'number' && Number.isFinite(hole.officialPar) && hole.officialPar > 0); }
     function hasOfficialYard(hole) { return !!(hole && typeof hole.officialYard === 'number' && Number.isFinite(hole.officialYard) && hole.officialYard > 0); }
     function officialParOf(hole) { return hasOfficialPar(hole) ? hole.officialPar : null; }
+    // ★ v24.27: 信頼できるParだけを返す。仮座標ホールは公式Parがなければ
+    //   プリセットPar 4（buildPlaceholderHoles の仮置き）を返さず null。
+    //   スコア表示・クイック入力の基数・ペリア集計はこれを使い、仮のParで
+    //   数値を出したり書き込んだりしない。確定ホールは従来通り hole.par。
+    function knownParOf(hole) {
+      if (!hole) return null;
+      const off = officialParOf(hole);
+      if (off != null) return off;
+      if (hole.placeholder) return null;
+      const p = parseInt(hole.par, 10);
+      return Number.isFinite(p) && p > 0 ? p : null;
+    }
     // ★ v24.8: 取手桜が丘のティー別公式ヤーデージ（ホール別、18H分）。
     //   出典: GORA ホール別表（Black/Blue/White/Red）とアコーディア公式サイトの
     //   Green Tee 表（アプリの Gold 相当）。White はライブ公式値（KV holes[].officialYard）
@@ -9014,7 +9026,9 @@
         // ★ v24.16: KV取込中はプリセットParを出さない（汚染プリセット対策。
         //   v24.11ヘッダー／v24.12一覧・ガイド／v24.13全ホール一覧／v24.15予習系
         //   と同一の扱い。取込完了後は公式Parを優先する）。
-        const parDisp = headerParYardPending ? '–' : (officialParOf(hole) ?? hole.par);
+        // ★ v24.27: 取込完了後も、公式Parのない仮座標ホールは仮置きPar 4を
+        //   出さず「–」とする（knownParOf）。
+        const parDisp = headerParYardPending ? '–' : (knownParOf(hole) ?? '–');
         tr.innerHTML = `
           <td style="font-weight:800; color:#fff;">${hole.h}</td>
           <td style="color:var(--text-sub);">${parDisp}</td>
@@ -9047,11 +9061,13 @@
       const pEntered = Number.isFinite(parseInt(rec.putt, 10));
       const title = document.getElementById('quick-score-title');
       // ★ v24.16: KV取込中はプリセットParを出さない（スコア表と同一の扱い）。
-      if (title) title.innerText = headerParYardPending ? `クイック入力: ${hole.h}H (Par –)` : `クイック入力: ${hole.h}H (Par ${officialParOf(hole) ?? hole.par})`;
+      // ★ v24.27: 公式Parのない仮座標ホールも仮置きPar 4を出さない。
+      const knownPar = headerParYardPending ? null : knownParOf(hole);
+      if (title) title.innerText = `クイック入力: ${hole.h}H (Par ${knownPar ?? '–'})`;
       const pl = document.getElementById('quick-score-player');
       if (pl) pl.innerText = getPlayerName(currentScorePlayerId);
       const sv = document.getElementById('quick-score-val');
-      if (sv) { sv.innerText = sEntered ? rec.score : (headerParYardPending ? '–' : (officialParOf(hole) ?? hole.par)); sv.style.opacity = sEntered ? '1' : '0.45'; }
+      if (sv) { sv.innerText = sEntered ? rec.score : (knownPar ?? '–'); sv.style.opacity = sEntered ? '1' : '0.45'; }
       const pv = document.getElementById('quick-putt-val');
       if (pv) { pv.innerText = pEntered ? rec.putt : 2; pv.style.opacity = pEntered ? '1' : '0.45'; }
       const fw = document.getElementById('quick-fw-btn');
@@ -9066,11 +9082,15 @@
       const cur = parseInt(rec[field], 10);
       // ★ v24.17: 取込窓でスコア未入力のとき、＋／－の基数にプリセットParを
       //   使わない（誤ったスコアが書き込まれるため。完了後に再操作する）。
-      if (field === 'score' && !Number.isFinite(cur) && headerParYardPending) {
-        showCalibrationToast('📡 コース情報の取込中です。完了後に操作してください', 3200);
+      // ★ v24.27: 公式Parのない仮座標ホールも同様（仮置きPar 4を基数に
+      //   すると存在しないスコアが書き込まれる。スコア表へ直接入力は可）。
+      if (field === 'score' && !Number.isFinite(cur) && (headerParYardPending || knownParOf(hole) == null)) {
+        showCalibrationToast(headerParYardPending
+          ? '📡 コース情報の取込中です。完了後に操作してください'
+          : '📐 このホールはPar未取得のため、スコア表へ直接入力してください', 3200);
         return;
       }
-      const base = Number.isFinite(cur) ? cur : (field === 'score' ? hole.par : 2);
+      const base = Number.isFinite(cur) ? cur : (field === 'score' ? knownParOf(hole) : 2);
       updateScoreValue(hole.h, field, base + delta);
     }
 
@@ -9119,12 +9139,14 @@
       // ★ 全ホール入力済みのときだけ確定計算する。未入力がある間は「—」とし、仮値で計算しない
       // ★ v24.17: 取込窓も「—」とする（totalPar がプリセットPar由来になるため。
       //   取込完了後に renderScoreTable 経由で再計算される）。
+      // ★ v24.27: 公式Parのない仮座標ホールが1つでもあれば「—」とする
+      //   （totalPar に仮置きPar 4が混ざり、誤ったHDCP/NETが出るため）。
       let entered = 0;
       holeList.forEach(hole => {
         const s = pData[hole.h] && pData[hole.h].score;
         if (s !== '' && s != null && Number.isFinite(parseInt(s, 10))) entered++;
       });
-      if (headerParYardPending || entered < holeList.length) {
+      if (headerParYardPending || entered < holeList.length || holeList.some(hole => knownParOf(hole) == null)) {
         if (hdcpEl) hdcpEl.innerText = '—';
         if (netEl) netEl.innerText = '—';
         return;
@@ -9135,7 +9157,7 @@
       let totalPar = 0;
 
       holeList.forEach(hole => {
-        const p = parseInt(hole.par, 10) || 4;
+        const p = knownParOf(hole);
         totalPar += p;
         const sc = parseInt(pData[hole.h]?.score, 10) || p;
         gross += sc;
@@ -9154,14 +9176,17 @@
     function calculatePeoriaAllPlayers() {
       // ★ v24.17: 取込窓は集計しない（totalPar・未入力代替値がプリセットPar由来に
       //   なり、順位パネルと localStorage に誤った数値が残るため。完了後に再操作する）。
-      if (headerParYardPending) {
-        showCalibrationToast('📡 コース情報の取込中です。完了後に集計してください', 3200);
+      // ★ v24.27: 公式Parのない仮座標ホールがある場合も集計しない（同上）。
+      if (headerParYardPending || holeList.some(h => knownParOf(h) == null)) {
+        showCalibrationToast(headerParYardPending
+          ? '📡 コース情報の取込中です。完了後に集計してください'
+          : '📐 Par未取得のホールがあるため、新ペリアを集計できません', 3200);
         return;
       }
       let results = [];
       const hiddenHoles = [2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18];
       let totalPar = 0;
-      holeList.forEach(h => { totalPar += (parseInt(h.par, 10) || 4); });
+      holeList.forEach(h => { totalPar += knownParOf(h); });
 
       for (let i = 1; i <= 4; i++) {
         const pData = scoreCardData[i] || {};
@@ -9169,7 +9194,7 @@
         let hiddenStrokes = 0;
         let entered = 0;
         holeList.forEach(h => {
-          const p = parseInt(h.par, 10) || 4;
+          const p = knownParOf(h);
           const rawS = pData[h.h] && pData[h.h].score;
           const has = rawS !== '' && rawS != null && Number.isFinite(parseInt(rawS, 10));
           if (has) entered++;
