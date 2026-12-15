@@ -21,6 +21,23 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v2.0.4** (2026-12-16): daily improvement — display-quality fix only,
+  no gameplay/save/ID change (static unique IDs 405 -> 405, save keys
+  unchanged). Restores the v1.7.1 accessibility layer that the other-AI
+  return had dropped (aria-labels on the icon-only HUD buttons, hero-name
+  close button and both text inputs; `role="img"` + label on the 3D arena
+  container; gold `:focus-visible` outline; `prefers-reduced-motion`
+  support), and fixes title-screen card captions being ellipsis-truncated
+  at 390px (<=480px they now wrap to a second line instead of cutting
+  off; measured truncated elements 4 -> 0). Verified 390x844 + 1280x800
+  via court-tap real play path (marker 22/22 both, score progression not
+  observed within the SwiftShader window, same as v2.0.3 baseline),
+  keyboard focus outline 3px solid, reduced-motion animation-duration
+  1e-05s, shoma.glb HTTP 200, zero page errors, no horizontal overflow.
+  `index.html` md5 `7b08f804b572965224a1bb8ad4b0b5fa`
+  (18,387 lines, 1,164,745 bytes; base v2.0.3 md5
+  `fa9bf80b4ed3e04cd06a69463b6c42ae`).
+
 - **v2.0.3** (2026-12-15): other-AI (NEON) return, analysed against
   v1.8.0, fixed and verified before publishing. Expands the mythos
   open-world RPG into a three-path chronicle (3 paths x 5 chapters plus
