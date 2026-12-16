@@ -21,6 +21,21 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v2.1.2** (2026-12-17): daily improvement — 390px title-header
+  readability only, no gameplay/save/ID change (static unique IDs
+  405 -> 405, existing save keys unchanged, no new external
+  URLs/tracking, no embedded assets). On phones the title top bar
+  squeezed the brand block against the four setting buttons, so
+  "ROAD TO OLYMPIC" wrapped word-by-word, the version badge dropped
+  below it and "3Dアリーナ中継" broke mid-word. At <=480px the header
+  now wraps as two intentional rows (brand + badge, then the setting
+  buttons right-aligned) with the brand lines kept on one line, and
+  the RPG banner captions break only at their separators instead of
+  mid-word. Desktop layout is unchanged.
+  `index.html` md5 `a38f4c9295342932680a674c974254d0`
+  (18,840 lines, 1,194,031 bytes; base v2.1.1 md5
+  `8ca163aec7f5d47e2b90ec0863470ea9`).
+
 - **v2.1.1** (2026-12-16): daily improvement — real-device phone play
   quality only, no gameplay/save/ID change (IDs 412 -> 412, existing
   four save keys unchanged, no new external URLs/tracking, no embedded
