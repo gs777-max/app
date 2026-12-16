@@ -10046,7 +10046,14 @@
             ? `${hazards[0].type === 'water' ? '💧池' : '🟤バンカー'} ${hazards[0].nearYd}y〜${hazards.length > 1 ? ` 他${hazards.length - 1}件` : ''}`
             : 'ハザードなし';
         }
-        const bendText = hole.bend === 'slight-left' ? '↩ 左ドッグレッグ' : (hole.bend === 'slight-right' ? '↪ 右ドッグレッグ' : '直線的');
+        // ★ v24.28: 仮座標ホール・KV取込中・bend不明は形状を出さない
+        //   （仮置き bend:'straight' の「直線的」や旧コースのプリセット
+        //   bend を実形状として見せない）。bend 'left'/'right'（プリセット
+        //   データ）もドッグレッグとして表示する（従来は「直線的」に化けた）。
+        const bendText = (hole.placeholder || headerParYardPending) ? ''
+          : (typeof hole.bend === 'string' && hole.bend.includes('left')) ? '↩ 左ドッグレッグ'
+          : (typeof hole.bend === 'string' && hole.bend.includes('right')) ? '↪ 右ドッグレッグ'
+          : (hole.bend === 'straight') ? '直線的' : '';
         let memo = '';
         try { memo = localStorage.getItem(studyMemoKey(hole.h)) || ''; } catch (e) {}
         const past = (shotHistoryData || []).filter(s => s.holeNum === hole.h).length;
