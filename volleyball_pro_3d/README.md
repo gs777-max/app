@@ -21,6 +21,35 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v2.1.0** (2026-12-16): other-AI (NEON) return, analysed against
+  v2.0.4, fixed and verified before publishing. Character/motion and
+  readability polish: velocity-matched procedural run cycle, landing /
+  split-step squash, braking lean, faster spike/block GLB cross-fades,
+  run-clip time scaling, collar trim, ball drop tether + rim contrast,
+  landing-beacon colour state, movement inertia for active/teammate/CPU
+  players, split-step on opponent serve/spike, celebration camera
+  framing, 390px HUD/title/RPG typography tightening, cinema emotion
+  portrait glow/shake, refreshed opening/boss dialogue for selected
+  chapters, route-reactive boss-match cheer, and a force-close overlay
+  safety layer on RPG exit / career-hub entry. IDs 412 -> 412, existing
+  four save keys unchanged (live-session stays in
+  `saveData.v140.liveSessionV203`), no new external URLs/tracking, no
+  embedded assets. Fixes on publish: sixV6 update referenced an
+  out-of-scope `dt` (would throw when 6v6 was active); pose speed now
+  follows actual court displacement so residual inertia velocity cannot
+  trigger a run cycle while stopped. Verified 390x844 + 1280x800 via
+  court-tap real play path (marker 22/22 both, dock tap marker, story
+  skip, hub, RPG modal/explore/exit with cinema closed, legacy live-save
+  migration with sentinel career data preserved, reload resume banner,
+  pause bulk ON/OFF, save-quit/resume, 6v6 match start, rollback
+  `old/index.html` v1.7.1, shoma.glb HTTP 200, zero page errors, no
+  horizontal overflow; score progression not observed within the
+  SwiftShader window, same as baseline).
+  `index.html` md5 `fa873b127ccec59a8e79774e9d2e7bc2`
+  (18,665 lines, 1,186,092 bytes; return as received md5
+  `3f87b8f3a66aede37c9a15ea0b56f21b`, 18,658 lines, 1,185,554 bytes;
+  file name said v2.0.4 but all three version spots said v2.1.0).
+
 - **v2.0.4** (2026-12-16): daily improvement — display-quality fix only,
   no gameplay/save/ID change (static unique IDs 405 -> 405, save keys
   unchanged). Restores the v1.7.1 accessibility layer that the other-AI
