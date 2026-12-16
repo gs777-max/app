@@ -21,6 +21,34 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v2.1.1** (2026-12-16): daily improvement — real-device phone play
+  quality only, no gameplay/save/ID change (IDs 412 -> 412, existing
+  four save keys unchanged, no new external URLs/tracking, no embedded
+  assets). Adds `viewport-fit=cover` plus `env(safe-area-inset-*)`
+  padding on the title screen, career hub, match HUD (scoreboard top /
+  technique dock bottom), RPG explore HUD and live-save indicator, so
+  notched phones no longer hide UI under the notch, rounded corners or
+  home indicator; base paddings replicate the previous Tailwind /
+  media-query values exactly, so devices with zero insets render
+  identically to v2.1.0. Adds `overscroll-behavior: none` so
+  pull-to-refresh / scroll chaining cannot interrupt a rally, and a
+  guarded Screen Wake Lock that keeps the display awake only while the
+  match HUD or RPG explore HUD is visible (released on title/hub;
+  unsupported browsers and rejected requests are no-ops).
+  Verified 390x844 + 1280x800 via court-tap real play path (marker
+  22/22 both, dock tap marker, story skip, hub, pause bulk ON/OFF,
+  save-quit/resume; computed paddings unchanged at zero insets --
+  title 8/8/10/8 and HUD 6/6/4/6 at 390px, 20px at 1280px -- and a CDP
+  safe-area override of top 47 / bottom 34 moved the 390px title
+  padding to 55px / 44px; overscroll-behavior none; Wake Lock stub
+  recorded 0 requests on title, 1 in match, 1 release after
+  save-quit to title and a 2nd request after resume; shoma.glb HTTP
+  200, zero page errors, no horizontal overflow; score progression
+  not observed within the SwiftShader window, same as baseline).
+  `index.html` md5 `8ca163aec7f5d47e2b90ec0863470ea9`
+  (18,820 lines, 1,192,816 bytes; base v2.1.0 md5
+  `fa873b127ccec59a8e79774e9d2e7bc2`).
+
 - **v2.1.0** (2026-12-16): other-AI (NEON) return, analysed against
   v2.0.4, fixed and verified before publishing. Character/motion and
   readability polish: velocity-matched procedural run cycle, landing /
