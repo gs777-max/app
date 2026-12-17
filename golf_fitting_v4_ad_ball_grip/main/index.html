@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIT LAB v4.0.68 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
+<title>FIT LAB v4.0.69 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
 <meta name="description" content="絵を選ぶだけ。あなたの振りに合うドライバー（ヘッド63×シャフト213×グリップ41×ボール36）を物理アルゴリズムと2系統因果ロジックツリーで総合診断し、ベスト10でお渡しします。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -451,7 +451,7 @@ footer b{color:var(--ink2)}
 <header class="masthead">
   <div class="wrap masthead-in">
     <div class="brand">FIT LAB <span>— Driver Fitting</span></div>
-    <div class="masthead-note">2026.12 最新版 v4.0.68 ・ <b>ヘッド63 / シャフト213 / グリップ41 / ボール36</b>を収録</div>
+    <div class="masthead-note">2026.12 最新版 v4.0.69 ・ <b>ヘッド63 / シャフト213 / グリップ41 / ボール36</b>を収録</div>
     <span class="masthead-pill">診断は無料</span>
   </div>
 </header>
@@ -460,7 +460,7 @@ footer b{color:var(--ink2)}
 
   <!-- ================= HERO ================= -->
   <section class="hero">
-    <div class="kicker">Driver Total Fitting v4.0.68 · Head × Shaft × Grip × Ball Physics Engine</div>
+    <div class="kicker">Driver Total Fitting v4.0.69 · Head × Shaft × Grip × Ball Physics Engine</div>
     <h1>絵を選ぶだけ。<br>あなたの振りに合う<em>ドライバー</em>を、物理で選ぶ。</h1>
     <p class="lede">計測器の数値がなくても大丈夫です。普段の球の高さと球筋を絵で選ぶだけで、<b>ヘッド×シャフト×グリップ×ボール（コンプレッション・スピン・弾道窓）</b>まで4ギア一気通貫で物理演算し、トータル最適セッティングをベスト10でお渡しします。</p>
     <div class="hero-stats">
@@ -1086,7 +1086,7 @@ footer b{color:var(--ink2)}
 <div class="pw-card">
 <h3 id="pw-title">Pro をパスワードで解除</h3>
 <p>ロック中のベスト1〜4と感度分析の全文を表示します。パスワードを入力してください。</p>
-<input type="password" id="pw-input" autocomplete="off" aria-label="パスワード" placeholder="パスワード">
+<input type="password" id="pw-input" autocomplete="off" aria-label="パスワード" aria-describedby="pw-err" placeholder="パスワード">
 <p class="pw-err" id="pw-err" aria-live="polite"></p>
 <div class="pw-row">
 <button type="button" id="pw-submit" class="btn btn-brass">解除する</button>
@@ -1177,7 +1177,7 @@ footer b{color:var(--ink2)}
 </section>
 
 <footer>
-<b>FIT LAB — Driver Total Fitting v4.0.68 (Head × Shaft × Grip × Ball)</b><br>
+<b>FIT LAB — Driver Total Fitting v4.0.69 (Head × Shaft × Grip × Ball)</b><br>
 診断結果は目安であり、購入を保証するものではありません。シャフト・ヘッドの仕様値はメーカー公表値および仕様書の範囲に基づきます。価格は表示していません。購入・試打の前に、必ず取扱店で実打確認をしてください。<br>
 データ：2026年11月時点の各メーカー公表モデル。追加シャフトの一部は仕様書の重量帯・トルク範囲からの代表値です。<br>
 © 2026 FIT LAB
@@ -4129,7 +4129,7 @@ footer b{color:var(--ink2)}
       <button type="button" class="btn btn-brass" id="btn-diag-pro">改善レポートを Pro で見る（¥480/月）</button>
     </div>`;
       const btn = document.getElementById('btn-diag-pro');
-      if (btn) btn.addEventListener('click', function(){ openPwModal(); });
+      if (btn) btn.addEventListener('click', function(){ openPwModal(this); });
       // Gate state at render time (localStorage read directly: applyProGate lives in script 2's IIFE)
       let diagUnlocked = false;
       try { diagUnlocked = localStorage.getItem('pro_unlocked') === '1'; } catch(e){}
@@ -4909,41 +4909,63 @@ function verifyPassword(pw){
 try { return sha256hex(pw) === (window.__pwHashOverride || PRO_PW_HASH); }
 catch(e){ return false; }
 }
-function openPwModal(){
+/* v4.0.69: the password dialog is aria-modal, so keyboard focus must stay
+   inside it while open (Tab cycles input -> submit -> cancel), Escape closes
+   it like Cancel, and closing returns focus to the element that opened it.
+   After a successful unlock the lock overlay that opened it is removed by
+   applyProGate, so fall back to the Pro lock button in that case only. */
+var pwReturnFocus = null;
+function openPwModal(opener){
 var m = document.getElementById('pw-modal');
 if (!m) return;
+pwReturnFocus = opener || (document.activeElement && document.activeElement !== document.body ? document.activeElement : null);
 m.hidden = false;
 var err = document.getElementById('pw-err'); if (err) err.textContent = '';
-var inp = document.getElementById('pw-input'); if (inp) { inp.value = ''; inp.focus(); }
+var inp = document.getElementById('pw-input'); if (inp) { inp.value = ''; inp.removeAttribute('aria-invalid'); inp.focus(); }
 }
 function closePwModal(){
 var m = document.getElementById('pw-modal');
 if (m) m.hidden = true;
+var back = pwReturnFocus;
+pwReturnFocus = null;
+if (back && document.contains(back)) { back.focus(); }
+else if (back) { var lockBtn = document.getElementById('btn-pro-lock'); if (lockBtn) lockBtn.focus(); }
 }
+document.getElementById('pw-modal').addEventListener('keydown', function(e){
+if (e.key === 'Escape') { e.preventDefault(); closePwModal(); return; }
+if (e.key !== 'Tab') return;
+var items = ['pw-input','pw-submit','pw-cancel'].map(function(id){ return document.getElementById(id); }).filter(function(el){ return el && !el.disabled; });
+if (!items.length) return;
+var idx = items.indexOf(document.activeElement);
+if (e.shiftKey && idx <= 0) { e.preventDefault(); items[items.length - 1].focus(); }
+else if (!e.shiftKey && idx === items.length - 1) { e.preventDefault(); items[0].focus(); }
+else if (idx === -1) { e.preventDefault(); (e.shiftKey ? items[items.length - 1] : items[0]).focus(); }
+});
 document.getElementById('pw-submit').addEventListener('click', function(){
 var inp = document.getElementById('pw-input');
 var pw = inp ? inp.value : '';
 if (verifyPassword(pw)) {
 try { localStorage.setItem('pro_unlocked','1'); } catch(e){}
-closePwModal();
 applyProGate();
+closePwModal();
 document.getElementById('save-note').textContent = 'パスワードで解除しました。この端末ではベスト1〜4の全文が表示されます（決済は行われていません）。';
 } else {
 var err = document.getElementById('pw-err');
 if (err) err.textContent = 'パスワードが違います。ロック画面のままです。';
-if (inp) { inp.value = ''; inp.focus(); }
+if (inp) { inp.value = ''; inp.setAttribute('aria-invalid','true'); inp.focus(); }
 }
 });
 document.getElementById('pw-cancel').addEventListener('click', closePwModal);
 document.getElementById('pw-modal').addEventListener('click', function(e){ if (e.target === this) closePwModal(); });
 document.getElementById('pw-input').addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); document.getElementById('pw-submit').click(); } });
+document.getElementById('pw-input').addEventListener('input', function(){ this.removeAttribute('aria-invalid'); });
 /* v2.7: PROカードをタップしてもパスワード入力が開く（ロック中のみ） */
 var proCard = document.querySelector('#pro-panel .price-card.pro');
 if (proCard) {
 proCard.setAttribute('role','button');
 proCard.setAttribute('tabindex','0');
-proCard.addEventListener('click', function(){ if (!proUnlocked()) openPwModal(); });
-proCard.addEventListener('keydown', function(e){ if ((e.key === 'Enter' || e.key === ' ') && !proUnlocked()) { e.preventDefault(); openPwModal(); } });
+proCard.addEventListener('click', function(){ if (!proUnlocked()) openPwModal(this); });
+proCard.addEventListener('keydown', function(e){ if ((e.key === 'Enter' || e.key === ' ') && !proUnlocked()) { e.preventDefault(); openPwModal(this); } });
 }
 
 /* ---- Pro gate: wrap the preserved renderTop10 ---- */
@@ -4980,8 +5002,8 @@ ov.className = 'lock-overlay';
 ov.setAttribute('role','button');
 ov.setAttribute('tabindex','0');
 ov.innerHTML = '<div class="lock-t">第' + (idx+1) + '位は Pro で公開</div><div class="lock-s">ベスト1〜4の全文は Pro（¥480/月・¥3,800/年、準備中）でご覧いただけます。下の「デモ解除で Pro 表示を試す」で表示を試せます。</div>';
-ov.addEventListener('click', function(){ openPwModal(); });
-ov.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPwModal(); } });
+ov.addEventListener('click', function(){ openPwModal(this); });
+ov.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPwModal(this); } });
 card.appendChild(ov);
 }
 } else {
