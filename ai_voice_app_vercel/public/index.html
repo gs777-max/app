@@ -19,7 +19,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f6b5c'/%3E%3Ccircle cx='26' cy='26' r='9' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M18 44h20a8 8 0 0 0 8-8' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
-  <title>AIボイス — 日常ではなす相棒 (v3.9.25)</title>
+  <title>AIボイス — 日常ではなす相棒 (v3.9.40)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -213,6 +213,7 @@
     #hero-face-canvas {
       position: absolute; inset: 0; width: 100%; height: 100%;
       display: none; z-index: 1; pointer-events: none;
+      transform-origin: center 34%; will-change: transform;
     }
     #spectrum-canvas {
       position: absolute; bottom: 0; left: 0; width: 100%; height: 72px;
@@ -709,7 +710,7 @@
       <div class="partner-list" id="partner-list"></div>
     </section>
 
-    <p class="fineprint">AIボイス v3.9.25 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="https://muse.ai/s/patan8-12gan-qing-boisu-fxr6xcxmxdxq4xlxbxp/yZAqgKV4NhxX9dJYUSJX1mTix101J2GV_OQZSSqd3Ow" target="_blank" rel="noopener">ベータ版</a> <a href="./sakura.html">サクラと会話</a> <a href="./metan.html">めたんと会話</a></p>
+    <p class="fineprint">AIボイス v3.9.40 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="https://muse.ai/s/patan8-12gan-qing-boisu-fxr6xcxmxdxq4xlxbxp/yZAqgKV4NhxX9dJYUSJX1mTix101J2GV_OQZSSqd3Ow" target="_blank" rel="noopener">ベータ版</a> <a href="./sakura.html">サクラと会話</a> <a href="./metan.html">めたんと会話</a></p>
   </main>
 
   <!-- 親指ドック -->
@@ -1615,7 +1616,7 @@
     // reads that analyser (its own AudioContext is never used for audio),
     // so the mic pipeline, barge-in, playback queue and VAD are untouched.
     const HERO_FACES = {
-      holo: { name:'ハル',
+      holo: { name:'ハル', motion:1.18,
         CX:0.652, SEAM:0.599, HALFW:0.101, WMOUTH:0.125, VGAPX:0.086, LIPM:0.121, LIPMIN:0.039,
         CHEEKLX:0.484, CHEEKRX:0.822, CHEEKY:0.519, CHEEKLY:0.519, CHEEKRY:0.519,
         BROWSIDE:0.624, BROWLX:0.492, BROWRX:0.756, BROWY:0.358,
@@ -1624,7 +1625,7 @@
         LASHY:0.406, UPLO:0.358, UPHI:0.378, DNLO:0.424, DNHI:0.446,
         GRADLO:0.579, GRADHI:0.635,
         LIPLO1:0.552, LIPHI1:0.582, LIPLO2:0.612, LIPHI2:0.647 },
-      luna: { name:'ルナ',
+      luna: { name:'ルナ', motion:1.00,
         CX:0.537, SEAM:0.565, HALFW:0.142, WMOUTH:0.175, VGAPX:0.120, LIPM:0.170, LIPMIN:0.055,
         CHEEKLX:0.327, CHEEKRX:0.747, CHEEKY:0.485, CHEEKLY:0.485, CHEEKRY:0.485,
         BROWSIDE:0.544, BROWLX:0.414, BROWRX:0.673, BROWY:0.331,
@@ -1721,10 +1722,121 @@
       speaking:false,
       smile:0.35
     };
-    function heroSetViseme(name){
-      var v = HERO_VISEMES[name]; if(!v) return;
-      heroLip.viseme = name; heroLip.targetOpen = v.open; heroLip.targetWide = v.wide;
-      heroLip.targetPress = (name === 'PP') ? 1 : 0;
+    function heroSetViseme(name, volume, centroid){
+      if(!HERO_VISEMES[name]) return;
+      var target = heroVisemeTarget(name, volume == null ? 0.42 : volume, centroid, HERO_VISEMES);
+      heroLip.viseme = target.name;
+      heroLip.targetOpen = target.open;
+      heroLip.targetWide = target.wide;
+      heroLip.targetPress = target.press;
+    }
+
+    /*HERO_SOFT_FACE_START*/
+    // v3.9.40: the old engine reached a fixed emotion pose and then only
+    // blink/gaze visibly changed, so Haru/Luna read as a still photo with
+    // moving eyes. These pure helpers add a continuously varying, soft
+    // whole-face layer (brows/cheeks/corners/jaw/head/breath), reply-text
+    // cues, volume-aware visemes and a natural blink shape.
+    function heroSoftIdle(t, state, emoKey){
+      var speaking = state === 'speaking';
+      var listening = state === 'listening';
+      var thinking = state === 'thinking';
+      var breath = Math.sin(t * 1.02 + Math.sin(t * 0.19) * 0.65);
+      var slow = Math.sin(t * 0.43 + 0.8);
+      var slow2 = Math.sin(t * 0.29 + 2.1);
+      var smileWave = 0.5 + 0.5 * Math.sin(t * 0.36 + Math.sin(t * 0.13) * 0.8);
+      var out = {
+        brow: 0.045 + slow * 0.035 + (listening ? 0.055 : 0) + (thinking ? 0.035 : 0),
+        inner: thinking ? 0.045 + slow2 * 0.018 : 0.012 + slow2 * 0.010,
+        eye: -0.035 - smileWave * 0.035 + (listening ? 0.025 : 0),
+        cheek: 0.10 + smileWave * 0.10 + breath * 0.018,
+        corner: 0.10 + smileWave * 0.11 + (listening ? 0.035 : 0),
+        jaw: speaking ? 0.022 + breath * 0.010 : 0.030 + breath * 0.018,
+        headX: Math.sin(t * 0.21) * 0.0038 + Math.sin(t * 0.083 + 1.4) * 0.0024,
+        headY: -breath * 0.0032 + Math.sin(t * 0.17 + 0.6) * 0.0020,
+        headRoll: Math.sin(t * 0.16 + 0.4) * 0.0075 + Math.sin(t * 0.061) * 0.0045,
+        breath: breath,
+        gazeX: Math.sin(t * 0.23 + 0.5) * 0.16,
+        gazeY: Math.sin(t * 0.19 + 1.2) * 0.08 + (thinking ? -0.10 : 0)
+      };
+      if(emoKey === 'sorrow'){ out.cheek *= 0.35; out.corner *= 0.25; out.inner += 0.05; }
+      if(emoKey === 'anger'){ out.cheek *= 0.30; out.corner *= 0.20; out.brow -= 0.035; }
+      return out;
+    }
+    function computeHeroTextCue(text){
+      var t = String(text || '');
+      var cue = { brow:0, inner:0, eye:0, cheek:0, corner:0, grim:0, tilt:0, nod:0, blinkSoon:false };
+      function has(words){ return words.some(function(w){ return t.indexOf(w) >= 0; }); }
+      if(has(['はは','ふふ','笑','嬉し','うれし','楽しい','やった','ありがと','すごい','最高','いいね'])){
+        cue.cheek += 0.15; cue.corner += 0.17; cue.eye -= 0.07; cue.brow += 0.04; cue.nod = Math.max(cue.nod, 0.32);
+      }
+      if(has(['えっ','まじ','びっくり','驚','本当','ほんと'])){
+        cue.brow += 0.20; cue.eye += 0.14; cue.cheek += 0.03; cue.tilt += 0.09;
+      }
+      if(has(['ごめん','悲し','寂し','さみし','つらい','しょんぼり'])){
+        cue.inner += 0.18; cue.corner -= 0.15; cue.eye -= 0.07; cue.tilt -= 0.07;
+      }
+      if(has(['照れ','恥ず','好き','ドキ','かわいい','可愛い'])){
+        cue.cheek += 0.13; cue.corner += 0.13; cue.inner += 0.07; cue.eye -= 0.09; cue.tilt += 0.11;
+      }
+      if(has(['怒','むかつ','許さ','ふざけ'])){
+        cue.brow -= 0.18; cue.eye -= 0.09; cue.corner -= 0.11; cue.grim += 0.10;
+      }
+      if(has(['怖','こわ','痛','いたい'])){
+        cue.inner += 0.16; cue.brow += 0.09; cue.eye += 0.09; cue.grim += 0.10; cue.corner -= 0.07;
+      }
+      if(/[！!]/.test(t)){ cue.brow += 0.09; cue.cheek += 0.05; cue.corner += 0.05; cue.nod = Math.max(cue.nod, 0.50); }
+      if(/[？?]/.test(t)){ cue.brow += 0.15; cue.eye += 0.07; cue.tilt += 0.13; }
+      if(/[、,]/.test(t)){ cue.nod = Math.max(cue.nod, 0.20); cue.blinkSoon = true; }
+      if(/[。．.]/.test(t)){ cue.nod = Math.max(cue.nod, 0.34); cue.blinkSoon = true; }
+      if(/…|\.\.\.|〜|~/.test(t)){ cue.inner += 0.07; cue.corner += 0.05; cue.tilt += 0.07; }
+      ['brow','inner','eye','cheek','corner','grim','tilt'].forEach(function(k){
+        cue[k] = Math.max(-0.26, Math.min(0.26, cue[k]));
+      });
+      return cue;
+    }
+    function heroVisemeTarget(name, volume, centroid, visemes){
+      var v = visemes[name] || visemes.sil;
+      var vol = Math.max(0, Math.min(1, Number(volume) || 0));
+      var chosen = name;
+      // A brief classifier "sil" during clearly audible speech must not
+      // snap the mouth shut; choose a conservative vowel from spectrum.
+      if(name === 'sil' && vol > 0.20){
+        var c = Number(centroid) || 0;
+        chosen = c < 900 ? 'O' : (c < 1900 ? 'aa' : (c < 3200 ? 'E' : 'I'));
+        v = visemes[chosen];
+      }
+      var energy = 0.62 + Math.min(0.58, vol * 0.72);
+      var open = chosen === 'PP' ? 0 : Math.max(0, Math.min(1, v.open * energy));
+      if(chosen === 'sil') open = Math.min(open, 0.035);
+      return { name:chosen, open:open, wide:v.wide, press:chosen === 'PP' ? 1 : 0 };
+    }
+    function heroBlinkShape(p){
+      if(p <= 0 || p >= 1) return 0;
+      if(p < 0.38){ var q = p / 0.38; return q * q * (3 - 2 * q); }
+      if(p < 0.48) return 1;
+      var r = (p - 0.48) / 0.52;
+      return 1 - r * r * (3 - 2 * r);
+    }
+    /*HERO_SOFT_FACE_END*/
+    var heroSoftCur = { brow:0, inner:0, eye:0, cheek:0, corner:0, jaw:0, headX:0, headY:0, headRoll:0, breath:0, gazeX:0, gazeY:0 };
+    var heroCueTarget = { brow:0, inner:0, eye:0, cheek:0, corner:0, grim:0, tilt:0, nod:0, blinkSoon:false };
+    var heroCueCur = { brow:0, inner:0, eye:0, cheek:0, corner:0, grim:0, tilt:0 };
+    var heroLastCueText = '';
+    function heroClearTextCue(){
+      heroCueTarget = { brow:0, inner:0, eye:0, cheek:0, corner:0, grim:0, tilt:0, nod:0, blinkSoon:false };
+      heroLastCueText = '';
+    }
+    function heroNoteReplyText(text){
+      if(!HERO_FACES[appState.selectedChar]) return;
+      var t = String(text || '');
+      if(!t || t === heroLastCueText) return;
+      heroLastCueText = t;
+      heroCueTarget = computeHeroTextCue(t);
+      if(heroCueTarget.nod > 0) heroTriggerNod(heroCueTarget.nod);
+      if(heroCueTarget.blinkSoon && heroBlink.start < 0 && heroBlink.next - performance.now() > 900){
+        heroBlink.next = performance.now() + 420;
+      }
     }
     var heroGaze = { x:0, y:0, tx:0, ty:0, next:1200 };
     function heroRetargetGaze(now){
@@ -1761,6 +1873,7 @@
       'uniform float uOpen; uniform float uWide; uniform float uPress; uniform float uSmile; uniform float uBlink;',
       'uniform float uBrow; uniform float uInner; uniform float uEye; uniform float uCheek; uniform float uCorner; uniform float uGrim;',
       'uniform float uAsymBrow; uniform float uAsymCorner; uniform float uGazeX; uniform float uGazeY; uniform float uMicroBrow; uniform float uMicroCheek;',
+      'uniform float uMotion; uniform float uJaw; uniform float uHeadX; uniform float uHeadY; uniform float uHeadRoll; uniform float uBreath;',
       'uniform vec2 uCrop0; uniform vec2 uCropSize;',
       'varying vec2 vUv; varying float vGap;',
       'float gauss(float x, float c, float s){ float d = (x - c) / s; return exp(-d * d); }',
@@ -1778,14 +1891,19 @@
       '  float upBand = (1.0 - smoothstep(0.0, 0.045, seam - p.y)) * (1.0 - step(seam, p.y));',
       '  float vBand = gauss(p.y, seam + 0.010, 0.032);',
       '  float dy = 0.0; float dx = 0.0;',
+      // soft whole-head life: the mask fades at the photo edges so the
+      // face/shoulders move together without tearing the background
+      '  float faceMask = gauss(p.x, cx, 0.34) * gauss(p.y, @@EYEYAVG@@ + 0.10, 0.34);',
+      '  dx += (uHeadX + uHeadRoll * (p.y - @@EYEYAVG@@)) * faceMask;',
+      '  dy += (uHeadY - uHeadRoll * (p.x - cx) + uBreath * 0.0012 * smoothstep(@@SEAM@@, 0.92, p.y)) * faceMask;',
       // jaw travel is kept below the lip travel (research
       // rule: jaw ≈ half the mouth opening) so the chin can
       // never look dislocated at full open
-      '  dy += uOpen * 0.026 * wJaw * jawProfile;',
-      '  dy += uOpen * 0.018 * wMouth * lipBand;',
+      '  dy += (uOpen * 0.034 + uJaw * 0.010) * uMotion * wJaw * jawProfile;',
+      '  dy += uOpen * 0.023 * uMotion * wMouth * lipBand;',
       '  dy -= uOpen * 0.005 * wMouth * upBand;',
       '  float cheek = gauss(p.x, @@CHEEKLX@@, 0.052) + gauss(p.x, @@CHEEKRX@@, 0.052);',
-      '  dy += uOpen * 0.005 * cheek * gauss(p.y, @@CHEEKY@@, 0.060);',
+      '  dy += uOpen * 0.009 * uMotion * cheek * gauss(p.y, @@CHEEKY@@, 0.060);',
       '  float roundA = max(-uWide, 0.0); float wideA = max(uWide, 0.0);',
       '  dx += -sign(dxn) * roundA * 0.013 * wCorner * vBand;',
       '  dx +=  sign(dxn) * wideA * 0.010 * wCorner * vBand;',
@@ -1798,17 +1916,17 @@
       // brows: overall raise (surprise/fear) or lower (anger)
       '  float browSide = p.x < @@BROWSIDE@@ ? -1.0 : 1.0;',
       '  float wBrow = (gauss(p.x, @@BROWLX@@, 0.075) + gauss(p.x, @@BROWRX@@, 0.075)) * gauss(p.y, @@BROWY@@, 0.034) * (1.0 + uAsymBrow * browSide);',
-      '  dy -= (uBrow + uMicroBrow) * 0.016 * wBrow;',
+      '  dy -= (uBrow + uMicroBrow) * 0.021 * uMotion * wBrow;',
       // inner brows up: sadness / pain / fear (eight-shaped brows)
       '  float wInner = (gauss(p.x, @@WINNERLX@@, 0.032) + gauss(p.x, @@WINNERRX@@, 0.032)) * gauss(p.y, @@BROWY@@, 0.034);',
-      '  dy -= uInner * 0.015 * wInner;',
+      '  dy -= uInner * 0.019 * uMotion * wInner;',
       '  dy += uInner * 0.006 * (wBrow - wInner);',
       // eyes: widen by expanding around the eye centre
       '  float wEyeL = gauss(p.x, @@EYELX@@, 0.058) * gauss(p.y, @@EYELY@@, 0.045);',
       '  float wEyeR = gauss(p.x, @@EYERX@@, 0.058) * gauss(p.y, @@EYERY@@, 0.045);',
       '  float wEye = wEyeL + wEyeR;',
-      '  dx += uGazeX * 0.010 * wEye;',
-      '  dy += uGazeY * 0.008 * wEye;',
+      '  dx += uGazeX * 0.013 * wEye;',
+      '  dy += uGazeY * 0.010 * wEye;',
       '  dy += (p.y - @@EYEYAVG@@) * max(uEye, 0.0) * 0.38 * wEye;',
       // eyelid lowering: blink (uBlink) + squint/shut (uEye<0)
       // + the cheek-raise coupling of a genuine smile (AU6).
@@ -1825,14 +1943,14 @@
       '  dy -= lidAmt * (p.y - lashY) * 0.30 * dnMask * wEye;',
       // cheeks raised by joy / bliss
       '  float wCheek = (gauss(p.x, @@CHEEKLX@@, 0.062) + gauss(p.x, @@CHEEKRX@@, 0.062)) * gauss(p.y, @@CHEEKY@@, 0.058);',
-      '  dy -= (uCheek + uMicroCheek) * 0.010 * wCheek * (1.0 + uAsymCorner * 0.6 * (p.x < @@CX@@ ? -1.0 : 1.0));',
+      '  dy -= (uCheek + uMicroCheek) * 0.016 * uMotion * wCheek * (1.0 + uAsymCorner * 0.6 * (p.x < @@CX@@ ? -1.0 : 1.0));',
       // mouth corners: up = smile, down = frown (anger /
       // sorrow). Corrective: the corner lift relaxes as the
       // jaw opens — a real face cannot hold a maximal corner
       // pull at a wide-open jaw, and stacking both at full
       // strength is what twisted the mouth into a grimace.
       '  float cornerEff = uCorner * (1.0 - 0.35 * uOpen) * (1.0 + uAsymCorner * sign(dxn));',
-      '  dy -= cornerEff * 0.011 * wCorner * vBand;',
+      '  dy -= cornerEff * 0.016 * uMotion * wCorner * vBand;',
       '  dx += sign(dxn) * max(cornerEff, 0.0) * 0.005 * wCorner * vBand;',
       '  dx += sign(dxn) * max(-cornerEff, 0.0) * 0.003 * wCorner * vBand;',
       // grimace: corners pulled out and slightly down (pain / strain)
@@ -1999,6 +2117,12 @@
       heroWarpU.gazeY = gl.getUniformLocation(prog, 'uGazeY');
       heroWarpU.microBrow = gl.getUniformLocation(prog, 'uMicroBrow');
       heroWarpU.microCheek = gl.getUniformLocation(prog, 'uMicroCheek');
+      heroWarpU.motion = gl.getUniformLocation(prog, 'uMotion');
+      heroWarpU.jaw = gl.getUniformLocation(prog, 'uJaw');
+      heroWarpU.headX = gl.getUniformLocation(prog, 'uHeadX');
+      heroWarpU.headY = gl.getUniformLocation(prog, 'uHeadY');
+      heroWarpU.headRoll = gl.getUniformLocation(prog, 'uHeadRoll');
+      heroWarpU.breath = gl.getUniformLocation(prog, 'uBreath');
       heroWarpU.crop0 = gl.getUniformLocation(prog, 'uCrop0');
       heroWarpU.cropSize = gl.getUniformLocation(prog, 'uCropSize');
       heroWarpU.count = heroWarpBufs.count;
@@ -2007,13 +2131,31 @@
       if(heroWarpU.cropSize) gl.uniform2f(heroWarpU.cropSize, heroCrop.w, heroCrop.h);
       heroWarpReady = true;
     }
+    function heroIsSelected(){ return !!HERO_FACES[appState.selectedChar]; }
+    function heroResetFallbackTransform(){
+      var img = UI.avatarImage;
+      if(img){ img.style.transform = ''; img.style.animation = ''; }
+      if(UI.mouth){ UI.mouth.style.left = ''; UI.mouth.style.bottom = ''; }
+    }
     function heroSetWarpVisible(on){
       var cv = UI.heroFaceCanvas, img = UI.avatarImage;
       heroWarpOn = on;
       if(cv) cv.style.display = on ? 'block' : 'none';
       if(img) img.style.visibility = on ? 'hidden' : '';
-      if(UI.mouth) UI.mouth.style.display = on ? 'none' : '';
-      if(!on) heroIdleMouth();
+      if(on){
+        heroResetFallbackTransform();
+        if(UI.mouth) UI.mouth.style.display = 'none';
+      } else if(heroIsSelected()){
+        // No-WebGL fallback: Haru/Luna still get soft whole-face motion
+        // from heroTick's transform; the mouth follows visemes there.
+        if(img) img.style.animation = 'none';
+        if(UI.mouth) UI.mouth.style.display = '';
+      } else {
+        heroResetFallbackTransform();
+        if(UI.mouth) UI.mouth.style.display = '';
+        heroIdleMouth();
+        heroClearTextCue();
+      }
     }
     function heroSyncWarp(){
       var key = appState.selectedChar;
@@ -2058,20 +2200,21 @@
       var wideEff = heroClampN(heroLip.wide + heroEmoCur.wideBias * (heroLip.speaking ? 0.5 : 1), -1, 1);
       var lvlMod = heroClampN((heroLip.level - 0.30) * 0.30, -0.10, 0.16);
       var browMod = (heroEmoKey === 'anger') ? -lvlMod * 0.25 : lvlMod * 0.30;
+      var faceMotion = (HERO_FACES[heroFaceKey] && HERO_FACES[heroFaceKey].motion) || 1;
       gl.uniform1f(heroWarpU.open, openEff);
       gl.uniform1f(heroWarpU.wide, wideEff);
       gl.uniform1f(heroWarpU.press, heroClamp01(heroLip.press + heroMicroCur.press));
       // uSmile is the gentle resting smile only (the emotion corner is
       // fed through uCorner as well — feeding it here too twisted the
       // mouth, so the double application is removed, as on sakura.html).
-      gl.uniform1f(heroWarpU.smile, heroClamp01(heroLip.smile));
+      gl.uniform1f(heroWarpU.smile, heroClamp01(heroLip.smile + heroSoftCur.corner * 0.35));
       if(heroWarpU.blink) gl.uniform1f(heroWarpU.blink, heroClamp01(heroBlinkAmt));
-      if(heroWarpU.brow) gl.uniform1f(heroWarpU.brow, heroClampN(heroEmoCur.brow + browMod, -1.1, 1.1));
-      if(heroWarpU.inner) gl.uniform1f(heroWarpU.inner, heroClampN(heroEmoCur.inner, 0, 1.2));
-      if(heroWarpU.eye) gl.uniform1f(heroWarpU.eye, heroClampN(heroEmoCur.eye + heroEmoCur.brow * 0.15 + lvlMod * 0.15, -1.0, 1.0));
-      if(heroWarpU.cheek) gl.uniform1f(heroWarpU.cheek, heroClamp01(heroEmoCur.cheek));
-      if(heroWarpU.corner) gl.uniform1f(heroWarpU.corner, heroClampN(heroEmoCur.corner, -1.15, 1.15));
-      if(heroWarpU.grim) gl.uniform1f(heroWarpU.grim, heroClamp01(heroEmoCur.grim + heroMicroCur.nose * 0.5));
+      if(heroWarpU.brow) gl.uniform1f(heroWarpU.brow, heroClampN(heroEmoCur.brow + heroSoftCur.brow + heroCueCur.brow + browMod, -1.1, 1.1));
+      if(heroWarpU.inner) gl.uniform1f(heroWarpU.inner, heroClampN(heroEmoCur.inner + heroSoftCur.inner + heroCueCur.inner, 0, 1.2));
+      if(heroWarpU.eye) gl.uniform1f(heroWarpU.eye, heroClampN(heroEmoCur.eye + heroSoftCur.eye + heroCueCur.eye + heroEmoCur.brow * 0.15 + lvlMod * 0.15, -1.0, 1.0));
+      if(heroWarpU.cheek) gl.uniform1f(heroWarpU.cheek, heroClamp01(heroEmoCur.cheek + heroSoftCur.cheek + heroCueCur.cheek));
+      if(heroWarpU.corner) gl.uniform1f(heroWarpU.corner, heroClampN(heroEmoCur.corner + heroSoftCur.corner + heroCueCur.corner, -1.15, 1.15));
+      if(heroWarpU.grim) gl.uniform1f(heroWarpU.grim, heroClamp01(heroEmoCur.grim + heroCueCur.grim + heroMicroCur.nose * 0.5));
       if(heroWarpU.blush) gl.uniform1f(heroWarpU.blush, heroClamp01(heroEmoCur.blush));
       if(heroWarpU.lipTint) gl.uniform1f(heroWarpU.lipTint, heroClamp01(heroEmoCur.lipTint));
       if(heroWarpU.asymBrow || heroWarpU.asymCorner){
@@ -2085,6 +2228,12 @@
       if(heroWarpU.gazeY) gl.uniform1f(heroWarpU.gazeY, heroClampN(heroGaze.y, -1, 1));
       if(heroWarpU.microBrow) gl.uniform1f(heroWarpU.microBrow, heroClampN(heroMicroCur.brow, -0.4, 0.4));
       if(heroWarpU.microCheek) gl.uniform1f(heroWarpU.microCheek, heroClamp01(heroMicroCur.cheek));
+      if(heroWarpU.motion) gl.uniform1f(heroWarpU.motion, faceMotion);
+      if(heroWarpU.jaw) gl.uniform1f(heroWarpU.jaw, heroClampN(heroSoftCur.jaw, -0.2, 0.35));
+      if(heroWarpU.headX) gl.uniform1f(heroWarpU.headX, heroSoftCur.headX * faceMotion);
+      if(heroWarpU.headY) gl.uniform1f(heroWarpU.headY, heroSoftCur.headY * faceMotion);
+      if(heroWarpU.headRoll) gl.uniform1f(heroWarpU.headRoll, heroSoftCur.headRoll + heroCueCur.tilt * 0.010);
+      if(heroWarpU.breath) gl.uniform1f(heroWarpU.breath, heroSoftCur.breath);
       gl.drawElements(gl.TRIANGLES, heroWarpU.count, gl.UNSIGNED_SHORT, 0);
     }
     var heroClockStart = performance.now();
@@ -2093,7 +2242,7 @@
     /* blink: one short, linear close-and-open, ~170ms total, like the
        early build of the Sakura page. No shut hold, no double blink,
        no easing: the cover rises and falls at a constant rate. */
-    var heroBlink = { start:-1, next: 1800 + Math.random() * 1800, dur: 170, lastEnd: 0 };
+    var heroBlink = { start:-1, next: 1800 + Math.random() * 1800, dur: 230, lastEnd: 0 };
     var heroBlinkAmt = 0; // current blink cover 0..1, fed to the shader each frame
     function heroBlinkCover(now){
       if(heroBlink.start < 0){
@@ -2107,7 +2256,7 @@
         heroBlink.next = now + 3000 + Math.random() * 2800;
         return 0;
       }
-      return p < 0.5 ? p * 2 : (1 - p) * 2;
+      return heroBlinkShape(p);
     }
     function heroTick(){
       requestAnimationFrame(heroTick);
@@ -2115,7 +2264,7 @@
         var now = performance.now();
         var dt = Math.min(64, now - heroLastFrame); heroLastFrame = now;
         var t = (now - heroClockStart) / 1000;
-        heroLip.speaking = !!(heroWarpOn && appState.isAiSpeaking);
+        heroLip.speaking = !!(heroIsSelected() && appState.isAiSpeaking);
         // mouth: quick to open (attack ~55ms), a little slower to
         // close (release ~115ms) — how a real jaw behaves
         heroLip.open = heroApproach(heroLip.open, heroLip.targetOpen, heroLip.targetOpen > heroLip.open ? 55 : 115, dt);
@@ -2137,10 +2286,23 @@
           var tau = ((Math.abs(effTgt) > Math.abs(heroEmoCur[ek])) ? tauPair[0] : tauPair[1]) * speedMul;
           heroEmoCur[ek] = heroApproach(heroEmoCur[ek], effTgt, tau, dt);
         }
+        // soft whole-face idle + reply cue: always varying, never a
+        // fixed pose; cue fades gently once speech ends
+        var heroState = heroLip.speaking ? 'speaking'
+          : (appState.isUserSpeaking ? 'listening'
+          : ((appState.isConnected && appState.aiTurnActive) ? 'thinking' : 'idle'));
+        var softTarget = heroSoftIdle(t, heroState, heroEmoKey);
+        for(var sk in heroSoftCur){
+          heroSoftCur[sk] = heroApproach(heroSoftCur[sk], softTarget[sk] || 0, sk.indexOf('head') === 0 ? 520 : 360, dt);
+        }
+        for(var ck in heroCueCur){
+          var cueTgt = heroLip.speaking ? (heroCueTarget[ck] || 0) : 0;
+          heroCueCur[ck] = heroApproach(heroCueCur[ck], cueTgt, cueTgt ? 170 : 460, dt);
+        }
         // gaze: retarget on schedule, then jump fast (saccade)
         if(now >= heroGaze.next) heroRetargetGaze(now);
-        heroGaze.x = heroApproach(heroGaze.x, heroGaze.tx, 45, dt);
-        heroGaze.y = heroApproach(heroGaze.y, heroGaze.ty, 45, dt);
+        heroGaze.x = heroApproach(heroGaze.x, heroGaze.tx + heroSoftCur.gazeX, 70, dt);
+        heroGaze.y = heroApproach(heroGaze.y, heroGaze.ty + heroSoftCur.gazeY, 70, dt);
         // micro-expressions: fast attack, ~150-400ms life
         var mTgt = (heroMicroImp && now - heroMicroT0 < heroMicroDur) ? heroMicroImp : null;
         for(var mk in heroMicroCur){
@@ -2164,19 +2326,26 @@
         // continuous head drift — layered slow sines instead of
         // random jumps, so the head never snaps or ticks
         var cv = UI.heroFaceCanvas;
-        if(cv && heroWarpOn){
-          var amp = heroReduced ? 0.15 : 1;
-          var ampBase = amp;
-          var breathAmp = 1 + (heroEmoVoice.breath || 0) * 1.1;
-          var br = Math.sin(t * 1.08 + Math.sin(t * 0.21) * 0.7);
-          var sc = 1.012 + br * 0.0032 * amp * breathAmp + heroLip.level * 0.0012 + heroNod.imp * 0.002;
-          var tx = (Math.sin(t * 0.19) * 0.07 + Math.sin(t * 0.073 + 1.7) * 0.05) * amp;
-          var ty = (-br * 0.055 * breathAmp + heroLip.level * 0.035) * amp + heroNod.imp * 0.16 * ampBase;
-          var rz = (Math.sin(t * 0.15 + 0.5) * 0.13 + Math.sin(t * 0.041) * 0.10) * amp
-                 + heroEmoCur.tilt * 1.15
-                 + (heroEmoCur.tremble > 0.02 ? Math.sin(t * 31) * 0.22 * heroEmoCur.tremble * ampBase : 0);
-          cv.style.transform = 'translate(' + tx.toFixed(3) + '%,' + ty.toFixed(3) +
+        var heroEl = heroWarpOn ? cv : (heroIsSelected() ? UI.avatarImage : null);
+        if(heroEl){
+          var amp = heroReduced ? 0.18 : 1;
+          var breathAmp = 1 + (heroEmoVoice.breath || 0) * 0.8;
+          var br = heroSoftCur.breath;
+          var sc = 1.016 + br * 0.0042 * amp * breathAmp + heroLip.level * 0.0016 + heroNod.imp * 0.0025;
+          var tx = heroSoftCur.headX * 52 * amp;
+          var ty = (heroSoftCur.headY * 52 - br * 0.085 * breathAmp + heroLip.level * 0.045) * amp + heroNod.imp * 0.20 * amp;
+          var rz = (heroSoftCur.headRoll * 57.3 + heroCueCur.tilt * 0.55) * amp
+                 + heroEmoCur.tilt * 0.85
+                 + (heroEmoCur.tremble > 0.02 ? Math.sin(t * 31) * 0.16 * heroEmoCur.tremble * amp : 0);
+          heroEl.style.transform = 'translate(' + tx.toFixed(3) + '%,' + ty.toFixed(3) +
             '%) rotate(' + rz.toFixed(3) + 'deg) scale(' + sc.toFixed(4) + ')';
+          if(!heroWarpOn && UI.mouth){
+            var hf = HERO_FACES[appState.selectedChar];
+            UI.mouth.style.left = (hf.CX * 100).toFixed(1) + '%';
+            UI.mouth.style.bottom = ((1 - hf.SEAM) * 100).toFixed(1) + '%';
+            var mouthOpen = heroLip.speaking ? heroLip.open : Math.max(0.04, heroSoftCur.jaw);
+            UI.mouth.style.transform = 'translateX(-50%) scaleY(' + (0.25 + mouthOpen * 1.45).toFixed(3) + ')';
+          }
         }
         heroSyncWawaPoll();
       }catch(e){ /* keep loop alive */ }
@@ -2212,14 +2381,15 @@
         if(!w || !appState.analyserNode){ heroIdleMouth(); return; }
         try{ w.processAudio(); }catch(e){ return; }
         var v = String(w.viseme || 'viseme_sil').replace('viseme_', '');
-        if(HERO_VISEMES[v]) heroSetViseme(v);
         var vol = (w.features && typeof w.features.volume === 'number') ? w.features.volume : 0;
+        var centroid = (w.features && typeof w.features.centroid === 'number') ? w.features.centroid : 0;
+        if(HERO_VISEMES[v]) heroSetViseme(v, vol, centroid);
         heroLip.targetLevel = Math.min(1, vol * 2.4);
         // live audio drives the emotion envelope a little, and a
         // strong open vowel can carry a micro-expression
         heroEmoEnv.target = 0.95 + Math.min(0.25, vol * 0.3);
         if(v === 'aa' && vol > 0.5 && Math.random() < 0.3) heroTriggerMicro();
-      }, 40);
+      }, 25);
     }
     function heroStopWawaPoll(){
       if(heroWawaTimer){ clearInterval(heroWawaTimer); heroWawaTimer = null; }
@@ -2229,7 +2399,7 @@
       heroEmoEnv.target = 1;
     }
     function heroSyncWawaPoll(){
-      if(heroWarpOn && appState.isAiSpeaking){
+      if(heroIsSelected() && appState.isAiSpeaking){
         if(!heroWawaTimer) heroStartWawaPoll();
       } else if(heroWawaTimer){
         heroIdleMouth();
@@ -2280,7 +2450,7 @@
         let levelSum = 0;
         for (let i = 0; i < freqData.length; i++) levelSum += freqData[i];
         const level = levelSum / freqData.length / 255;
-        if (UI.mouth) {
+        if (UI.mouth && !heroIsSelected()) {
           const open = appState.isAiSpeaking ? Math.min(1, level * 2.2) : 0;
           UI.mouth.style.transform = `translateX(-50%) scaleY(${0.25 + open * 1.6})`;
         }
@@ -3280,6 +3450,7 @@
         appState.aiTextBubbleBody = body;
       }
       appState.aiTextAccum += text;
+      heroNoteReplyText(appState.aiTextAccum);
       appState.aiTextBubbleBody.textContent = appState.aiTextAccum;
       UI.chatView.scrollTop = UI.chatView.scrollHeight;
       // v3.2: ライブ字幕にAIの最新発話を流す（既存の蓄積テキストをそのまま使う）。
@@ -3565,6 +3736,7 @@
       UI.chatView.appendChild(div);
       UI.chatView.scrollTop = UI.chatView.scrollHeight;
       // v3.2: 予備方式（REST／お試し）でも字幕に最新発話を出す。
+      if (role === 'ai') heroNoteReplyText(text);
       if (role === 'ai' && typeof updateLiveSubtitle === 'function') updateLiveSubtitle(text);
     }
 
@@ -3855,7 +4027,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      logMessage('AIボイス v3.9.25 を起動しました', 'info');
+      logMessage('AIボイス v3.9.40 を起動しました', 'info');
       checkAuth();
       startSpectrumVisualizer();
       updateEmotionMeters('joy');
