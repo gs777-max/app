@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  VOLLEYBALL LEGENDS — 構成マップ（v2.1.3 時点。商業級キャラクター造形＆慣性・しなりモーション刷新＋0.2秒視認性＋390px最適化＋濃密神話シネマ強化＋全モードリアルタイム自動保存＆アプリ再起動後即再開対応＋陰陽道×気功道×波紋道 三道伝承オープンワールドRPG完全統合版（立体3D地形・パーティ追従・6感情シネマ劇場・全18章開幕＆決戦前＆撃破エピローグ・仲間会話24本・人物相関図・物語回想・統合終章「史上最強の三道伝承者」全12END）＋72必殺超演出＋v1.7.1即時ロールバック対応）
+  VOLLEYBALL LEGENDS — 構成マップ（v2.1.4 時点。商業級キャラクター造形＆慣性・しなりモーション刷新＋0.2秒視認性＋390px最適化＋濃密神話シネマ強化＋全モードリアルタイム自動保存＆アプリ再起動後即再開対応＋陰陽道×気功道×波紋道 三道伝承オープンワールドRPG完全統合版（立体3D地形・パーティ追従・6感情シネマ劇場・全18章開幕＆決戦前＆撃破エピローグ・仲間会話24本・人物相関図・物語回想・統合終章「史上最強の三道伝承者」全12END）＋72必殺超演出＋v1.7.1即時ロールバック対応）
   単一HTMLファイル。機能・コンテンツの改善はこの1ファイルを直す。
   詳細は HANDOFF.md、他AIへの依頼文は HANDOFF_TO_OTHER_AI.md を参照。
 
@@ -1228,7 +1228,7 @@ html, body { overscroll-behavior: none; }
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="text-[10px] font-black tracking-[0.18em] text-[#ff8570] text-outline-dark">ROAD TO OLYMPIC</span>
-            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v2.1.3</span>
+            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v2.1.4</span>
           </div>
           <div class="font-sport text-[11px] sm:text-xs font-bold text-[#f6efe0] truncate text-outline-dark">3Dアリーナ中継<span class="hidden sm:inline"> ／ スローリプレイ ／ AI実況</span></div>
         </div>
@@ -3531,7 +3531,7 @@ html, body { overscroll-behavior: none; }
     }
 
 
-    const APP_VERSION = 'v2.1.3';
+    const APP_VERSION = 'v2.1.4';
     const SAVE_KEY = 'vb_legends_commercial_master_v3';
     const SAVE_SLOTS_KEY = 'vb_legends_slots_v1';
     const ACTIVE_SLOT_KEY = 'vb_legends_active_slot_v1';
@@ -3706,6 +3706,10 @@ html, body { overscroll-behavior: none; }
       }
     } else if (saveSlots[activeSlotIdx] && saveSlots[activeSlotIdx].data) {
       saveData = normalizeSaveObject(saveSlots[activeSlotIdx].data);
+    } else {
+      // v2.1.4: active slot is empty (e.g. slots 4-5 after a 3-slot save):
+      // start fresh instead of leaking another slot's master-save data.
+      saveData = getDefaultSaveData();
     }
     currentDifficultyId = saveData.difficulty || 'normal';
     ensureDailySave();
@@ -12738,6 +12742,11 @@ return result;
 
     function selectAndLoadSlot(idx, openHubAfter = false) {
       if (idx < 0 || idx >= MAX_SAVE_SLOTS) return;
+      // v2.1.4: flush the outgoing slot's live session, then drop the
+      // per-slot live-session cache so modes never leak across slots.
+      if (idx !== activeSlotIdx && typeof v203SaveLiveNow === 'function') {
+        try { v203SaveLiveNow('slot_switch', false, true); } catch (e) {}
+      }
       isCheatMode = false;
       isSecretGodMode = false;
       normalSaveBackup = null;
@@ -12752,12 +12761,14 @@ return result;
       currentDifficultyId = saveData.difficulty || 'normal';
       ensureDailySave();
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+      if (typeof v203ResetStoreCacheForSlot === 'function') v203ResetStoreCacheForSlot();
       if (typeof __v140SettingsRev === 'number') __v140SettingsRev++;
       syncPlayerMeshesWithRoster();
       if (typeof syncHeroNameUI === 'function') syncHeroNameUI();
       if (typeof applyBloomSetting === 'function') applyBloomSetting();
       gameState.skillBonus = computeActiveSkillBonuses(false);
       refreshTitleSummary();
+      if (typeof v203RenderTitleResumeBanner === 'function') { try { v203RenderTitleResumeBanner(); } catch (e) {} }
       if (gameState.screen === 'hub' || openHubAfter) {
         openCareerHub(false);
       }
@@ -12772,6 +12783,8 @@ return result;
         const entry = saveSlots[i];
         const isAct = i === activeSlotIdx && !isCheatMode;
         const diffDef = entry && DIFFICULTY_LEVELS[entry.difficulty] ? DIFFICULTY_LEVELS[entry.difficulty] : DIFFICULTY_LEVELS.normal;
+        const liveModes = (entry && entry.data && entry.data.v140 && entry.data.v140.liveSessionV203 && entry.data.v140.liveSessionV203.modes) || {};
+        const liveSummaries = Object.values(liveModes).filter(m => m && m.summary).map(m => m.summary);
         return `
           <div class="p-3 border-2 ${isAct ? 'border-[#facc15] bg-[#1e1b16]' : 'border-white/20 bg-[#14100c]'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="min-w-0">
@@ -12787,6 +12800,7 @@ return result;
                   ? `総合力: <strong class="text-[#fde047]">${entry.rating}</strong> ｜ スキル: ${entry.skillCount} ｜ TP: ${entry.tp} ｜ 難易度: ${diffDef.label} ｜ 更新: ${formatSlotTimestamp(entry.updatedAt)}`
                   : `まだデータが保存されていません。「ロード」または「ここに保存」で利用できます。`
                 }
+                ${liveSummaries.length ? `<div class="text-[11px] text-emerald-300 mt-0.5">💾 途中再開: ${liveSummaries.map(t => escapeHtml(t)).join(' ／ ')}</div>` : ''}
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
@@ -12815,8 +12829,10 @@ return result;
         btn.addEventListener('click', () => {
           if (isCheatMode) return;
           const idx = parseInt(btn.getAttribute('data-slot-save'), 10);
+          if (typeof v203SaveLiveNow === 'function') { try { v203SaveLiveNow('slot_save_copy', false, true); } catch (e) {} }
           activeSlotIdx = idx;
           persistSaveData();
+          if (typeof v203AdoptStoreForSlot === 'function') v203AdoptStoreForSlot(idx);
           refreshTitleSummary();
           renderSlotManagerList();
         });
@@ -12833,6 +12849,11 @@ return result;
           ensureDailySave();
           if (typeof __v140SettingsRev === 'number') __v140SettingsRev++;
           persistSaveData();
+          // v2.1.4: a brand-new slot must not inherit the previous live session.
+          if (typeof v203ResetStoreCacheForSlot === 'function') v203ResetStoreCacheForSlot();
+          if (typeof v203WriteStore === 'function' && typeof v203NormalizeStore === 'function') {
+            try { v203WriteStore(v203NormalizeStore(null)); } catch (e) {}
+          }
           syncPlayerMeshesWithRoster();
           if (typeof syncHeroNameUI === 'function') syncHeroNameUI();
           if (typeof applyBloomSetting === 'function') applyBloomSetting();
@@ -17932,12 +17953,14 @@ updateComboDockUI();
     // The short-lived separate key from the NEON return is read once for migration, then removed.
     const V203_LEGACY_LIVE_SAVE_KEY = 'vb_legends_live_session_v203';
     let __v203StoreCache = null;
+    let __v203CacheSlotIdx = -1; // v2.1.4: live-session cache is per save slot
     const V203_MODE_META = {
       career:     { icon: '🏐', label: 'キャリア' },
       cheat:      { icon: '⚡', label: 'Lv.99チート' },
       ow_rpg:     { icon: '🌏', label: 'オープンワールドRPG' },
       tutorial:   { icon: '🎓', label: 'チュートリアル道場' },
-      secret_god: { icon: '👑', label: 'CPU最強モード' }
+      secret_god: { icon: '👑', label: 'CPU最強モード' },
+      story:      { icon: '📖', label: 'ストーリー' }
     };
 
     let __v203ActiveHubTab = 'stage';
@@ -17958,13 +17981,22 @@ updateComboDockUI();
       };
     }
 
+    function v203ResetStoreCacheForSlot() {
+      __v203StoreCache = null;
+      __v203CacheSlotIdx = -1;
+      __v203LastSavedHash = '';
+    }
+    function v203AdoptStoreForSlot(idx) {
+      if (__v203StoreCache) __v203CacheSlotIdx = idx;
+    }
     function v203LoadStore() {
-      if (__v203StoreCache) return __v203StoreCache;
+      if (__v203StoreCache && __v203CacheSlotIdx === activeSlotIdx) return __v203StoreCache;
       let parsed = null;
       let fromLegacyKey = false;
       try {
-        if (saveData && saveData.v140 && saveData.v140.liveSessionV203) {
-          parsed = saveData.v140.liveSessionV203;
+        const src = (isCheatMode && normalSaveBackup) ? normalSaveBackup : saveData;
+        if (src && src.v140 && src.v140.liveSessionV203) {
+          parsed = src.v140.liveSessionV203;
         }
       } catch (e) {}
       if (!parsed) {
@@ -17991,6 +18023,7 @@ updateComboDockUI();
         } catch (e) {}
       }
       __v203StoreCache = v203NormalizeStore(parsed);
+      __v203CacheSlotIdx = activeSlotIdx;
       if (fromLegacyKey) {
         try { v203WriteStore(__v203StoreCache); } catch (e) {}
       }
@@ -17999,6 +18032,7 @@ updateComboDockUI();
 
     function v203WriteStore(store) {
       __v203StoreCache = v203NormalizeStore(store);
+      __v203CacheSlotIdx = activeSlotIdx;
       const snapshot = JSON.parse(JSON.stringify(__v203StoreCache));
       try {
         const target = (isCheatMode && normalSaveBackup) ? normalSaveBackup : saveData;
@@ -18055,6 +18089,11 @@ updateComboDockUI();
 
     function v203DetectCurrentMode() {
       if (typeof OnlineNet !== 'undefined' && OnlineNet && OnlineNet.isOnline()) return null;
+      // v2.1.4: story modal can sit over title/hub/result; capture it first.
+      try {
+        const sm = document.getElementById('story-modal');
+        if (sm && !sm.classList.contains('hidden') && typeof storyRuntime !== 'undefined' && storyRuntime.ep) return 'story';
+      } catch (e) {}
       if (!gameState || !gameState.screen || gameState.screen === 'title' || gameState.screen === 'result') return null;
       if (gameState.screen === 'ow_explore' || gameState.owRpgMatch) return 'ow_rpg';
       if (gameState.isTutorialMode && (gameState.screen === 'playing' || gameState.screen === 'paused')) return 'tutorial';
@@ -18130,10 +18169,38 @@ updateComboDockUI();
           heroYaw: Number((owState.heroYaw || Math.PI / 2).toFixed(3)),
           camMode: ow.camMode || 'follow',
           qualityMode: ow.qualityMode || 'standard',
+          owCinema: (typeof owCinemaState !== 'undefined' && owCinemaState.active && Array.isArray(owCinemaState.lines) && owCinemaState.lines.length)
+            ? { tag: owCinemaState.tag || 'STORY', idx: owCinemaState.idx || 0, lines: JSON.parse(JSON.stringify(owCinemaState.lines)) }
+            : null,
           match: isBossMatch ? v203CaptureMatchTelemetry() : null,
           summary: isBossMatch
             ? `${camp.badge} ${st.bossName} 決戦中（${gameState.scorePlayer || 0}-${gameState.scoreCpu || 0}）`
             : `${camp.badge} ${st.title} 探索中（Lv.${cs.lv}）`
+        };
+      }
+
+      if (mode === 'story') {
+        const ep = storyRuntime.ep || {};
+        const lines = Array.isArray(ep.lines) ? ep.lines : [];
+        const lineIdx = Math.max(0, Math.min(storyRuntime.lineIdx || 0, Math.max(0, lines.length - 1)));
+        const bn = document.getElementById('story-buff-notice');
+        const choiceDone = !!(bn && !bn.classList.contains('hidden'));
+        let epClone = null;
+        try { epClone = JSON.parse(JSON.stringify(ep)); } catch (e) {}
+        return {
+          ...base,
+          subState: 'story',
+          storyEp: epClone,
+          storyLineIdx: lineIdx,
+          storyChoiceDone: choiceDone,
+          storyBuff: gameState.storyMatchBuff ? JSON.parse(JSON.stringify(gameState.storyMatchBuff)) : null,
+          storyReplyText: choiceDone ? (document.getElementById('story-dialogue-text') || {}).textContent || '' : '',
+          storyBuffNotice: choiceDone ? bn.textContent : '',
+          storyReturnScreen: gameState.screen || 'title',
+          storyCheat: !!isCheatMode,
+          stageIdx: saveData.currentStageIdx || 0,
+          tournamentRound: saveData.tournamentRound || 'semi',
+          summary: `SLOT ${activeSlotIdx + 1} ストーリー「${ep.title || '物語'}」（${lineIdx + 1}/${Math.max(1, lines.length)}）`
         };
       }
 
@@ -18208,6 +18275,18 @@ updateComboDockUI();
         const meta = V203_MODE_META[snap.mode] || { icon: '💾', label: 'SAVE' };
         v203ShowLiveSavePulse(`💾 LIVE SAVED (${meta.icon} ${meta.label})`);
       }
+    }
+
+    function v203ClearStoryLive() {
+      const store = v203LoadStore();
+      if (!store.modes || !store.modes.story) return;
+      delete store.modes.story;
+      if (store.lastMode === 'story') {
+        const remaining = Object.keys(store.modes);
+        store.lastMode = remaining.length ? remaining[remaining.length - 1] : null;
+      }
+      __v203LastSavedHash = '';
+      v203WriteStore(store);
     }
 
     function v203ClearModeLiveMatch(modeId) {
@@ -18376,6 +18455,60 @@ updateComboDockUI();
               owPartyTrail.push({ x: rx, y: ry, z: rz + i * 0.08, yaw: owState.heroYaw });
             }
             refreshOwHudStats();
+            // v2.1.4: restore an in-progress OW cinema at the saved line.
+            if (snap.owCinema && Array.isArray(snap.owCinema.lines) && snap.owCinema.lines.length) {
+              const cin = snap.owCinema;
+              let onDone = null;
+              if (String(cin.tag || '').includes('決戦前夜')) {
+                onDone = () => { try { launchOwRpgStageMatch(snap.owChoiceKey || 'A'); } catch (e) {} };
+              } else if (String(cin.tag || '').includes('仲間会話')) {
+                const chat = (typeof OW_PARTY_CHATS !== 'undefined' ? OW_PARTY_CHATS : []).find(c => String(cin.tag).includes(c.title));
+                if (chat) onDone = () => {
+                  const ow2 = ensureOwV2Save(getOwRpgSave());
+                  if (!ow2.chatsSeen.includes(chat.id)) {
+                    ow2.chatsSeen.push(chat.id);
+                    chat.members.forEach(m => { ow2.bonds[m] = (ow2.bonds[m] || 0) + (chat.bondGain || 1); });
+                    persistOwRpgSave();
+                    showCallout('💖 絆レベルUP!!', 'text-pink-300', `${chat.title}（既読 ${ow2.chatsSeen.length}/${OW_PARTY_CHATS.length}）`);
+                  }
+                };
+              }
+              playOwCinemaSequence(cin.tag || 'STORY', cin.lines, onDone);
+              owCinemaState.idx = Math.max(0, Math.min(cin.idx || 0, cin.lines.length - 1));
+              renderOwCinemaLine();
+            }
+          }
+        } else if (modeId === 'story') {
+          if (typeof snap.activeSlotIdx === 'number' && snap.activeSlotIdx !== activeSlotIdx) {
+            selectAndLoadSlot(snap.activeSlotIdx, false);
+          }
+          if (snap.storyCheat && !isCheatMode) enterCheatMode();
+          else if (snap.storyReturnScreen === 'hub') openCareerHub(isCheatMode);
+          else {
+            gameState.screen = 'title';
+            document.getElementById('career-hub').classList.add('hidden');
+            document.getElementById('title-screen').classList.remove('hidden');
+            refreshTitleSummary();
+          }
+          const ep = snap.storyEp;
+          if (ep && Array.isArray(ep.lines) && ep.lines.length) {
+            const goesToMatch = Array.isArray(ep.choices) && ep.choices.length > 0 && (ep.stageIdx === undefined || ep.stageIdx < 88);
+            openStoryModal(ep, goesToMatch ? () => launchMatch({ isSecretMax: false }) : () => {});
+            storyRuntime.lineIdx = Math.max(0, Math.min(snap.storyLineIdx || 0, ep.lines.length - 1));
+            renderStoryStep();
+            if (snap.storyChoiceDone && snap.storyBuff) {
+              gameState.storyMatchBuff = JSON.parse(JSON.stringify(snap.storyBuff));
+              if (snap.storyReplyText) document.getElementById('story-dialogue-text').textContent = snap.storyReplyText;
+              const bn = document.getElementById('story-buff-notice');
+              bn.textContent = snap.storyBuffNotice || '';
+              bn.classList.remove('hidden');
+              const choicesBox = document.getElementById('story-choices-container');
+              choicesBox.innerHTML = `
+                <button id="btn-story-go-match" class="w-full py-3 bg-[#e63b2e] hover:bg-[#c93326] text-white font-black text-sm tracking-wider border-2 border-[#facc15] cursor-pointer">
+                  神域コートへ出陣する!! ▶
+                </button>`;
+              document.getElementById('btn-story-go-match').addEventListener('click', closeStoryAndProceed);
+            }
           }
         } else if (modeId === 'tutorial') {
           launchTutorialMode();
@@ -18468,7 +18601,7 @@ updateComboDockUI();
               const isLast = mId === primaryMode;
               const shortTag = sn.subState === 'match' || sn.subState === 'ow_match'
                 ? `試合 ${sn.match ? `${sn.match.scorePlayer}-${sn.match.scoreCpu}` : ''}`
-                : (sn.subState === 'ow_explore' ? '3D探索' : (sn.subState === 'tutorial' ? `STEP ${(sn.tutorialStep || 0) + 1}` : 'ハブ'));
+                : (sn.subState === 'ow_explore' ? '3D探索' : (sn.subState === 'tutorial' ? `STEP ${(sn.tutorialStep || 0) + 1}` : (sn.subState === 'story' ? `物語 ${(sn.storyLineIdx || 0) + 1}` : 'ハブ')));
               return `<button data-v203-resume-mode="${mId}" class="px-2 py-1 text-[10px] font-black border cursor-pointer transition ${isLast ? 'bg-emerald-500/30 border-emerald-300 text-white' : 'bg-slate-900/90 border-white/25 text-slate-200 hover:border-emerald-300'}">${meta.icon} ${meta.label}（${shortTag}）▶</button>`;
             }).join('');
         chipsEl.querySelectorAll('[data-v203-resume-mode]').forEach(btn => {
@@ -18624,6 +18757,38 @@ updateComboDockUI();
       if (window.__owV2Ready) v203RenderTitleResumeBanner();
     };
 
+    // v2.1.4: story modal real-time hooks (open / advance / choice / close).
+    const _v214OpenStoryModal = openStoryModal;
+    openStoryModal = function(episodeObj, onDoneCallback) {
+      _v214OpenStoryModal(episodeObj, onDoneCallback);
+      if (!__v203IsRestoring) setTimeout(() => v203SaveLiveNow('story_open', false, true), 40);
+    };
+    const _v214RenderStoryStep = renderStoryStep;
+    renderStoryStep = function() {
+      _v214RenderStoryStep();
+      if (!__v203IsRestoring) v203SaveLiveNow('story_step', false, true);
+    };
+    const _v214CloseStory = closeStoryAndProceed;
+    closeStoryAndProceed = function() {
+      v203ClearStoryLive();
+      _v214CloseStory();
+    };
+    document.getElementById('btn-story-skip')?.addEventListener('click', () => v203ClearStoryLive());
+    document.getElementById('story-choices-container')?.addEventListener('click', () => {
+      if (!__v203IsRestoring) setTimeout(() => v203SaveLiveNow('story_choice', false, true), 40);
+    });
+    // v2.1.4: OW cinema position hooks.
+    const _v214PlayOwCinema = playOwCinemaSequence;
+    playOwCinemaSequence = function(tag, lines, onComplete = null, focusPos = null) {
+      _v214PlayOwCinema(tag, lines, onComplete, focusPos);
+      if (!__v203IsRestoring) setTimeout(() => v203SaveLiveNow('ow_cinema_start', false, true), 40);
+    };
+    const _v214AdvanceOwCinema = advanceOwCinema;
+    advanceOwCinema = function() {
+      _v214AdvanceOwCinema();
+      if (!__v203IsRestoring) setTimeout(() => v203SaveLiveNow('ow_cinema_step', false, true), 40);
+    };
+
     // Save on Pause Button Click
     document.getElementById('btn-pause')?.addEventListener('click', () => {
       v203SaveLiveNow('pause', true, true);
@@ -18664,6 +18829,8 @@ updateComboDockUI();
         const st = v203LoadStore();
         return {
           currentMode: v203DetectCurrentMode(),
+          activeSlotIdx,
+          maxSaveSlots: MAX_SAVE_SLOTS,
           autoResumeOnBoot: !!st.autoResumeOnBoot,
           lastMode: st.lastMode,
           savedModes: Object.keys(st.modes || {}),
