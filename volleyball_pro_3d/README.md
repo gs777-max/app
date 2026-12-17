@@ -21,6 +21,27 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v2.1.3** (2026-12-18): daily improvement — 390px hub stage-card
+  typography only, no gameplay/save/ID change (static unique IDs
+  405 -> 405, existing save keys unchanged, no new external
+  URLs/tracking, no embedded assets). On phones the stage title
+  wrapped with a single orphan character (…バレーボール大 / 会), the
+  gold-skill chip did the same (…基本フォーム完 / 成) and the
+  PLAY MATCH CTA broke across two lines. At <=480px the title,
+  description and venue / gold-skill chips now use balanced wrapping
+  (title fits one 312px line, description splits 216/212px, gold
+  chip no longer orphans) and the CTA stays on one line. Desktop
+  layout is unchanged. Verified 390x844 + 1280x800 via court-tap
+  real play path (marker 22/22 both, dock tap marker, story skip,
+  hub, pause bulk ON/OFF, save-quit/resume, safe-area CDP override,
+  Wake Lock stub, shoma.glb HTTP 200, zero page errors, no
+  horizontal overflow; score progression not observed within the
+  SwiftShader window in the final run, 1-0 observed in the prior
+  same-code run).
+  `index.html` md5 `92cbda12d40406d6b8c364ff6c5811ab`
+  (18,864 lines, 1,195,147 bytes; base v2.1.2 md5
+  `a38f4c9295342932680a674c974254d0`).
+
 - **v2.1.2** (2026-12-17): daily improvement — 390px title-header
   readability only, no gameplay/save/ID change (static unique IDs
   405 -> 405, existing save keys unchanged, no new external
