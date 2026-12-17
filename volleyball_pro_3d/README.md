@@ -21,6 +21,41 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v2.1.4** (2026-12-18): 3-game shared-core simultaneous fix
+  (volleyball / badminton / tennis) — realtime save, 5 slots, all
+  modes. Volleyball already had 5 slots (`MAX_SAVE_SLOTS = 5`, title
+  strip + slot manager); audit found the live-session cache was global,
+  so switching slots (or starting a new game in another slot) could
+  leak the previous slot's resume modes into the newly active slot,
+  and story-modal progress and open-world cinema line position were
+  not captured at all. Fix: live-session store is now cached per slot
+  (flush on switch, reset on load/new-game, adopt on save-to-slot;
+  empty active slot at boot starts fresh instead of inheriting the
+  master save), a new additive `story` mode under
+  `saveData.v140.liveSessionV203.modes` saves episode/line/choice-buff
+  and resumes into the story (then into the match), OW snapshots carry
+  `owCinema` (tag/line/lines) and resume the cinema at the saved line
+  (boss-intro completion re-enters the boss match, party-chat
+  completion re-grants its bond reward), and the slot manager shows
+  each slot's live-resume summaries. Career / cheat Lv.99 / OW RPG /
+  tutorial / secret-god coverage was already present and is unchanged;
+  cheat/god still write only the additive live-session field, never
+  normal career fields. Existing IDs additions only (static unique
+  IDs 405 -> 405), four save keys unchanged, no new localStorage
+  keys, defaults unchanged (display count 5, random 4th, VAR ON,
+  auto-resume OFF), `old/index.html` rollback untouched. Verified
+  `node --check` plus Playwright 390x844 + 1280x800: seeded legacy
+  3-slot save migrates with slots 1/3 preserved and 4/5 empty, 5-slot
+  UI both sizes, story advance -> reload -> resume at line 2/4 ->
+  match, court-tap marker both sizes, pause bulk ON/OFF, slot 1 and
+  slot 5 saved with different states and each resumed after reload /
+  slot switch without leaking, OW enter -> cinema line 2/5 -> reload
+  -> resume explore+cinema 2/5 -> exit to title, shoma.glb HTTP 200,
+  zero page errors, no horizontal overflow.
+  `index.html` md5 `cbbc5f2e330d2a9f80e80535bbbb40ea`
+  (19,031 lines, 1,204,916 bytes; base v2.1.3 md5
+  `92cbda12d40406d6b8c364ff6c5811ab`).
+
 - **v2.1.3** (2026-12-18): daily improvement — 390px hub stage-card
   typography only, no gameplay/save/ID change (static unique IDs
   405 -> 405, existing save keys unchanged, no new external

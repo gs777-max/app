@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  BADMINTON 3D LEGENDS v1.0.0
+  BADMINTON 3D LEGENDS v1.1.0
   単一HTMLファイル。VOLLEYBALL LEGENDS の基本機能（コートタップ・チャージ／技ドック／
   選択マーカー／ゲージ必殺技／イレギュラー／セーブ・自動保存／safe-area／Wake Lock）を
   共用し、バドミントン独自のシャトル物理・コート・キャラ・ストーリーで構築。
@@ -108,6 +108,17 @@
     background:rgba(2,6,16,.72);overflow-y:auto}
   .pro-scroll{overflow-y:auto;overscroll-behavior:contain}
   .pro-scroll::-webkit-scrollbar{width:5px}.pro-scroll::-webkit-scrollbar-thumb{background:#b45309;border-radius:99px}
+  .dock-btn .sel-ribbon{display:none;position:absolute;top:-22px;left:50%;transform:translateX(-50%);white-space:nowrap;
+    background:#dc2626;color:#fff;font-size:10px;font-weight:900;padding:2px 8px;border-radius:99px;border:2px solid #fff;z-index:6;pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.6)}
+  .dock-btn.selected .sel-ribbon{display:block}
+  .dock-btn .sel-check{display:none;position:absolute;top:-16px;right:-6px;width:30px;height:30px;border-radius:99px;background:#dc2626;color:#fff;
+    font-size:18px;font-weight:900;line-height:26px;border:3px solid #fff;z-index:6;pointer-events:none}
+  .dock-btn.selected .sel-check{display:block}
+  #skill-dock{margin-top:26px}
+  #hit-marker-label{position:fixed;z-index:21;pointer-events:none;transform:translate(-50%,-130%);background:rgba(220,38,38,.92);color:#fff;
+    font-size:11px;font-weight:900;padding:3px 9px;border-radius:99px;border:2px solid #fff;white-space:nowrap}
+  .ow-pad{display:grid;grid-template-columns:repeat(3,52px);gap:6px;justify-content:center}
+  .ow-pad button{min-height:48px;font-size:18px;white-space:nowrap;padding:2px} #btn-ow-interact{font-size:14px}
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important}
   }
@@ -121,7 +132,7 @@
   <div class="max-w-3xl mx-auto flex flex-col gap-3 min-h-full justify-center py-2">
     <div class="flex items-center justify-between gap-2">
       <span class="chip">NEO-BROADCAST 3D</span>
-      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.0.0</span>
+      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.1.0</span>
     </div>
     <div class="text-center">
       <p class="font-sport text-emerald-300 tracking-[.35em] text-xs sm:text-sm">SKY ARENA · WIND SHRINE CUP</p>
@@ -143,6 +154,13 @@
     <div class="broadcast-panel p-3 sm:p-4 flex flex-col gap-2.5">
       <button id="btn-to-hub" class="gold-btn w-full py-4 text-lg" aria-label="ハブへ進む">▶ ハブへ進む</button>
       <button id="btn-quick-match" class="ghost-btn w-full py-3" aria-label="クイックマッチを始める">⚡ クイックマッチ</button>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-strongest-title" class="ghost-btn py-3" aria-label="レベル最強チートモード切り替え">⚡ レベル最強（チート）: <span id="strongest-state">OFF</span></button>
+        <button id="btn-openworld-title" class="ghost-btn py-3" aria-label="風社オープンワールド探索へ">🌏 風社オープンワールド</button>
+        <button id="btn-tutorial-title" class="ghost-btn py-3" aria-label="チュートリアル道場へ">🎓 チュートリアル道場</button>
+        <button id="btn-doubles-title" class="ghost-btn py-3" aria-label="ダブルスで試合前へ">👥 ダブルス</button>
+      </div>
+      <p id="strongest-note" class="text-[11px] text-amber-300 text-center hidden">最強モード中：能力MAX・ゲージ常時満タン。通常セーブの勝敗・クリアには記録されません（別フラグ・解除可）。</p>
       <p class="text-[11px] text-slate-400 text-center leading-relaxed">
         操作：コートタップ回数＝技ドックの番号（最後のタップから約0.135秒で確定）／ドック直接タップ＝即実行。<br>
         キャラは名プレーヤーのプレースタイルへのオマージュ（実名・肖像は不使用）。
@@ -191,6 +209,8 @@
       <div id="style-choices" class="grid sm:grid-cols-3 gap-2"></div>
       <h3 class="font-black text-amber-300 mt-4 mb-2">戦術</h3>
       <div id="tactic-choices" class="grid grid-cols-3 gap-2"></div>
+      <h3 class="font-black text-amber-300 mt-4 mb-2">試合形式（6v6相当＝ダブルス）</h3>
+      <div id="format-choices" class="grid grid-cols-2 gap-2"></div>
       <h3 class="font-black text-amber-300 mt-4 mb-2">CPU難易度</h3>
       <div id="difficulty-choices" class="grid grid-cols-3 gap-2"></div>
     </div>
@@ -234,6 +254,15 @@
   </div>
 </div>
 
+<div id="hit-marker-label" class="hidden" role="status">◎ 合わせ地点</div>
+<div id="tutorial-banner" class="hidden" style="position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 150px);transform:translateX(-50%);z-index:45;width:min(94vw,560px)">
+  <div class="broadcast-panel p-3 text-center">
+    <p class="font-black text-emerald-300 text-sm" id="tutorial-step">道場 STEP 1/4</p>
+    <p class="text-sm font-bold mt-1" id="tutorial-text">下の技ドックを1つタップして「選択中」リボンを確認しよう</p>
+    <div class="flex gap-2 mt-2"><button id="btn-tutorial-next" class="gold-btn flex-1 py-2" aria-label="道場の次へ">次へ ▶</button>
+    <button id="btn-tutorial-exit" class="ghost-btn flex-1 py-2" aria-label="道場を終了">終了</button></div>
+  </div>
+</div>
 <div id="cutin" class="hidden" aria-hidden="true"><div id="cutin-band">
   <p id="cutin-kicker" class="font-sport text-amber-200 tracking-[.3em] text-xs">SPECIAL SHOT</p>
   <p id="cutin-name" class="font-black text-white text-3xl sm:text-5xl" style="text-shadow:0 3px 14px #000"></p>
@@ -245,6 +274,39 @@
   </div>
 </div>
 
+<!-- ============ オープンワールド ============ -->
+<div id="ow-layer" class="hidden" aria-label="風社オープンワールド" style="position:fixed;inset:0;z-index:30;pointer-events:none;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) 10px calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;flex-direction:column;justify-content:space-between">
+  <div class="broadcast-panel p-3" style="pointer-events:auto">
+    <p class="font-black text-amber-300">🌏 風社スカイワールド <span id="ow-chapter" class="chip"></span> <span id="ow-orbs" class="chip"></span></p>
+    <p id="ow-quest" class="text-xs text-slate-200 mt-1 font-bold"></p>
+    <p id="ow-prompt" class="text-xs text-emerald-300 mt-1 font-black" role="status"></p>
+  </div>
+  <div style="pointer-events:auto" class="flex flex-col gap-2 items-center">
+    <div class="ow-pad" aria-label="移動パッド">
+      <span></span><button class="ghost-btn" data-ow-move="0,-1" aria-label="奥へ移動">▲</button><span></span>
+      <button class="ghost-btn" data-ow-move="-1,0" aria-label="左へ移動">◀</button>
+      <button class="gold-btn" id="btn-ow-interact" aria-label="調べる話す">調べる</button>
+      <button class="ghost-btn" data-ow-move="1,0" aria-label="右へ移動">▶</button>
+      <span></span><button class="ghost-btn" data-ow-move="0,1" aria-label="手前へ移動">▼</button><span></span>
+    </div>
+    <div class="flex gap-2 w-full max-w-md">
+      <button id="btn-ow-boss" class="gold-btn flex-1 py-3" aria-label="ボスマッチへ">🏆 ボスマッチへ</button>
+      <button id="btn-ow-exit" class="ghost-btn flex-1 py-3" aria-label="探索を終了してタイトルへ">探索を終了</button>
+    </div>
+    <p class="text-[11px] text-white font-bold" style="text-shadow:0 1px 4px #000">移動：パッド／WASD・矢印キー／画面タップ方向。NPC・風のオーブ・鳥居に近づいて「調べる」。</p>
+  </div>
+</div>
+<div id="ow-dialog" class="modal-wrap hidden" role="dialog" aria-label="探索ダイアログ" style="z-index:60">
+  <div class="broadcast-panel max-w-lg w-full p-4">
+    <p id="ow-dialog-speaker" class="font-black text-amber-300"></p>
+    <p id="ow-dialog-text" class="mt-2 leading-relaxed text-slate-100"></p>
+    <div class="flex gap-2 mt-4">
+      <button id="btn-ow-dialog-skip" class="ghost-btn flex-1 py-3" aria-label="ダイアログをスキップ">スキップ ▶▶</button>
+      <button id="btn-ow-dialog-next" class="gold-btn flex-1 py-3" aria-label="ダイアログを閉じる">閉じる</button>
+    </div>
+  </div>
+</div>
 <!-- ============ ストーリー ============ -->
 <div id="story-modal" class="modal-wrap hidden" role="dialog" aria-label="ストーリー">
   <div class="broadcast-panel max-w-2xl w-full p-4 sm:p-6">
@@ -286,7 +348,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-const APP_VERSION = 'v1.0.0';
+const APP_VERSION = 'v1.1.0';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const rand = (a,b)=>a+Math.random()*(b-a);
@@ -369,6 +431,12 @@ const SERVE_SHOTS = [
   { name:'高いサーブ', cat:'守備', kind:'highServe', time:1.55, apex:1.5, quality:0.25, gauge:4 },
   { name:'フリックサーブ', cat:'攻撃', kind:'flickServe', time:1.0, apex:0.8, quality:0.55, gauge:6 },
   { name:'ドライブサーブ', cat:'攻撃', kind:'driveServe', time:0.7, apex:0.35, quality:0.6, gauge:6 },
+  { name:'バックハンドサーブ', cat:'技巧', kind:'lowServe', time:0.8, apex:0.22, quality:0.45, gauge:5 },
+  { name:'クロスサーブ', cat:'技巧', kind:'flickServe', time:0.95, apex:0.7, quality:0.58, gauge:6 },
+  { name:'スピンサーブ', cat:'技巧', kind:'lowServe', time:0.9, apex:0.3, quality:0.52, gauge:6 },
+  { name:'際どいショート', cat:'技巧', kind:'lowServe', time:0.82, apex:0.2, quality:0.62, gauge:7 },
+  { name:'ハイフリック', cat:'攻撃', kind:'highServe', time:1.35, apex:1.3, quality:0.5, gauge:6 },
+  { name:'速攻ロングサーブ', cat:'攻撃', kind:'driveServe', time:0.85, apex:0.55, quality:0.66, gauge:7 },
 ];
 const RALLY_SHOTS = [
   { name:'クリア', cat:'守備', kind:'clear', time:1.5, apex:1.6, quality:0.3, gauge:5 },
@@ -404,14 +472,22 @@ function defaultSave(){ return {
   heroId:'sora', heroName:'', styleId:'hayate', tacticId:'balance', difficultyId:'normal',
   displayCount:5, markerStyle:'a', perf:'auto', randomEnabled:true,
   irregular:{ allSpecial:false, gaugeMax:false, noCap:false, autoBalanced:false, var:true },
-  chapterId:'prologue', cleared:{}, wins:0, losses:0, liveSession:null,
+  chapterId:'prologue', cleared:{}, wins:0, losses:0, liveSession:null, format:'singles',
+  openWorld:{x:0,z:6,chapter:1,orbs:[],talked:[],bossCleared:false}, storyProgress:null,
 };}
 function loadJSON(key, fallback){ try{ const v=JSON.parse(localStorage.getItem(key)); return v??fallback; }catch(e){ return fallback; } }
 let saveData = Object.assign(defaultSave(), loadJSON(MASTER_KEY, {}));
 saveData.irregular = Object.assign(defaultSave().irregular, saveData.irregular||{});
-let slots = loadJSON(SLOTS_KEY, [null,null,null]); if(!Array.isArray(slots)) slots=[null,null,null];
-while(slots.length<3) slots.push(null);
-let activeSlot = clamp(parseInt(localStorage.getItem(ACTIVE_SLOT_KEY)||'0',10)||0,0,2);
+let slots = loadJSON(SLOTS_KEY, [null,null,null,null,null]); if(!Array.isArray(slots)) slots=[null,null,null,null,null];
+while(slots.length<5) slots.push(null); slots=slots.slice(0,5);
+let activeSlot = clamp(parseInt(localStorage.getItem(ACTIVE_SLOT_KEY)||'0',10)||0,0,4);
+/* 最強モードは通常セーブを汚さない別フラグ */
+const STRONGEST_KEY='bd_legends_strongest_v1';
+let strongestMode = localStorage.getItem(STRONGEST_KEY)==='1';
+function setStrongest(v){ strongestMode=!!v; try{localStorage.setItem(STRONGEST_KEY,v?'1':'0');}catch(e){}
+  const st=$('strongest-state'); if(st) st.textContent=v?'ON':'OFF';
+  const nt=$('strongest-note'); if(nt) nt.classList.toggle('hidden',!v);
+  if(v){ game.gauge=100; } if(typeof buildDock==='function'&&game.phase!=='idle') buildDock(); if(typeof updateHUD==='function') updateHUD(); }
 function persist(){
   try{
     localStorage.setItem(MASTER_KEY, JSON.stringify(saveData));
@@ -445,8 +521,8 @@ function statRows(c){
   const labels={power:'パワー',speed:'スピード',tech:'テクニック',defense:'守備'};
   return Object.keys(labels).map(k=>`<div class="flex items-center gap-2 text-[11px] font-bold">
     <span class="w-20 shrink-0 text-slate-300">${labels[k]}</span>
-    <span class="stat-bar flex-1"><i style="width:${c.stats[k]}%"></i></span>
-    <span class="w-7 text-right text-amber-300">${c.stats[k]}</span></div>`).join('');
+    <span class="stat-bar flex-1"><i style="width:${strongestMode&&c.id===saveData.heroId?100:c.stats[k]}%"></i></span>
+    <span class="w-10 text-right text-amber-300">${strongestMode&&c.id===saveData.heroId?'MAX':c.stats[k]}</span></div>`).join('');
 }
 function colorCss(n){ return '#'+n.toString(16).padStart(6,'0'); }
 function renderHub(){
@@ -499,6 +575,10 @@ function renderHub(){
     <div><p class="font-black text-amber-300 text-sm mb-1">描画負荷</p>
       <div class="grid grid-cols-3 gap-2">${[['auto','AUTO'],['high','高画質'],['light','軽量']].map(([v,l])=>
         `<button class="choice-card p-2 text-center text-xs font-black ${saveData.perf===v?'active':''}" data-perf="${v}" aria-label="描画負荷${l}">${l}</button>`).join('')}</div></div>
+    <div class="toggle-row"><span class="text-sm font-bold">⚡ レベル最強（チート）<span class="block text-[11px] text-slate-400 font-normal">能力MAX・ゲージ満タン。通常セーブの勝敗に記録しない別フラグ</span></span>
+      <button id="btn-strongest-hub" class="toggle-pill ${strongestMode?'on':''}" aria-label="最強モード切り替え">${strongestMode?'ON':'OFF'}</button></div>
+    <button id="btn-ow-hub" class="gold-btn w-full py-3" aria-label="オープンワールド探索へ">🌏 風社オープンワールド探索</button>
+    <p class="text-[11px] text-slate-400">オンライン対戦（PeerJS）：未実装。シャトル物理のホスト権威同期は2クライアント実機検証が必須で、形だけの実装はしないため（READMEマトリクス参照）。</p>
   </div>`;
   $('btn-save-name').addEventListener('click',()=>{
     saveData.heroName=$('input-hero-name').value.trim().slice(0,12); persist(); renderHub();
@@ -515,6 +595,8 @@ function renderHub(){
   document.querySelectorAll('[data-perf]').forEach(b=>b.addEventListener('click',()=>{
     saveData.perf=b.dataset.perf; persist(); renderHub(); applyPerf();
   }));
+  const sb=$('btn-strongest-hub'); if(sb) sb.addEventListener('click',()=>{ setStrongest(!strongestMode); renderHub(); });
+  const owb=$('btn-ow-hub'); if(owb) owb.addEventListener('click',()=>enterOpenWorld());
   /* セーブスロット */
   $('hub-tab-slots').innerHTML = `<div class="flex flex-col gap-2">` + slots.map((s,i)=>`
     <div class="broadcast-panel p-3">
@@ -525,7 +607,7 @@ function renderHub(){
         <button class="ghost-btn flex-1 py-2 text-sm" data-slot-load="${i}" ${s?'':'disabled style="opacity:.4"'} aria-label="スロット${i+1}を読み込む">読み込む</button>
         <button class="ghost-btn px-3 py-2 text-sm" data-slot-delete="${i}" ${s?'':'disabled style="opacity:.4"'} aria-label="スロット${i+1}を削除">削除</button>
       </div>
-    </div>`).join('') + `<p class="text-[11px] text-slate-400">自動保存：試合の進行は常にマスターデータへ保存され、タイトルから再開できます。</p></div>`;
+    </div>`).join('') + `<p class="text-[11px] text-slate-400">リアルタイム自動保存（5スロット）：試合・ストーリー・探索の進行は常に保存され、再起動後もタイトル／探索から再開できます。</p></div>`;
   document.querySelectorAll('[data-slot-save]').forEach(b=>b.addEventListener('click',()=>{
     const i=+b.dataset.slotSave; activeSlot=i;
     slots[i]=Object.assign(JSON.parse(JSON.stringify(saveData)),{savedAt:new Date().toLocaleString('ja-JP')});
@@ -602,13 +684,20 @@ function renderPrematch(){
   document.querySelectorAll('[data-difficulty]').forEach(b=>b.addEventListener('click',()=>{
     saveData.difficultyId=b.dataset.difficulty; persist(); renderPrematch();
   }));
+  $('format-choices').innerHTML=[['singles','シングルス','1対1'],['doubles','ダブルス','相方AIと2対2・カバー範囲拡大']].map(([v,l,d])=>`
+    <button class="choice-card p-2.5 text-center ${saveData.format===v?'active':''}" data-format="${v}" aria-label="試合形式${l}">
+      <span class="font-black block text-sm">${l}</span><span class="text-[10px] text-slate-300 block">${d}</span></button>`).join('');
+  document.querySelectorAll('[data-format]').forEach(b=>b.addEventListener('click',()=>{
+    saveData.format=b.dataset.format; persist(); renderPrematch(); rebuildPlayers();
+  }));
   renderIrregular('irregular-prematch');
 }
 
 /* ストーリー */
 let storyIndex=0, storyDone=null;
 function openStory(onDone){
-  storyIndex=0; storyDone=onDone;
+  storyIndex=(saveData.storyProgress&&saveData.storyProgress.chapterId===saveData.chapterId)?
+    clamp(saveData.storyProgress.line||0,0,chapter().lines.length-1):0; storyDone=onDone;
   $('story-modal').classList.remove('hidden'); renderStoryLine();
 }
 function renderStoryLine(){
@@ -618,8 +707,10 @@ function renderStoryLine(){
   $('story-speaker').textContent=(line[0]||'').replaceAll('{hero}',heroName());
   $('story-text').textContent=(line[1]||'').replaceAll('{hero}',heroName());
   $('btn-story-next').textContent = storyIndex>=ch.lines.length-1 ? '試合へ ▶' : '次へ ▶';
+  saveData.storyProgress={chapterId:ch.id,line:storyIndex,savedAt:Date.now()}; persist();
 }
 function closeStory(){
+  saveData.storyProgress=null; persist();
   $('story-modal').classList.add('hidden');
   const f=storyDone; storyDone=null; if(f) f();
 }
@@ -882,7 +973,7 @@ function buildPlayer(c){
     pos:new THREE.Vector3(), target:new THREE.Vector3(), vel:new THREE.Vector3(),
     swingT:9, swingKind:'', jumpT:9, runPhase:Math.random()*6, facing:1, poseT:9 };
 }
-let playerActor=null, cpuActor=null;
+let playerActor=null, cpuActor=null, partnerActor=null, cpuPartnerActor=null;
 function rebuildPlayers(){
   if(playerActor) scene.remove(playerActor.root);
   if(cpuActor) scene.remove(cpuActor.root);
@@ -893,11 +984,22 @@ function rebuildPlayers(){
   cpuActor=buildPlayer(opponentChar());
   cpuActor.facing=1; cpuActor.root.rotation.y=0;
   cpuActor.pos.set(0,0,-4.4); cpuActor.target.copy(cpuActor.pos);
-  scene.add(cpuActor.root);
-  syncActorTransforms(0);
+scene.add(cpuActor.root);
+if(partnerActor) scene.remove(partnerActor.root);
+if(cpuPartnerActor) scene.remove(cpuPartnerActor.root);
+partnerActor=null; cpuPartnerActor=null;
+if(saveData.format==='doubles'){
+const pc=CHARACTERS.find(c=>c.id!==saveData.heroId&&c.id!==opponentChar().id)||CHARACTERS[1];
+partnerActor=buildPlayer(pc); partnerActor.root.rotation.y=Math.PI;
+partnerActor.pos.set(1.6,0,2.2); partnerActor.target.copy(partnerActor.pos); scene.add(partnerActor.root);
+const cc=CHARACTERS.find(c=>c.id!==saveData.heroId&&c.id!==opponentChar().id&&c.id!==pc.id)||CHARACTERS[3];
+cpuPartnerActor=buildPlayer(cc); cpuPartnerActor.pos.set(-1.6,0,-2.2);
+cpuPartnerActor.target.copy(cpuPartnerActor.pos); scene.add(cpuPartnerActor.root);
+}
+syncActorTransforms(0);
 }
 function syncActorTransforms(t){
-  [playerActor,cpuActor].forEach(a=>{
+  [playerActor,cpuActor,partnerActor,cpuPartnerActor].forEach(a=>{
     if(!a) return;
     a.root.position.copy(a.pos);
     const bob = reducedMotion?0:Math.abs(Math.sin(t*3+a.runPhase))*0.035;
@@ -974,22 +1076,29 @@ function animateActor(a,dt,t){
 /* シャトル（コルク＋羽根スカート） */
 const shuttle=new THREE.Group();
 (function buildShuttle(){
-  const cork=new THREE.Mesh(new THREE.SphereGeometry(0.032,14,10),mat(0xf8fafc,0.5));
+  const cork=new THREE.Mesh(new THREE.SphereGeometry(0.05,16,12),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfacc15,emissiveIntensity:0.85,roughness:0.4}));
   cork.scale.z=1.25; cork.castShadow=true; shuttle.add(cork);
-  const skirt=new THREE.Mesh(new THREE.CylinderGeometry(0.068,0.03,0.085,16,1,true),
+  const skirt=new THREE.Mesh(new THREE.CylinderGeometry(0.115,0.045,0.14,18,1,true),
     new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.8,side:THREE.DoubleSide,transparent:true,opacity:0.92}));
-  skirt.rotation.x=Math.PI/2; skirt.position.z=-0.07; shuttle.add(skirt);
+  skirt.rotation.x=Math.PI/2; skirt.position.z=-0.11; shuttle.add(skirt);
   for(let i=0;i<12;i++){
     const a=(i/12)*Math.PI*2;
-    const feather=new THREE.Mesh(new THREE.PlaneGeometry(0.028,0.085),
+    const feather=new THREE.Mesh(new THREE.PlaneGeometry(0.05,0.14),
       new THREE.MeshStandardMaterial({color:0xf1f5f9,side:THREE.DoubleSide,roughness:0.9}));
-    feather.position.set(Math.cos(a)*0.052,Math.sin(a)*0.052,-0.07);
+    feather.position.set(Math.cos(a)*0.088,Math.sin(a)*0.088,-0.11);
     feather.rotation.set(0,0,a+Math.PI/2); feather.rotateX(0.5);
     shuttle.add(feather);
   }
   const ring=new THREE.Mesh(new THREE.TorusGeometry(0.034,0.006,6,18),mat(0xdc2626,0.5));
   ring.position.z=-0.018; shuttle.add(ring);
-  shuttle.visible=false; scene.add(shuttle);
+  const glowC=document.createElement('canvas'); glowC.width=glowC.height=128;
+const gg=glowC.getContext('2d'); const grad=gg.createRadialGradient(64,64,4,64,64,62);
+grad.addColorStop(0,'rgba(253,224,71,0.95)'); grad.addColorStop(0.45,'rgba(249,115,22,0.45)'); grad.addColorStop(1,'rgba(249,115,22,0)');
+gg.fillStyle=grad; gg.fillRect(0,0,128,128);
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(glowC),transparent:true,depthWrite:false}));
+glow.scale.set(0.85,0.85,1); shuttle.add(glow);
+shuttle.scale.setScalar(1.55);
+shuttle.visible=false; scene.add(shuttle);
 })();
 const TRAIL_N=26, trailPos=new Float32Array(TRAIL_N*3);
 const trailGeo=new THREE.BufferGeometry();
@@ -1002,6 +1111,50 @@ function pushTrail(p){
   trailGeo.attributes.position.needsUpdate=true;
 }
 function clearTrail(p){ for(let i=0;i<TRAIL_N;i++){trailPos[i*3]=p.x;trailPos[i*3+1]=p.y;trailPos[i*3+2]=p.z;} trailGeo.attributes.position.needsUpdate=true; }
+/* 着弾ビーコン＋落下テザー＋合わせ地点（打点）マーカー＋タイミングリング */
+const landingBeacon=new THREE.Mesh(new THREE.RingGeometry(0.34,0.5,36),
+new THREE.MeshBasicMaterial({color:0xfacc15,transparent:true,opacity:0.95,side:THREE.DoubleSide,depthWrite:false}));
+landingBeacon.rotation.x=-Math.PI/2; landingBeacon.position.y=0.03; landingBeacon.visible=false; scene.add(landingBeacon);
+const beaconCore=new THREE.Mesh(new THREE.CircleGeometry(0.16,24),
+new THREE.MeshBasicMaterial({color:0xdc2626,transparent:true,opacity:0.9,depthWrite:false}));
+beaconCore.rotation.x=-Math.PI/2; beaconCore.position.y=0.035; beaconCore.visible=false; scene.add(beaconCore);
+const tetherGeo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+const tether=new THREE.Line(tetherGeo,new THREE.LineBasicMaterial({color:0xfde047,transparent:true,opacity:0.8}));
+tether.frustumCulled=false; tether.visible=false; scene.add(tether);
+const hitMarker=new THREE.Group();
+const hitRing=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.045,10,36),
+new THREE.MeshBasicMaterial({color:0xdc2626,transparent:true,opacity:0.98,depthWrite:false}));
+hitMarker.add(hitRing);
+const timingRing=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.025,8,36),
+new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.9,depthWrite:false}));
+hitMarker.add(timingRing);
+hitMarker.visible=false; scene.add(hitMarker);
+function updateShuttleMarkers(){
+const f=game.flight, active=game.phase==='flight'&&f;
+landingBeacon.visible=beaconCore.visible=tether.visible=!!active;
+const incoming=active&&!f.byPlayer;
+hitMarker.visible=!!incoming;
+$('hit-marker-label').classList.toggle('hidden',!incoming);
+if(!active) return;
+const t=f.target;
+landingBeacon.position.set(t.x,0.03,t.z); beaconCore.position.set(t.x,0.035,t.z);
+const pulse=1+Math.sin(elapsed*9)*0.16; landingBeacon.scale.set(pulse,pulse,1);
+const tp=tetherGeo.attributes.position;
+tp.setXYZ(0,game.shuttlePos.x,game.shuttlePos.y,game.shuttlePos.z);
+tp.setXYZ(1,game.shuttlePos.x,0.03,game.shuttlePos.z); tp.needsUpdate=true;
+if(incoming){
+const hx=clamp(t.x,-2.6,2.6), hz=clamp(t.z-0.45,0.5,6.4);
+hitMarker.position.set(hx,1.45,hz); hitMarker.lookAt(camera.position);
+const d=game.shuttlePos.distanceTo(hitMarker.position);
+const sc=clamp(0.55+d*0.28,0.62,2.4); timingRing.scale.set(sc,sc,1);
+timingRing.material.color.set(d<1.1?0x22c55e:d<2.2?0xfacc15:0xffffff);
+const v=hitMarker.position.clone().project(camera);
+const lab=$('hit-marker-label');
+lab.style.left=((v.x*0.5+0.5)*window.innerWidth)+'px';
+lab.style.top=((-v.y*0.5+0.5)*window.innerHeight)+'px';
+lab.textContent=d<1.1?'◎ 今だ！ 合わせ地点':'◎ 合わせ地点';
+}
+}
 
 /* ================= 試合状態 ================= */
 const game={
@@ -1011,7 +1164,7 @@ const game={
   shuttlePos:new THREE.Vector3(0,1.2,4.4), shuttleVel:new THREE.Vector3(),
   flight:null, /* {from,to,shot,byPlayer,quality,willOut,netFault,holdUntil} */
   serveTimer:0, pointTimer:0, stats:{smash:0,special:0,winners:0},
-  lastShotName:'', challengeTimer:0, pendingPoint:null,
+  lastShotName:'', challengeTimer:0, pendingPoint:null, selectedShotName:'', selectedPhase:'', lastExecutedName:'', tutorialStep:-1, owActive:false,
 };
 let wakeLock=null;
 async function acquireWakeLock(){
@@ -1039,7 +1192,7 @@ function updateHUD(){
   $('gauge-track').setAttribute('aria-valuenow',String(g));
 }
 function addGauge(n){
-  game.gauge = saveData.irregular.gaugeMax ? 100 : clamp(game.gauge+n,0,100);
+  game.gauge = (saveData.irregular.gaugeMax||strongestMode)? 100: clamp(game.gauge+n,0,100);
   updateHUD();
 }
 function autosaveLive(){
@@ -1048,7 +1201,7 @@ function autosaveLive(){
     scorePlayer:game.scorePlayer, scoreCpu:game.scoreCpu, server:game.server,
     gauge:Math.round(game.gauge), chapterId:saveData.chapterId,
     chapterTitle:chapter().title, heroName:heroName(), cpuName:opponentChar().name,
-    styleId:saveData.styleId, tacticId:saveData.tacticId, difficultyId:saveData.difficultyId,
+    styleId:saveData.styleId, tacticId:saveData.tacticId, difficultyId:saveData.difficultyId, format:saveData.format, mode:'match',
     savedAt:Date.now(),
   };
   persist();
@@ -1069,12 +1222,12 @@ function buildDock(){
   const pool = serving?SERVE_SHOTS:RALLY_SHOTS;
   let slots=[];
   if(saveData.irregular.allSpecial){
-    for(let i=0;i<count;i++){
-      const s=Object.assign({},SPECIAL_POOL[i%SPECIAL_POOL.length],{cost:0,special:true,freeSpecial:true});
-      slots.push(s);
-    }
-    if(game.gauge>=100||saveData.irregular.gaugeMax) slots[count-1]=specialShot(100);
-  } else if(saveData.irregular.autoBalanced){
+for(let i=0;i<count-1;i++){
+slots.push(Object.assign({},SPECIAL_POOL[i%SPECIAL_POOL.length],
+{cost:10+i*5,special:true,freeSpecial:true}));
+}
+slots.push(Object.assign({},specialShot(100),{freeSpecial:true})); /* 右端は常に超必殺 */
+}else if(saveData.irregular.autoBalanced){
     const cats=['攻撃','守備','技巧'];
     for(let i=0;i<count;i++){
       const cat=cats[i%3];
@@ -1082,8 +1235,8 @@ function buildDock(){
       slots.push(Object.assign({},cand[Math.floor(i/3)%cand.length],{cost:0,special:true,freeSpecial:true}));
     }
   } else {
-    const offset=game.rally%pool.length;
-    for(let i=0;i<count;i++) slots.push(pool[(offset+i)%pool.length]);
+    /* 技順はフェーズ内で固定（マーカー下の技が勝手に変わらない） */
+for(let i=0;i<count;i++) slots.push(pool[i%pool.length]);
     if(saveData.randomEnabled && count>=4)
       slots[3]={ name:'ランダム', cat:'？', kind:'random', time:1, apex:0.6, quality:0.6, gauge:6, random:true };
     if(!serving && game.gauge>=50) slots[count-1]=specialShot(50);
@@ -1098,13 +1251,17 @@ function buildDock(){
   dock.innerHTML=slots.map((s,i)=>`
     <button class="dock-btn ${s.super?'super':s.special?'special':''} ${s.random?'random-slot':''}"
       data-dock="${i}" aria-label="技${i+1} ${s.name}${s.cost?` ゲージ${s.cost}消費`:''}">
-      <span class="dock-num">${i+1}</span><span class="dock-cat">${s.cat}</span>${s.name}
+      <span class="sel-ribbon">✓ 選択中</span><span class="sel-check">✓</span>
+<span class="dock-num">${i+1}</span><span class="dock-cat">${s.cat}</span>${s.name}
       ${s.cost?`<span class="block text-[9px] text-amber-200">ゲージ${s.cost}</span>`:''}
     </button>`).join('');
-  dock.querySelectorAll('[data-dock]').forEach(b=>b.addEventListener('click',ev=>{
-    ev.stopPropagation(); selectShot(parseInt(b.dataset.dock,10),'dock');
-  }));
-  renderDockSelection();
+  dock.querySelectorAll('[data-dock]').forEach(b=>{
+const fire=ev=>{ ev.stopPropagation(); ev.preventDefault();
+const now=Date.now(); if(game.lastDockFireAt&&now-game.lastDockFireAt<450) return; game.lastDockFireAt=now; b._firedAt=now; /* ドック再構築後のclick誤爆防止 */
+selectShot(parseInt(b.dataset.dock,10),'dock');};
+b.addEventListener('pointerdown',fire); b.addEventListener('click',ev=>{ if(ev.detail===0) fire(ev); }); /* click誤爆防止: キーボードのみ */
+});
+renderDockSelection(); updateDockHint();
 }
 function renderDockSelection(){
   document.querySelectorAll('#skill-dock .dock-btn').forEach((b,i)=>{
@@ -1113,6 +1270,17 @@ function renderDockSelection(){
   });
 }
 
+function phaseLabel(){
+if(game.phase==='serveWait') return game.server==='player'?'サーブ選択':'レシーブ（返球）選択';
+if(game.phase==='flight') return game.flight&&game.flight.byPlayer?'次打の選択':'返球の選択';
+if(game.phase==='pointEnd') return '次ラリーの選択';
+return '技選択';
+}
+function updateDockHint(){
+const el=$('dock-hint'); if(!el) return;
+el.textContent=`ドックをタップ＝その技を選択・実行／コートタップ回数でも選択`+
+(game.selectedShotName?`　選択中：「${game.selectedShotName}」`:'');
+}
 /* ================= ショット実行 ================= */
 function resolveRandom(shot){
   if(!shot.random) return shot;
@@ -1122,25 +1290,29 @@ function resolveRandom(shot){
 function selectShot(index,source){
   if(game.phase==='idle'||game.phase==='result'||game.paused) return;
   index=clamp(index,0,game.dock.length-1);
-  game.selectedIndex=index; renderDockSelection();
-  let shot=resolveRandom(game.dock[index]);
-  if(shot.cost && game.gauge<shot.cost && !shot.freeSpecial){
-    setStatus(`ゲージ不足（あと${shot.cost-Math.round(game.gauge)}）— 通常技に切り替え`);
-    shot=RALLY_SHOTS[game.rally%RALLY_SHOTS.length];
-  }
-  game.pendingShot=shot;
+game.selectedIndex=index;
+let shot=resolveRandom(game.dock[index]);
+game.selectedShotName=shot.name; game.selectedPhase=phaseLabel();
+renderDockSelection(); updateDockHint();
+if(game.tutorialStep===0) advanceTutorial(1);
+if(shot.cost && game.gauge<shot.cost &&!shot.freeSpecial &&!strongestMode){
+setStatus(`ゲージ不足（あと${shot.cost-Math.round(game.gauge)}）— 通常技「クリア」に切り替え`);
+shot=RALLY_SHOTS[0]; game.selectedShotName=shot.name; updateDockHint();
+}
+game.pendingShot=shot; autosaveLive();
   if(game.phase==='serveWait' && game.server==='player'){
     launchPlayerShot(shot);
-  } else if(game.phase==='flight' && game.flight && !game.flight.byPlayer){
-    setStatus(`「${shot.name}」を構えた…`);
-    tryPlayerHit();
-  } else {
-    setStatus(`次の球は「${shot.name}」で返す`);
-  }
+} else if(game.phase==='flight' && game.flight &&!game.flight.byPlayer){
+setStatus(`「${shot.name}」を選択 — 合わせ地点で打つ！`);
+tryPlayerHit();
+} else {
+setStatus(`「${shot.name}」を選択 — 次に打てる球で実行`);
+}
 }
 /* コートタップ・チャージ: タップ回数=ドック番号、最後のタップから約0.135秒で確定。
    通常は4回で頭打ち、イレギュラー「4クリックで止まらない」で表示数まで。 */
 container.addEventListener('pointerdown',ev=>{
+  if(game.owActive) return;
   if(game.phase==='idle'||game.phase==='result'||game.paused) return;
   if(!$('story-modal').classList.contains('hidden')) return;
   if(!$('pause-modal').classList.contains('hidden')) return;
@@ -1148,7 +1320,8 @@ container.addEventListener('pointerdown',ev=>{
   const cap=saveData.irregular.noCap?game.dock.length:Math.min(4,game.dock.length);
   game.tapCount=Math.min(game.tapCount+1,cap);
   game.selectedIndex=game.tapCount-1; renderDockSelection();
-  setStatus(`チャージ ${game.tapCount} — 「${game.dock[game.selectedIndex]?.name||''}」`);
+  game.selectedShotName=game.dock[game.selectedIndex]?.name||''; updateDockHint();
+ setStatus(`チャージ ${game.tapCount} — 「${game.selectedShotName}」を選択中`);
   clearTimeout(game.tapTimer);
   game.tapTimer=setTimeout(()=>{
     const idx=game.tapCount-1; game.tapCount=0;
@@ -1241,7 +1414,9 @@ function launchShot(shot,byPlayer,opts={}){
   updateHUD();
 }
 function launchPlayerShot(shot){
-  if(shot.cost && !shot.freeSpecial){ game.gauge=clamp(game.gauge-shot.cost,0,100); }
+game.lastExecutedName=shot.name; game.selectedShotName=shot.name; updateDockHint();
+if(game.tutorialStep===1) advanceTutorial(2);
+if(shot.cost){ game.gauge=strongestMode?100:clamp(game.gauge-Math.min(shot.cost,game.gauge),0,100);}
   if(shot.special){
     game.stats.special++;
     showCutin(shot);
@@ -1250,15 +1425,17 @@ function launchPlayerShot(shot){
   const styleBonus = saveData.styleId==='hayate'?0.08:saveData.styleId==='genwaku'&&['drop','net','hold','crossDrop'].includes(shot.kind)?0.12:saveData.styleId==='juho'&&['smash','clear'].includes(shot.kind)?0.12:0;
   const tacticBonus = saveData.tacticId==='attack'?0.06:saveData.tacticId==='defense'?-0.03:0;
   const outChance = saveData.tacticId==='defense'?0.015:shot.kind==='smash'?0.05:0.03;
-  const willOut=Math.random()<outChance && !shot.special;
+  const willOut=!strongestMode && Math.random()<outChance &&!shot.special;
   setStatus(`${heroName()}「${shot.name}」！`);
   addGauge(shot.gauge||0);
-  const doLaunch=()=>launchShot(shot,true,{quality:shot.quality+styleBonus+tacticBonus,out:willOut});
+  const doLaunch=()=>launchShot(shot,true,{quality:shot.quality+styleBonus+tacticBonus+(strongestMode?0.55:0)+(saveData.format==='doubles'?0.08:0),out:willOut});
+ if(partnerActor){ partnerActor.swingT=0; partnerActor.swingKind=shot.kind; partnerActor.target.set(clamp(-playerActor.pos.x*0.7,-2.4,2.4),0,2.1);}
   if(shot.hold){ setStatus('ためて…フェイント！'); setTimeout(()=>{ if(!game.paused) doLaunch(); },420); }
   else if(shot.special && !reducedMotion){ setTimeout(()=>{ if(!game.paused) doLaunch(); },380); }
   else doLaunch();
   game.pendingShot=null;
   buildDock();
+  game.selectedIndex=-1; game.selectedShotName=''; renderDockSelection(); updateDockHint();
 }
 function showCutin(shot){
   $('cutin-kicker').textContent=shot.super?'SUPER SPECIAL SHOT':'SPECIAL SHOT';
@@ -1273,7 +1450,7 @@ function playerCanReach(){
   const p=game.shuttlePos;
   if(p.z<-0.25||p.y>3.0) return false;
   const d=Math.hypot(p.x-playerActor.pos.x,p.z-playerActor.pos.z);
-  return d<1.75 && p.y<2.75;
+return (d<2.15 && p.y<2.9) || (p.z>0.3 && p.y<1.5 && game.shuttleVel.y<0 && d<2.8);
 }
 function tryPlayerHit(){
   if(game.phase!=='flight'||!game.pendingShot) return false;
@@ -1354,7 +1531,7 @@ function awardPoint(winner,inCourt,challenged){
   setStatus(challenged?`判定確定：${inCourt?'イン':'アウト'} — ${wp}の得点！`
     :`${inCourt?'決まった！':'アウト！'} ${wp}の得点（${game.scorePlayer}-${game.scoreCpu}）`);
   if(winner==='player') playerActor.poseT=0; else cpuActor.poseT=0;
-  game.flight=null; game.pendingShot=null; game.tapCount=0;
+  game.flight=null; game.pendingShot=null; game.tapCount=0; game.selectedIndex=-1; game.selectedShotName=''; renderDockSelection();
   updateHUD(); autosaveLive();
   const sp=game.scorePlayer, sc=game.scoreCpu;
   const done=(sp>=11||sc>=11)&&(Math.abs(sp-sc)>=2||sp>=15||sc>=15);
@@ -1373,7 +1550,11 @@ function setupServe(){
   game.shuttlePos.set(sActor.pos.x,1.25,sActor.pos.z);
   shuttle.visible=true; shuttle.position.copy(game.shuttlePos);
   clearTrail(game.shuttlePos);
-  game.phase='serveWait'; game.serveTimer=0; game.pendingShot=null;
+  game.phase='serveWait'; game.serveTimer=0;
+if(game.pendingShot){
+const isServe=['lowServe','highServe','flickServe','driveServe'].includes(game.pendingShot.kind);
+if((game.server==='player')!==isServe &&!game.pendingShot.special) game.pendingShot=null;
+}
   buildDock(); updateHUD(); autosaveLive();
   if(game.server==='player') setStatus('あなたのサーブ — タップで技を選んで打とう');
   else setStatus(`${opponentChar().name}のサーブが来る — 返球技を構えよう`);
@@ -1381,8 +1562,10 @@ function setupServe(){
 function finishMatch(playerWon){
   game.phase='result';
   saveData.liveSession=null;
-  if(playerWon){ saveData.wins++; saveData.cleared[saveData.chapterId]=true; }
-  else saveData.losses++;
+  if(strongestMode){ /* 通常セーブを汚さない */}
+else if(playerWon){ saveData.wins++; saveData.cleared[saveData.chapterId]=true;}
+else saveData.losses++;
+if(game.tutorialStep>=2) advanceTutorial(3);
   persist(); releaseWakeLock();
   $('result-title').textContent=playerWon?'🏆 勝利！':'敗北…';
   $('result-score').textContent=`${game.scorePlayer} - ${game.scoreCpu}`;
@@ -1390,6 +1573,8 @@ function finishMatch(playerWon){
     `${chapter().title}／VS ${opponentChar().name}<br>`+
     `最大ラリー ${game.maxRally}・スマッシュ ${game.stats.smash}本・必殺技 ${game.stats.special}回<br>`+
     (playerWon?'風社の風が、あなたの背中を押している。次の章へ進もう！':'悔しさを力に変えて、再戦しよう。');
+  if(game.owBoss&&playerWon){ owState().bossCleared=true; owState().chapter=3; saveOpenWorld(); }
+  game.owBoss=false;
   setTimeout(()=>$('result-modal').classList.remove('hidden'),650);
   if(playerWon && !reducedMotion && window.confetti){
     confetti({particleCount:150,spread:80,origin:{y:0.6},colors:['#facc15','#34d399','#38bdf8','#ffffff']});
@@ -1405,13 +1590,13 @@ function startMatch(resume){
     saveData.tacticId=ls.tacticId||saveData.tacticId;
     saveData.difficultyId=ls.difficultyId||saveData.difficultyId;
     game.scorePlayer=ls.scorePlayer||0; game.scoreCpu=ls.scoreCpu||0;
-    game.server=ls.server||'player'; game.gauge=ls.gauge||0;
+    game.server=ls.server||'player'; game.gauge=ls.gauge||0; saveData.format=ls.format||saveData.format;
     rebuildPlayers();
   } else {
     game.scorePlayer=0; game.scoreCpu=0; game.server='player'; game.gauge=0;
   }
-  if(saveData.irregular.gaugeMax) game.gauge=100;
-  game.maxRally=0; game.stats={smash:0,special:0,winners:0};
+  if(saveData.irregular.gaugeMax||strongestMode) game.gauge=100;
+ game.maxRally=0;game.stats={smash:0,special:0,winners:0};
   game.selectedIndex=-1; game.paused=false;
   SCREENS.forEach(s=>$(s).classList.add('hidden'));
   $('result-modal').classList.add('hidden');
@@ -1479,8 +1664,14 @@ function stepShuttle(dt){
   pushTrail(p);
   /* プレーヤー自動移動は launchShot で設定済み。打球チャンス判定 */
   if(!f.byPlayer){
-    if(game.pendingShot) tryPlayerHit();
-  } else if(!f.cpuWillMiss && !f.hitDone){
+if(game.pendingShot) tryPlayerHit();
+else if(p.z>0.3&&p.y<1.35&&game.shuttleVel.y<0&&
+Math.hypot(p.x-playerActor.pos.x,p.z-playerActor.pos.z)<2.4){
+/* 未選択でも球を落とさない既定返球（選択すればその技が優先） */
+game.selectedIndex=0; game.selectedShotName=RALLY_SHOTS[0].name; renderDockSelection();
+game.pendingShot=RALLY_SHOTS[0]; tryPlayerHit();
+}
+}else if(!f.cpuWillMiss && !f.hitDone){
     const d=Math.hypot(p.x-cpuActor.pos.x,p.z-cpuActor.pos.z);
     if(p.z<0.25 && p.y<2.75 && d<1.7){
       f.hitDone=true;
@@ -1500,16 +1691,167 @@ function animate(){
     elapsed+=dt;
     stepShuttle(dt);
     animateActor(playerActor,dt,elapsed);
-    animateActor(cpuActor,dt,elapsed);
+animateActor(cpuActor,dt,elapsed);
+if(partnerActor) animateActor(partnerActor,dt,elapsed);
+if(cpuPartnerActor) animateActor(cpuPartnerActor,dt,elapsed);
+updateShuttleMarkers();
     /* 待機中はホームポジションへ緩やかに戻る */
     if(game.phase==='flight'&&game.flight&&game.flight.byPlayer)
       playerActor.target.set(playerActor.pos.x*0.4,0,3.9);
     if(game.phase==='flight'&&game.flight&&!game.flight.byPlayer)
       cpuActor.target.set(cpuActor.pos.x*0.4,0,-3.9);
     autosaveAcc+=dt;
-    if(autosaveAcc>4){ autosaveAcc=0; autosaveLive(); }
+    if(autosaveAcc>1){ autosaveAcc=0; autosaveLive(); if(game.owActive) saveOpenWorld();}
   }
+  if(game.owActive){ owOrbMeshes.forEach((m,i)=>{ m.position.y=1.1+Math.sin(elapsed*2.4+i)*0.18; m.rotation.y+=dt*2; });
+    owNpcActors.forEach(a=>animateActor(a,dt,elapsed)); }
   renderer.render(scene,camera);
+}
+
+
+/* ================= オープンワールド（風社スカイワールド） ================= */
+const OW_ORIGIN=new THREE.Vector3(70,0,0);
+const OW_NPCS=[
+ {id:'mio',char:'mio',x:-6,z:-4,name:'白瀬ミオ',line:'風のオーブを3つ集めると、鳥居の向こうのボスへ挑めるよ。合わせ地点の赤い輪を見て打つのがコツ。'},
+ {id:'ren',char:'ren',x:6,z:-2,name:'紫苑レン',line:'ドックをタップすれば、その技が「選択中」になって次に打てる球で実行される。ためて、待って、裏をかくんだ。'},
+ {id:'yuna',char:'yuna',x:0,z:-9,name:'霧島ユナ',line:'シャトルが小さい？ 今は光る軌跡と落下テザー、着弾ビーコンで追えるはず。フットワークで合わせ地点へ！'},
+];
+const OW_ORBS=[{id:'orb1',x:-8,z:3},{id:'orb2',x:8,z:4},{id:'orb3',x:0,z:-12}];
+let owGroup=null, owNpcActors=[], owOrbMeshes=[];
+function owState(){
+ if(!saveData.openWorld) saveData.openWorld={x:0,z:6,chapter:1,orbs:[],talked:[],bossCleared:false};
+ return saveData.openWorld;
+}
+function saveOpenWorld(){ owState().savedAt=Date.now(); persist(); }
+function buildOpenWorld(){
+ if(owGroup) return;
+ owGroup=new THREE.Group(); owGroup.position.copy(OW_ORIGIN); scene.add(owGroup);
+ const island=new THREE.Mesh(new THREE.CylinderGeometry(15,10,2.2,36),mat(0x166534,0.95));
+ island.position.y=-1.1; island.receiveShadow=true; owGroup.add(island);
+ const plaza=new THREE.Mesh(new THREE.CircleGeometry(6,36),mat(0xd6c48a,0.9));
+ plaza.rotation.x=-Math.PI/2; plaza.position.y=0.02; owGroup.add(plaza);
+ const toriiM=mat(0xb91c1c,0.6);
+ [-3.4,3.4].forEach(x=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.36,7,12),toriiM);
+  q.position.set(x,3.5,-13); q.castShadow=true; owGroup.add(q);});
+ box(9.5,0.55,0.6,toriiM,0,7.1,-13,owGroup); box(7.6,0.45,0.5,toriiM,0,5.9,-13,owGroup);
+ for(let i=0;i<10;i++){const a=i/10*Math.PI*2;
+  const tree=new THREE.Mesh(new THREE.ConeGeometry(0.9,2.6,8),mat(0x15803d,0.9));
+  tree.position.set(Math.cos(a)*12.5,1.6,Math.sin(a)*12.5); tree.castShadow=true; owGroup.add(tree);
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.24,12,10),
+   new THREE.MeshStandardMaterial({color:0xf59e0b,emissive:0xb45309,emissiveIntensity:1.6}));
+  lamp.position.set(Math.cos(a+0.3)*7.5,2.2,Math.sin(a+0.3)*7.5); owGroup.add(lamp);}
+ OW_NPCS.forEach(n=>{
+  const c=CHARACTERS.find(x=>x.id===n.char); const a=buildPlayer(c);
+  a.pos.set(OW_ORIGIN.x+n.x,0,n.z); a.target.copy(a.pos); a.root.position.copy(a.pos);
+  scene.add(a.root); owNpcActors.push(a);});
+ OW_ORBS.forEach(o=>{
+  const m=new THREE.Mesh(new THREE.SphereGeometry(0.42,18,14),
+   new THREE.MeshStandardMaterial({color:0x38bdf8,emissive:0x0284c7,emissiveIntensity:1.8,transparent:true,opacity:0.92}));
+  m.position.set(o.x,1.1,o.z); owGroup.add(m); owOrbMeshes.push(m);});
+ owGroup.visible=false;
+}
+function owNear(){
+ const st=owState();
+ for(const n of OW_NPCS) if(Math.hypot(st.x-n.x,st.z-n.z)<2.2) return {type:'npc',item:n,label:n.name+'と話す'};
+ for(const o of OW_ORBS) if(!st.orbs.includes(o.id)&&Math.hypot(st.x-o.x,st.z-o.z)<2.0) return {type:'orb',item:o,label:'風のオーブを取る'};
+ if(Math.hypot(st.x-0,st.z+13)<2.6) return {type:'boss',label:'鳥居のボスへ挑む'};
+ return null;
+}
+function renderOW(){
+ const st=owState();
+ $('ow-chapter').textContent='第'+st.chapter+'章 風の試練';
+ $('ow-orbs').textContent='風のオーブ '+st.orbs.length+'/3';
+ $('ow-quest').textContent=st.bossCleared?'風神杯ボス撃破済み。自由に探索できる。':
+  st.orbs.length>=3?'オーブが揃った！ 鳥居（奥）のボスマッチへ挑もう。':
+  'NPCと話し、風のオーブを3つ集めよう（会話 '+st.talked.length+'/3）。';
+ const near=owNear();
+ $('ow-prompt').textContent=near?('近く：'+near.label+'（「調べる」）'):'';
+ OW_ORBS.forEach((o,i)=>{ if(owOrbMeshes[i]) owOrbMeshes[i].visible=!st.orbs.includes(o.id); });
+}
+function owCamera(){
+ const st=owState();
+ camera.position.set(OW_ORIGIN.x+st.x,9.5, st.z+13.5);
+ camera.lookAt(OW_ORIGIN.x+st.x,1,st.z-2); camera.updateProjectionMatrix();
+}
+function enterOpenWorld(){
+ buildOpenWorld(); owGroup.visible=true;
+ owNpcActors.forEach(a=>a.root.visible=true);
+ game.owActive=true; game.phase='idle';
+ SCREENS.forEach(x=>$(x).classList.add('hidden'));
+ $('hud-layer').classList.add('hidden');
+ ['story-modal','pause-modal','result-modal','ow-dialog'].forEach(id=>$(id).classList.add('hidden'));
+ $('ow-layer').classList.remove('hidden');
+ if(cpuActor) cpuActor.root.visible=false;
+ if(partnerActor) partnerActor.root.visible=false;
+ if(cpuPartnerActor) cpuPartnerActor.root.visible=false;
+ shuttle.visible=false;
+ const st=owState();
+ playerActor.pos.set(OW_ORIGIN.x+st.x,0,st.z); playerActor.target.copy(playerActor.pos);
+ playerActor.root.visible=true; playerActor.root.rotation.y=Math.PI;
+ owCamera(); renderOW(); saveOpenWorld(); acquireWakeLock();
+}
+function exitOpenWorld(toTitle=true){
+ game.owActive=false;
+ if(owGroup) owGroup.visible=false;
+ owNpcActors.forEach(a=>a.root.visible=false);
+ $('ow-layer').classList.add('hidden'); $('ow-dialog').classList.add('hidden');
+ $('hit-marker-label').classList.add('hidden');
+ saveOpenWorld(); rebuildPlayers(); resize();
+ if(toTitle) showScreen('title-screen');
+}
+function owDialog(speaker,text){
+ $('ow-dialog-speaker').textContent=speaker; $('ow-dialog-text').textContent=text;
+ $('ow-dialog').classList.remove('hidden');
+}
+function moveOW(dx,dz){
+ if(!game.owActive) return;
+ const st=owState();
+ st.x=clamp(st.x+dx*1.6,-13,13); st.z=clamp(st.z+dz*1.6,-13.5,13);
+ if(Math.hypot(st.x,st.z)>13.8){ const k=13.8/Math.hypot(st.x,st.z); st.x*=k; st.z*=k; }
+ playerActor.target.set(OW_ORIGIN.x+st.x,0,st.z);
+ playerActor.root.rotation.y=Math.atan2(dx,dz)+Math.PI;
+ owCamera(); renderOW(); saveOpenWorld();
+}
+function interactOW(){
+ const near=owNear(); if(!near){ owDialog('風社の風','近くに調べられるものはない。NPC・光るオーブ・奥の鳥居へ近づこう。'); return; }
+ const st=owState();
+ if(near.type==='npc'){
+  if(!st.talked.includes(near.item.id)) st.talked.push(near.item.id);
+  owDialog(near.item.name,near.item.line.replaceAll('{hero}',heroName()));
+ } else if(near.type==='orb'){
+  st.orbs.push(near.item.id);
+  if(st.orbs.length>=3) st.chapter=2;
+  owDialog('風のオーブ','風のオーブを手に入れた（'+st.orbs.length+'/3）。'+(st.orbs.length>=3?'鳥居のボスへ挑める！':''));
+ } else if(near.type==='boss'){ startBossMatch(); return; }
+ renderOW(); saveOpenWorld();
+}
+function startBossMatch(){
+ const st=owState();
+ if(st.orbs.length<3){ owDialog('鳥居の結界','風のオーブが3つ必要だ（現在 '+st.orbs.length+'/3）。島を探索して集めよう。'); return; }
+ saveData.chapterId='ch4'; persist();
+ exitOpenWorld(false);
+ openStory(()=>{ startMatch(false); game.owBoss=true; });
+}
+/* ================= チュートリアル道場 ================= */
+const TUTORIAL_STEPS=[
+ '下の技ドックを1つタップして「✓選択中」リボンとチェックを確認しよう',
+ '選択した技が実行されるのを見よう（サーブ／返球）',
+ 'コートを2回タップして、2番の技が選択中になるのを確認しよう',
+ '道場修了！ 合わせ地点の赤い輪と着弾ビーコンを目印に本番へ。',
+];
+function advanceTutorial(step){
+ if(game.tutorialStep<0) return;
+ game.tutorialStep=Math.min(step,TUTORIAL_STEPS.length-1);
+ $('tutorial-step').textContent='道場 STEP '+(game.tutorialStep+1)+'/'+TUTORIAL_STEPS.length;
+ $('tutorial-text').textContent=TUTORIAL_STEPS[game.tutorialStep];
+ $('tutorial-banner').classList.remove('hidden');
+}
+function startTutorial(){
+ saveData.difficultyId='easy'; persist();
+ startMatch(false); game.tutorialStep=0; advanceTutorial(0);
+}
+function endTutorial(){
+ game.tutorialStep=-1; $('tutorial-banner').classList.add('hidden');
 }
 
 /* ================= ボタン配線 ================= */
@@ -1542,14 +1884,50 @@ $('btn-result-hub').addEventListener('click',()=>{
   $('result-modal').classList.add('hidden'); game.phase='idle'; showScreen('hub-screen');
 });
 
+
+$('btn-strongest-title').addEventListener('click',()=>setStrongest(!strongestMode));
+$('btn-openworld-title').addEventListener('click',enterOpenWorld);
+$('btn-tutorial-title').addEventListener('click',startTutorial);
+$('btn-doubles-title').addEventListener('click',()=>{ saveData.format='doubles'; persist(); rebuildPlayers(); showScreen('prematch-screen'); });
+$('btn-ow-exit').addEventListener('click',()=>exitOpenWorld(true));
+$('btn-ow-interact').addEventListener('click',interactOW);
+$('btn-ow-boss').addEventListener('click',startBossMatch);
+$('btn-ow-dialog-next').addEventListener('click',()=>$('ow-dialog').classList.add('hidden'));
+$('btn-ow-dialog-skip').addEventListener('click',()=>$('ow-dialog').classList.add('hidden'));
+document.querySelectorAll('[data-ow-move]').forEach(b=>b.addEventListener('click',()=>{
+ const [dx,dz]=b.dataset.owMove.split(',').map(Number); moveOW(dx,dz); }));
+$('btn-tutorial-next').addEventListener('click',()=>{
+ if(game.tutorialStep>=TUTORIAL_STEPS.length-1){ endTutorial(); }
+ else advanceTutorial(game.tutorialStep+1); });
+$('btn-tutorial-exit').addEventListener('click',endTutorial);
+window.addEventListener('keydown',ev=>{
+ if(game.owActive){
+  const k=ev.key.toLowerCase();
+  if(k==='arrowup'||k==='w') moveOW(0,-1);
+  else if(k==='arrowdown'||k==='s') moveOW(0,1);
+  else if(k==='arrowleft'||k==='a') moveOW(-1,0);
+  else if(k==='arrowright'||k==='d') moveOW(1,0);
+  else if(k==='enter'||k===' ') interactOW();
+  else if(k==='escape') exitOpenWorld(true);
+ } else if(game.phase!=='idle'&&game.phase!=='result'&&/^[1-9]$/.test(ev.key)){
+  selectShot(parseInt(ev.key,10)-1,'key');
+ }
+});
+container.addEventListener('pointerdown',ev=>{
+ if(!game.owActive) return;
+ const dx=ev.clientX<window.innerWidth*0.4?-1:ev.clientX>window.innerWidth*0.6?1:0;
+ const dz=ev.clientY<window.innerHeight*0.45?-1:1;
+ moveOW(dx,dz);
+});
 /* 初期化 */
 rebuildPlayers();
 applyPerf(); resize();
-buildDock(); updateHUD(); renderResumeBanner();
+buildDock(); updateHUD(); renderResumeBanner(); setStrongest(strongestMode);
 animate();
 /* 検証・デバッグ用フック */
 window.__game={ game, saveData:()=>saveData, startMatch, selectShot, showScreen,
-  version:APP_VERSION, buildDock };
+  version:APP_VERSION, buildDock, enterOpenWorld, exitOpenWorld, moveOW, interactOW,
+  setStrongest, strongest:()=>strongestMode, startTutorial, slots:()=>slots };
 </script>
 </body>
 </html>
