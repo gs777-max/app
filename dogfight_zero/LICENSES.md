@@ -1,0 +1,28 @@
+# 出典・ライセンス一覧 — dogfight zero 壱 v1.0.0
+
+## 外部3Dアセット
+
+**不使用。** 戦闘機・ヘリ・スターファイター・空母・浮遊島・雲・惑星等の3Dモデル、テクスチャ、HDRIはすべて本プロジェクト内でプロシージャル生成（Three.jsジオメトリ／Canvasテクスチャ／カスタムシェーダー）しています。Poly Pizza／Sketchfab／Quaternius／Poly Haven 等の外部アセットは同梱していません。環境マップはプロシージャル生成した空グラデーション画像を PMREM で変換したもので、外部HDRIではありません。
+
+## ライブラリ（CDN読み込み）
+
+| 名称 | 用途 | ライセンス | 出典 |
+|---|---|---|---|
+| Three.js r128 | WebGL 3D描画 | MIT License | https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js （公式: https://threejs.org/ ） |
+| Google Fonts（Noto Sans JP／Orbitron） | フォント | SIL Open Font License 1.1 | https://fonts.googleapis.com/ |
+
+Three.js は MIT ライセンスのため商用利用・再配布が可能です。本プロジェクトではCDNから読み込むのみで、ライブラリ本体は同梱していません。
+
+## 参考技術（コードの複製なし・手法の参考）
+
+- 断面ロフトによる胴体生成、Extrude＋ベベルによる翼面生成（Three.js標準ジオメトリの応用）
+- Gerstner波による海面変位と解析法線、フレネル反射（一般的な水面シェーダー手法）
+- Rayleigh／Mie散乱を近似したスカイシェーダー（一般的な大気散乱近似）
+- PMREM（Prefiltered Mipmap Radiance Environment Map）によるIBL（Three.js標準機能）
+- アフターバーナーのショックダイヤモンド表現（一般的な排気炎シェーダー手法）
+
+特定のOSSリポジトリのコードを複製・同梱した箇所はありません。
+
+## 名称について
+
+機体名・勢力名はゲーム内の呼称であり、実在の団体・製品との提携を示すものではありません。旧題名に含まれていた商標的表現は新題名「dogfight zero 壱」へ置換済みです（セーブ互換のため内部の保存キーのみ旧文字列を維持していますが、画面には表示されません）。
