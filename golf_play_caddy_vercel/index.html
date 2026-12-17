@@ -3067,6 +3067,12 @@
     let headerParYardPending = false;
     let headerParYardFallbackTimer = null;
     function headerParYardText(hole, holeYard) {
+      // ★ v24.29: 仮座標ホールは呼び出し経路によらず「位置データ未取得」。
+      //   従来は applyHole／refreshHeaderParYard だけが仮座標を見ており、
+      //   KV取込完了後の redrawAfterCloudApply や L/R切替
+      //   (selectGreenSide) がこの関数を直接呼ぶと、仮置きの
+      //   「Par 4 / 153y」がヘッダーに復活していた。
+      if (hole && hole.placeholder) return '位置データ未取得';
       if (headerParYardPending) return 'Par – / –y';
       return `Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? holeYard}y`;
     }
@@ -4486,6 +4492,17 @@
 
       const hole = holeList[currentHoleIndex];
       if (!hole) return;
+
+      // ★ v24.29: 仮座標ホールでは L/R の選択だけを切り替える。仮ティー→
+      //   仮ピンの距離（153y等）をヘッダー・トースト・HUD・マーカーに
+      //   出さない（選択自体は保持され、位置のあるホールで効く）。
+      if (hole.placeholder) {
+        const parElP = document.getElementById('hud-current-hole-par');
+        if (parElP) parElP.innerText = '位置データ未取得';
+        setHudDistanceWaiting();
+        showCalibrationToast(`🟢 ${side}グリーン (${side === 'L' ? 'メイン' : 'サブ'}) に切り替えました（このホールは位置データ未取得）`);
+        return;
+      }
 
       // ★ ティー座標とマーカービジュアルの完全同期
       currentTeeCoord = resolveTeeCoordinate(hole, currentTeeType);
