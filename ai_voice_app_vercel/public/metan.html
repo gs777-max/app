@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0b0e11">
 <link rel="apple-touch-icon" href="./assets/icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f6b5c'/%3E%3Ccircle cx='26' cy='26' r='9' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M18 44h20a8 8 0 0 0 8-8' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>めたんと会話 — AIボイス (v3.9.35)</title>
+<title>めたんと会話 — AIボイス (v3.9.39)</title>
 <style>
   :root{ --bg:#0b0e11; --ink:#e8ecef; --muted:#9aa4ad; --accent:#7fd8c6; --card:#141a1f; --line:#26303a; }
   *{ box-sizing:border-box; }
@@ -56,7 +56,7 @@
 </head>
 <body>
 <header>
-  <div><h1>めたんと会話</h1><div class="sub">20歳前後の明るく元気な若い女性・めたんとライブ会話 — AIボイス v3.9.35</div></div>
+  <div><h1>めたんと会話</h1><div class="sub">20歳前後の明るく元気な若い女性・めたんとライブ会話 — AIボイス v3.9.39</div></div>
   <a href="./sakura.html">サクラと会話</a> <a href="./index.html">メインページへ戻る</a>
 </header>
 <main>
@@ -100,7 +100,7 @@
       <p class="emo-meta">いまの感情: <b id="emoName">ふつう</b> ／ 強さ <b id="emoIntensityVal">100%</b></p>
       <p class="emo-meta" id="emoNote"></p>
     </section>
-    <p class="fineprint">AIボイス v3.9.35 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./sakura.html">サクラと会話</a> <a href="./index.html">メインページへ戻る</a></p>
+    <p class="fineprint">AIボイス v3.9.39 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./sakura.html">サクラと会話</a> <a href="./index.html">メインページへ戻る</a></p>
   </div>
 </main>
 <script src="./assets/wawa-lipsync.umd.js"></script>
@@ -134,9 +134,16 @@
         smile:0.35
       };
 
-      function setViseme(name){
+      function setViseme(name, volume){
         var v = VISEMES[name]; if(!v) return;
-        lip.viseme = name; lip.targetOpen = v.open; lip.targetWide = v.wide;
+        var vol = (typeof volume === 'number' && isFinite(volume)) ? Math.max(0, Math.min(0.8, volume)) : 0.28;
+        // The viseme still comes from the real playback spectrum; the
+        // measured voice strength only scales how far that mouth shape
+        // opens, so a strong vowel opens more than a soft one.
+        var strength = (name === 'sil' || name === 'PP') ? 1 : Math.max(0.74, Math.min(1.14, 0.78 + vol * 0.58));
+        lip.viseme = name;
+        lip.targetOpen = Math.max(0, Math.min(1, v.open * strength));
+        lip.targetWide = Math.max(-1, Math.min(1, v.wide * (0.88 + vol * 0.28)));
         lip.targetPress = (name === 'PP') ? 1 : 0;
       }
 
@@ -236,6 +243,66 @@
       var nod = { imp:0 };
       function triggerNod(strength){ nod.imp = Math.max(nod.imp, strength); }
       var prevLevel = 0;
+      /*FACE_CUE_START*/
+      // Reply-text cues are a small overlay on the selected emotion,
+      // never a replacement for it. They let brows, cheeks, mouth
+      // corners and the head follow what Metan is actually saying.
+      function computeTextCue(text){
+        var t = String(text || '');
+        var cue = { brow:0, inner:0, eye:0, cheek:0, corner:0, grim:0, tilt:0, nod:0, blinkSoon:false };
+        function has(words){ return words.some(function(w){ return t.indexOf(w) >= 0; }); }
+        if(has(['はは','ふふ','笑','嬉し','うれし','楽しい','やった','ありがと','すごい','最高'])){
+          cue.cheek += 0.16; cue.corner += 0.18; cue.eye -= 0.08; cue.brow += 0.05; cue.nod = Math.max(cue.nod, 0.35);
+        }
+        if(has(['えっ','まじ','びっくり','驚','本当','ほんと'])){
+          cue.brow += 0.22; cue.eye += 0.16; cue.cheek += 0.03; cue.tilt += 0.10;
+        }
+        if(has(['ごめん','悲し','寂し','さみし','つらい','しょんぼり'])){
+          cue.inner += 0.20; cue.corner -= 0.16; cue.eye -= 0.08; cue.tilt -= 0.08;
+        }
+        if(has(['照れ','恥ず','好き','ドキ','かわいい','可愛い'])){
+          cue.cheek += 0.14; cue.corner += 0.14; cue.inner += 0.08; cue.eye -= 0.10; cue.tilt += 0.12;
+        }
+        if(has(['怒','むかつ','許さ','ふざけ'])){
+          cue.brow -= 0.20; cue.eye -= 0.10; cue.corner -= 0.12; cue.grim += 0.12;
+        }
+        if(has(['怖','こわ','痛','いたい'])){
+          cue.inner += 0.18; cue.brow += 0.10; cue.eye += 0.10; cue.grim += 0.12; cue.corner -= 0.08;
+        }
+        if(/[！!]/.test(t)){ cue.brow += 0.10; cue.cheek += 0.06; cue.corner += 0.05; cue.nod = Math.max(cue.nod, 0.55); }
+        if(/[？?]/.test(t)){ cue.brow += 0.16; cue.eye += 0.08; cue.tilt += 0.14; }
+        if(/[、,]/.test(t)){ cue.nod = Math.max(cue.nod, 0.22); cue.blinkSoon = true; }
+        if(/[。．.]/.test(t)){ cue.nod = Math.max(cue.nod, 0.38); cue.blinkSoon = true; }
+        if(/…|\.\.\.|〜|~/.test(t)){ cue.inner += 0.08; cue.corner += 0.06; cue.tilt += 0.08; }
+        ['brow','inner','eye','cheek','corner','grim','tilt'].forEach(function(k){
+          cue[k] = Math.max(-0.28, Math.min(0.28, cue[k]));
+        });
+        return cue;
+      }
+      /*FACE_CUE_END*/
+      var speechCueTarget = { brow:0, inner:0, eye:0, cheek:0, corner:0, grim:0, tilt:0 };
+      var speechCueCur = { brow:0, inner:0, eye:0, cheek:0, corner:0, grim:0, tilt:0 };
+      var speechCueAt = 0;
+      function noteReplyText(text){
+        if(!text) return;
+        var cue = computeTextCue(text);
+        var hasCue = false;
+        for(var k in speechCueTarget){
+          if(cue[k]) hasCue = true;
+          // Blend instead of snapping when transcription arrives in
+          // several small chunks.
+          speechCueTarget[k] = speechCueTarget[k] * 0.45 + cue[k] * 0.85;
+        }
+        if(hasCue || cue.nod) speechCueAt = performance.now();
+        if(cue.nod) triggerNod(cue.nod);
+        if(cue.blinkSoon && blink.start < 0 && blink.next - performance.now() > 650)
+          blink.next = performance.now() + 260;
+        if(hasCue && Math.random() < 0.55) triggerMicro();
+      }
+      function clearSpeechCue(){
+        for(var k in speechCueTarget) speechCueTarget[k] = 0;
+        speechCueAt = 0;
+      }
 
 
       var facebox = document.getElementById('facebox');
@@ -546,7 +613,7 @@
         // authored emotion (anger/pain invert the brow nudge:
         // louder = brows lower harder)
         var lvlMod = clampN((lip.level - 0.30) * 0.30, -0.10, 0.16);
-        var browMod = (emoKey === 'anger' || emoKey === 'pain') ? -lvlMod * 0.25 : lvlMod * 0.30;
+        var browMod = ((emoKey === 'anger' || emoKey === 'pain') ? -lvlMod * 0.25 : lvlMod * 0.30) + speechCueCur.brow;
         gl.uniform1f(warpU.open, openEff);
         gl.uniform1f(warpU.wide, wideEff);
         gl.uniform1f(warpU.press, clamp01(lip.press + microCur.press));
@@ -557,14 +624,14 @@
         gl.uniform1f(warpU.smile, clamp01(lip.smile));
         if(warpU.blink) gl.uniform1f(warpU.blink, clamp01(blinkAmt));
         if(warpU.brow) gl.uniform1f(warpU.brow, clampN(emoCur.brow + browMod, -1.1, 1.1));
-        if(warpU.inner) gl.uniform1f(warpU.inner, clampN(emoCur.inner, 0, 1.2));
+        if(warpU.inner) gl.uniform1f(warpU.inner, clampN(emoCur.inner + speechCueCur.inner, 0, 1.2));
         // upper-face grouping: the lids follow the brows by a
         // fraction, so brow and eye can never decouple into the
         // "brows up but eyes dead" mismatch that reads as broken
-        if(warpU.eye) gl.uniform1f(warpU.eye, clampN(emoCur.eye + emoCur.brow * 0.15 + lvlMod * 0.15, -1.0, 1.0));
-        if(warpU.cheek) gl.uniform1f(warpU.cheek, clamp01(emoCur.cheek));
-        if(warpU.corner) gl.uniform1f(warpU.corner, clampN(emoCur.corner, -1.15, 1.15));
-        if(warpU.grim) gl.uniform1f(warpU.grim, clamp01(emoCur.grim + microCur.nose * 0.5));
+        if(warpU.eye) gl.uniform1f(warpU.eye, clampN(emoCur.eye + emoCur.brow * 0.15 + lvlMod * 0.15 + speechCueCur.eye, -1.0, 1.0));
+        if(warpU.cheek) gl.uniform1f(warpU.cheek, clamp01(emoCur.cheek + speechCueCur.cheek + Math.max(0, lip.level - 0.45) * 0.05));
+        if(warpU.corner) gl.uniform1f(warpU.corner, clampN(emoCur.corner + speechCueCur.corner, -1.15, 1.15));
+        if(warpU.grim) gl.uniform1f(warpU.grim, clamp01(emoCur.grim + microCur.nose * 0.5 + speechCueCur.grim));
         if(warpU.blush) gl.uniform1f(warpU.blush, clamp01(emoCur.blush));
         if(warpU.lipTint) gl.uniform1f(warpU.lipTint, clamp01(emoCur.lipTint));
         if(warpU.asymBrow || warpU.asymCorner){
@@ -608,10 +675,15 @@
         if(p >= 1){
           blink.start = -1;
           blink.lastEnd = now;
-          blink.next = now + 3000 + Math.random() * 2800;
+          blink.next = now + 2600 + Math.random() * 3000;
+          blink.dur = 150 + Math.random() * 80;
           return 0;
         }
-        return p < 0.5 ? p * 2 : (1 - p) * 2;
+        // Fast, eased close; slightly slower eased opening. This reads
+        // as an eyelid, not a linear shutter.
+        if(p < 0.38){ var q = p / 0.38; return q * q * (3 - 2 * q); }
+        if(p < 0.48) return 1;
+        var r = (p - 0.48) / 0.52; return 1 - r * r * (3 - 2 * r);
       }
 
       function tick(){
@@ -658,6 +730,16 @@
             microCur[mk] = approach(microCur[mk], mv, mv > microCur[mk] ? 55 : 150, dt);
           }
           if(microImp && now - microT0 >= microDur + 250) microImp = null;
+          // Reply cues ease in quickly, then settle back to the chosen
+          // emotion. After speech ends the whole overlay returns to 0.
+          if(!lip.speaking && now - speechCueAt > 700) clearSpeechCue();
+          else if(now - speechCueAt > 1800){
+            for(var ck in speechCueTarget) speechCueTarget[ck] *= Math.exp(-dt / 850);
+          }
+          for(var sk in speechCueCur){
+            var sTgt = speechCueTarget[sk] || 0;
+            speechCueCur[sk] = approach(speechCueCur[sk], sTgt, Math.abs(sTgt) > Math.abs(speechCueCur[sk]) ? 130 : 380, dt);
+          }
           // head nod: clause triggers set the impulse; loud
           // onsets add a smaller one; it decays over ~240ms
           if(lip.speaking && prevLevel <= 0.55 && lip.level > 0.55) triggerNod(0.5);
@@ -705,10 +787,17 @@
             var tx = (Math.sin(t * 0.19) * 0.07 + Math.sin(t * 0.073 + 1.7) * 0.05) * amp;
             var ty = (-br * 0.055 * breathAmp + lip.level * 0.035) * amp + nod.imp * 0.16 * ampBase;
             var rz = (Math.sin(t * 0.15 + 0.5) * 0.13 + Math.sin(t * 0.041) * 0.10) * amp
-                   + emoCur.tilt * 1.15
+                   + emoCur.tilt * 1.15 + speechCueCur.tilt * 1.35
                    + (emoCur.tremble > 0.02 ? Math.sin(t * 31) * 0.22 * emoCur.tremble * ampBase : 0);
             facebox.style.transform = 'translate(-50%,-50%) translate(' + tx.toFixed(3) + '%,' + ty.toFixed(3) +
               '%) rotate(' + rz.toFixed(3) + 'deg) scale(' + sc.toFixed(4) + ')';
+            if(faceImg){
+              // No-WebGL fallback: keep a restrained whole-face response
+              // to the same viseme/level/cue state instead of freezing.
+              faceImg.style.transform = warpReady ? '' :
+                'translateY(' + (lip.open * 0.32 + speechCueCur.tilt * 0.18).toFixed(3) + '%) scale(' +
+                (1 + lip.open * 0.006 + lip.level * 0.002).toFixed(4) + ')';
+            }
           }
         }catch(e){ /* keep loop alive */ }
       }
@@ -727,22 +816,29 @@
           if(!wawa) return;
           try{ wawa.processAudio(); }catch(e){ return; }
           var v = String(wawa.viseme || 'viseme_sil').replace('viseme_', '');
-          if(VISEMES[v]) setViseme(v);
           var vol = (wawa.features && typeof wawa.features.volume === 'number') ? wawa.features.volume : 0;
+          var centroid = (wawa.features && typeof wawa.features.centroid === 'number') ? wawa.features.centroid : 0;
+          // If the classifier briefly says silence during clearly
+          // audible playback, use the spectrum (not amplitude alone)
+          // to choose a conservative vowel shape.
+          if(v === 'sil' && lip.speaking && vol > 0.20){
+            v = centroid < 900 ? 'O' : (centroid < 1900 ? 'aa' : (centroid < 3200 ? 'E' : 'I'));
+          }
+          if(VISEMES[v]) setViseme(v, vol);
           lip.targetLevel = Math.min(1, vol * 2.4);
           // live audio drives the same dynamic layer: louder
           // passages raise the emotion envelope a little, and a
           // strong open vowel can carry a micro-expression
           emoEnv.target = 0.95 + Math.min(0.25, vol * 0.3);
           if(v === 'aa' && vol > 0.5 && Math.random() < 0.3) triggerMicro();
-        }, 40);
+        }, 25);
       }
       function stopWawaPoll(){
         if(wawaTimer){ clearInterval(wawaTimer); wawaTimer = null; }
       }
       function idleMouth(){
         stopWawaPoll(); setViseme('sil'); lip.targetLevel = 0; lip.speaking = false;
-        emoEnv.target = 1;
+        emoEnv.target = 1; clearSpeechCue();
       }
 
 
@@ -799,6 +895,7 @@
          v3.9.30: めたん会話ページにファビコン（rel=icon／apple-touch-icon）が無く、ブラウザのタブに汎用アイコンが表示され /favicon.ico が404になっていた不具合を修正。メインページ（index.html）・サクラ会話ページ（v3.9.29）と同じアイコンリンクを head に追加。音声パラメータは変更なし。
          v3.9.35: 会話ボタン（開始／終了／再接続）と字幕・ログを、顔・感情の2セクションの下から顔・状態表示のすぐ下へ移動（サクラ v3.9.34 と同じ修正）。スマホで開始ボタンが画面外にあり、押した後の状態表示（準備中・エラー）も見えなかった問題を修正。ID・ロジック・音声パラメータは変更なし。
          v3.9.32: めたん会話ページに meta description が無く、検索結果や共有時の説明文が空になっていたため追加（メインページ・サクラ会話ページ v3.9.31 には有り）。表示・動作・音声パラメータは変更なし。
+         v3.9.39: 返答文の内容・句読点と実音声のビセーム／強弱／スペクトルから、口・顎・眉・目・頬・口角・小さな頭の動きを滑らかに連動。まばたきを非対称イージングにし、発話後は選択感情へ穏やかに戻る。WebGL不可時も最低限の顔の動きを維持。音声チェーンとGoogle Liveモデルは変更なし。
          同じ仕組み: POST /api/token でエフェメラルトークンを取り、
          wss BidiGenerateContentConstrained に WebSocket 接続する。
          生キーはブラウザに持たない。声は Gemini プリビルト音声 Laomedeia (upbeat・明るく元気)。
@@ -873,6 +970,7 @@
           box.appendChild(S._aiTextEl);
         }
         S._aiTextEl.textContent += text;
+        noteReplyText(text);
         var box2 = $('transcript'); if(box2){ capChildren(box2); box2.scrollTop = box2.scrollHeight; }
       }
       function finalizeAiText(){ S._aiTextEl = null; }
@@ -1077,7 +1175,9 @@
       }
       function buildSystemInstructionText(){
         var emoJa = EMO_JA[emoKey] || 'ふつう';
-        return METAN_PERSONA + '\n現在の感情: ' + emoJa + ' (強度: ' + emotionIntensity() + '%)\n1〜2文で短く日本語で返答してください。';
+        return METAN_PERSONA +
+          '\n絶対条件: 必ず明るく自然な若い女性の声で話してください。男性の声、低い男声、年配に聞こえる声は絶対に使わず、男性として振る舞ったり俺・僕などの男性一人称を使ったりしないでください。' +
+          '\n現在の感情: ' + emoJa + ' (強度: ' + emotionIntensity() + '%)\n1〜2文で短く日本語で返答してください。';
       }
       function buildSetupMessage(){
         var setup = {
@@ -1162,7 +1262,7 @@
               }
               S.isAiSpeaking = false; S.aiTurnActive = false;
               lip.speaking = false; ttsSpeaking = false;
-              setViseme('sil'); lip.targetLevel = 0;
+              setViseme('sil'); lip.targetLevel = 0; clearSpeechCue();
               S._bargeInConfirmed = false;
               if(S.isConnected) setStatus('話せます');
             };
@@ -1178,7 +1278,7 @@
         if(S.audioCtx) S.nextStartTime = S.audioCtx.currentTime;
         S.isAiSpeaking = false; S.aiTurnActive = false;
         lip.speaking = false; ttsSpeaking = false;
-        setViseme('sil'); lip.targetLevel = 0;
+        setViseme('sil'); lip.targetLevel = 0; clearSpeechCue();
         S._turnCompleteSeen = false;
         if(S._aiTurnEndTimer){ clearTimeout(S._aiTurnEndTimer); S._aiTurnEndTimer = null; }
         S.suppressAiAudio = true;
@@ -1348,7 +1448,9 @@
 
       function selectEmotion(key){
         if(!EMOTIONS[key]) return;
+        clearSpeechCue();
         applyEmotion(key);
+        triggerMicro();
         syncEmoUI();
         var p = EMOTIONS[key];
         setNote('「' + p.name + '」に設定しました（強さ ' + emotionIntensity() + '%' + (p.maxed ? '＝最大固定' : '') + '）。顔はすぐ反映されます。');
@@ -1375,7 +1477,7 @@
       }
 
       window.addEventListener('DOMContentLoaded', async function(){
-        logLine('めたんと会話 v3.9.35 を起動しました');
+        logLine('めたんと会話 v3.9.39 を起動しました');
         buildEmoGrid();
         applyLids(FACES[faceKey]);
         document.querySelectorAll('#faceGrid .face-btn').forEach(function(b){
