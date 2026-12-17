@@ -1362,6 +1362,14 @@
       activeFlightAnim: null
     };
 
+    // 「理想値を適用」の undo は、その番手・その文脈でのみ有効 (2026-12-18)。
+    // 番手切替・プリセット・履歴復元の後に古いスナップショットを書き戻すと、
+    // 別番手にドライバーの AoA/ロフト等が入ってしまうため、文脈が変わったら消す。
+    function clearIdealUndo() {
+      state.previousBeforeIdeal = null;
+      document.getElementById('btn-undo-ideal')?.classList.add('hidden');
+    }
+
     // ----------------------------------------------------------------------------
     // PHYSICS MODEL — SOURCES & CALIBRATION NOTES (verified 2026-11-19)
     // 弾道モデルの係数は下記の公開文献に校正している。数値を変える際はここも更新すること。
@@ -3514,19 +3522,24 @@
       if (!stored || typeof stored !== 'object') return null;
       const p = stored.params || {};
       const num = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+      // 保存値が壊れている・改変されている場合に範囲外の値がそのまま入らないよう、
+      // 入力UIと同じ範囲にクランプする (2026-12-18。従来は無クランプで、表示と
+      // スライダーが食い違ったり異常な飛距離になったりした)
+      const cl = (v, fallback, lo, hi) => Math.max(lo, Math.min(hi, num(v, fallback)));
       const params = {
         club: (typeof p.club === 'string' && CLUBS[p.club]) ? p.club : '1W',
-        chs: num(p.chs, 44.4), aoa: num(p.aoa, 0), clubPath: num(p.clubPath, 0),
-        faceAngle: num(p.faceAngle, 0), dynamicLoft: num(p.dynamicLoft, 13),
-        dynamicLie: num(p.dynamicLie, 56), impactOffset: num(p.impactOffset, 0),
-        impactHeight: num(p.impactHeight, 0),
+        chs: cl(p.chs, 44.4, 25, 62), aoa: cl(p.aoa, 0, -10, 10),
+        clubPath: cl(p.clubPath, 0, -15, 15), faceAngle: cl(p.faceAngle, 0, -15, 15),
+        dynamicLoft: cl(p.dynamicLoft, 13, 4, 56), dynamicLie: cl(p.dynamicLie, 56, 35, 65),
+        impactOffset: cl(p.impactOffset, 0, -24, 24), impactHeight: cl(p.impactHeight, 0, -18, 18),
         // 環境が保存されていない旧データは標準環境 (20°C・無風・ρ1.204) で
         // 再計算する (従来の表示と同一)。連動の記録がない旧データは保存済み
         // ロフトをそのまま使うためOFF扱いにする。
         autoCoupleLoft: p.autoCoupleLoft === true,
-        tempC: num(p.tempC, 20.0), pressureHpa: num(p.pressureHpa, 1013.25),
-        altitudeM: num(p.altitudeM, 25), airDensity: num(p.airDensity, 1.204),
-        windSpeedMs: num(p.windSpeedMs, 0.0), windDirDeg: num(p.windDirDeg, 180)
+        tempC: cl(p.tempC, 20.0, -30, 50), pressureHpa: cl(p.pressureHpa, 1013.25, 700, 1100),
+        altitudeM: cl(p.altitudeM, 25, -500, 4000), airDensity: cl(p.airDensity, 1.204, 0.5, 1.6),
+        windSpeedMs: cl(p.windSpeedMs, 0.0, 0, 20),
+        windDirDeg: ((Math.round(num(p.windDirDeg, 180)) % 360) + 360) % 360
       };
       const merged = { ...state, ...params };
       return {
@@ -3534,7 +3547,8 @@
         label: (typeof stored.label === 'string' && stored.label) ? stored.label : `保存ショット #${index + 1}`,
         params,
         shot: calculateShotPhysics(merged),
-        color: (typeof stored.color === 'string' && stored.color) ? stored.color : SHOT_COLORS[index % SHOT_COLORS.length],
+        // 色は style 属性にそのまま入るため #rrggbb 形式のみ受け付ける (2026-12-18)
+        color: (typeof stored.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(stored.color)) ? stored.color : SHOT_COLORS[index % SHOT_COLORS.length],
         visible: stored.visible !== false,
         createdAt: stored.createdAt || null
       };
@@ -3620,6 +3634,12 @@
       updateHistoryPersistenceNote();
     }
 
+    // 履歴ラベルは innerHTML に入るためエスケープする (2026-12-18)。
+    // 保存データが壊れていると表示崩れ・意図しない要素注入の原因になる。
+    function escapeHistoryText(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
     function renderShotHistorySidebar() {
       const container = document.getElementById('shot-history-container');
       const legendList = document.getElementById('legend-history-list');
@@ -3673,7 +3693,7 @@
           <div class="flex items-center gap-2.5">
             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${item.color}"></span>
             <div>
-              <div class="text-sm font-extrabold font-num text-white"><span class="text-[10px] font-bold text-[#ff7a33] bg-[#ff621a]/15 border border-[#ff621a]/40 rounded px-1 py-px mr-1 align-middle">${(item.params && item.params.club) || '1W'}</span>${s.carryYards.toFixed(1)} <span class="text-xs font-normal text-gray-300">yds</span> <span class="text-[10px] text-gray-400 font-normal ml-1">${item.label || ''}</span>${isBest ? '<span class="text-[10px] font-bold text-amber-300 ml-1">★ ベスト</span>' : ''}</div>
+              <div class="text-sm font-extrabold font-num text-white"><span class="text-[10px] font-bold text-[#ff7a33] bg-[#ff621a]/15 border border-[#ff621a]/40 rounded px-1 py-px mr-1 align-middle">${(item.params && item.params.club) || '1W'}</span>${s.carryYards.toFixed(1)} <span class="text-xs font-normal text-gray-300">yds</span> <span class="text-[10px] text-gray-400 font-normal ml-1">${escapeHistoryText(item.label || '')}</span>${isBest ? '<span class="text-[10px] font-bold text-amber-300 ml-1">★ ベスト</span>' : ''}</div>
               <div class="text-[10px] text-gray-300 font-num">HS ${s.chs.toFixed(1)} | ${s.spinRate}rpm | トータル ${s.totalYards.toFixed(1)}y | ${sideLabel}</div>
             </div>
           </div>
@@ -3686,6 +3706,7 @@
         row.addEventListener('click', (e) => {
           if (e.target.classList.contains('shot-vis-toggle') || e.target.closest('.shot-delete-btn')) return;
           Object.assign(state, item.params);
+          clearIdealUndo(); // 別ショットの復元後は理想値 undo を無効化 (2026-12-18)
           // 復元した環境・ロフト連動を入力UIにも反映する (2026-12-14)
           const chkAutoLoft = document.getElementById('chk-auto-loft');
           if (chkAutoLoft) chkAutoLoft.checked = !!state.autoCoupleLoft;
@@ -3723,7 +3744,7 @@
           lItem.innerHTML = `
             <span class="flex items-center gap-1.5 truncate">
               <span class="w-3 h-1 rounded-full shrink-0" style="background:${item.color}"></span>
-              <span class="truncate">${item.label || `${s.carryYards.toFixed(0)}y (${sideLabel})`}</span>
+              <span class="truncate">${escapeHistoryText(item.label || `${s.carryYards.toFixed(0)}y (${sideLabel})`)}</span>
             </span>
             <input type="checkbox" ${item.visible ? 'checked' : ''} class="rounded bg-[#18191c] border-gray-500 text-[#f26522] w-3 h-3 shrink-0" />
           `;
@@ -3835,6 +3856,7 @@
         const cfg = PRESET_CONFIGS[btn.dataset.preset];
         if (!cfg) return;
         Object.assign(state, cfg);
+        clearIdealUndo(); // プリセット適用後は理想値 undo を無効化 (2026-12-18)
         // プリセットのロフトを連動式で上書きしないよう、チェック表示も合わせる
         // (2026-12-15: 画像2は連動ONのままだとロフト17.4°→9.4°・キャリー約39y減)
         const chkPill = document.getElementById('chk-auto-loft');
@@ -3857,6 +3879,7 @@
       const cfg = PRESET_CONFIGS[e.target.value];
       if (!cfg) return;
       Object.assign(state, cfg);
+      clearIdealUndo(); // プリセット適用後は理想値 undo を無効化 (2026-12-18)
       const chk = document.getElementById('chk-auto-loft');
       if (chk) chk.checked = !!state.autoCoupleLoft;
       document.querySelectorAll('.preset-pill').forEach(p => {
@@ -4007,6 +4030,7 @@
       const expAoa = swingBaseAoa === null ? null
         : Math.max(-10, Math.min(10, +(swingBaseAoa + oldSpec.typAoA).toFixed(1)));
       if (expAoa === null || state.aoa !== expAoa) swingBaseAoa = state.aoa - oldSpec.typAoA;
+      clearIdealUndo(); // 番手が変わったら理想値 undo を無効化 (2026-12-18)
       state.club = nextClub;
       state.chs = Math.max(25, Math.min(62, +(swingBaseChs * spec.chsK).toFixed(1)));
       state.aoa = Math.max(-10, Math.min(10, +(swingBaseAoa + spec.typAoA).toFixed(1)));
@@ -4379,7 +4403,9 @@
 
     // Apply Ideal + Undo Snapshot
     document.getElementById('btn-apply-ideal')?.addEventListener('click', () => {
-      state.previousBeforeIdeal = {
+      // 理想値を続けて適用しても、undo 先は最初の適用前に保つ (2026-12-18。
+      // 従来は2回目でスナップショットが理想値で上書きされ、元に戻れなかった)
+      if (!state.previousBeforeIdeal) state.previousBeforeIdeal = {
         clubPath: state.clubPath,
         faceAngle: state.faceAngle,
         aoa: state.aoa,
