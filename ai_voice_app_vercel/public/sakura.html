@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#0b0e11">
 <link rel="apple-touch-icon" href="./assets/icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f6b5c'/%3E%3Ccircle cx='26' cy='26' r='9' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M18 44h20a8 8 0 0 0 8-8' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>サクラと会話 — AIボイス (v3.9.34)</title>
+<title>サクラと会話 — AIボイス (v3.9.36)</title>
 <style>
   :root{ --bg:#0b0e11; --ink:#e8ecef; --muted:#9aa4ad; --accent:#7fd8c6; --card:#141a1f; --line:#26303a; --gold:#c9a86a; }
   *{ box-sizing:border-box; }
@@ -46,6 +46,11 @@
   #btnStart{ background:var(--accent); color:#06231d; }
   #btnStop{ background:#3a2b2b; color:#ffd9d9; }
   #btnReconnect{ background:#22303c; color:var(--ink); border:1px solid var(--line); }
+  .camera-row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  #btnCamera{ padding:9px 15px; border-radius:999px; background:#22303c; color:var(--ink); border:1px solid var(--gold); font-size:.92rem; font-weight:700; cursor:pointer; }
+  #btnCamera[aria-pressed="true"]{ background:#2a2416; color:#e8d9b0; }
+  #cameraStatus{ color:var(--muted); font-size:.84rem; line-height:1.45; }
+  #cameraVideo{ position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
   .transcript{ min-height:90px; max-height:260px; overflow:auto; font-size:.95rem; line-height:1.7; }
   .transcript div{ margin:6px 0; }
   .tr-user{ color:#bcd7ff; }
@@ -66,7 +71,7 @@
 </head>
 <body>
 <header>
-  <div><h1 id="pageH1">サクラと会話</h1><div class="sub" id="pageSub">19歳の女性・サクラとライブ会話 — AIボイス v3.9.34</div></div>
+  <div><h1 id="pageH1">サクラと会話</h1><div class="sub" id="pageSub">19歳の女性・サクラとライブ会話 — AIボイス v3.9.36</div></div>
   <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a>
 </header>
 <main>
@@ -91,6 +96,11 @@
         <button class="big" id="btnStart" type="button">会話をはじめる</button>
         <button class="big" id="btnStop" type="button" style="display:none">会話を終える</button>
         <button class="big" id="btnReconnect" type="button" hidden>声に反映（再接続）</button>
+      </div>
+      <div class="camera-row" id="cameraRow">
+        <button id="btnCamera" type="button" aria-pressed="false">カメラで表情に反応</button>
+        <span id="cameraStatus" aria-live="polite">任意です。画像は記録・送信しません。</span>
+        <video id="cameraVideo" autoplay muted playsinline aria-hidden="true"></video>
       </div>
       <div class="transcript" id="transcript" aria-live="polite"></div>
       <div class="log" id="log"></div>
@@ -117,7 +127,7 @@
       <p class="emo-meta">いまの感情: <b id="emoName">ふつう</b> ／ 強さ <b id="emoIntensityVal">100%</b></p>
       <p class="emo-meta" id="emoNote"></p>
     </section>
-    <p class="fineprint">AIボイス v3.9.34 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a></p>
+    <p class="fineprint">AIボイス v3.9.36 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./metan.html">めたんと会話</a> <a href="./index.html">メインページへ戻る</a></p>
   </div>
 </main>
 <script src="./assets/wawa-lipsync.umd.js"></script>
@@ -253,6 +263,7 @@
       var nod = { imp:0 };
       function triggerNod(strength){ nod.imp = Math.max(nod.imp, strength); }
       var prevLevel = 0;
+      var camReact = { smile:0, sad:0, smileTarget:0, sadTarget:0, nod:0 };
 
 
       var facebox = document.getElementById('facebox');
@@ -813,16 +824,16 @@
         // corner used to be fed in here AS WELL AS through
         // uCorner, so every smile/frown was applied twice and
         // the mouth twisted — the double application is removed.
-        gl.uniform1f(warpU.smile, clamp01(lip.smile));
+        gl.uniform1f(warpU.smile, clamp01(lip.smile + camReact.smile * 0.25));
         if(warpU.blink) gl.uniform1f(warpU.blink, clamp01(blinkAmt));
         if(warpU.brow) gl.uniform1f(warpU.brow, clampN(emoCur.brow + browMod, -1.1, 1.1));
-        if(warpU.inner) gl.uniform1f(warpU.inner, clampN(emoCur.inner, 0, 1.2));
+        if(warpU.inner) gl.uniform1f(warpU.inner, clampN(emoCur.inner + camReact.sad * 0.25, 0, 1.2));
         // upper-face grouping: the lids follow the brows by a
         // fraction, so brow and eye can never decouple into the
         // "brows up but eyes dead" mismatch that reads as broken
-        if(warpU.eye) gl.uniform1f(warpU.eye, clampN(emoCur.eye + emoCur.brow * 0.15 + lvlMod * 0.15, -1.0, 1.0));
-        if(warpU.cheek) gl.uniform1f(warpU.cheek, clamp01(emoCur.cheek));
-        if(warpU.corner) gl.uniform1f(warpU.corner, clampN(emoCur.corner, -1.15, 1.15));
+        if(warpU.eye) gl.uniform1f(warpU.eye, clampN(emoCur.eye + emoCur.brow * 0.15 + lvlMod * 0.15 - camReact.smile * 0.08 - camReact.sad * 0.12, -1.0, 1.0));
+        if(warpU.cheek) gl.uniform1f(warpU.cheek, clamp01(emoCur.cheek + camReact.smile * 0.18));
+        if(warpU.corner) gl.uniform1f(warpU.corner, clampN(emoCur.corner + camReact.smile * 0.28 - camReact.sad * 0.22, -1.15, 1.15));
         if(warpU.grim) gl.uniform1f(warpU.grim, clamp01(emoCur.grim + microCur.nose * 0.5));
         if(warpU.blush) gl.uniform1f(warpU.blush, clamp01(emoCur.blush));
         if(warpU.lipTint) gl.uniform1f(warpU.lipTint, clamp01(emoCur.lipTint));
@@ -834,7 +845,7 @@
           if(warpU.asymCorner) gl.uniform1f(warpU.asymCorner, clampN(asymBase * 0.9 + wander * 0.7, -0.12, 0.12));
         }
         if(warpU.gazeX) gl.uniform1f(warpU.gazeX, clampN(gaze.x, -1, 1));
-        if(warpU.gazeY) gl.uniform1f(warpU.gazeY, clampN(gaze.y, -1, 1));
+        if(warpU.gazeY) gl.uniform1f(warpU.gazeY, clampN(gaze.y + camReact.sad * 0.25, -1, 1));
         if(warpU.microBrow) gl.uniform1f(warpU.microBrow, clampN(microCur.brow, -0.4, 0.4));
         if(warpU.microCheek) gl.uniform1f(warpU.microCheek, clamp01(microCur.cheek));
         gl.drawElements(gl.TRIANGLES, warpU.count, gl.UNSIGNED_SHORT, 0);
@@ -922,6 +933,9 @@
           if(lip.speaking && prevLevel <= 0.55 && lip.level > 0.55) triggerNod(0.5);
           prevLevel = lip.level;
           nod.imp = approach(nod.imp, 0, 240, dt);
+          camReact.smile = approach(camReact.smile, lip.speaking ? 0 : camReact.smileTarget, 260, dt);
+          camReact.sad = approach(camReact.sad, lip.speaking ? 0 : camReact.sadTarget, 420, dt);
+          camReact.nod = approach(camReact.nod, 0, 280, dt);
 
           // blink: the same ~170ms linear close-and-open as
           // before — only what the cover value drives has
@@ -962,7 +976,7 @@
             var br = Math.sin(t * 1.08 + Math.sin(t * 0.21) * 0.7);
             var sc = 1.012 + br * 0.0032 * amp * breathAmp + lip.level * 0.0012 + leanF + nod.imp * 0.002;
             var tx = (Math.sin(t * 0.19) * 0.07 + Math.sin(t * 0.073 + 1.7) * 0.05) * amp + faceShiftX;
-            var ty = (-br * 0.055 * breathAmp + lip.level * 0.035) * amp + nod.imp * 0.16 * ampBase;
+            var ty = (-br * 0.055 * breathAmp + lip.level * 0.035) * amp + nod.imp * 0.16 * ampBase + camReact.nod * 1.1 * ampBase;
             var rz = (Math.sin(t * 0.15 + 0.5) * 0.13 + Math.sin(t * 0.041) * 0.10) * amp
                    + emoCur.tilt * 1.15
                    + (emoCur.tremble > 0.02 ? Math.sin(t * 31) * 0.22 * emoCur.tremble * ampBase : 0);
@@ -1067,6 +1081,7 @@
          v3.9.29: サクラ会話ページにファビコン（rel=icon／apple-touch-icon）が無く、ブラウザのタブに汎用アイコンが表示され /favicon.ico が404になっていた不具合を修正。メインページ（index.html）と同じアイコンリンクを head に追加。音声パラメータは変更なし。
          v3.9.31: サクラ会話ページに meta description が無く、検索結果や共有時の説明文が空になっていたため追加（メインページには有り）。表示・動作・音声パラメータは変更なし。
          v3.9.34: 会話ボタン（開始／終了／再接続）と字幕・ログを、キャラ・顔・感情の3セクションの下から顔・状態表示のすぐ下へ移動。スマホで開始ボタンが画面外にあり、押した後の状態表示（準備中・エラー）も見えなかった問題を修正。ID・ロジック・音声パラメータは変更なし。
+         v3.9.36: サクラ限定のカメラ表情反応プロトタイプ。既定OFF、明示操作と許可時のみMediaPipeを遅延読込して端末内で笑顔・うなずき・視線そらしを判定し、控えめに反応。カメラ画像・ランドマーク・表情値は記録・保存・送信しない。発話中は口パク優先。Google Live・音声パラメータは変更なし。
          v3.9.33: サクラ会話ページに OG タグ（og:title／og:description／og:type／og:url）が無く、URL共有時のプレビューが空になっていたため追加（メインページには有り）。表示・動作・音声パラメータは変更なし。
          同じ仕組み: POST /api/token でエフェメラルトークンを取り、
          wss BidiGenerateContentConstrained に WebSocket 接続する。
@@ -1232,9 +1247,9 @@
         var cn = document.getElementById('charName'); if(cn) cn.textContent = c.name;
         var cd = document.getElementById('charDesc'); if(cd) cd.textContent = c.desc;
         var h1 = document.getElementById('pageH1'); if(h1) h1.textContent = c.short + 'と会話';
-        var sb = document.getElementById('pageSub'); if(sb) sb.textContent = c.sub + ' — AIボイス v3.9.34';
+        var sb = document.getElementById('pageSub'); if(sb) sb.textContent = c.sub + ' — AIボイス v3.9.36';
         var pg = document.getElementById('pageGuide'); if(pg) pg.textContent = '「会話をはじめる」を押してマイクで話しかけると、' + c.short + 'が声で返答します。キャラクター・顔・感情モードは下で選べます（会話中も変更できます）。';
-        document.title = c.short + 'と会話 — AIボイス (v3.9.34)';
+        document.title = c.short + 'と会話 — AIボイス (v3.9.36)';
         var st = document.getElementById('stageBox'); if(st) st.setAttribute('aria-label', c.name + 'の顔');
         if(faceImg) faceImg.alt = c.name + 'の写真';
         // v3.9.13: the Sakura face section stays visible: it is the return path to
@@ -1246,6 +1261,8 @@
         else { styleTab = ''; }
         buildStyleTabs();
         buildCharGrid();
+        var cr = document.getElementById('cameraRow'); if(cr) cr.hidden = charId !== 'sakura';
+        if(charId !== 'sakura') stopCameraReaction('サクラのときだけ使えます。画像は記録・送信しません。');
       }
       function selectCharacter(id){
         var c = CHARACTERS[id]; if(!c) return;
@@ -1823,8 +1840,150 @@
         });
       }
 
+
+      /* ---- v3.9.36 Sakura-only camera reaction (opt-in, on-device) ----
+         Privacy: the camera stream is handed only to MediaPipe in this
+         page. No frame, landmark or expression value is stored, logged
+         or sent by this app. Only the pinned library/model are fetched,
+         and only after the user presses the camera button.
+         MediaPipe Tasks Vision 0.10.14, Apache License 2.0. */
+      /*CAMERA_LOGIC_START*/
+      function createCameraReactionState(){
+        return { smile:0, away:0, awaySince:0, samples:[], lastNod:-10000 };
+      }
+      function cameraScores(categories, landmarks){
+        var m = {};
+        (categories || []).forEach(function(c){ m[c.categoryName] = c.score || 0; });
+        function v(k){ return m[k] || 0; }
+        var smile = (v('mouthSmileLeft') + v('mouthSmileRight')) / 2;
+        var gazeAway = Math.max(
+          (v('eyeLookOutLeft') + v('eyeLookInRight')) / 2,
+          (v('eyeLookInLeft') + v('eyeLookOutRight')) / 2);
+        var turn = 0, noseY = null;
+        if(landmarks && landmarks[1] && landmarks[234] && landmarks[454]){
+          noseY = landmarks[1].y;
+          var left = Math.abs(landmarks[1].x - landmarks[234].x);
+          var right = Math.abs(landmarks[454].x - landmarks[1].x);
+          if(left + right > 0.01) turn = Math.abs(left / (left + right) - 0.5) * 2;
+        }
+        return { smile:smile, away:Math.max(gazeAway, turn * 0.85), noseY:noseY };
+      }
+      function updateCameraReaction(st, input, now){
+        if(!input || !input.face){
+          st.awaySince = 0; st.samples = [];
+          return { smileTarget:0, sadTarget:0, nod:false, status:'顔が見えるとサクラが反応します。画像は記録・送信しません。' };
+        }
+        st.smile += ((input.smile || 0) - st.smile) * 0.35;
+        st.away += ((input.away || 0) - st.away) * 0.30;
+        if(st.away > 0.42){ if(!st.awaySince) st.awaySince = now; }
+        else st.awaySince = 0;
+        var nod = false;
+        if(typeof input.noseY === 'number'){
+          st.samples.push({ t:now, y:input.noseY });
+          st.samples = st.samples.filter(function(x){ return now - x.t <= 800; });
+          if(st.samples.length >= 4 && now - st.lastNod > 1800){
+            var peak = st.samples[0], pi = 0;
+            st.samples.forEach(function(x,i){ if(x.y > peak.y){ peak = x; pi = i; } });
+            var first = st.samples[0], last = st.samples[st.samples.length - 1];
+            if(pi > 0 && pi < st.samples.length - 1 && peak.y - first.y > 0.014 && peak.y - last.y > 0.010){
+              nod = true; st.lastNod = now; st.samples = [];
+            }
+          }
+        }
+        if(input.speaking) return { smileTarget:0, sadTarget:0, nod:false, status:'カメラ反応中です。画像は記録・送信しません。' };
+        var sad = (st.awaySince && now - st.awaySince >= 900) ? 0.75 : 0;
+        var smile = sad ? 0 : Math.max(0, Math.min(1, (st.smile - 0.32) / 0.38));
+        return { smileTarget:smile, sadTarget:sad, nod:nod,
+          status: sad ? '目をそらしたことに気づいています。画像は記録・送信しません。'
+                : smile > 0.15 ? '笑顔に反応しています。画像は記録・送信しません。'
+                : 'カメラ反応中です。画像は記録・送信しません。' };
+      }
+      /*CAMERA_LOGIC_END*/
+      var cameraStream = null, cameraTimer = null, cameraLandmarker = null;
+      var cameraState = createCameraReactionState(), cameraStarting = false;
+      function setCameraStatus(txt){ var el = $('cameraStatus'); if(el) el.textContent = txt; }
+      function stopCameraReaction(message){
+        if(cameraTimer){ clearTimeout(cameraTimer); cameraTimer = null; }
+        if(cameraStream){ cameraStream.getTracks().forEach(function(t){ t.stop(); }); cameraStream = null; }
+        var video = $('cameraVideo'); if(video) video.srcObject = null;
+        cameraState = createCameraReactionState();
+        camReact.smileTarget = 0; camReact.sadTarget = 0; cameraStarting = false;
+        var b = $('btnCamera');
+        if(b){ b.textContent = 'カメラで表情に反応'; b.setAttribute('aria-pressed','false'); b.disabled = false; }
+        if(message) setCameraStatus(message);
+      }
+      async function loadCameraLandmarker(){
+        if(cameraLandmarker) return cameraLandmarker;
+        var mod = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+        var vision = await mod.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+        var options = function(delegate){ return {
+          baseOptions:{ modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate:delegate },
+          runningMode:'VIDEO', numFaces:1, outputFaceBlendshapes:true
+        }; };
+        try{ cameraLandmarker = await mod.FaceLandmarker.createFromOptions(vision, options('GPU')); }
+        catch(e){ cameraLandmarker = await mod.FaceLandmarker.createFromOptions(vision, options('CPU')); }
+        return cameraLandmarker;
+      }
+      function cameraLoop(){
+        if(!cameraStream || !cameraLandmarker) return;
+        try{
+          var video = $('cameraVideo');
+          if(video && video.readyState >= 2 && charId === 'sakura' && !document.hidden){
+            var now = performance.now();
+            var result = cameraLandmarker.detectForVideo(video, now);
+            var landmarks = result && result.faceLandmarks && result.faceLandmarks[0];
+            var shapes = result && result.faceBlendshapes && result.faceBlendshapes[0];
+            var input = { face:!!landmarks, speaking:lip.speaking };
+            if(landmarks){
+              var scores = cameraScores(shapes ? shapes.categories : [], landmarks);
+              input.smile = scores.smile; input.away = scores.away; input.noseY = scores.noseY;
+            }
+            var out = updateCameraReaction(cameraState, input, now);
+            camReact.smileTarget = out.smileTarget; camReact.sadTarget = out.sadTarget;
+            if(out.nod){ camReact.nod = 1; triggerNod(0.65); }
+            setCameraStatus(out.status);
+          }
+        }catch(e){
+          stopCameraReaction('カメラ反応を止めました。会話はそのまま使えます。');
+          return;
+        }
+        cameraTimer = setTimeout(cameraLoop, 140);
+      }
+      async function startCameraReaction(){
+        if(cameraStream){ stopCameraReaction('任意です。画像は記録・送信しません。'); return; }
+        if(cameraStarting || charId !== 'sakura') return;
+        if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+          setCameraStatus('この端末ではカメラを使えません。会話はそのまま使えます。'); return;
+        }
+        cameraStarting = true;
+        var b = $('btnCamera'); if(b) b.disabled = true;
+        setCameraStatus('カメラを準備しています。画像は記録・送信しません。');
+        try{
+          cameraStream = await navigator.mediaDevices.getUserMedia({
+            audio:false, video:{ facingMode:'user', width:{ideal:320}, height:{ideal:240}, frameRate:{ideal:15,max:20} }
+          });
+          var video = $('cameraVideo'); video.srcObject = cameraStream;
+          await video.play();
+          await loadCameraLandmarker();
+          if(!cameraStream || charId !== 'sakura' || document.hidden){ stopCameraReaction(); return; }
+          cameraStarting = false;
+          if(b){ b.disabled = false; b.textContent = 'カメラ反応を止める'; b.setAttribute('aria-pressed','true'); }
+          setCameraStatus('カメラ反応中です。画像は記録・送信しません。');
+          cameraLoop();
+        }catch(e){
+          var denied = e && (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError');
+          stopCameraReaction(denied ? 'カメラは許可されませんでした。会話はそのまま使えます。'
+                                    : 'カメラ反応を開始できませんでした。会話はそのまま使えます。');
+        }
+      }
+      document.addEventListener('visibilitychange', function(){
+        if(document.hidden && cameraStream) stopCameraReaction('任意です。画像は記録・送信しません。');
+      });
+      window.addEventListener('pagehide', function(){ stopCameraReaction(); });
+      window.addEventListener('beforeunload', function(){ stopCameraReaction(); });
+
       window.addEventListener('DOMContentLoaded', async function(){
-        logLine('サクラと会話 v3.9.34 を起動しました');
+        logLine('サクラと会話 v3.9.36 を起動しました');
         buildEmoGrid();
         applyLids(FACES[faceKey]);
         faceShiftX = (FACES[faceKey] && FACES[faceKey].shiftX) || 0;
@@ -1845,6 +2004,7 @@
         var bs = $('btnStart'); if(bs) bs.addEventListener('click', function(){ startLiveSession(); });
         var bt = $('btnStop'); if(bt) bt.addEventListener('click', function(){ disconnectSession(); });
         var rb = $('btnReconnect'); if(rb) rb.addEventListener('click', function(){ reconnectLiveSession('感情の声への反映'); });
+        var bc = $('btnCamera'); if(bc) bc.addEventListener('click', function(){ startCameraReaction(); });
       });
 
     })();
