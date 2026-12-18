@@ -1,8 +1,15 @@
-# 出典・ライセンス一覧 — dogfight zero 壱 v1.0.0
+# 出典・ライセンス一覧 — dogfight zero 壱 v1.3.0
 
 ## 外部3Dアセット
 
 **不使用。** 戦闘機・ヘリ・スターファイター・空母・浮遊島・雲・惑星等の3Dモデル、テクスチャ、HDRIはすべて本プロジェクト内でプロシージャル生成（Three.jsジオメトリ／Canvasテクスチャ／カスタムシェーダー）しています。Poly Pizza／Sketchfab／Quaternius／Poly Haven 等の外部アセットは同梱していません。環境マップはプロシージャル生成した空グラデーション画像を PMREM で変換したもので、外部HDRIではありません。
+
+## BGM音源（同梱 `bgm/*.mp3`）
+
+Music: Kevin MacLeod (incompetech.com) — Airship Serenity / Almost in F / Midsummer Sky / Meditation Impromptu 01 / Floating Cities / Enchanted Journey / Heroic Age / Volatile Reaction / Five Armies / Exotic Battle / Clash Defiant, licensed under CC BY 4.0（https://creativecommons.org/licenses/by/4.0/ ）。
+
+- 出典：Internet Archive「Kevin MacLeod 2019-04 Discography」（https://archive.org/details/KevinMacLeod_2019-04_Discography ）経由で取得
+- 同梱にあたり、各曲を切り出し編集（最大約3分）・音量正規化・再エンコードしています。CC BY 4.0 の条件（出典表記）に基づき、ゲーム内設定画面・本ファイル・READMEにクレジットを明記しています
 
 ## ライブラリ（CDN読み込み）
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>dogfight zero 壱 — v1.2.0 | 3D空中戦</title>
+  <title>dogfight zero 壱 — v1.3.0 | 3D空中戦</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Orbitron:wght@600;800;900&display=swap');
@@ -353,6 +353,15 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
     .diff-btn[data-diff="easy"].selected { background:linear-gradient(135deg,#15803d,#4ade80); border-color:#86efac; box-shadow:0 0 14px rgba(74,222,128,0.6); }
     .diff-btn[data-diff="hard"].selected { background:linear-gradient(135deg,#b45309,#f59e0b); border-color:#fcd34d; box-shadow:0 0 14px rgba(245,158,11,0.65); }
     .diff-btn[data-diff="very_hard"].selected { background:linear-gradient(135deg,#9f1239,#f43f5e); border-color:#fda4af; box-shadow:0 0 16px rgba(244,63,94,0.75); }
+    #threat-indicators { position:absolute; inset:0; pointer-events:none; z-index:40; overflow:hidden; }
+    .threat-arrow { position:absolute; width:0; height:0; transform-origin:center; opacity:0.95; filter:drop-shadow(0 0 6px rgba(255,45,120,0.9)); }
+    .threat-arrow.bullet { border-left:13px solid transparent; border-right:13px solid transparent; border-bottom:24px solid #ff2d78; }
+    .threat-arrow.enemy { border-left:9px solid transparent; border-right:9px solid transparent; border-bottom:17px solid #ffb020; }
+    #incoming-warning { position:absolute; left:50%; bottom:19%; transform:translateX(-50%); z-index:41; pointer-events:none; background:rgba(120,5,35,0.82); border:2px solid #ff2d78; color:#fff; font-weight:900; font-size:17px; letter-spacing:0.08em; padding:7px 18px; border-radius:999px; box-shadow:0 0 22px rgba(255,45,120,0.85); }
+    #nav-subtitle { position:absolute; left:50%; bottom:11%; transform:translateX(-50%); z-index:42; pointer-events:none; max-width:92vw; background:rgba(4,20,38,0.88); border:1.5px solid #38bdf8; color:#e0f2fe; font-weight:800; font-size:15px; line-height:1.45; padding:8px 16px; border-radius:14px; text-align:center; box-shadow:0 0 18px rgba(56,189,248,0.55); }
+    #nav-subtitle .nav-name { color:#7dd3fc; font-size:12px; letter-spacing:0.12em; display:block; }
+    #invincible-badge { position:absolute; left:50%; top:9%; transform:translateX(-50%); z-index:41; pointer-events:none; background:linear-gradient(135deg,#b45309,#f59e0b); border:2px solid #fde68a; color:#fff; font-weight:900; font-size:15px; letter-spacing:0.14em; padding:6px 18px; border-radius:999px; box-shadow:0 0 24px rgba(245,158,11,0.9); }
+    #breath-warning { position:absolute; left:50%; top:15%; transform:translateX(-50%); z-index:41; pointer-events:none; background:rgba(120,5,35,0.85); border:2px solid #ffd60a; color:#fff; font-weight:900; font-size:18px; letter-spacing:0.1em; padding:8px 20px; border-radius:999px; box-shadow:0 0 24px rgba(255,214,10,0.8); }
     .diff-desc { font-size:11px; color:#a5f3fc; text-align:center; margin-top:5px; line-height:1.5; min-height:16px; }
  </style>
 </head>
@@ -366,6 +375,11 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
 <div id="launch-overlay" class="hidden"><div id="launch-caption">カタパルト発艦 — スチーム圧力最大</div><button id="btn-skip-launch" class="btn btn-sub">タップでスキップ ▶▶</button></div>
   <div id="cine-grain"></div>
   <div id="chapter-cutin"><div class="ch-code" id="ch-code">MISSION 01</div><div class="ch-name" id="ch-name"></div><div class="ch-sub" id="ch-sub"></div></div>
+  <div id="threat-indicators"></div>
+  <div id="nav-subtitle" class="hidden"><span class="nav-name"></span><span class="nav-line"></span></div>
+  <div id="invincible-badge" class="hidden">★ 無敵モード（スコア記録対象外）</div>
+  <div id="incoming-warning" class="hidden">⚠ 接近弾！タップで回避</div>
+  <div id="breath-warning" class="hidden">⚠ 熱線ブレス予告！軸線から離れろ</div>
   <div id="damage-flash"></div>
   <div id="reticle" class="hidden"></div>
   <div id="gate-popup">+2 編隊増強!</div>
@@ -382,10 +396,10 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
   <!-- タイトル画面 -->
   <div id="title-screen" class="ui pe">
     <div class="title-head">
-      <div class="badge">ULTRA 3D AERIAL SHOOTER — 全37機 × 7勢力</div>
+      <div class="badge">ULTRA 3D AERIAL SHOOTER — 全44機 × 7勢力</div>
       <h1 class="title-main">dogfight zero <span class="title-ichi">壱</span></h1>
       <div class="title-sub">蒼穹戦線 — ドッグファイト・ゼロ</div>
-      <div class="version-badge">v1.2.0</div>
+      <div class="version-badge">v1.3.0</div>
       <div id="title-slot-summary" class="title-slot-info">SLOT 1 | 日本 vs アメリカ | F-22A ラプター</div>
     </div>
     <div class="title-menu">
@@ -396,6 +410,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
         <div class="diff-picker" data-diff-picker></div>
         <div class="diff-desc" data-diff-desc></div>
       </div>
+      <button id="btn-invincible" class="btn btn-sub">無敵モード：OFF（最強武器・スコア記録対象外）</button>
       <button id="btn-trailer" class="btn btn-sub">予告編（トレーラー）を再生</button>
       <div class="row">
         <button id="btn-open-saves" class="btn btn-sub">セーブ管理 (5枠)</button>
@@ -408,7 +423,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
   <div id="hangar-screen" class="ui pe hidden">
     <div class="hangar-top">
       <div class="hangar-tabs">
-        <button class="tab-btn active" data-tab="aircraft">機体選択 (37機)</button>
+        <button class="tab-btn active" data-tab="aircraft">機体選択 (44機)</button>
         <button class="tab-btn" data-tab="nation">自国・敵国</button>
         <button class="tab-btn" data-tab="skills">必殺技装備 (4枠)</button>
         <button class="tab-btn" data-tab="mission">作戦選択 (全5章)</button>
@@ -479,6 +494,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
           <div class="hud-card" style="text-align:right;">
             <div class="hud-lbl">SCORE</div>
             <div id="hud-score" class="hud-num" style="color:#fff;font-size:18px;">0</div>
+            <div id="hud-evolution" style="font-family:'Orbitron',sans-serif;font-size:9px;font-weight:800;color:#fde68a;letter-spacing:0.08em;">EVOLVE Lv.0</div>
             <div id="hud-difficulty" style="font-family:'Orbitron',sans-serif;font-size:9px;font-weight:800;color:#7dd3fc;letter-spacing:0.08em;">NORMAL ×1.0</div>
           </div>
           <button id="btn-hud-sound" class="btn btn-sub" style="padding:9px 11px;">🔊</button>
@@ -531,7 +547,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
     </div>
     <div id="trailer-caption">伝説の翼が、再び蒼穹へ。</div>
     <div class="letterbox">
-      <span>dogfight zero 壱 — v1.2.0</span>
+      <span>dogfight zero 壱 — v1.3.0</span>
       <span id="trailer-timer">00:00</span>
     </div>
   </div>
@@ -563,7 +579,24 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
         <button id="btn-toggle-quality" class="btn btn-sub">画質設定：BALANCED</button>
         <button id="btn-toggle-sound" class="btn btn-sub">サウンド：ON</button>
       </div>
-      <button id="btn-close-settings" class="btn btn-main" style="width:100%;">閉じる</button>
+      <div class="diff-label">ナビゲーション音声</div>
+        <div class="diff-picker" id="nav-picker">
+          <button class="diff-btn" data-nav="awacs">A 女性AWACS</button>
+          <button class="diff-btn" data-nav="wingman">B 熱い僚機</button>
+          <button class="diff-btn" data-nav="ai">C AIナビ</button>
+        </div>
+        <div class="row" style="margin:8px 0 12px;">
+          <button id="btn-nav-voice" class="btn btn-sub">音声：ON</button>
+          <button id="btn-nav-vol" class="btn btn-sub">音量：中</button>
+        </div>
+        <div class="diff-label">BGM（自然音源ミックス）</div>
+        <div class="diff-desc" id="bgm-now" style="margin-bottom:6px;">♪ BGM：タイトル／バトル／ボスで自動ミックス再生</div>
+        <div class="row" style="margin:0 0 8px;">
+          <button id="btn-bgm-vol" class="btn btn-sub">BGM音量：静か</button>
+          <button id="btn-bgm-next" class="btn btn-sub">次の曲へ ⏭</button>
+        </div>
+        <div class="diff-desc" style="font-size:11px;line-height:1.5;margin-bottom:12px;">Music: Kevin MacLeod (incompetech.com) — Airship Serenity / Almost in F / Midsummer Sky / Meditation Impromptu 01 / Floating Cities / Enchanted Journey / Heroic Age / Volatile Reaction / Five Armies / Exotic Battle / Clash Defiant, licensed under CC BY 4.0（出典: Internet Archive「Kevin MacLeod 2019-04 Discography」）</div>
+        <button id="btn-close-settings" class="btn btn-main" style="width:100%;">閉じる</button>
     </div>
   </div>
 
@@ -606,7 +639,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
 
   <script>
     // =========================================================================
-    // 1. マスターデータ（全37機・7勢力・全5章・17種必殺技）
+    // 1. マスターデータ（全44機・7勢力・全5章・17種必殺技）
     // =========================================================================
     const NATIONS = [
       { id: 'jp', name: '日本 (JASDF 蒼穹航空団)', short: '日本', color: 0xef4444, hex: '#ef4444', callsign: 'サクラ1', ace: '白鷹隊・蒼天の零' },
@@ -634,7 +667,9 @@ const AIRCRAFT_CATS = [
       { id: 'ww2', name: 'WW2伝説 (6)' },
       { id: 'heli', name: '超音速ヘリ (2)' },
       { id: 'star', name: '銀河系 (7)' },
-      { id: 'legend', name: '伝説の怪物 (4)' }
+      { id: 'legend', name: '伝説の怪物 (4)' },
+      { id: 'kaiju', name: '伝説の怪獣 (2)' },
+      { id: 'hero', name: 'ヒーロー (5)' }
     ];
 
     // shape: jet_twin, jet_canard, jet_sweep, jet_forward, jet_delta, ww2_prop, ww2_shinden, heli_airwolf, heli_apache, sw_xwing, sw_awing, sw_ywing, sw_n1, sw_tie_in, sw_tie_d, sw_eta2
@@ -683,17 +718,26 @@ const AIRCRAFT_CATS = [
       { id: 'eta2', cat: 'star', name: 'イータ2 アクティス級', shape: 'sw_eta2', col: 0xfde047, acc: 0xef4444, spd: 98, mob: 100, atk: 94, arm: 78, stl: 85 },
 
       // 伝説の怪物：ドラゴン4体 (v1.1.0)
-      { id: 'dragon_magma', cat: 'legend', name: '黒炎マグマ竜ヴォルカニス', shape: 'dragon_magma', col: 0x241417, acc: 0xff6a00, flame: 0xff7a1a, dragon: true, spd: 88, mob: 84, atk: 100, arm: 98, stl: 70, desc: '黒曜石の鱗にマグマの亀裂が走る破壊の古竜。攻撃と装甲は全37機最強クラス。' },
+      { id: 'dragon_magma', cat: 'legend', name: '黒炎マグマ竜ヴォルカニス', shape: 'dragon_magma', col: 0x241417, acc: 0xff6a00, flame: 0xff7a1a, dragon: true, spd: 88, mob: 84, atk: 100, arm: 98, stl: 70, desc: '黒曜石の鱗にマグマの亀裂が走る破壊の古竜。攻撃と装甲は全44機最強クラス。' },
       { id: 'dragon_azure', cat: 'legend', name: '蒼天の東洋龍リュウジン', shape: 'dragon_azure', col: 0x1d5fae, acc: 0x9fdcff, flame: 0x7fd4ff, dragon: true, spd: 92, mob: 100, atk: 94, arm: 88, stl: 90, desc: '白い鬣と鹿角を持つ蒼天の東洋龍。蛇身のうねりで空を泳ぎ、旋回性能は随一。' },
       { id: 'dragon_mecha', cat: 'legend', name: '機械竜メカドレイク・オメガ', shape: 'dragon_mecha', col: 0x2b3440, acc: 0x22d3ee, flame: 0x38e1ff, dragon: true, spd: 100, mob: 92, atk: 97, arm: 92, stl: 95, desc: '装甲と発光ラインを纏う機械竜。翼スラスターで最高速度を誇り、プラズマ炎を吐く。' },
-      { id: 'dragon_holy', cat: 'legend', name: '白金聖竜ルミエル', shape: 'dragon_holy', col: 0xf3ead2, acc: 0xf5c542, flame: 0xffd76a, dragon: true, spd: 94, mob: 96, atk: 95, arm: 94, stl: 98, desc: '羽毛翼と光輪を持つ白金の聖竜。聖なる加護で編隊を少しずつ回復させる。' }
+      { id: 'dragon_holy', cat: 'legend', name: '白金聖竜ルミエル', shape: 'dragon_holy', col: 0xf3ead2, acc: 0xf5c542, flame: 0xffd76a, dragon: true, spd: 94, mob: 96, atk: 95, arm: 94, stl: 98, desc: '羽毛翼と光輪を持つ白金の聖竜。聖なる加護で編隊を少しずつ回復させる。' },
+      // 伝説の怪獣2体 (v1.3.0) ※オマージュ独自キャラ
+      { id: 'kaiju_ray', cat: 'kaiju', name: '核炎巨獣レイガドン', shape: 'kaiju_ray', col: 0x18211c, sub: 0x55634c, acc: 0x54c8ff, flame: 0x54c8ff, kaiju: true, spd: 82, mob: 78, atk: 100, arm: 100, stl: 55, desc: '青く発光する背びれを持つ二足歩行の巨獣。口から青い放射熱線ブレスを放つ。' },
+      { id: 'kaiju_turtle', cat: 'kaiju', name: '甲炎巨亀ガルメドン', shape: 'kaiju_turtle', col: 0x33482a, sub: 0xa98f5f, acc: 0xff8a3c, flame: 0xff8a2a, kaiju: true, spd: 86, mob: 82, atk: 96, arm: 100, stl: 60, desc: '甲羅から炎を噴いて空を飛ぶ大亀怪獣。回転飛行と火炎弾が得意。' },
+      // ヒーロー5体 (v1.3.0) ※オマージュ独自キャラ
+      { id: 'hero_armor', cat: 'hero', name: '装甲勇者アークレッド', shape: 'hero_armor', col: 0x8f1019, sub: 0xc9972f, acc: 0xffe9a8, flame: 0x9be7ff, hero: true, spd: 96, mob: 94, atk: 95, arm: 92, stl: 80, desc: '深紅×金の騎士風装甲。胸の発光コアと手足スラスター、掌の光弾で戦う。' },
+      { id: 'hero_cape', cat: 'hero', name: '蒼穹超人セレス', shape: 'hero_cape', col: 0x1d4ed8, sub: 0xdc2626, acc: 0xfacc15, flame: 0xff4d4d, hero: true, spd: 98, mob: 95, atk: 96, arm: 94, stl: 85, desc: '青いスーツと赤いマントの超人。胸の菱形エンブレム、目から熱線を放つ。' },
+      { id: 'hero_giant', cat: 'hero', name: '銀河巨人ノヴァ', shape: 'hero_giant', col: 0xd7dde6, sub: 0xdc2626, acc: 0x38e1ff, flame: 0xbdf3ff, hero: true, spd: 92, mob: 90, atk: 98, arm: 96, stl: 88, desc: '銀×赤の光の巨人。頭のフィンと胸の発光タイマー、十字に組んだ腕から光線を放つ。' },
+      { id: 'hero_boy', cat: 'hero', name: 'マント少年コスモキッド', shape: 'hero_boy', col: 0x2563eb, sub: 0xdc2626, acc: 0xfacc15, flame: 0xffd76a, hero: true, spd: 94, mob: 100, atk: 88, arm: 80, stl: 90, desc: 'ヘルメットとマントの少年ヒーロー。小柄だが機動力は最速クラス。' },
+      { id: 'hero_cloud', cat: 'hero', name: '黄金雲の武道家リュウセイ', shape: 'hero_cloud', col: 0xf97316, sub: 0x1e3a8a, acc: 0xfacc15, flame: 0x54c8ff, hero: true, spd: 97, mob: 99, atk: 97, arm: 90, stl: 92, desc: '橙の道着に逆立った黒髪、黄金の雲に乗る武道家。両手から青い気弾「蒼波気功弾」を放つ。' }
     ];
 
     const MISSIONS = [
       {
-        id: 0, code: '第1章「境界線の邂逅」', name: '暁の国境スクランブル', area: '夕陽の海峡', target: 14,
+        id: 0, code: '第1章「境界線の邂逅」', name: '暁の国境スクランブル', area: '夕陽の海峡', target: 14, kaijuBoss: 'kaiju_ray',
         theme: { horizon: [1.0, 0.55, 0.32], mid: [0.22, 0.45, 0.68], high: [0.16, 0.12, 0.36], seaDeep: [0.06, 0.16, 0.30], seaBright: [0.85, 0.48, 0.25] },
-        story: '突如として国境海峡に侵入した{ENEMY}の先遣航空隊。{ALLY}司令部は緊急スクランブルを発令。夕陽に染まる海峡で最初の制空権を奪取せよ！'
+        story: '突如として国境海峡に侵入した{ENEMY}の先遣航空隊。{ALLY}司令部は緊急スクランブルを発令。夕陽に染まる海峡で最初の制空権を奪取せよ！海の彼方では伝説の怪獣『核炎巨獣レイガドン』が目覚めつつある——'
       },
       {
         id: 1, code: '第2章「渓谷の追撃」', name: 'ダガー・ラン渓谷突破', area: '浮遊結晶渓谷', target: 20, dragonBoss: 'dragon_azure',
@@ -701,9 +745,9 @@ const AIRCRAFT_CATS = [
         story: '{ENEMY}の防空網を掻い潜るため、超低空で浮遊渓谷を突破する『ダガー・ラン作戦』が始動。光の増援ゲートをくぐり、味方大編隊を構築せよ！渓谷の奥では伝説の怪物『蒼天の東洋龍リュウジン』が目覚める——'
       },
       {
-        id: 2, code: '第3章「紅蓮の艦隊」', name: '紅蓮の機動艦隊決戦', area: '嵐の蒼海', target: 24, dragonBoss: 'dragon_magma',
+        id: 2, code: '第3章「紅蓮の艦隊」', name: '紅蓮の機動艦隊決戦', area: '嵐の蒼海', target: 24, kaijuBoss: 'kaiju_turtle', dragonBoss: 'dragon_magma',
         theme: { horizon: [0.95, 0.38, 0.42], mid: [0.18, 0.28, 0.52], high: [0.08, 0.08, 0.22], seaDeep: [0.04, 0.10, 0.24], seaBright: [0.25, 0.52, 0.72] },
-        story: '{ENEMY}の巨大空母機動艦隊が総攻撃を開始。空を覆い尽くす艦載機群と大型巡洋艦を撃破し、決戦の海を制圧せよ！紅蓮の空の彼方、伝説の怪物『黒炎マグマ竜ヴォルカニス』の咆哮が轟く。'
+        story: '{ENEMY}の巨大空母機動艦隊が総攻撃を開始。空を覆い尽くす艦載機群と大型巡洋艦を撃破し、決戦の海を制圧せよ！紅蓮の空の彼方、伝説の怪獣『甲炎巨亀ガルメドン』と伝説の怪物『黒炎マグマ竜ヴォルカニス』の咆哮が轟く。'
       },
       {
         id: 3, code: '第4章「王者の空域」', name: '宿命のエース部隊激突', area: 'オーロラ極地', target: 1, isAceBoss: true, dragonBoss: 'dragon_mecha',
@@ -814,9 +858,46 @@ const AIRCRAFT_CATS = [
     // =========================================================================
     // 3. Web Audio API プロシージャル音響エンジン
     // =========================================================================
+    // BGM実音源トラック（無料・CCライセンス音源を採用したら src/credit を埋める。
+    // src が null のスタイルはプロシージャル演奏にフォールバックする）
+    // 章クリア進化（段階0〜5）：見た目＋武器が段階的に強化される
+    const DZ_EVOLUTION = [
+      { name: '通常形態', weapon: '単発射撃' },
+      { name: '発光形態', weapon: '連装射撃（2連）' },
+      { name: 'オーラ形態', weapon: '拡散射撃（3方向）' },
+      { name: '装甲形態', weapon: '追尾炎弾（ホーミング）' },
+      { name: '光翼形態', weapon: '熱線連射（4連・高威力）' },
+      { name: '黄金最終形態', weapon: '全方位追尾（5連ホーミング）' }
+    ];
+    // BGM自然音源ミックス（Kevin MacLeod / CC BY 4.0、bgm/ に同梱・外部URL依存なし）
+    // タイトル／ハンガー／エンディング=静かな6曲、通常バトル=緊迫感のあるオーケストラ系、
+    // 伝説ボス／最終章=最も緊迫感の強い曲。場面切替・曲間はクロスフェード。
+    const DZ_BGM_CREDIT = 'Music: Kevin MacLeod (incompetech.com), licensed under CC BY 4.0';
+    const DZ_BGM_TRACKS = [
+      { id: 'meditation', title: 'Meditation Impromptu 01', src: 'bgm/meditation_impromptu.mp3', scene: 'title' },
+      { id: 'almost', title: 'Almost in F', src: 'bgm/almost_in_f.mp3', scene: 'title' },
+      { id: 'airship', title: 'Airship Serenity', src: 'bgm/airship_serenity.mp3', scene: 'title' },
+      { id: 'midsummer', title: 'Midsummer Sky', src: 'bgm/midsummer_sky.mp3', scene: 'title' },
+      { id: 'enchanted', title: 'Enchanted Journey', src: 'bgm/enchanted_journey.mp3', scene: 'title' },
+      { id: 'floating', title: 'Floating Cities', src: 'bgm/floating_cities.mp3', scene: 'title' },
+      { id: 'heroic', title: 'Heroic Age', src: 'bgm/heroic_age.mp3', scene: 'battle' },
+      { id: 'volatile', title: 'Volatile Reaction', src: 'bgm/volatile_reaction.mp3', scene: 'battle' },
+      { id: 'exotic', title: 'Exotic Battle', src: 'bgm/exotic_battle.mp3', scene: 'battle' },
+      { id: 'fivearmies', title: 'Five Armies', src: 'bgm/five_armies.mp3', scene: 'boss' },
+      { id: 'clash', title: 'Clash Defiant', src: 'bgm/clash_defiant.mp3', scene: 'boss' }
+    ];
+    const DZ_BGM_PLAYLISTS = {
+      title: ['meditation', 'almost', 'airship', 'midsummer', 'enchanted', 'floating'],
+      battle: ['heroic', 'volatile', 'exotic', 'fivearmies'],
+      boss: ['clash', 'fivearmies']
+    };
     class SoundEngine {
       constructor() {
         this.ctx = null; this.enabled = true; this.mode = 'title'; this.step = 0; this.initDone = false;
+        this.style = 'piano'; // プロシージャルBGM用（実音源が読めない場合のフォールバック）
+        this.bgmVolume = 0.30; try { const v = parseFloat(localStorage.getItem('DZ_BGM_VOL')); if (v > 0 && v <= 1) this.bgmVolume = v; } catch (e) {}
+        this.bgmScene = 'title'; this.bgmIndex = 0; this.currentTrack = null; this.trackActive = false;
+        this._bgmEls = []; this._bgmFadeTimer = null; this._bgmAdvancing = false;
       }
       init() {
         if (this.initDone) { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
@@ -828,6 +909,7 @@ const AIRCRAFT_CATS = [
           this.se = this.ctx.createGain(); this.se.gain.value = 0.72; this.se.connect(this.master);
            this.initDone = true;
 setInterval(() => this.tickBgm(), 138);
+this.applyTrack();
 // ジェット重低音ループ（ノイズ＋低域オシレータ）
 try {
 const len = this.ctx.sampleRate * 2;
@@ -849,8 +931,88 @@ sub.connect(this.subGain); this.subGain.connect(this.master); sub.start();
       setEnabled(v) {
         this.enabled = v;
         if (this.master && this.ctx) this.master.gain.setTargetAtTime(v ? 0.42 : 0, this.ctx.currentTime, 0.05);
+        if (v) this.applyTrack();
+        else this._bgmEls.forEach(a => { try { a.pause(); } catch (e) {} });
       }
-      setMode(m) { this.mode = m; }
+      setMode(m, chapter) {
+        this.mode = m;
+        const scene = (m === 'boss') ? 'boss' : (m === 'battle' ? 'battle' : 'title');
+        if (scene !== this.bgmScene) {
+          this.bgmScene = scene;
+          const list = DZ_BGM_PLAYLISTS[scene];
+          // 章が進むごとに開始曲をずらして飽きないミックスにする
+          this.bgmIndex = (typeof chapter === 'number') ? (chapter % list.length) : 0;
+          this.applyTrack(true);
+        }
+      }
+      setStyle(st) { if (['piano','guitar','ambient'].includes(st)) this.style = st; }
+      setBgmVolume(v) {
+        this.bgmVolume = Math.max(0.05, Math.min(1, v));
+        try { localStorage.setItem('DZ_BGM_VOL', String(this.bgmVolume)); } catch (e) {}
+        if (this.trackAudio && !this._bgmAdvancing) this.trackAudio.volume = this.bgmVolume;
+        this.updateBgmUi();
+      }
+      bgmVolumeLabel() { return this.bgmVolume <= 0.32 ? '静か' : (this.bgmVolume <= 0.55 ? '中' : '大'); }
+      updateBgmUi() {
+        const el = document.getElementById('bgm-now');
+        if (el) el.textContent = this.currentTrack
+          ? `♪ 再生中：${this.currentTrack.title} — Kevin MacLeod（CC BY 4.0）`
+          : '♪ BGM：タイトル／バトル／ボスで自動ミックス再生';
+        const vb = document.getElementById('btn-bgm-vol');
+        if (vb) vb.textContent = `BGM音量：${this.bgmVolumeLabel()}`;
+      }
+      _bgmElement() {
+        const a = new Audio();
+        a.preload = 'auto'; a.volume = 0;
+        a.addEventListener('error', () => { if (this.trackAudio === a) { this.trackActive = false; this.currentTrack = null; this.updateBgmUi(); } });
+        a.addEventListener('timeupdate', () => {
+          if (this.trackAudio !== a || this._bgmAdvancing || !a.duration) return;
+          if (a.duration - a.currentTime < 4 && a.currentTime > 10) this.nextTrack();
+        });
+        a.addEventListener('ended', () => { if (this.trackAudio === a && !this._bgmAdvancing) this.nextTrack(); });
+        this._bgmEls.push(a);
+        return a;
+      }
+      // 実音源ミックス再生（場面別プレイリスト＋クロスフェード。失敗時はプロシージャルへ）
+      applyTrack(force) {
+        if (!this.enabled || !this.initDone) return;
+        const list = DZ_BGM_PLAYLISTS[this.bgmScene] || DZ_BGM_PLAYLISTS.title;
+        const track = DZ_BGM_TRACKS.find(t => t.id === list[this.bgmIndex % list.length]);
+        if (!track) { this.trackActive = false; return; }
+        if (!force && this.currentTrack && this.currentTrack.id === track.id && this.trackAudio && !this.trackAudio.paused) return;
+        this._playTrack(track);
+      }
+      nextTrack() {
+        const list = DZ_BGM_PLAYLISTS[this.bgmScene] || DZ_BGM_PLAYLISTS.title;
+        this.bgmIndex = (this.bgmIndex + 1) % list.length;
+        this.applyTrack(true);
+      }
+      _playTrack(track) {
+        const prev = this.trackAudio;
+        const a = this._bgmElement();
+        this.trackAudio = a; this.currentTrack = track; this.trackActive = true; this._bgmAdvancing = true;
+        a.src = track.src; a.volume = 0;
+        const target = this.bgmVolume;
+        a.play().then(() => {
+          this.updateBgmUi();
+          // クロスフェード（約2.5秒）
+          const t0 = performance.now(), dur = 2500, prevVol = prev ? prev.volume : 0;
+          clearInterval(this._bgmFadeTimer);
+          this._bgmFadeTimer = setInterval(() => {
+            const k = Math.min(1, (performance.now() - t0) / dur);
+            a.volume = target * k;
+            if (prev && prev !== a) prev.volume = prevVol * (1 - k);
+            if (k >= 1) {
+              clearInterval(this._bgmFadeTimer); this._bgmAdvancing = false;
+              if (prev && prev !== a) { try { prev.pause(); prev.removeAttribute('src'); prev.load(); } catch (e) {} }
+              this._bgmEls = this._bgmEls.filter(x => x === a);
+            }
+          }, 80);
+        }).catch(() => {
+          // 自動再生制限・読み込み失敗時はプロシージャルBGMへフォールバック
+          this.trackActive = false; this._bgmAdvancing = false; this.currentTrack = null; this.updateBgmUi();
+        });
+      }
 setJet(level) {
 if (!this.ctx ||!this.jetGain) return;
 const t = this.ctx.currentTime;
@@ -858,30 +1020,52 @@ this.jetGain.gain.setTargetAtTime(this.enabled? level * 0.5: 0, t, 0.18);
 if (this.subGain) this.subGain.gain.setTargetAtTime(this.enabled? level * 0.22: 0, t, 0.18);
 }
       tickBgm() {
+        // 静かなアコースティック系BGM（電子音・ドラムなし）。style: piano / guitar / ambient
         if (!this.initDone || !this.enabled || !this.ctx || this.ctx.state !== 'running') return;
-        const now = this.ctx.currentTime, s = this.step++ % 32;
-        const roots = this.mode === 'boss' ? [110, 116.54, 130.81, 103.83] : [146.83, 146.83, 174.61, 164.81];
-        const root = roots[Math.floor(s / 8) % 4];
-        // シンセロックベース
-        if (s % 2 === 0) {
+        if (this.trackActive) return; // 実音源再生中はプロシージャルを止める
+        const now = this.ctx.currentTime, s = this.step++ % 64;
+        const boss = this.mode === 'boss', title = this.mode === 'title';
+        // コード進行 Am - F - C - G（ボスは Am - E - F - E の緊張進行、音量は静かなまま）
+        const roots = boss ? [110, 82.41, 87.31, 82.41] : [110, 87.31, 130.81, 98];
+        const root = roots[Math.floor(s / 16) % 4];
+        const minor = boss || (Math.floor(s / 16) % 4) === 0;
+        const chord = minor ? [1, 1.189, 1.498, 2] : [1, 1.26, 1.498, 2];
+        const note = (freq, dur, wave, vol, attack) => {
           const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-          o.type = 'sawtooth'; o.frequency.setValueAtTime(s % 4 === 2 ? root * 1.5 : root, now);
-          g.gain.setValueAtTime(0.15, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-          o.connect(g); g.connect(this.bgm); o.start(now); o.stop(now + 0.13);
-        }
-        // リードアルペジオ
-        if (this.mode !== 'title' || s % 2 === 0) {
-          const ratios = this.mode === 'boss' ? [2, 2.38, 3, 4, 3, 2.38, 2.67, 2] : [2, 2.5, 3, 4, 3, 2.5, 3, 4.5];
-          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-          o.type = 'triangle'; o.frequency.setValueAtTime(root * ratios[s % 8], now);
-          g.gain.setValueAtTime(0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-          o.connect(g); g.connect(this.bgm); o.start(now); o.stop(now + 0.22);
-        }
-        if (this.mode !== 'title' && s % 4 === 0) {
-          const k = this.ctx.createOscillator(), g = this.ctx.createGain();
-          k.type = 'sine'; k.frequency.setValueAtTime(130, now); k.frequency.exponentialRampToValueAtTime(34, now + 0.11);
-          g.gain.setValueAtTime(0.28, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-          k.connect(g); g.connect(this.bgm); k.start(now); k.stop(now + 0.13);
+          o.type = wave; o.frequency.setValueAtTime(freq, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(vol, now + (attack || 0.02));
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          o.connect(g); g.connect(this.bgm); o.start(now); o.stop(now + dur + 0.05);
+        };
+        const piano = (f, vol) => { note(f, 1.9, 'triangle', vol, 0.008); note(f * 2, 0.9, 'sine', vol * 0.35, 0.006); note(f * 3.01, 0.35, 'sine', vol * 0.10, 0.004); };
+        const pluck = (f, vol) => { note(f, 1.15, 'triangle', vol, 0.004); note(f * 2.005, 0.45, 'sine', vol * 0.28, 0.003); };
+        const pad = (f, dur, vol) => { note(f, dur, 'sine', vol, 0.7); note(f * 1.004, dur, 'triangle', vol * 0.55, 0.9); };
+        if (this.style === 'guitar') {
+          // フィンガーピッキング（低音→高音の爪弾き）＋静かなベース
+          const pat = [0, 3, 2, 3, 1, 3, 2, 3];
+          if (s % 2 === 0) {
+            const idx = pat[(s / 2) % 8];
+            pluck(root * 2 * chord[idx], title ? 0.075 : 0.09);
+          }
+          if (s % 16 === 0) pluck(root, 0.14);
+          if (s % 16 === 8) pluck(root * 1.498, 0.10);
+          if (s % 32 === 0) chord.forEach(r => pad(root * 2 * r, 3.6, 0.016));
+        } else if (this.style === 'ambient') {
+          // ゆっくりしたパッド＋ハープ風グリッサンド
+          if (s % 32 === 0) chord.forEach(r => pad(root * 2 * r, 4.6, 0.030));
+          if (s % 32 === 16) chord.forEach(r => pad(root * 2 * r, 2.6, 0.020));
+          const harp = [4, 3, 2, 3];
+          if (s % 8 === 4) piano(root * chord[harp[(s / 8 | 0) % 4]] * 2, 0.045);
+          if (s % 16 === 0) note(root, 2.8, 'sine', 0.10, 0.25);
+        } else { // piano: ピアノの静かなアルペジオ＋弦パッド
+          const pat = [0, 1, 2, 3, 2, 1, 2, 3];
+          if (s % 2 === 0) piano(root * 2 * chord[pat[(s / 2) % 8]], title ? 0.070 : 0.085);
+          if (s % 16 === 0) { piano(root, 0.13); chord.forEach(r => pad(root * 2 * r, 2.6, 0.018)); }
+          if (s % 16 === 8) piano(root * 1.498, 0.09);
+          const mel = [4, 0, 0, 4.76, 0, 0, 6, 0, 4.76, 0, 0, 4, 0, 3.56, 0, 0];
+          const m = mel[s % 16];
+          if (m && !title) piano(root * m, 0.055);
         }
       }
       playSe(type) {
@@ -918,6 +1102,92 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
         else if (type === 'ultra') { [220, 330, 440, 660, 880].forEach((f, i) => tone(f, f * 1.8, 0.45, 'sawtooth', 0.14, i * 0.05)); }
         else if (type === 'roar') { tone(82, 41, 1.15, 'sawtooth', 0.34); tone(123, 55, 1.0, 'square', 0.16, 0.05); tone(196, 73, 0.8, 'sawtooth', 0.12, 0.12); noiseBurst(0.9, 0.20, 420); }
         else if (type === 'flame') { noiseBurst(0.42, 0.17, 560); tone(140, 52, 0.38, 'sawtooth', 0.10); }
+      }
+    }
+
+
+    // =========================================================================
+    // ナビゲーション音声（ブラウザ標準 SpeechSynthesis・無料・登録不要）
+    // 3タイプ：A 落ち着いた女性AWACS / B 熱い男性僚機 / C 静かなAIナビゲーター
+    // 音声が使えない環境では字幕のみで成立する
+    // =========================================================================
+    const DZ_NAVIGATORS = {
+      awacs: { name: 'AWACS スカイアイ', pitch: 1.12, rate: 0.96, voiceHint: /kyoko|female|女性|haruka|nanami|ayumi/i,
+        lines: {
+          launch: 'こちらスカイアイ。発艦を確認しました。航路クリア、作戦空域へどうぞ。',
+          enemy: '敵機接近。正面に編隊を確認、警戒してください。',
+          warn: '接近弾です。タイミングよく回避してください。',
+          boss: '大型反応接近。伝説の存在です、距離を保ってください。',
+          clear: '作戦成功。お見事です。帰還航路を案内します。',
+          evolve: '機体進化を確認。新しい武装が解放されました。',
+          invincible: '無敵モード有効。最強武装で出撃できます。' } },
+      wingman: { name: '2番機 ケン', pitch: 0.72, rate: 1.10, voiceHint: /otoya|male|男性|ichiro|daichi/i,
+        lines: {
+          launch: 'よし、発艦だ！俺が後ろを守る、思いっきり行け！',
+          enemy: '敵だ、正面！食らいついて離すなよ！',
+          warn: '弾が来てる！今だ、かわせ！',
+          boss: 'でかいのが来たぞ！伝説の相手だ、燃えてきた！',
+          clear: 'やったな！完璧な飛びだったぜ！',
+          evolve: 'すげえ、進化してる！新しい武器だ、ぶちかませ！',
+          invincible: '無敵モードだ！最強武器で暴れ回ろうぜ！' } },
+      ai: { name: 'AIナビゲーター「シエル」', pitch: 0.98, rate: 0.88, voiceHint: /google 日本語|ja/i,
+        lines: {
+          launch: '発艦完了。最適航路を計算しました。安全な飛行を。',
+          enemy: '敵編隊を検知。迎撃コースを提示します。',
+          warn: '接近弾を検知。回避推奨タイミングです。',
+          boss: '高エネルギー反応。伝説級の脅威です。',
+          clear: '作戦完了。飛行データを記録しました。',
+          evolve: '進化段階が上昇。新武装システムを起動します。',
+          invincible: '無敵モード起動。全武装リミッター解除。' } }
+    };
+    class Navigator {
+      constructor() {
+        this.type = 'awacs'; this.enabled = true; this.volume = 0.9;
+        try {
+          const sv = JSON.parse(localStorage.getItem('DZ_NAV') || 'null');
+          if (sv) { if (DZ_NAVIGATORS[sv.type]) this.type = sv.type;
+            this.enabled = sv.enabled !== false;
+            if ([0.45, 0.9, 1].includes(sv.volume)) this.volume = sv.volume; }
+        } catch (e) {}
+        this.lastAt = {}; this.voice = null;
+        if ('speechSynthesis' in window) {
+          const pick = () => {
+            const vs = window.speechSynthesis.getVoices().filter(v => /^ja/i.test(v.lang));
+            const hint = DZ_NAVIGATORS[this.type].voiceHint;
+            this.voice = vs.find(v => hint.test(v.name)) || vs[0] || null;
+          };
+          pick();
+          if (window.speechSynthesis.onvoiceschanged !== undefined) window.speechSynthesis.onvoiceschanged = pick;
+          this._pickVoice = pick;
+        }
+      }
+      save() { try { localStorage.setItem('DZ_NAV', JSON.stringify({ type: this.type, enabled: this.enabled, volume: this.volume })); } catch (e) {} }
+      setType(t) { if (DZ_NAVIGATORS[t]) { this.type = t; this.save(); if (this._pickVoice) this._pickVoice(); } }
+      say(event, force) {
+        const nav = DZ_NAVIGATORS[this.type];
+        const line = nav.lines[event];
+        if (!line) return;
+        const now = performance.now();
+        if (!force && this.lastAt[event] && now - this.lastAt[event] < 9000) return;
+        this.lastAt[event] = now;
+        // 字幕（音声なし環境でも成立）
+        const box = document.getElementById('nav-subtitle');
+        if (box) {
+          box.querySelector('.nav-name').textContent = nav.name;
+          box.querySelector('.nav-line').textContent = line;
+          box.classList.remove('hidden');
+          clearTimeout(this._subTimer);
+          this._subTimer = setTimeout(() => box.classList.add('hidden'), 4200);
+        }
+        if (this.enabled && 'speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(line);
+            u.lang = 'ja-JP'; u.pitch = nav.pitch; u.rate = nav.rate; u.volume = this.volume;
+            if (this.voice) u.voice = this.voice;
+            window.speechSynthesis.speak(u);
+          } catch (e) {}
+        }
       }
     }
 
@@ -1418,6 +1688,10 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
           dzAdd(grp, new THREE.CylinderGeometry(0.035, 0.035, 0.55, 8), M.metal, sd * 0.58, -0.62, -1.25, 0, 0, sd * 0.35);
           dzAdd(grp, new THREE.CylinderGeometry(0.035, 0.035, 0.55, 8), M.metal, sd * 0.58, -0.62, 0.25, 0, 0, sd * 0.35);
         });
+      } else if (s.startsWith('kaiju_')) {
+        buildKaiju(grp, spec, M, detail, flames);
+      } else if (s.startsWith('hero_')) {
+        buildHero(grp, spec, M, detail, flames);
       } else if (s.startsWith('dragon_')) {
         buildDragon(grp, spec, M, detail, flames);
       } else if (s.startsWith('sw_')) {
@@ -1891,6 +2165,334 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
       }
     }
 
+    // =========================================================================
+    // v1.3.0 伝説の怪獣2体＋ヒーロー5体（オマージュ独自キャラ）
+    // 色は spec.col/sub/acc/flame で一括差し替え可能
+    // =========================================================================
+    const DZ_CHAR_MAT = {};
+    function dzCharMaterials(spec) {
+      if (DZ_CHAR_MAT[spec.id]) return DZ_CHAR_MAT[spec.id];
+      const std = (c, rough, metal, em, emi) => new THREE.MeshStandardMaterial({
+        color: c, roughness: rough === undefined ? 0.55 : rough, metalness: metal === undefined ? 0.35 : metal,
+        emissive: em || 0x000000, emissiveIntensity: emi || 0, envMapIntensity: 0.32 });
+      const M = {
+        main: std(spec.col, 0.68, 0.12),
+        sub: std(spec.sub, 0.58, 0.28),
+        dark: std(0x14181f, 0.55, 0.5),
+        skin: std(0xe8b48c, 0.75, 0.0),
+        white: std(0xf4f6f8, 0.6, 0.1),
+        hair: std(0x101014, 0.85, 0.0),
+        cape: new THREE.MeshStandardMaterial({ color: spec.sub, roughness: 0.95, metalness: 0.0, side: THREE.DoubleSide, envMapIntensity: 0.22 }),
+        glow: new THREE.MeshBasicMaterial({ color: spec.flame }),
+        glowAcc: new THREE.MeshBasicMaterial({ color: spec.acc }),
+        eye: new THREE.MeshBasicMaterial({ color: spec.acc }),
+        tooth: std(0xf6f1e2, 0.35, 0.05),
+        cloud: new THREE.MeshStandardMaterial({ color: 0xffc94d, emissive: 0xcc7a00, emissiveIntensity: 0.55, roughness: 0.9, metalness: 0.0 })
+      };
+      DZ_CHAR_MAT[spec.id] = M;
+      return M;
+    }
+    function dzBeam(grp, mat, p1, p2, r) {
+      const a = new THREE.Vector3(p1[0], p1[1], p1[2]), b = new THREE.Vector3(p2[0], p2[1], p2[2]);
+      const len = a.distanceTo(b);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.82, r, len, 10), mat);
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      grp.add(m); return m;
+    }
+    function dzBall(grp, mat, x, y, z, sx, sy, sz) {
+      return dzAdd(grp, dzSphere(0.5, 'charBall'), mat, x, y, z, 0, 0, 0, sx, sy, sz === undefined ? sx : sz);
+    }
+    function dzClaws(grp, M, x, y, z, sd, sc) {
+      for (let i = -1; i <= 1; i++) {
+        dzAdd(grp, new THREE.ConeGeometry(0.07 * sc, 0.44 * sc, 7), M.tooth,
+          x + i * 0.20 * sc, y, z - 0.16 * sc, -Math.PI / 2.3, 0, i * 0.35 + (sd || 0) * 0.1);
+      }
+    }
+
+    function buildKaiju(grp, spec, Mjet, detail, flames) {
+      const kind = spec.shape.replace('kaiju_', '');
+      const M = dzCharMaterials(spec);
+      const hi = detail >= 2, radial = hi ? 18 : 12;
+      const D = { kind: spec.shape, wings: [], tailSegs: [], jaw: null, head: null, halo: null, orb: null,
+        phase: (dzHash(spec.id) % 628) / 100, jawOpenUntil: 0, cape: null, cloud: null, shell: null, core: null, arms: null };
+      grp.userData.dragon = D; // 既存アニメーション（尾・顎・頭）を共用
+      if (kind === 'ray') {
+        grp.userData.mouth = new THREE.Vector3(0, 0.85, -3.55);
+        // 巨体（前傾した二足巨獣）
+        dzAdd(grp, dzLoft([
+          { z: -2.15, w: 0.52, h: 0.62, y: 0.55 }, { z: -1.45, w: 0.86, h: 0.98, y: 0.38 },
+          { z: -0.45, w: 1.02, h: 1.12, y: 0.18 }, { z: 0.65, w: 0.94, h: 1.02, y: 0.05 },
+          { z: 1.65, w: 0.72, h: 0.80, y: 0.02 }, { z: 2.45, w: 0.46, h: 0.52, y: 0.08 }
+        ], radial, 0.82, 'kaijuRayBody'), M.main);
+        dzAdd(grp, dzLoft([
+          { z: -1.85, w: 0.55, h: 0.55, y: -0.28 }, { z: -0.6, w: 0.72, h: 0.66, y: -0.52 },
+          { z: 0.9, w: 0.62, h: 0.58, y: -0.48 }, { z: 2.0, w: 0.40, h: 0.40, y: -0.30 }
+        ], 12, 0.8, 'kaijuRayBelly'), M.sub);
+        // 青く発光する背びれ（大小2列）
+        const finN = hi ? 11 : 8;
+        for (let i = 0; i < finN; i++) {
+          const t = i / (finN - 1), z = -2.0 + t * 4.6;
+          const hgt = 0.55 + Math.sin(t * Math.PI) * 0.95;
+          const y = 1.02 - Math.abs(t - 0.45) * 0.55;
+          dzAdd(grp, dzFin([[z - 0.30, y], [z + 0.02, y + hgt], [z + 0.34, y]], 0.13, 'kaijuRayFin'), M.glow);
+          if (hi) [-1, 1].forEach(sd => dzAdd(grp, dzFin([[z - 0.22, y - 0.28], [z, y + hgt * 0.55], [z + 0.26, y - 0.28]], 0.09, 'kaijuRayFinS'),
+            M.glow, sd * 0.42, 0, 0, 0, 0, sd * -0.45));
+        }
+        // 長い尾
+        const tn = hi ? 10 : 7;
+        for (let i = 0; i < tn; i++) {
+          const t = i / (tn - 1), r = 0.42 * (1 - t * 0.82) + 0.05;
+          const seg = dzBall(grp, M.main, 0, 0.05 + Math.sin(t * 2.2) * 0.35, 2.55 + t * 3.6, r * 2, r * 1.9, 1.15);
+          D.tailSegs.push({ mesh: seg, baseX: 0, baseY: seg.position.y, i: i + 3 });
+          if (i % 2 === 0) dzAdd(grp, dzFin([[seg.position.z - 0.18, seg.position.y + r * 0.7], [seg.position.z, seg.position.y + r + 0.42 * (1 - t)], [seg.position.z + 0.22, seg.position.y + r * 0.7]], 0.09, 'kaijuRayTailFin'), M.glow);
+        }
+        // 太い脚＋小さい腕
+        [-1, 1].forEach(sd => {
+          dzBeam(grp, M.main, [sd * 0.72, -0.35, 0.95], [sd * 0.95, -1.45, 1.25], 0.42);
+          dzBeam(grp, M.main, [sd * 0.95, -1.45, 1.25], [sd * 0.90, -2.25, 0.75], 0.30);
+          dzBall(grp, M.main, sd * 0.90, -2.32, 0.45, 0.62, 0.34, 1.05);
+          dzClaws(grp, M, sd * 0.90, -2.38, 0.02, sd, 1.25);
+          dzBeam(grp, M.main, [sd * 0.82, 0.15, -1.35], [sd * 1.18, -0.55, -1.75], 0.24);
+          dzBeam(grp, M.main, [sd * 1.18, -0.55, -1.75], [sd * 1.05, -1.15, -2.15], 0.17);
+          dzClaws(grp, M, sd * 1.05, -1.22, -2.35, sd, 0.95);
+        });
+        // 頭・顎
+        const head = new THREE.Group(); head.position.set(0, 0.95, -2.45); D.head = head;
+        dzAdd(head, dzLoft([
+          { z: 0.45, w: 0.46, h: 0.52, y: 0.05 }, { z: -0.15, w: 0.52, h: 0.54, y: 0.08 },
+          { z: -0.75, w: 0.42, h: 0.42, y: 0.02 }, { z: -1.25, w: 0.30, h: 0.30, y: -0.04 }
+        ], radial, 0.85, 'kaijuRayHead'), M.main);
+        [-1, 1].forEach(sd => {
+          dzBall(head, M.main, sd * 0.36, 0.30, -0.55, 0.42, 0.24, 0.72);
+          dzAdd(head, dzSphere(0.09, 'charEye'), M.eye, sd * 0.40, 0.18, -0.72);
+          if (hi) for (let i = 0; i < 4; i++)
+            dzAdd(head, new THREE.ConeGeometry(0.05, 0.32, 7), M.tooth, sd * 0.24, -0.34, -0.55 - i * 0.22, Math.PI, 0, 0);
+        });
+        const jaw = new THREE.Group(); jaw.position.set(0, -0.28, 0.25);
+        dzAdd(jaw, dzLoft([
+          { z: 0.2, w: 0.34, h: 0.20, y: -0.06 }, { z: -0.55, w: 0.30, h: 0.17, y: -0.09 },
+          { z: -1.25, w: 0.18, h: 0.12, y: -0.05 }
+        ], 12, 0.85, 'kaijuRayJaw'), M.sub);
+        dzBall(jaw, M.glow, 0, -0.02, -0.8, 0.36, 0.12, 1.25);
+        head.add(jaw); D.jaw = jaw;
+        grp.add(head);
+        grp.userData.wingtips = [new THREE.Vector3(-1.1, -1.2, -2.2), new THREE.Vector3(1.1, -1.2, -2.2)];
+      } else { // turtle
+        grp.userData.mouth = new THREE.Vector3(0, -0.05, -3.35);
+        const shell = new THREE.Group(); D.shell = shell; grp.add(shell);
+        // 甲羅ドーム＋縁＋甲板
+        dzBall(shell, M.main, 0, 0.35, 0.15, 3.5, 1.75, 4.6);
+        dzAdd(shell, new THREE.TorusGeometry(1.62, 0.20, 10, 36), M.sub, 0, -0.05, 0.15, Math.PI / 2, 0, 0, 1.08, 1.42, 1);
+        const platePos = [[0, 1.32, -0.9], [-0.95, 1.12, -0.35], [0.95, 1.12, -0.35], [0, 1.42, 0.35], [-1.05, 1.02, 0.95], [1.05, 1.02, 0.95], [0, 1.18, 1.55]];
+        platePos.forEach((p, i) => {
+          dzBall(shell, i % 2 ? M.sub : M.main, p[0], p[1], p[2], 1.25, 0.42, 1.45);
+          if (hi) dzAdd(shell, new THREE.ConeGeometry(0.16, 0.5, 7), M.sub, p[0], p[1] + 0.32, p[2] + 0.45, 0.5, 0, 0);
+        });
+        // 甲羅の炎噴射口（発光＋スラスター炎）
+        [[-0.85, 1.05, 1.55], [0.85, 1.05, 1.55], [0, 1.30, 2.05], [-1.35, 0.75, 0.7], [1.35, 0.75, 0.7]].forEach(p => {
+          dzAdd(shell, new THREE.CylinderGeometry(0.20, 0.27, 0.34, 12), M.dark, p[0], p[1], p[2], 0.9, 0, 0);
+          dzAdd(shell, dzSphere(0.17, 'charEye'), M.glow, p[0], p[1] + 0.10, p[2] + 0.16);
+          dzNozzle(shell, Mjet, p[0], p[1] + 0.05, p[2] + 0.18, 0.20, flames);
+        });
+        // 腹・脚・尾
+        dzBall(grp, M.sub, 0, -0.55, 0.1, 2.7, 1.05, 3.7);
+        [[-1.35, -0.75, -1.35], [1.35, -0.75, -1.35], [-1.45, -0.75, 1.55], [1.45, -0.75, 1.55]].forEach(lp => {
+          const sd = Math.sign(lp[0]);
+          dzBeam(grp, M.main, [sd * 1.05, -0.35, lp[2]], [lp[0], lp[1], lp[2] - 0.25], 0.40);
+          dzBall(grp, M.main, lp[0], lp[1] - 0.12, lp[2] - 0.45, 0.72, 0.42, 0.95);
+          dzClaws(grp, M, lp[0], lp[1] - 0.18, lp[2] - 0.95, sd, 1.1);
+        });
+        for (let i = 0; i < 5; i++) {
+          const t = i / 4, r = 0.34 * (1 - t * 0.75) + 0.05;
+          const seg = dzBall(grp, M.main, 0, -0.25 + t * 0.3, 2.35 + t * 1.7, r * 2, r * 1.8, 1.0);
+          D.tailSegs.push({ mesh: seg, baseX: 0, baseY: seg.position.y, i: i + 3 });
+        }
+        dzAdd(grp, new THREE.ConeGeometry(0.30, 0.9, 4), M.sub, 0, 0.18, 4.25, Math.PI / 2.3, 0, 0, 1, 1, 0.45);
+        // 頭・牙・顎
+        const head = new THREE.Group(); head.position.set(0, -0.05, -2.35); D.head = head;
+        dzBeam(grp, M.main, [0, -0.25, -1.7], [0, -0.08, -2.45], 0.42);
+        dzAdd(head, dzLoft([
+          { z: 0.35, w: 0.44, h: 0.44, y: 0.02 }, { z: -0.25, w: 0.50, h: 0.46, y: 0.05 },
+          { z: -0.80, w: 0.40, h: 0.36, y: 0.0 }, { z: -1.15, w: 0.28, h: 0.26, y: -0.05 }
+        ], radial, 0.85, 'kaijuTurtleHead'), M.main);
+        [-1, 1].forEach(sd => {
+          dzBall(head, M.main, sd * 0.34, 0.28, -0.45, 0.40, 0.22, 0.62);
+          dzAdd(head, dzSphere(0.085, 'charEye'), M.eye, sd * 0.38, 0.16, -0.62);
+          dzAdd(head, new THREE.ConeGeometry(0.09, 0.55, 8), M.tooth, sd * 0.30, -0.12, -1.02, 0.25, 0, sd * -0.15); // 牙（上向き）
+          if (hi) dzAdd(head, new THREE.ConeGeometry(0.07, 0.4, 7), M.sub, sd * 0.42, 0.42, -0.1, 0.4, 0, sd * -0.5);
+        });
+        const jaw = new THREE.Group(); jaw.position.set(0, -0.30, 0.2);
+        dzAdd(jaw, dzLoft([
+          { z: 0.15, w: 0.36, h: 0.20, y: -0.05 }, { z: -0.6, w: 0.32, h: 0.16, y: -0.08 },
+          { z: -1.15, w: 0.20, h: 0.12, y: -0.04 }
+        ], 12, 0.85, 'kaijuTurtleJaw'), M.sub);
+        dzBall(jaw, M.glow, 0, -0.02, -0.7, 0.34, 0.11, 1.05);
+        head.add(jaw); D.jaw = jaw;
+        grp.add(head);
+        grp.userData.wingtips = [new THREE.Vector3(-1.6, 0.4, 1.6), new THREE.Vector3(1.6, 0.4, 1.6)];
+      }
+    }
+
+    function buildHero(grp, spec, Mjet, detail, flames) {
+      const kind = spec.shape.replace('hero_', '');
+      const M = dzCharMaterials(spec);
+      const hi = detail >= 2, radial = hi ? 16 : 11;
+      const D = { kind: spec.shape, wings: [], tailSegs: [], jaw: null, head: null, halo: null, orb: null,
+        phase: (dzHash(spec.id) % 628) / 100, jawOpenUntil: 0, cape: null, cloud: null, cloudBaseY: 0, shell: null, core: null, arms: [] };
+      grp.userData.dragon = D;
+      const boy = kind === 'boy', cloudHero = kind === 'cloud';
+      const sc = boy ? 0.98 : (kind === 'giant' ? 1.48 : 1.28);
+      const body = new THREE.Group(); body.scale.setScalar(sc); grp.add(body);
+      if (cloudHero) body.position.y = 0.55;
+      // 胴体（飛行姿勢：頭が前方 -z）
+      dzAdd(body, dzLoft([
+        { z: -1.15, w: 0.34, h: 0.30, y: 0.05 }, { z: -0.75, w: 0.52, h: 0.44, y: 0.02 },
+        { z: -0.1, w: 0.48, h: 0.42, y: 0 }, { z: 0.55, w: 0.40, h: 0.36, y: -0.02 },
+        { z: 1.05, w: 0.34, h: 0.30, y: -0.02 }
+      ], radial, 0.82, 'heroTorso_' + kind), M.main);
+      // 胸板・腹・ベルト
+      dzBall(body, kind === 'armor' ? M.sub : M.main, 0, 0.30, -0.72, 0.95, 0.42, 1.05);
+      dzAdd(body, new THREE.TorusGeometry(0.42, 0.09, 10, 24), cloudHero ? M.sub : M.sub, 0, 0, 0.62, 0, 0, 0, 1, 0.88, 1);
+      if (kind === 'armor') {
+        // 角張った肩アーマー（騎士風）＋金縁
+        [-1, 1].forEach(sd => {
+          dzAdd(body, dzFin([[-1.25, 0.18], [-0.55, 0.78], [0.15, 0.30], [-0.35, 0.02]], 0.62, 'armorShoulder'),
+            M.main, sd * 0.72, 0.18, 0, 0, 0, sd * -0.18);
+          dzAdd(body, dzFin([[-1.18, 0.10], [-0.58, 0.62], [0.02, 0.22]], 0.66, 'armorShoulderTrim'),
+            M.sub, sd * 0.72, 0.10, 0, 0, 0, sd * -0.18);
+          // 腰の垂れ布
+          const skirt = dzMembrane([[0, 0], [sd * 0.55, 0.5], [sd * 0.42, 1.9], [0.05, 1.55]], M.cape); skirt.position.set(sd * 0.28, 0.02, 0.55); body.add(skirt);
+        });
+        const core = dzBall(body, M.glow, 0, 0.52, -0.78, 0.34, 0.34, 0.20); D.core = core;
+        dzAdd(body, new THREE.TorusGeometry(0.24, 0.045, 8, 28), M.sub, 0, 0.52, -0.82, 0.5, 0, 0);
+      } else if (kind === 'cape') {
+        // 菱形エンブレム（文字なし）
+        const emb = dzAdd(body, new THREE.OctahedronGeometry(0.34, 0), M.glowAcc, 0, 0.50, -0.78, 0.45, 0, 0, 1, 1.25, 0.32);
+        dzAdd(body, new THREE.OctahedronGeometry(0.20, 0), M.sub, 0, 0.56, -0.80, 0.45, 0, 0, 1, 1.25, 0.30);
+      } else if (kind === 'giant') {
+        // 赤い胸模様＋発光タイマー
+        [-1, 1].forEach(sd => dzBall(body, M.sub, sd * 0.30, 0.34, -0.62, 0.52, 0.30, 0.95));
+        const timer = dzBall(body, M.glow, 0, 0.52, -0.82, 0.26, 0.26, 0.16); D.core = timer;
+        dzAdd(body, new THREE.TorusGeometry(0.19, 0.035, 8, 24), M.sub, 0, 0.52, -0.84, 0.5, 0, 0);
+      } else if (boy) {
+        const badge = dzAdd(body, new THREE.OctahedronGeometry(0.22, 0), M.glowAcc, 0, 0.46, -0.72, 0.45, 0, 0, 1, 1, 0.35);
+        D.core = badge;
+      } else if (cloudHero) {
+        // 道着の合わせ＋帯の結び
+        dzBeam(body, M.sub, [-0.30, 0.42, -1.0], [0.28, 0.44, -0.25], 0.07);
+        dzBeam(body, M.sub, [0.30, 0.42, -1.0], [-0.28, 0.44, -0.25], 0.07);
+        [-1, 1].forEach(sd => dzBeam(body, M.sub, [0, 0.30, 0.62], [sd * 0.55, 0.42, 1.45], 0.06));
+      }
+      // 頭
+      const head = new THREE.Group(); head.position.set(0, 0.18, -1.55); D.head = head; body.add(head);
+      if (kind === 'armor') {
+        dzBall(head, M.main, 0, 0, 0, 0.62, 0.70, 0.72);
+        dzAdd(head, dzFin([[-0.55, 0.05], [-0.05, 0.52], [0.45, 0.30], [0.40, -0.05]], 0.30, 'armorHelmFin'), M.main, 0, 0.28, 0);
+        dzBeam(head, M.glow, [-0.22, 0.10, -0.34], [0.22, 0.10, -0.34], 0.035); // 発光バイザー
+        dzBeam(head, M.sub, [0, 0.30, -0.30], [0, -0.28, -0.36], 0.045);
+        // 赤い羽飾り
+        for (let i = 0; i < 4; i++) dzBall(head, M.cape, 0, 0.52 + i * 0.05, 0.18 + i * 0.24, 0.16, 0.30, 0.55);
+      } else if (kind === 'giant') {
+        dzBall(head, M.main, 0, 0, 0, 0.60, 0.72, 0.68);
+        dzAdd(head, dzFin([[-0.62, 0.10], [-0.10, 0.78], [0.42, 0.42], [0.48, 0.05]], 0.13, 'giantFin'), M.main, 0, 0.30, 0);
+        [-1, 1].forEach(sd => dzBall(head, M.glow, sd * 0.20, 0.10, -0.30, 0.20, 0.13, 0.10));
+        dzBeam(head, M.dark, [-0.14, -0.24, -0.30], [0.14, -0.24, -0.30], 0.03);
+      } else if (boy) {
+        dzBall(head, M.skin, 0, -0.04, -0.05, 0.58, 0.62, 0.60);
+        dzBall(head, M.sub, 0, 0.16, 0.10, 0.68, 0.52, 0.72); // ヘルメット
+        dzAdd(head, dzFin([[-0.45, 0.28], [0.05, 0.72], [0.42, 0.30]], 0.12, 'boyHelmFin'), M.sub, 0, 0.30, 0);
+        [-1, 1].forEach(sd => dzAdd(head, dzSphere(0.06, 'charEye'), M.dark, sd * 0.16, 0.02, -0.32));
+        dzBall(head, M.white, 0, 0.38, -0.28, 0.20, 0.20, 0.10); // ヘルメットの徽章
+      } else {
+        dzBall(head, M.skin, 0, 0, 0, 0.58, 0.66, 0.62);
+        [-1, 1].forEach(sd => dzAdd(head, dzSphere(0.055, 'charEye'), kind === 'cape' ? M.glow : M.dark, sd * 0.16, 0.08, -0.30));
+        if (kind === 'cape') {
+          dzBall(head, M.hair, 0, 0.22, 0.10, 0.62, 0.42, 0.62);
+          dzBall(head, M.hair, 0, 0.34, -0.22, 0.30, 0.20, 0.30); // 前髪のうねり
+        } else { // cloud: 逆立った黒髪
+          const spikes = [[0, 0.95, 0.25, 0.30], [-0.32, 0.78, 0.15, -0.55], [0.32, 0.78, 0.15, 0.55],
+            [-0.48, 0.52, 0.30, -0.95], [0.48, 0.52, 0.30, 0.95], [-0.18, 0.85, 0.45, -0.3], [0.18, 0.85, 0.45, 0.3]];
+          spikes.forEach(sp => dzAdd(head, new THREE.ConeGeometry(0.20, 0.95, 7), M.hair, sp[0], sp[1] * 0.62, sp[2], 0.55, 0, sp[3]));
+        }
+      }
+      // 腕（ポーズはキャラ別）
+      const armPose = {
+        armor: [[-0.58, 0.05, -0.85], [-0.95, -0.05, -1.55], [-0.85, 0.0, -2.25]],
+        cape: [[-0.58, 0.05, -0.85], [-0.80, 0.10, -1.70], [-0.62, 0.15, -2.45]],
+        giant: [[-0.58, 0.05, -0.85], [-0.85, 0.28, -1.45], [0.30, 0.42, -1.95]],
+        boy: [[-0.52, 0.05, -0.80], [-0.92, 0.18, -1.35], [-0.80, 0.28, -2.05]],
+        cloud: [[-0.55, 0.05, -0.85], [-0.85, -0.10, -1.45], [-0.32, -0.02, -2.05]]
+      }[kind];
+      [-1, 1].forEach(sd => {
+        const arm = new THREE.Group(); arm.position.set(sd * 0.52, 0.08, -0.82); arm.userData.baseRx = 0;
+        const p0 = [0, 0, 0];
+        const p1 = [armPose[1][0] * sd - sd * 0.52, armPose[1][1] - 0.08, armPose[1][2] + 0.82];
+        const p2 = [armPose[2][0] * sd - sd * 0.52, armPose[2][1] - 0.08, armPose[2][2] + 0.82];
+        if (kind === 'giant' && sd > 0) { p1[0] = 0.33; p2[0] = -0.82; } // 十字に組む
+        dzBeam(arm, kind === 'cloud' ? M.skin : M.main, p0, p1, kind === 'armor' || kind === 'giant' ? 0.21 : 0.17);
+        dzBeam(arm, kind === 'cape' || kind === 'boy' ? M.skin : M.main, p1, p2, 0.155);
+        dzBall(arm, kind === 'armor' ? M.dark : M.skin, p2[0], p2[1], p2[2], 0.30, 0.26, 0.34);
+        if (kind === 'armor') {
+          dzBall(arm, M.glow, p2[0], p2[1], p2[2] - 0.18, 0.22, 0.22, 0.12);
+          dzAdd(arm, new THREE.TorusGeometry(0.17, 0.04, 8, 20), M.sub, p1[0], p1[1], p1[2], 0.6, 0, sd * 0.4);
+        }
+        if (cloudHero) dzAdd(arm, new THREE.TorusGeometry(0.17, 0.06, 8, 20), M.sub, p2[0], p2[1], p2[2] + 0.22, 0.8, 0, 0);
+        body.add(arm); D.arms.push(arm);
+      });
+      // 脚（後方へ流す／雲の上では構え）
+      [-1, 1].forEach(sd => {
+        if (cloudHero) {
+          dzBeam(body, M.main, [sd * 0.30, -0.10, 0.85], [sd * 0.78, -0.55, 0.55], 0.24);
+          dzBeam(body, M.main, [sd * 0.78, -0.55, 0.55], [sd * 0.62, -1.05, 1.05], 0.19);
+          dzBall(body, M.skin, sd * 0.60, -1.12, 1.28, 0.26, 0.16, 0.48);
+        } else {
+          dzBeam(body, M.main, [sd * 0.28, -0.05, 0.95], [sd * 0.38, -0.02, 1.85], kind === 'armor' || kind === 'giant' ? 0.24 : 0.20);
+          dzBeam(body, M.main, [sd * 0.38, -0.02, 1.85], [sd * 0.34, 0.05, 2.70], 0.17);
+          dzBall(body, kind === 'cape' || boy ? M.sub : M.main, sd * 0.34, 0.05, 2.92, 0.30, 0.26, 0.52);
+          if (kind === 'armor') dzNozzle(body, Mjet, sd * 0.34, 0.05, 3.05, 0.15, flames);
+        }
+      });
+      // マント（cape / boy / armorの腰布は別）
+      if (kind === 'cape' || boy) {
+        const cape = new THREE.Group(); cape.position.set(0, 0.38, -0.55);
+        const mem = dzMembrane([[-0.62, 0], [0.62, 0], [1.05, 2.2], [0.55, 3.15], [0, 2.75], [-0.55, 3.15], [-1.05, 2.2]], M.cape);
+        cape.add(mem);
+        dzAdd(cape, new THREE.TorusGeometry(0.10, 0.035, 8, 18), M.glowAcc, -0.52, 0.05, 0.05);
+        dzAdd(cape, new THREE.TorusGeometry(0.10, 0.035, 8, 18), M.glowAcc, 0.52, 0.05, 0.05);
+        body.add(cape); D.cape = cape;
+      }
+      // 黄金の雲＋棒
+      if (cloudHero) {
+        const cloud = new THREE.Group(); cloud.position.set(0, -1.55, 0.55); D.cloud = cloud; D.cloudBaseY = -1.55;
+        const puffs = [[0, 0, 0, 2.5], [-1.05, -0.12, 0.25, 1.8], [1.05, -0.10, 0.2, 1.85], [-0.55, 0.22, -0.75, 1.6],
+          [0.60, 0.20, -0.80, 1.65], [0, -0.28, 1.05, 2.0], [-1.35, -0.25, 0.95, 1.35], [1.35, -0.22, 0.95, 1.4],
+          [0, 0.30, 0.45, 1.9], [-0.8, 0.05, 1.55, 1.3], [0.85, 0.08, 1.5, 1.35]];
+        puffs.forEach((p, i) => {
+          const m = dzBall(cloud, M.cloud, p[0], p[1], p[2], p[3], p[3] * 0.62, p[3] * 0.95);
+          D.tailSegs.push({ mesh: m, baseX: p[0], baseY: p[1], i: i + 1 });
+        });
+        // 尾を引く雲の流れ
+        for (let i = 0; i < 5; i++) {
+          const m = dzBall(cloud, M.cloud, Math.sin(i * 1.4) * 0.5, 0.05 + i * 0.10, 1.9 + i * 0.85, 1.5 - i * 0.22, 0.55, 1.15);
+          D.tailSegs.push({ mesh: m, baseX: m.position.x, baseY: m.position.y, i: i + 6 });
+        }
+        body.add(cloud);
+        // 如意棒風の棒（背中斜め）
+        dzBeam(body, new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.4, metalness: 0.3 }),
+          [-1.15, 0.95, -0.55], [1.05, -0.55, 1.65], 0.065);
+        dzBall(body, M.glowAcc, -1.18, 0.98, -0.58, 0.17, 0.17, 0.17);
+        dzBall(body, M.glowAcc, 1.08, -0.58, 1.68, 0.17, 0.17, 0.17);
+        const orb = dzBall(body, M.glow, 0, 0.05, -2.25, 0.42, 0.42, 0.42); D.orb = orb;
+      }
+      grp.userData.mouth = {
+        armor: new THREE.Vector3(0, 0, -2.45), cape: new THREE.Vector3(0, 0.30, -1.95),
+        giant: new THREE.Vector3(0, 0.45, -2.25), boy: new THREE.Vector3(0, 0.25, -1.85),
+        cloud: new THREE.Vector3(0, 0.60, -2.35)
+      }[kind];
+      grp.userData.wingtips = [new THREE.Vector3(-0.9, 0, -2.0), new THREE.Vector3(0.9, 0, -2.0)];
+    }
+
     // 銀河スターファイター系（各機のシルエットを作り分け）
     function buildStarfighter(grp, spec, M, detail, flames, spinners) {
       const s = spec.shape, hi = detail >= 2, radial = hi ? 18 : 12;
@@ -2013,7 +2615,7 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
     class DogfightZeroGame {
       constructor() {
         this.saves = new SaveManager();
-        this.sound = new SoundEngine();
+        this.sound = new SoundEngine(); this.navigator = new Navigator();
         this.state = 'title'; // title, hangar, playing, paused, trailer, result
         this.unlockAll = false;
         this.quality = 'balanced';
@@ -2499,6 +3101,7 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
         const ally = this.getNation(this.saves.current.allyId);
         this.player = buildAircraftMesh(spec, ally.color, 2);
         if (spec.dragon) this.player.scale.setScalar(1.32);
+        this.applyEvolutionFx();
         this.player.position.set(0, 2, 0);
         this.scene.add(this.player);
       }
@@ -2520,6 +3123,59 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
       // =======================================================================
       // 6. UI制御（タイトル・3Dハンガー・ブリーフィング・セーブ5枠・設定）
       // =======================================================================
+      get invincible() { return !!this.saves.current.invincible; }
+      evoStage() {
+        const s = this.saves.current;
+        const fromCleared = Math.min(5, new Set(s.clearedMissions || []).size);
+        return Math.max(fromCleared, Math.min(5, s.evolutionStage || 0));
+      }
+      evoInfo() { return DZ_EVOLUTION[this.evoStage()]; }
+      refreshInvincibleUi() {
+        const on = this.invincible;
+        const btn = document.getElementById('btn-invincible');
+        if (btn) btn.textContent = on ? '★ 無敵モード：ON（最強武器・スコア記録対象外）' : '無敵モード：OFF（最強武器・スコア記録対象外）';
+        const badge = document.getElementById('invincible-badge');
+        if (badge) badge.classList.toggle('hidden', !on);
+        const hud = document.getElementById('hud-evolution');
+        if (hud) hud.textContent = `EVOLVE Lv.${this.evoStage()} ${this.evoInfo().name}`;
+      }
+      // 進化ビジュアル（オーラ・リング・光翼・光輪）を自機へ付与
+      applyEvolutionFx() {
+        if (!this.player) return;
+        const stage = this.invincible ? 5 : this.evoStage();
+        if (stage <= 0) return;
+        if (!this._fireTex) this._fireTex = this.makeCircleTex('rgba(255,240,200,0.95)', 'rgba(255,110,30,0)');
+        const col = stage >= 5 ? 0xffd60a : 0x54c8ff;
+        const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._fireTex, color: col, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+        aura.scale.setScalar(7 + stage * 1.6); aura.position.set(0, 0.4, 0.6);
+        this.player.add(aura);
+        if (stage >= 2) {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(2.6 + stage * 0.25, 0.07, 8, 48),
+            new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+          ring.rotation.x = Math.PI / 2.4; ring.position.y = 0.3;
+          this.player.add(ring); this.player.userData.evoRing = ring;
+        }
+        if (stage >= 3) {
+          const wingMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+          [-1, 1].forEach(sd => {
+            const w = dzMembrane([[0, 0], [sd * 3.4, 1.5], [sd * 4.4, 3.6], [sd * 1.2, 2.6]], wingMat);
+            w.position.set(sd * 0.7, 0.75, -0.4); w.rotation.z = sd * 0.35;
+            this.player.add(w);
+          });
+        }
+        if (stage >= 4) {
+          const halo = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.06, 8, 40),
+            new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+          halo.rotation.x = Math.PI / 2; halo.position.set(0, 1.85, -0.9);
+          this.player.add(halo); this.player.userData.evoHalo = halo;
+        }
+        if (stage >= 5) {
+          const ring2 = new THREE.Mesh(new THREE.TorusGeometry(3.9, 0.06, 8, 56),
+            new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+          ring2.rotation.x = Math.PI / 1.7; ring2.position.y = 0.3;
+          this.player.add(ring2); this.player.userData.evoRing2 = ring2;
+        }
+      }
       get difficulty() {
         return DIFFICULTIES.find(d => d.id === this.saves.current.difficulty) || DIFFICULTIES[2];
       }
@@ -2539,8 +3195,31 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
           box.querySelectorAll('[data-diff]').forEach(b => b.onclick = (e) => { e.stopPropagation(); this.sound.init(); this.setDifficulty(b.dataset.diff); });
         });
         document.querySelectorAll('[data-diff-desc]').forEach(el => { el.textContent = `${cur.label}：${cur.desc}`; });
+        const bgmVolBtn = document.getElementById('btn-bgm-vol');
+        if (bgmVolBtn) bgmVolBtn.onclick = (e) => { e.stopPropagation(); this.sound.init();
+          const v = this.sound.bgmVolume; this.sound.setBgmVolume(v <= 0.32 ? 0.5 : (v <= 0.55 ? 0.75 : 0.3)); };
+        const bgmNextBtn = document.getElementById('btn-bgm-next');
+        if (bgmNextBtn) bgmNextBtn.onclick = (e) => { e.stopPropagation(); this.sound.init(); this.sound.nextTrack(); };
+        this.sound.updateBgmUi();
         const hud = document.getElementById('hud-difficulty');
         if (hud) hud.textContent = `${cur.label} ×${cur.scoreMult.toFixed(1)}`;
+      }
+      renderNavPicker() {
+        document.querySelectorAll('#nav-picker .diff-btn').forEach(b => {
+          b.classList.toggle('selected', b.dataset.nav === this.navigator.type);
+          b.onclick = (e) => { e.stopPropagation(); this.navigator.setType(b.dataset.nav); this.renderNavPicker(); this.navigator.say('launch', true); };
+        });
+        const vb = document.getElementById('btn-nav-voice');
+        if (vb) { vb.textContent = this.navigator.enabled ? '音声：ON' : '音声：OFF（字幕のみ）';
+          vb.onclick = () => { this.navigator.enabled = !this.navigator.enabled; this.navigator.save();
+            if (!this.navigator.enabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+            this.renderNavPicker(); }; }
+        const volBtn = document.getElementById('btn-nav-vol');
+        if (volBtn) { const label = this.navigator.volume >= 1 ? '大' : (this.navigator.volume > 0.6 ? '中' : '小');
+          volBtn.textContent = `音量：${label}`;
+          volBtn.onclick = () => { this.navigator.volume = this.navigator.volume >= 1 ? 0.45 : (this.navigator.volume > 0.6 ? 1 : 0.9);
+            this.navigator.save(); this.renderNavPicker(); this.navigator.say('launch', true); }; }
+        this.sound.updateBgmUi();
       }
       addScore(base) { this.score += Math.round(base * this.difficulty.scoreMult); }
       refreshTitleSummary() {
@@ -2702,7 +3381,7 @@ if (this.carrierDeck) this.carrierDeck.visible = false;
 document.getElementById('brief-lore').innerHTML =
 `${loreA.doctrine}<br>${loreE.doctrine}<br><span style="color:#fde68a;">因縁：${loreE.rival}</span>`;
 this.drawBriefHolo(ally, enemy, m);
-document.getElementById('brief-spec').textContent = `出撃機体：${ac.name} ／ 装備必殺技：${s.loadout.map(id => SKILLS.find(k => k.id === id).name).join('・')} ／ 難易度：${this.difficulty.label}（スコア×${this.difficulty.scoreMult.toFixed(1)}）`;
+document.getElementById('brief-spec').textContent = `出撃機体：${ac.name} ／ 装備必殺技：${s.loadout.map(id => SKILLS.find(k => k.id === id).name).join('・')} ／ 難易度：${this.difficulty.label}（スコア×${this.difficulty.scoreMult.toFixed(1)}） ／ 進化 Lv.${this.evoStage()} ${this.evoInfo().name}・武器「${this.evoInfo().weapon}」${this.invincible ? ' ／ ★無敵モード（スコア記録対象外）' : ''}`;
         document.getElementById('briefing-modal').classList.remove('hidden');
       }
 
@@ -2811,7 +3490,7 @@ this.score = 0; this.kills = 0; this.squadCount = 1;
         this.spCds = [0, 0, 0, 0];
         this.timeScale = 1.0; this.timeStopTimer = 0; this.domainTimer = 0; this.overdriveTimer = 0;
         this.enemySpawnTimer = 0.8 * this.difficulty.spawnInterval; this.gateSpawnTimer = 2.4; this.fireTimer = 0; this.wingFireTimer = 0;
-        this.dragonBossId = m.dragonBoss || null; this.dragonBossSpawned = false; this.holyRegenTimer = 12;
+        this.legendBossQueue = [m.kaijuBoss, m.dragonBoss].filter(Boolean); this.dragonBossId = this.legendBossQueue[0] || null; this.dragonBossSpawned = false; this.holyRegenTimer = 12;
 
          this.rebuildPlayerMesh();
 this.syncWingmen(1);
@@ -2823,7 +3502,7 @@ document.getElementById('launch-overlay').classList.remove('hidden');
         document.getElementById('hud').classList.add('hidden');
         document.getElementById('reticle').classList.add('hidden');
 document.body.classList.add('cine');
-this.sound.playSe('catapult');
+this.sound.playSe('catapult'); if (this.navigator) this.navigator.say('launch', true); this.refreshInvincibleUi();
 
         document.getElementById('title-screen').classList.add('hidden');
         document.getElementById('hangar-screen').classList.add('hidden');
@@ -2839,7 +3518,7 @@ this.sound.playSe('catapult');
           document.getElementById(`sp-lbl-${i}`).textContent = sk ? sk.name : `SP${i + 1}`;
         });
 
-        this.sound.setMode(m.isFortressBoss || m.isAceBoss ? 'boss' : 'battle');
+        this.sound.setMode(m.isFortressBoss || m.isAceBoss ? 'boss' : 'battle', s.selectedMission);
         this.updateHud();
 
         const ally = this.getNation(s.allyId);
@@ -3105,7 +3784,7 @@ setTimeout(() => this.showRadio(`${allyU.callsign} 2番機`, 'なんだ今の光
         });
       }
 
-      spawnEnemy() {
+      spawnEnemy() { if (this.navigator && this.state === 'playing') this.navigator.say('enemy');
         const enemyNat = this.getNation(this.saves.current.enemyId);
         const pool = AIRCRAFT_LIST.filter(a => a.cat === 'modern' || a.cat === 'gen6');
         const spec = pool[Math.floor(Math.random() * pool.length)];
@@ -3117,7 +3796,7 @@ setTimeout(() => this.showRadio(`${allyU.callsign} 2番機`, 'なんだ今の光
         this.enemies.push({ mesh: m, hp: 3.5 * df.enemyHp, radius: 2.8, speed: (50 + Math.random() * 18) * df.enemySpeed, phase: Math.random() * 6, shootTimer: (1.2 + Math.random()) * df.fireInterval });
       }
 
-      spawnBoss(isFortress) {
+      spawnBoss(isFortress) { this.sound.setMode('boss');
         const grp = new THREE.Group();
         const enemyNat = this.getNation(this.saves.current.enemyId);
         if (isFortress) {
@@ -3143,28 +3822,32 @@ setTimeout(() => this.showRadio(`${allyU.callsign} 2番機`, 'なんだ今の光
         this.updateBossHud();
       }
 
-      spawnDragonBoss(dragonId) {
+      spawnDragonBoss(dragonId) { this.sound.setMode('boss');
         const spec = this.getAircraftSpec(dragonId);
         const grp = buildAircraftMesh(spec, spec.acc, 2);
-        const sc = dragonId === 'dragon_azure' ? 3.6 : 4.2;
+        const sc = dragonId === 'dragon_azure' ? 3.6 : (dragonId === 'kaiju_ray' ? 4.4 : (dragonId === 'kaiju_turtle' ? 4.0 : 4.2));
         grp.scale.setScalar(sc);
         grp.rotation.y = Math.PI;
         grp.position.set(0, 15, -150);
         this.scene.add(grp);
-        this.dragonBossSpawned = true;
+        this.legendBossQueue = (this.legendBossQueue || []).filter(x => x !== dragonId);
+        this.dragonBossId = this.legendBossQueue[0] || null; this.dragonBossSpawned = !this.dragonBossId;
         const lines = {
           dragon_azure: '蒼天を泳ぐ東洋龍が、宝珠の青白い炎を吐く！',
           dragon_magma: '黒曜石の鱗からマグマが噴き出す！近づくな、焼かれるぞ！',
           dragon_mecha: '機械竜の発光ラインが明滅——プラズマ炎の照準が合っている！',
-          dragon_holy: '白金の聖竜が光輪を背に降臨した。聖なる炎に触れるな！'
+          dragon_holy: '白金の聖竜が光輪を背に降臨した。聖なる炎に触れるな！',
+          kaiju_ray: '背びれが青く光る！放射熱線が来る、軸線から離れろ！',
+          kaiju_turtle: '甲羅から炎を噴いて回転している！火炎弾に注意しろ！'
         };
-        this.showChapterCutin('WARNING', `伝説の怪物『${spec.name}』出現`, 'LEGENDARY MONSTER APPROACHING');
+        const bossKind = spec.kaiju ? '伝説の怪獣' : '伝説の怪物';
+        this.showChapterCutin('WARNING', `${bossKind}『${spec.name}』出現`, 'LEGENDARY MONSTER APPROACHING'); if (this.navigator) this.navigator.say('boss', true);
         this.sound.playSe('roar');
         this.shake = Math.max(this.shake, 1.0);
         setTimeout(() => this.showRadio('AWACS スカイアイ', lines[dragonId] || '伝説の怪物が出現した！', false), 1500);
-        const maxHp = (dragonId === 'dragon_holy' ? 520 : (dragonId === 'dragon_magma' ? 480 : 420)) * this.difficulty.bossHp;
+        const maxHp = (dragonId === 'dragon_holy' ? 520 : (dragonId === 'dragon_magma' || dragonId === 'kaiju_ray' ? 480 : (dragonId === 'kaiju_turtle' ? 440 : 420))) * this.difficulty.bossHp;
         this.boss = { mesh: grp, hp: maxHp, maxHp, radius: 16.5, shootTimer: 1.4, breathTimer: 3.6, phase: 0, phase2: false, partBroken: false, isFortress: false, isDragon: true, dragonId, flameColor: spec.flame };
-        document.getElementById('boss-name').textContent = `伝説の怪物『${spec.name}』`;
+        document.getElementById('boss-name').textContent = `${bossKind}『${spec.name}』`;
         document.getElementById('boss-hp-wrap').classList.remove('hidden');
         this.updateBossHud();
         this.updateHud();
@@ -3186,11 +3869,11 @@ this.slowmoFocus = this._bossLastPos || new THREE.Vector3(0, 10, -90);
 this.spawnExplosion(this.slowmoFocus, bossFlame, 30, 4.6);
 const enemyD = this.getNation(this.saves.current.enemyId);
 if (wasDragon) {
-  this.showRadio('AWACS スカイアイ', '伝説の怪物、沈黙した……！空に静けさが戻る。', false);
+  this.showRadio('AWACS スカイアイ', '伝説の存在、沈黙した……！空に静けさが戻る。', false);
 } else {
   this.showRadio(enemyD.ace, FACTION_LORE[enemyD.id].aceLine + ' ……見事だ。', true);
 }
-const nextDragon = (!wasDragon && this.dragonBossId && !this.dragonBossSpawned) ? this.dragonBossId : null;
+const nextDragon = (this.legendBossQueue && this.legendBossQueue[0]) || null;
 setTimeout(() => {
   this.timeScale = 1.0; this.slowmoCam = 0;
   if (nextDragon && this.state === 'playing') this.spawnDragonBoss(nextDragon);
@@ -3213,8 +3896,8 @@ this.showRadio('AWACS スカイアイ', this.kills === 5? `${allyK.callsign}、�
         if (!m.isAceBoss && !m.isFortressBoss) {
           this.missionProg++;
           if (this.missionProg >= this.missionTarget) {
-            if (this.dragonBossId && !this.dragonBossSpawned && !this.boss) {
-              this.spawnDragonBoss(this.dragonBossId);
+            if (this.legendBossQueue && this.legendBossQueue[0] && !this.boss) {
+              this.spawnDragonBoss(this.legendBossQueue[0]);
             } else if (!this.boss) this.finishMission(true);
           }
         }
@@ -3230,13 +3913,19 @@ this.showRadio('AWACS スカイアイ', this.kills === 5? `${allyK.callsign}、�
 
         const s = this.saves.current;
         s.totalKills += this.kills;
-        s.highScore = Math.max(s.highScore, this.score);
+        if (!this.invincible) s.highScore = Math.max(s.highScore, this.score); // 無敵中はスコア記録対象外
 
         document.getElementById('res-score').textContent = this.score.toLocaleString();
         document.getElementById('res-desc').dataset.diffNote = `難易度 ${this.difficulty.label}（スコア×${this.difficulty.scoreMult.toFixed(1)}）`;
         document.getElementById('res-kills').textContent = this.kills;
 
         if (victory) {
+          const prevEvo = this.evoStage();
+          if (!s.clearedMissions.includes(s.selectedMission)) s.clearedMissions.push(s.selectedMission);
+          s.evolutionStage = Math.min(5, new Set(s.clearedMissions).size);
+          const newEvo = this.evoStage();
+          if (this.navigator) this.navigator.say(newEvo > prevEvo ? 'evolve' : 'clear', true);
+          this.rebuildPlayerMesh();
           document.getElementById('res-title').textContent = '作戦成功！';
           document.getElementById('res-title').style.color = '#6ee7b7';
           const isFinale = s.selectedMission === 4;
@@ -3266,6 +3955,10 @@ if (isFinale) document.getElementById('res-title').textContent = '蒼穹の決�
 ` ／ 戦果レポート：通算撃墜 ${s.totalKills} 機・ハイスコア ${s.highScore.toLocaleString()}・制圧章 ${new Set([...s.clearedMissions, s.selectedMission]).size}/5`;
           document.getElementById('res-desc').textContent += ` ／ ${document.getElementById('res-desc').dataset.diffNote}`;
           document.getElementById('res-reward-box').classList.remove('hidden');
+          const evo = this.evoStage();
+          document.getElementById('res-reward-text').textContent += evo >= 5
+            ? ` ／ 進化 Lv.5 ${DZ_EVOLUTION[5].name}・武器「${DZ_EVOLUTION[5].weapon}」（最終形態）`
+            : ` ／ 進化 Lv.${evo} ${DZ_EVOLUTION[evo].name}・武器「${DZ_EVOLUTION[evo].weapon}」→ 次の章クリアで Lv.${evo + 1} ${DZ_EVOLUTION[evo + 1].name}・新武器「${DZ_EVOLUTION[evo + 1].weapon}」`;
         } else {
           document.getElementById('res-title').textContent = '作戦失敗…';
           document.getElementById('res-title').style.color = '#fb7185';
@@ -3307,12 +4000,76 @@ if (isFinale) document.getElementById('res-title').textContent = '蒼穹の決�
         g.userData.flameParts = { core, mid, tail, sp };
         return g;
       }
+      // 敵弾専用：マゼンタ発光核＋白い芯＋暗い輪郭リング＋脈動ハロー（自機弾と色・形で判別）
+      makeEnemyFlameBall(scale = 1) {
+        if (!this._enemyBulletGeo) {
+          this._enemyBulletGeo = {
+            core: new THREE.SphereGeometry(0.34, 14, 10),
+            mid: new THREE.SphereGeometry(0.62, 16, 12),
+            ring: new THREE.TorusGeometry(0.80, 0.14, 10, 28),
+            tail: new THREE.ConeGeometry(0.58, 3.4, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, 1.55)
+          };
+          if (!this._fireTex) this._fireTex = this.makeCircleTex('rgba(255,240,200,0.95)', 'rgba(255,110,30,0)');
+          this._enemyBulletMats = {
+            core: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+            mid: new THREE.MeshBasicMaterial({ color: 0xff2d78, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false }),
+            ring: new THREE.MeshBasicMaterial({ color: 0x20030f }),
+            ringWarn: new THREE.MeshBasicMaterial({ color: 0xffd60a }),
+            tail: new THREE.MeshBasicMaterial({ color: 0xff2d78, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+            sprite: new THREE.SpriteMaterial({ map: this._fireTex, color: 0xff2d78, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+          };
+        }
+        const gm = this._enemyBulletGeo, mm = this._enemyBulletMats;
+        const g = new THREE.Group();
+        const core = new THREE.Mesh(gm.core, mm.core); core.scale.set(1, 1, 1.5); g.add(core);
+        const mid = new THREE.Mesh(gm.mid, mm.mid); mid.scale.set(1, 1, 1.55); g.add(mid);
+        const ring = new THREE.Mesh(gm.ring, mm.ring); g.add(ring);
+        const ring2 = new THREE.Mesh(gm.ring, mm.ring); ring2.rotation.y = Math.PI / 2.6; ring2.scale.setScalar(0.92); g.add(ring2);
+        const tail = new THREE.Mesh(gm.tail, mm.tail); g.add(tail);
+        const sp = new THREE.Sprite(mm.sprite); sp.scale.setScalar(3.9); g.add(sp);
+        g.scale.setScalar(scale);
+        g.userData.enemyParts = { ring, ring2, sp, mid };
+        return g;
+      }
       fireEnemyFlame(pos, vel, color = 0xff5a2a, scale = 1) {
-        const m = this.makeFlameBall(color, scale);
+        const bigScale = scale * 1.55; // 敵弾は大きく（通常弾 直径約2.5／ボス弾 約3.9）
+        const m = this.makeEnemyFlameBall(bigScale);
         m.position.copy(pos);
         m.lookAt(pos.clone().add(vel));
         this.scene.add(m);
-        this.enemyBullets.push({ mesh: m, vel, life: 3.2, flameColor: color, flameScale: scale });
+        this.muzzleFlash(pos, 2.6 * scale);
+        this.enemyBullets.push({ mesh: m, vel, life: 3.2, flameColor: 0xff2d78, flameScale: bigScale });
+      }
+      muzzleFlash(pos, size = 2.6) {
+        if (!this._fireTex) this._fireTex = this.makeCircleTex('rgba(255,240,200,0.95)', 'rgba(255,110,30,0)');
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._fireTex, color: 0xff2d78, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
+        sp.position.copy(pos); sp.scale.setScalar(size);
+        this.scene.add(sp);
+        this.fxMeshes.push({ mesh: sp, vel: new THREE.Vector3(0, 0, 0), life: 0.16, fade: true, grow: 2.2 });
+      }
+      chargeGlow(owner, pos, ratio, size = 3.2) {
+        if (!owner._chargeMesh) {
+          if (!this._fireTex) this._fireTex = this.makeCircleTex('rgba(255,240,200,0.95)', 'rgba(255,110,30,0)');
+          owner._chargeMesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._fireTex, color: 0xff2d78, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+          this.scene.add(owner._chargeMesh);
+        }
+        const m = owner._chargeMesh;
+        m.visible = ratio > 0;
+        if (ratio > 0) { m.position.copy(pos); m.scale.setScalar(0.6 + ratio * size); }
+      }
+      // 進化段階に応じた射撃パターン（無敵時は最終段階＋威力2倍）
+      firePlayerPattern(origin, lock, baseDmg, flameColor) {
+        const stage = this.invincible ? 5 : this.evoStage();
+        const dmgMul = this.invincible ? 2.0 : 1.0;
+        const patterns = [[0], [-1.1, 1.1], [-2.0, 0, 2.0], [-1.7, 0, 1.7], [-2.4, -0.8, 0.8, 2.4], [-3.2, -1.6, 0, 1.6, 3.2]];
+        const offs = patterns[stage];
+        offs.forEach((ox, i) => {
+          const pos = origin.clone().add(new THREE.Vector3(ox, 0, 0));
+          const homing = stage >= 3 && ox !== 0;
+          const target = homing ? this.findTarget(true) : lock;
+          const dmg = baseDmg * dmgMul * (stage >= 4 ? 1.35 : (offs.length > 1 ? 0.8 : 1.0));
+          this.firePlayerBullet(pos, homing, target, dmg, flameColor || (stage >= 4 || this.invincible ? this.flameColorOf(this.getAircraftSpec(this.saves.current.aircraftId)) : null));
+        });
       }
       firePlayerBullet(pos, isMissile = false, targetObj = null, dmg = 1.2, flameColor = null) {
         if (this.bullets.length > 260) return;
@@ -3397,6 +4154,7 @@ if (isFinale) document.getElementById('res-title').textContent = '蒼穹の決�
         document.getElementById('hud-squad').textContent = this.squadCount;
         document.getElementById('hud-kills').textContent = this.kills;
         document.getElementById('hud-score').textContent = this.score.toLocaleString();
+        this.refreshInvincibleUi();
         const m = MISSIONS[this.saves.current.selectedMission];
         document.getElementById('hud-mission').textContent = `${m.code}：${m.name}`;
         const pct = this.boss ? (1 - this.boss.hp / this.boss.maxHp) * 100 : Math.min(100, (this.missionProg / this.missionTarget) * 100);
@@ -3459,8 +4217,16 @@ mesh.userData.sfoils.forEach(sf => { sf.mesh.rotation.z = sf.sign * (0.06 + open
             D.jaw.rotation.x += (open - D.jaw.rotation.x) * Math.min(1, dt * 10);
           }
           if (D.halo) { D.halo.rotation.z += dt * 1.6; D.halo.position.y = 0.95 + Math.sin(t * 2.0) * 0.07; }
+          if (D.cape) { D.cape.rotation.x = Math.sin(t * 3.1) * 0.16; D.cape.rotation.z = Math.sin(t * 2.3) * 0.08; }
+          if (D.cloud) { D.cloud.position.y = D.cloudBaseY + Math.sin(t * 2.6) * 0.14; D.cloud.rotation.z = Math.sin(t * 1.9) * 0.05; }
+          if (D.shell) { D.shell.rotation.z = Math.sin(t * 1.4) * 0.10; D.shell.rotation.y = Math.sin(t * 0.7) * 0.22; }
+          if (D.core) { const cp = 1 + Math.sin(t * 5.0) * 0.18; D.core.scale.set(cp, cp, cp * 0.55); }
+          if (D.arms) D.arms.forEach((a, ai) => { a.rotation.x = a.userData.baseRx + Math.sin(t * 2.7 + ai * 1.9) * 0.10; });
           if (D.orb) { const p = 1 + Math.sin(t * 4.2) * 0.16; D.orb.scale.setScalar(p); }
         }
+        if (mesh.userData.evoRing) mesh.userData.evoRing.rotation.z += dt * 2.4;
+        if (mesh.userData.evoRing2) mesh.userData.evoRing2.rotation.z -= dt * 1.7;
+        if (mesh.userData.evoHalo) mesh.userData.evoHalo.position.y = 1.85 + Math.sin(this.elapsed * 2.6) * 0.12;
         if (mesh.userData.chaingun) {
 const deployed = this.state === 'playing' || this.state === 'launch';
 const targetY = deployed? -0.62: -0.30;
@@ -3519,7 +4285,7 @@ else fl.scale.set(flick, flick, boost * (0.92 + Math.sin(this.elapsed * 31 + i) 
           this.player.position.set(0, 0.5, 0);
           this.player.rotation.y += rawDt * 0.55;
           this.player.rotation.z = Math.sin(this.elapsed) * 0.08;
-          const hangarDist = this.getAircraftSpec(this.saves.current.aircraftId).dragon ? 14.5 : 9.6;
+          const _hs = this.getAircraftSpec(this.saves.current.aircraftId); const hangarDist = _hs.dragon ? 14.5 : (_hs.kaiju ? 16.0 : (_hs.hero ? 11.8 : 9.6));
           this.camera.position.set(0, 3.1, hangarDist);
           this.camera.lookAt(0, 0.5, 0);
         } else if (this.state === 'launch') {
@@ -3541,7 +4307,7 @@ this.updateWingmen(dt);
         document.getElementById('trailer-timer').textContent = `00:${String(Math.floor(t)).padStart(2, '0')}`;
         const caps = [
           { s: 1, e: 7, t: '伝説の翼が、再び蒼穹へ。' },
-          { s: 8.5, e: 15, t: '全37機 × 7勢力、そして伝説の怪物ドラゴン4体。' },
+          { s: 8.5, e: 15, t: '全44機 × 7勢力、伝説の怪物と怪獣、そしてヒーローたち。' },
            { s: 16.5, e: 24, t: '常識を砕く、12のウルトラ必殺技。'},
 { s: 24.2, e: 25.3, t: '境界線の向こうに、答えはある。'},
           { s: 25.5, e: 33, t: 'dogfight zero 壱' }
@@ -3688,7 +4454,7 @@ this.sound.setJet(0.30 + (this.boostActive > 0? 0.55: 0) + Math.min(0.15, Math.a
             t.mesh.visible = true;
             t.life = t.max = this.boostActive > 0 ? 0.85 : 0.55;
             t.mesh.material.opacity = 0.34;
-            t.mesh.material.color.setHex(0xffffff);
+            t.mesh.material.color.setHex(specNow.flame || 0xffffff);
           });
         }
 
@@ -3696,13 +4462,13 @@ this.sound.setJet(0.30 + (this.boostActive > 0? 0.55: 0) + Math.min(0.15, Math.a
         this.fireTimer -= rawDt;
         if (this.fireTimer <= 0 && (lock || this.firingBoost)) {
           this.fireTimer = this.firingBoost ? 0.08 : 0.13;
-          if (specNow.dragon) {
+          if (specNow.dragon || specNow.hero || specNow.kaiju) {
             const mouth = this.player.localToWorld((this.player.userData.mouth || new THREE.Vector3(0, 0.5, -3.8)).clone());
-            this.firePlayerBullet(mouth, false, lock, 1.35, this.flameColorOf(specNow));
+            this.firePlayerPattern(mouth, lock, 1.35, this.flameColorOf(specNow));
             if (this.player.userData.dragon) this.player.userData.dragon.jawOpenUntil = this.elapsed + 0.35;
             if (Math.random() < 0.4) this.sound.playSe('flame');
           } else {
-            this.firePlayerBullet(this.player.position, false, lock, 1.2);
+            this.firePlayerPattern(this.player.position, lock, 1.2, null);
             this.sound.playSe('laser');
           }
         }
@@ -3723,9 +4489,9 @@ this.sound.setJet(0.30 + (this.boostActive > 0? 0.55: 0) + Math.min(0.15, Math.a
           const n = Math.min(this.wingmen.length, this.overdriveTimer > 0 ? 12 : 5);
           for (let i = 0; i < n; i++) {
             const w = this.wingmen[Math.floor(Math.random() * this.wingmen.length)];
-            const wPos = specNow.dragon ? w.mesh.position.clone().add(new THREE.Vector3(0, 0.4, -3.0)) : w.mesh.position;
+            const wPos = (specNow.dragon || specNow.hero || specNow.kaiju) ? w.mesh.position.clone().add(new THREE.Vector3(0, 0.4, -3.0)) : w.mesh.position;
             this.firePlayerBullet(wPos, this.overdriveTimer > 0, this.findTarget(true), 1.0,
-              (specNow.dragon && this.overdriveTimer <= 0) ? this.flameColorOf(specNow) : null);
+              ((specNow.dragon || specNow.hero || specNow.kaiju) && this.overdriveTimer <= 0) ? this.flameColorOf(specNow) : null);
           }
         }
 
@@ -3786,7 +4552,10 @@ this.showRadio('AWACS スカイアイ', `大編隊形成を確認！${this.squad
           e.mesh.position.z += e.speed * eDt;
           e.mesh.position.x += Math.sin(e.phase) * 9 * eDt;
           e.shootTimer -= eDt;
+          if (e.shootTimer < 0.38 && e.mesh.position.z < -25 && e.mesh.position.z > -165)
+            this.chargeGlow(e, e.mesh.position, Math.max(0, 1 - e.shootTimer / 0.38), 3.0);
           if (e.shootTimer <= 0 && e.mesh.position.z < -25 && e.mesh.position.z > -165) {
+            this.chargeGlow(e, e.mesh.position, 0);
             e.shootTimer = 2.0 * this.difficulty.fireInterval;
             this.fireEnemyFlame(e.mesh.position.clone(),
               new THREE.Vector3().subVectors(this.player.position, e.mesh.position).normalize().multiplyScalar(76 * this.difficulty.bulletSpeed), 0xff5a2a, 0.95);
@@ -3809,7 +4578,12 @@ this.showRadio('AWACS スカイアイ', `大編隊形成を確認！${this.squad
           }
           if (b.mesh.userData.ring) b.mesh.userData.ring.rotation.z += eDt * 1.2;
           b.shootTimer -= eDt;
+          if (b.shootTimer < 0.42) {
+            const mo = b.isDragon ? b.mesh.localToWorld((b.mesh.userData.mouth || new THREE.Vector3(0, 0.5, -3.8)).clone()) : b.mesh.position.clone();
+            this.chargeGlow(b, mo, Math.max(0, 1 - b.shootTimer / 0.42), 6.5);
+          }
           if (b.shootTimer <= 0) {
+            this.chargeGlow(b, b.mesh.position, 0);
             b.shootTimer = (b.phase2 ? 0.72 : 1.0) * this.difficulty.fireInterval;
             const spread = b.isDragon ? [-1.5, -0.5, 0.5, 1.5] : [-1, 0, 1];
             const origin = b.isDragon
@@ -3829,6 +4603,7 @@ this.showRadio('AWACS スカイアイ', `大編隊形成を確認！${this.squad
           // ドラゴンの火炎ブレス（周期攻撃）
           if (b.isDragon && eDt > 0) {
             b.breathTimer -= eDt;
+            this.updateBreathWarning(b);
             if (b.breathTimer <= 0) {
               b.breathTimer = (b.phase2 ? 3.4 : 4.6) * this.difficulty.fireInterval;
               this.dragonBreath(b);
@@ -3875,6 +4650,7 @@ t.mesh.material.color.setHex(b.flameColor || 0xff8a2a);
           if (hit || b.life <= 0) { this.scene.remove(b.mesh); this.bullets.splice(i, 1); }
         }
 
+        this._incomingWarn = false;
         for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
           const eb = this.enemyBullets[i];
           if (this.difficulty.homing > 0 && eDt > 0) {
@@ -3884,14 +4660,26 @@ t.mesh.material.color.setHex(b.flameColor || 0xff8a2a);
           eb.mesh.position.addScaledVector(eb.vel, eDt); eb.life -= eDt;
           if (eb.flameColor) {
             eb.mesh.lookAt(eb.mesh.position.clone().add(eb.vel));
-            const flick = (eb.flameScale || 1) * (0.92 + Math.sin(this.elapsed * 44 + eb.mesh.position.x) * 0.15);
+            const distP = eb.mesh.position.distanceTo(this.player.position);
+            const closing = eb.vel.dot(new THREE.Vector3().subVectors(this.player.position, eb.mesh.position)) > 0;
+            const imminent = closing && distP < 30;
+            if (imminent && distP < 24) { this._incomingWarn = true; if (this.navigator) this.navigator.say('warn'); }
+            const flick = (eb.flameScale || 1) * (0.94 + Math.sin(this.elapsed * 40 + eb.mesh.position.x) * 0.12) * (imminent ? 1.22 : 1);
             eb.mesh.scale.set(flick, flick, flick * 1.12);
-            if (Math.random() < 0.55 * this.particleScale + 0.08) {
+            const ep = eb.mesh.userData.enemyParts;
+            if (ep) {
+              const pulse = 1 + Math.sin(this.elapsed * 18 + eb.mesh.position.z) * 0.20;
+              ep.ring.scale.setScalar(pulse); ep.ring2.scale.setScalar(0.92 * pulse);
+              ep.ring.material = imminent && Math.sin(this.elapsed * 26) > 0 ? this._enemyBulletMats.ringWarn : this._enemyBulletMats.ring;
+              ep.ring2.material = ep.ring.material;
+              ep.sp.scale.setScalar(3.9 * (1 + Math.sin(this.elapsed * 14 + eb.mesh.position.x) * 0.28));
+            }
+            if (Math.random() < 0.85 * this.particleScale + 0.30) {
               const t = this.trailPool[this.trailIdx++ % this.trailPool.length];
               t.mesh.position.copy(eb.mesh.position);
-              t.mesh.scale.set(1.25, 0.95, 1); t.mesh.visible = true;
-              t.life = t.max = 0.7; t.mesh.material.opacity = 0.46;
-              t.mesh.material.color.setHex(eb.flameColor);
+              t.mesh.scale.set(2.3, 1.7, 1); t.mesh.visible = true;
+              t.life = t.max = 1.05; t.mesh.material.opacity = 0.62;
+              t.mesh.material.color.setHex(0xff2d78);
             }
           }
           if (eb.mesh.position.distanceTo(this.player.position) < 2.4) {
@@ -3900,6 +4688,73 @@ t.mesh.material.color.setHex(b.flameColor || 0xff8a2a);
           }
           if (eb.life <= 0 || eb.mesh.position.z > 30) { this.scene.remove(eb.mesh); this.enemyBullets.splice(i, 1); }
         }
+        const iw = document.getElementById('incoming-warning');
+        if (iw) iw.classList.toggle('hidden', !this._incomingWarn);
+        this.updateThreatIndicators();
+      }
+
+      // ブレス予告：軸線ライン＋警告表示（発射0.95秒前から）
+      updateBreathWarning(b) {
+        const el = document.getElementById('breath-warning');
+        const warn = b.breathTimer < 0.95 && b.breathTimer > 0;
+        if (el) el.classList.toggle('hidden', !warn);
+        if (!warn) { if (this._breathLine) this._breathLine.visible = false; return; }
+        if (!this._breathLine) {
+          const g = new THREE.CylinderGeometry(0.55, 1.5, 1, 12, 1, true);
+          g.rotateX(Math.PI / 2); g.translate(0, 0, -0.5);
+          this._breathLine = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xff2d78, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+          this.scene.add(this._breathLine);
+        }
+        const origin = b.mesh.localToWorld((b.mesh.userData.mouth || new THREE.Vector3(0, 0.5, -3.8)).clone());
+        const target = this.player.position.clone();
+        this._breathLine.visible = true;
+        this._breathLine.position.copy(origin);
+        this._breathLine.lookAt(target);
+        this._breathLine.scale.set(1, 1, Math.max(10, origin.distanceTo(target)));
+        this._breathLine.material.opacity = 0.30 + Math.abs(Math.sin(this.elapsed * 16)) * 0.38;
+      }
+
+      // 画面外・背後の敵弾／敵機の方向インジケーター
+      updateThreatIndicators() {
+        const box = document.getElementById('threat-indicators');
+        if (!box || !this.camera || !this.player) return;
+        if (!this._threatPool) {
+          this._threatPool = [];
+          for (let i = 0; i < 16; i++) {
+            const d = document.createElement('div');
+            d.className = 'threat-arrow bullet'; d.style.display = 'none';
+            box.appendChild(d); this._threatPool.push(d);
+          }
+        }
+        const items = [];
+        this.enemyBullets.forEach(eb => {
+          const d = eb.mesh.position.distanceTo(this.player.position);
+          if (d < 110) items.push({ pos: eb.mesh.position, kind: 'bullet', d });
+        });
+        this.enemies.forEach(e => {
+          if (e.mesh.position.z > -175) items.push({ pos: e.mesh.position, kind: 'enemy', d: e.mesh.position.distanceTo(this.player.position) + 60 });
+        });
+        items.sort((a, b) => a.d - b.d);
+        const W = window.innerWidth, H = window.innerHeight;
+        let used = 0;
+        const v = new THREE.Vector3();
+        for (const it of items) {
+          if (used >= this._threatPool.length) break;
+          v.copy(it.pos).project(this.camera);
+          const behind = v.z > 1;
+          let x = v.x, y = v.y;
+          if (behind) { x = -x; y = -1.2; }
+          if (!behind && Math.abs(x) < 0.90 && Math.abs(y) < 0.86) continue; // 画面内は表示しない
+          const cx = Math.max(-0.94, Math.min(0.94, x)), cy = Math.max(-0.90, Math.min(0.90, y));
+          const el = this._threatPool[used++];
+          el.className = 'threat-arrow ' + it.kind;
+          el.style.display = 'block';
+          el.style.left = ((cx * 0.5 + 0.5) * W - 13) + 'px';
+          el.style.top = ((-cy * 0.5 + 0.5) * H - 12) + 'px';
+          const ang = Math.atan2(x, y); // 矢印（上向き▲）を対象方向へ回す
+          el.style.transform = `rotate(${ang}rad)`;
+        }
+        for (let i = used; i < this._threatPool.length; i++) this._threatPool[i].style.display = 'none';
       }
 
       dragonBreath(b) {
@@ -3944,6 +4799,7 @@ t.mesh.material.color.setHex(b.flameColor || 0xff8a2a);
       }
 
       damagePlayer() {
+        if (this.invincible) { this.shake = Math.max(this.shake, 0.25); return; }
         if (this.invuln > 0) return;
         this.invuln = 0.85 * this.difficulty.invuln; this.shake = 0.95; this.sound.playSe('exp'); this.spawnExplosion(this.player.position.clone().add(new THREE.Vector3(0, 0, 1.5)), 0xfb7185, 8, 0.85);
         const fl = document.getElementById('damage-flash'); fl.style.opacity = '1'; setTimeout(() => fl.style.opacity = '0', 180);
@@ -4101,7 +4957,15 @@ this.showGatePopup('セーブをインポートしました');
 e.target.value = '';
 };
 
-        document.getElementById('btn-open-settings').onclick = () => document.getElementById('settings-modal').classList.remove('hidden');
+        document.getElementById('btn-open-settings').onclick = () => { document.getElementById('settings-modal').classList.remove('hidden'); this.renderNavPicker(); };
+        document.getElementById('btn-invincible').onclick = () => {
+          this.saves.current.invincible = !this.saves.current.invincible;
+          this.saves.saveCurrent(true);
+          this.rebuildPlayerMesh();
+          this.refreshInvincibleUi();
+          if (this.saves.current.invincible && this.navigator) this.navigator.say('invincible', true);
+        };
+        this.refreshInvincibleUi();
         document.getElementById('btn-close-settings').onclick = () => document.getElementById('settings-modal').classList.add('hidden');
         document.getElementById('btn-toggle-unlock-all').onclick = () => {
           this.unlockAll = !this.unlockAll;
@@ -4197,7 +5061,7 @@ this.showGatePopup('バレルロール＆フレア！');
     window.onload = () => {
       const app = new DogfightZeroGame();
       window.__dogfightZero = app;
-      window.__DZ_VERSION = '1.2.0';
+      window.__DZ_VERSION = '1.3.0';
       app.animate();
     };
   </script>
