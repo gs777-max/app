@@ -2176,10 +2176,10 @@
         </div>
 
         <!-- ★ クイック入力: 現在ホールのスコアを大きなボタンで素早く入れる -->
-        <div id="quick-score-panel" style="background:#152238; border:1px solid var(--border-subtle); border-radius:10px; padding:8px 10px;">
+        <div id="quick-score-panel" style="color:#e2e8f0; background:#152238; border:1px solid var(--border-subtle); border-radius:10px; padding:8px 10px;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span id="quick-score-title" style="font-weight:800; font-size:13.5px;">クイック入力</span>
-            <span style="font-size:11px; color:var(--text-sub);">対象: <span id="quick-score-player">自分</span></span>
+            <span style="font-size:11px; color:#cbd5e1;">対象: <span id="quick-score-player">自分</span></span>
           </div>
           <div style="display:flex; align-items:center; gap:6px; margin-top:6px; flex-wrap:wrap;">
             <span style="font-size:12px; width:44px;">スコア</span>
@@ -8234,6 +8234,11 @@
         planPoints = loadPlanPoints(currentCourse.id, hole.h, hole);
         renderPlanGraphics();
       } else {
+        // ★ v24.41: プロットOFFでも旧ホールの一覧・タイトルを非表示DOMに残さない
+        const planListOff = document.getElementById('plan-list');
+        if (planListOff) planListOff.innerHTML = '';
+        const planTitleOff = document.getElementById('plan-title');
+        if (planTitleOff) planTitleOff.textContent = '🎯 予習プロット';
         renderSavedPlanOverlay(); // 保存済み予習プロットを薄く重ねる (計画と実績の比較用)
       }
       if (studyMode) refreshStudyMode(); // 📚 予習モード中はホール切替に追随して分析を更新
@@ -9180,19 +9185,21 @@
       let totalGross = 0;
       let totalPutt = 0;
       let enteredCount = 0;
+      let puttEnteredCount = 0;
       const pData = scoreCardData[currentScorePlayerId] || {};
 
       holeList.forEach(hole => {
         const raw = pData[hole.h];
         // ★ 未入力ホールは「パー/2パット/FWキープ」として扱わない。空欄で描き、集計からも除外する
         const entered = !!raw && raw.score !== '' && raw.score != null && Number.isFinite(parseInt(raw.score, 10));
-        const d = entered ? raw : { score: '', putt: '', fw: false, gir: false };
+        // ★ v24.41: スコア未入力でも入力済みパット/FW/GIRは行にそのまま出す（消えて見える不具合の是正）
+        const d = raw ? { score: entered ? raw.score : '', putt: (raw.putt ?? ''), fw: !!raw.fw, gir: !!raw.gir } : { score: '', putt: '', fw: false, gir: false };
         if (entered) {
           enteredCount++;
           totalGross += parseInt(d.score, 10);
-          const pv = parseInt(d.putt, 10);
-          if (Number.isFinite(pv)) totalPutt += pv; // パット0 (チップイン等) は 0 のまま集計する
         }
+        const pv = parseInt(d.putt, 10);
+        if (Number.isFinite(pv)) { totalPutt += pv; puttEnteredCount++; } // パット0 (チップイン等) は 0 のまま集計する
 
         const tr = document.createElement('tr');
         // ★ v24.16: KV取込中はプリセットParを出さない（汚染プリセット対策。
@@ -9215,7 +9222,7 @@
       const grossEl = document.getElementById('score-total-gross');
       if (grossEl) grossEl.innerText = enteredCount === 0 ? '— (未入力)' : (enteredCount === holeList.length ? `${totalGross}` : `${totalGross} (暫定 ${enteredCount}/${holeList.length}H)`);
       const puttEl = document.getElementById('score-total-putt');
-      if (puttEl) puttEl.innerText = `${totalPutt}`;
+      if (puttEl) puttEl.innerText = puttEnteredCount === 0 ? '— (未入力)' : `${totalPutt}`;
 
       renderQuickScore();
       calculatePeoriaForPlayer(currentScorePlayerId);
@@ -9379,7 +9386,7 @@
         const hdcp = Math.max(0, parseFloat(((hiddenStrokes - hiddenPar) * 1.5 * 0.8).toFixed(1)));
         const net = parseFloat((gross - hdcp).toFixed(1));
         const incomplete = entered < holeList.length;
-        results.push({ name: `${getPlayerName(i)}${i===1?' (自分)':''}${incomplete ? ' (暫定・未入力あり)' : ''}`, gross, hdcp, net, incomplete });
+        results.push({ name: `${getPlayerName(i)}${i===1?' (自分)':''}${entered === 0 ? ' (未入力・集計対象外)' : (incomplete ? ' (暫定・未入力あり)' : '')}`, gross, hdcp, net, incomplete, entered });
       }
 
       results.sort((a, b) => (a.incomplete - b.incomplete) || (a.net - b.net));
@@ -9395,11 +9402,16 @@
       const list = document.getElementById('peoria-results-list');
       if (!panel || !list) return;
       const medals = ['🥇', '🥈', '🥉', '4️⃣'];
-      list.innerHTML = results.map((r, idx) => `
+      let rankIdx = 0;
+      list.innerHTML = results.map((r) => {
+        const noEntry = r.entered === 0;
+        const medal = noEntry ? '' : (medals[rankIdx++] || '');
+        return `
         <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(21,34,56,0.85); border-radius:8px; padding:7px 10px;">
-          <span style="font-size:13px; font-weight:800; color:#fff;">${medals[idx] || ''} ${escapeHtmlStr(r.name)}</span>
-          <span style="font-size:12px; color:var(--text-sub);">Net <strong style="color:#c084fc; font-size:15px;">${r.net.toFixed(1)}</strong> （Gross ${r.gross} / HDCP ${r.hdcp.toFixed(1)}）</span>
-        </div>`).join('');
+          <span style="font-size:13px; font-weight:800; color:#fff;">${medal} ${escapeHtmlStr(r.name)}</span>
+          ${noEntry ? '<span style="font-size:12px; color:#cbd5e1;">Net —（未入力）</span>' : `<span style="font-size:12px; color:#cbd5e1;">Net <strong style="color:#c084fc; font-size:15px;">${r.net.toFixed(1)}</strong> （Gross ${r.gross} / HDCP ${r.hdcp.toFixed(1)}）</span>`}
+        </div>`;
+      }).join('');
       panel.style.display = 'block';
       if (currentCourse) {
         try {
@@ -9416,8 +9428,11 @@
       if (!lastPeoriaResults) return '';
       const dateStr = new Date().toLocaleDateString('ja-JP');
       const lines = [`🏆 新ペリア順位 ${currentCourse ? currentCourse.name : ''}（${dateStr}）`];
-      lastPeoriaResults.forEach((r, idx) => {
-        lines.push(`${idx + 1}位: ${r.name} | Net ${r.net.toFixed(1)} (Gross ${r.gross} / HDCP ${r.hdcp.toFixed(1)})`);
+      let rank = 0;
+      lastPeoriaResults.forEach((r) => {
+        if (r.entered === 0) { lines.push(`—: ${r.name} | Net —（未入力・集計対象外）`); return; }
+        rank++;
+        lines.push(`${rank}位: ${r.name} | Net ${r.net.toFixed(1)} (Gross ${r.gross} / HDCP ${r.hdcp.toFixed(1)})`);
       });
       return lines.join('\n');
     }
@@ -9804,7 +9819,7 @@
           <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(21,34,56,0.85); border:1px solid rgba(251,191,36,0.4); border-radius:10px; padding:10px 12px;">
             <span style="font-size:13px; font-weight:800; color:#fff;">${p.label}</span>
             <span style="display:flex; align-items:center; gap:8px;">
-              <span style="font-size:15px; font-weight:900; color:#fbbf24;">¥${p.price.toLocaleString()}<span style="font-size:10.5px; color:var(--text-sub);"> / ${p.period}</span></span>
+              <span style="font-size:15px; font-weight:900; color:#fbbf24;">¥${p.price.toLocaleString()}<span style="font-size:10.5px; color:#cbd5e1;"> / ${p.period}</span></span>
               <button class="btn-main" style="padding:7px 12px; font-size:12px;" onclick="startPurchase('${p.id}')">購入</button>
             </span>
           </div>`).join('');
@@ -10720,7 +10735,7 @@
       else if (windInfo && windInfo.fetchedAt) { const ageH = (Date.now() - windInfo.fetchedAt) / 3600000; push(ageH > 1 ? 'warn' : 'ok', '天気・風', `${new Date(windInfo.fetchedAt).toLocaleString('ja-JP')} 取得済み（30分ごとに自動更新）${ageH > 1 ? '・情報が古い可能性があります' : ''}`); }
       else push('info', '天気・風', '未取得（コース表示時に自動取得）');
       // クラウド同期
-      if (vercelKvLastSyncTime) { const ageH = (Date.now() - vercelKvLastSyncTime) / 3600000; push(ageH > 24 ? 'warn' : 'ok', 'クラウド同期', `最終同期 ${new Date(vercelKvLastSyncTime).toLocaleString('ja-JP')}${ageH > 24 ? '・24時間以上前の同期です' : ''}`); }
+      if (vercelKvLastSyncTime) { const syncMs = Date.parse(vercelKvLastSyncTime); const ageH = Number.isFinite(syncMs) ? (Date.now() - syncMs) / 3600000 : NaN; const stale = !Number.isFinite(ageH) || ageH > 24; push(stale ? 'warn' : 'ok', 'クラウド同期', `最終同期 ${Number.isFinite(syncMs) ? new Date(syncMs).toLocaleString('ja-JP') : '日時不明'}${Number.isFinite(ageH) && ageH > 24 ? '・24時間以上前の同期です' : (!Number.isFinite(ageH) ? '・同期日時を確認できません' : '')}`); }
       else push('info', 'クラウド同期', '未同期（IPや登録は端末内に保存されています）');
       // GPS許可 (非同期で更新)
       push('info', 'GPS許可', '確認中…');
@@ -10733,7 +10748,7 @@
             <span style="font-size:15px;">${icon[r.level]}</span>
             <div style="flex:1;">
               <div style="font-size:12.5px; font-weight:800; color:#fff;">${r.label}</div>
-              <div style="font-size:11px; color:var(--text-sub); line-height:1.5;">${r.detail}</div>
+              <div style="font-size:11px; color:#cbd5e1; line-height:1.5;">${r.detail}</div>
             </div>
           </div>`).join('');
       };
