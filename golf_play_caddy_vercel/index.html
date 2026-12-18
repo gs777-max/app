@@ -4543,6 +4543,9 @@
       calibState = null;
       currentCourse = wizardTempCourse;
       currentSubCourse = wizardTempSubCourse;
+      // ★ v24.39: 切替直後に前コースの外枠・ホール境界層を消す（残像防止）
+      renderHoleBoundaries(null);
+      renderCourseBoundary();
       // ★ 戸田パブリックでは Gold を選べない（選ばれていた場合は White に戻す）
       if (!courseHasGold(wizardTempCourse) && wizardTempTeeType === 'gold') wizardTempTeeType = 'white';
       currentTeeType = wizardTempTeeType;
@@ -7297,6 +7300,7 @@
       // ★ v20: 正準ホール照合のため、トップ holes[] を保持する
       if (Array.isArray(cloudData.holes)) lastCloudTopHolesByCourse[courseId] = cloudData.holes;
       if (cloudData.boundary && isValidBoundary(cloudData.boundary)) lastCloudBoundaryByCourse[courseId] = cloudData.boundary;
+      else delete lastCloudBoundaryByCourse[courseId]; // ★ v24.39: 外枠なし/無効なら旧キャッシュを残さない
       isApplyingCloudData = true;
       try {
         // 0. ★ 削除マークを先に適用する: 他端末での削除をこの端末にも反映し、
@@ -7570,6 +7574,7 @@
         if (cloudData && cloudData.combos && typeof cloudData.combos === 'object') lastCloudCombosByCourse[courseId] = cloudData.combos;
         if (cloudData && Array.isArray(cloudData.holes)) lastCloudTopHolesByCourse[courseId] = cloudData.holes;
         if (cloudData && cloudData.boundary && isValidBoundary(cloudData.boundary)) lastCloudBoundaryByCourse[courseId] = cloudData.boundary;
+        else if (cloudData) delete lastCloudBoundaryByCourse[courseId]; // ★ v24.39
         decision = decideVercelKvSync(courseId, cloudData, !!opts.force);
 
         // ★ 組合せ別コースで、選択中ローテーションの節がまだ端末に無く
@@ -7645,9 +7650,8 @@
         //   クラウドと一致）では再描画が走らず、取込済みの boundary がホール
         //   切替まで表示されない問題の修正（2026-11-30 実ブラウザ確認＋再現済み）。
         //   boundary は表示専用で保存対象外のため、描画だけしてよい。
-        if (cloudData && cloudData.boundary && isValidBoundary(cloudData.boundary)
-            && currentCourse && currentCourse.id === courseId) {
-          renderCourseBoundary();
+        if (currentCourse && currentCourse.id === courseId) {
+          renderCourseBoundary(); // ★ v24.39: 外枠なし/無効でも再描画して残像を消す
         }
       } catch (err) {
         console.warn('Vercel KV fetch fallback (offline/local mode):', err);
@@ -8146,6 +8150,10 @@
           if (pinMarker && map.hasLayer(pinMarker)) map.removeLayer(pinMarker);
         } catch (e) {}
         holeDataUnbound = true;
+        // ★ v24.39: 仮座標ホールでも外枠・ホール境界層を現コース基準で描き直す。
+        //   従来は早期returnで前コースの外枠・OB/ハザード層が残像表示された。
+        renderHoleBoundaries(null);
+        renderCourseBoundary();
         // ★ v24.26: 仮座標ホールへ切り替えたら予習プロットを終了する。
         //   従来は前ホールのタイトル・一覧・マーカーが残り、地図タップが
         //   前ホールの点列をこのホールのキーで保存してしまった。
