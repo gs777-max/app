@@ -556,8 +556,17 @@
     body.font-xlarge .hud-strip .hud-value.large { font-size: 40px; }
     .hud-strip .hud-sub { font-size: 10px; }
     .hud-strip #hud-recommended-club { font-size: 11.5px !important; color: #9a3412 !important; }
-    .hud-strip #wind-fresh { font-size: 10px !important; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* v24.64 280px幅でもカード内に収める（省略時はtitleで全文） */
+    .hud-strip #wind-fresh { font-size: 10px !important; flex: 0 0 auto; /* v24.65 狭幅でも取得時刻を優先表示し相対風側を省略 */ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* v24.64 280px幅でもカード内に収める（省略時はtitleで全文） */
     .hud-strip #wind-relative-detail { font-size: 11px !important; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 0; } /* v24.63 相対風詳細側を省略し取得時刻をカード内に収める */
+    @media (max-width: 359px) { /* v24.65 狭幅では相対風詳細を隠し取得時刻・状態をカード内に収める（全文はtitle） */
+      .hud-strip #wind-relative-detail { display: none !important; }
+      .hud-strip #wind-card { gap: 4px; }
+      .hud-strip #wind-arrow { display: none; } /* v24.65 280pxでも取得時刻をカード内に */
+      .hud-strip #wind-card { padding: 5px 4px; }
+      .hud-strip #wind-spd-val { font-size: 14px !important; }
+      .hud-strip #wind-card .hud-label { font-size: 9px; }
+      .hud-strip #wind-fresh { font-size: 9px !important; }
+    }
     .hud-strip-sub { padding: 3px 8px; pointer-events: auto; }
     /* ★ 案2: 情報帯の折りたたみ (1行ミニマム表示) */
     .hud-mini { display: none; align-items: center; gap: 6px; width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; background: #f1ede1; border: 1px solid rgba(23,24,15,0.28); border-radius: 12px; padding: 4px 6px 4px 10px; pointer-events: auto; }
@@ -1624,17 +1633,17 @@
       <div class="hud-value" id="hud-elev-diff">±0.0m</div>
       <div class="hud-sub" id="hud-elev-yards">(±0y)</div>
     </div>
-    <div class="hud-card" id="wind-card" onclick="retryWindFetch()" title="タップで風を再取得" style="pointer-events:auto; cursor:pointer;">
+    <div class="hud-card" id="wind-card" role="button" tabindex="0" aria-label="風を再取得" onclick="retryWindFetch()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();retryWindFetch();}" title="タップで風を再取得" style="pointer-events:auto; cursor:pointer;"> <!-- v24.65 キーボード到達可 -->
       <div class="hud-label">💨 風</div>
       <div class="hud-value amber" id="wind-spd-val" style="font-size:18px;">—</div>
       <div class="hud-sub" id="wind-relative-detail" style="font-size:11px; white-space:nowrap;">—</div>
-      <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+      <div id="wind-fresh-wrap" style="display:flex; align-items:center; gap:6px; min-width:0; flex:0 0 auto;">
         <span id="wind-arrow" style="display:inline-block; font-size:16px; line-height:1; color:#9a3412; transition:transform .3s;">⬆</span>
         <span id="wind-fresh" style="font-size:10px; color:var(--text-muted); white-space:nowrap;">未取得</span>
       </div>
     </div>
   </div>
-  <div class="safety-banner hud-strip-sub">
+  <div class="safety-banner hud-strip-sub" id="hud-strip-sub">
     <div class="safety-banner-scroll">
       <div class="green-three-pts-badge" id="green-three-pts-display" title="打席進入角に沿った手前・中央・奥の3点ヤード">
         ⛳ F: <span id="g3-front">--</span> | C: <span id="g3-center">--</span> | B: <span id="g3-back">--</span>y
@@ -1647,7 +1656,7 @@
       <span style="color:var(--text-sub); white-space:nowrap;">前回: <strong id="hud-last-shot-dist" style="color:#0e7490;">-- y</strong></span>
     </div>
     <span class="hud-scroll-hint" aria-hidden="true">›</span>
-    <button type="button" class="hud-collapse-btn" aria-expanded="true" aria-controls="hud-strip-main" onclick="setHudCollapsed(true)" title="情報帯を1行に折りたたむ">△ たたむ</button> <!-- v24.64 aria-controls追加 -->
+    <button type="button" class="hud-collapse-btn" aria-expanded="true" aria-controls="hud-strip-main hud-strip-sub" onclick="setHudCollapsed(true)" title="情報帯を1行に折りたたむ">△ たたむ</button> <!-- v24.64 aria-controls追加 -->
   </div>
   <div class="hud-mini" id="hud-mini">
     <span class="hm-item"><span class="hm-label">ピン</span><span class="hm-val cyan" id="hm-pin">--y</span></span>
@@ -1655,7 +1664,7 @@
     <span class="hm-item"><span class="hm-label">風</span><span class="hm-val amber"><span id="hm-wind-arrow" style="display:inline-block;">⬆</span><span id="hm-wind">--m</span></span></span>
     <span class="hm-item"><span class="hm-label">次IP</span><span class="hm-val" id="hm-ip">--y</span></span>
     <span class="hm-dots"><span class="hm-dot" id="hm-dot-gps" title="GPS状態 (緑=追従中)"></span><span class="hm-dot kv" id="hm-dot-kv" title="KV同期状態 (青=同期済)"></span></span>
-    <button type="button" class="hm-expand" aria-expanded="true" aria-controls="hud-strip-main" onclick="setHudCollapsed(false)" title="情報帯を広げる" aria-label="情報帯を広げる">▽</button> <!-- v24.64 aria-expandedは対象領域の開閉状態・aria-controls追加 -->
+    <button type="button" class="hm-expand" aria-expanded="true" aria-controls="hud-strip-main hud-strip-sub" onclick="setHudCollapsed(false)" title="情報帯を広げる" aria-label="情報帯を広げる">▽</button> <!-- v24.64 aria-expandedは対象領域の開閉状態・aria-controls追加 -->
   </div>
     </div><!-- /.hud-strip -->
 
@@ -9348,6 +9357,8 @@
     //   pointerdownで記録し、古いTab記録は消去する（誤ジャンプ防止）。表外クリックは記録なし。
     document.addEventListener('pointerdown', (e) => {
       window.__scoreTabNav = null;
+      window.__pendingCheckboxToggle = null; // v24.65 古い予約を消去
+      window.__scorePointerUp = null; // v24.65 古いpointerup記録を消去
       // v24.64 主ボタン（左クリック/タッチ/ペン）のみ記録。右クリック等では
       //   チェックボックストグルを予約しない
       if (e.button !== 0) { window.__scorePointerNav = null; return; }
@@ -9361,9 +9372,12 @@
     document.addEventListener('pointerup', (e) => {
       const pend = window.__pendingCheckboxToggle;
       window.__pendingCheckboxToggle = null;
-      if (!pend || e.button !== 0 || (Date.now() - pend.at) > 2000) return;
       const cell = e.target && e.target.closest ? e.target.closest('#score-table-body input[aria-label], #score-table-body label') : null;
       const inp = cell ? (cell.tagName === 'INPUT' ? cell : cell.querySelector('input[aria-label]')) : null;
+      // v24.65 タッチはpointerup→change順で予約作成がpointerup後になるため、
+      //   主ボタンで同一ラベル上を離した記録を残し、予約作成時に突き合わせる
+      window.__scorePointerUp = (e.button === 0 && inp) ? { label: inp.getAttribute('aria-label'), at: Date.now() } : null;
+      if (!pend || e.button !== 0 || (Date.now() - pend.at) > 30000) return; // v24.65 長押しでも消失しない
       if (!inp || inp.getAttribute('aria-label') !== pend.label) return;
       const _m = /^(\d+)番ホール (フェアウェイキープ|パーオン)$/.exec(pend.label || '');
       if (!_m) return;
@@ -9372,7 +9386,7 @@
       const _rec = (scoreCardData[currentScorePlayerId] || {})[_hn] || {};
       updateScoreValue(_hn, _f, !(_rec[_f] === true));
     }, true);
-    document.addEventListener('pointercancel', () => { window.__pendingCheckboxToggle = null; }, true);
+    document.addEventListener('pointercancel', () => { window.__pendingCheckboxToggle = null; window.__scorePointerUp = null; }, true); // v24.65
 
     function updateScoreValue(holeNum, field, val) {
       if (!scoreCardData[currentScorePlayerId]) scoreCardData[currentScorePlayerId] = {};
@@ -9420,8 +9434,15 @@
       // v24.64 click成立前（pointerdown直後）に適用すると、ドラッグで外して離す
       //   取り消し動作や右クリックでもトグルが入ってしまうため、ここでは予約のみとし
       //   pointerupで同一ラベル上と突き合わせてから適用する
+      let _applyCheckboxNow = null;
       if (_usePtr && _ptr.kind === 'checkbox' && (field === 'score' || field === 'putt')) {
-        window.__pendingCheckboxToggle = { label: _ptr.label, at: Date.now() };
+        const _up = window.__scorePointerUp;
+        if (_up && _up.label === _ptr.label && (Date.now() - _up.at) < 2000) {
+          _applyCheckboxNow = _ptr.label; // v24.65 タッチ: pointerup済み・同一ラベルなら即時適用
+          window.__scorePointerUp = null;
+        } else {
+          window.__pendingCheckboxToggle = { label: _ptr.label, at: Date.now() };
+        }
       }
       renderScoreTable();
       if (_label) {
@@ -9430,6 +9451,16 @@
         let _t = _i >= 0 ? _cells[_i] : null;
         if (_useTab && _i >= 0) _t = _cells[_i + _tab.dir] || _t;
         if (_t) _t.focus({ preventScroll: true });
+      }
+      if (_applyCheckboxNow) {
+        const _m2 = /^(\d+)番ホール (フェアウェイキープ|パーオン)$/.exec(_applyCheckboxNow);
+        if (_m2) {
+          const _hn2 = parseInt(_m2[1], 10);
+          const _f2 = _m2[2] === 'フェアウェイキープ' ? 'fw' : 'gir';
+          const _rec2 = (scoreCardData[currentScorePlayerId] || {})[_hn2] || {};
+          updateScoreValue(_hn2, _f2, !(_rec2[_f2] === true));
+          return; // v24.65 再帰側で保存・同期まで完了
+        }
       }
       triggerVercelKvAutoSync(currentCourse.id);
     }
