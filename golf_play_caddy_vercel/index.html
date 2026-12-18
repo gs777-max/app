@@ -829,6 +829,12 @@
       align-items: center;
       gap: 4px;
     }
+    /* ★ v24.40: 390pxで傾斜パネル見出しが潰れないよう縦積み */
+    @media (max-width: 600px) {
+      .green-panel-header { flex-wrap: wrap; gap: 4px; }
+      .green-title { flex-direction: column; align-items: flex-start; gap: 1px; }
+      .green-legend { margin-left: auto; }
+    }
     .green-legend {
       display: flex;
       align-items: center;
@@ -8164,6 +8170,11 @@
           if (planBtnP) planBtnP.classList.remove('active-amber');
           const planPanelP = document.getElementById('plan-panel');
           if (planPanelP) planPanelP.style.display = 'none';
+          // ★ v24.40: 非表示DOMに旧ホールの一覧・タイトルを残さない
+          const planListP = document.getElementById('plan-list');
+          if (planListP) planListP.innerHTML = '';
+          const planTitleP = document.getElementById('plan-title');
+          if (planTitleP) planTitleP.textContent = '🎯 予習プロット';
           if (planLayer && map) { try { map.removeLayer(planLayer); } catch (e) {} planLayer = null; }
           const studyPanelP = document.getElementById('study-panel');
           if (studyPanelP && typeof studyMode !== 'undefined' && studyMode) {
@@ -9202,7 +9213,7 @@
       });
 
       const grossEl = document.getElementById('score-total-gross');
-      if (grossEl) grossEl.innerText = enteredCount === holeList.length ? `${totalGross}` : `${totalGross} (暫定 ${enteredCount}/${holeList.length}H)`;
+      if (grossEl) grossEl.innerText = enteredCount === 0 ? '— (未入力)' : (enteredCount === holeList.length ? `${totalGross}` : `${totalGross} (暫定 ${enteredCount}/${holeList.length}H)`);
       const puttEl = document.getElementById('score-total-putt');
       if (puttEl) puttEl.innerText = `${totalPutt}`;
 
@@ -10706,10 +10717,10 @@
       else push('warn', 'オフライン保存', '未保存です。電波の弱いコースでは事前保存がおすすめです');
       // 天気・風
       if (windInfo && windInfo.failed) push('warn', '天気・風', '取得に失敗しています。通信の良い場所で開き直すと再取得します');
-      else if (windInfo && windInfo.fetchedAt) push('ok', '天気・風', `${new Date(windInfo.fetchedAt).toLocaleTimeString('ja-JP')} 取得済み（30分ごとに自動更新）`);
+      else if (windInfo && windInfo.fetchedAt) { const ageH = (Date.now() - windInfo.fetchedAt) / 3600000; push(ageH > 1 ? 'warn' : 'ok', '天気・風', `${new Date(windInfo.fetchedAt).toLocaleString('ja-JP')} 取得済み（30分ごとに自動更新）${ageH > 1 ? '・情報が古い可能性があります' : ''}`); }
       else push('info', '天気・風', '未取得（コース表示時に自動取得）');
       // クラウド同期
-      if (vercelKvLastSyncTime) push('ok', 'クラウド同期', `最終同期 ${new Date(vercelKvLastSyncTime).toLocaleTimeString('ja-JP')}`);
+      if (vercelKvLastSyncTime) { const ageH = (Date.now() - vercelKvLastSyncTime) / 3600000; push(ageH > 24 ? 'warn' : 'ok', 'クラウド同期', `最終同期 ${new Date(vercelKvLastSyncTime).toLocaleString('ja-JP')}${ageH > 24 ? '・24時間以上前の同期です' : ''}`); }
       else push('info', 'クラウド同期', '未同期（IPや登録は端末内に保存されています）');
       // GPS許可 (非同期で更新)
       push('info', 'GPS許可', '確認中…');
