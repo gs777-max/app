@@ -768,8 +768,8 @@
     }
     /* v24.57 スクロール不要時・終端ではフェードと続き表示を消す (続きの誤示唆防止) */
     .safety-banner-scroll.hud-scroll-done { -webkit-mask-image: none; mask-image: none; }
-    .hud-scroll-hint { flex-shrink: 0; font-size: 14px; font-weight: 800; color: var(--text-muted); line-height: 1; } /* v24.56 横スクロール続き表示 */
-    .hud-scroll-hint.hud-scroll-done { display: none; }
+    .hud-scroll-hint { flex-shrink: 0; font-size: 18px; font-weight: 800; color: var(--text-muted); line-height: 1; padding: 0 2px; } /* v24.58 続き表示を拡大 */
+    .hud-scroll-hint.hud-scroll-done { visibility: hidden; } /* v24.58 枠を常時確保し終端での帯幅跳ねを防止 */
     .safety-banner-scroll::-webkit-scrollbar { height: 6px; } /* v24.53 横スクロール手がかり強化 */
     .safety-banner-scroll::-webkit-scrollbar-thumb { background: rgba(23,24,15,0.6); border-radius: 3px; }
     .safety-banner-scroll > * { flex-shrink: 0; }
@@ -2069,13 +2069,13 @@
       </div>
 
       <!-- 自動同期設定トグル -->
-      <div style="display:flex; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.03); border:1px solid var(--border-subtle); border-radius:12px; padding:12px; margin-bottom:14px;">
+      <label for="vercel-autosync-toggle" style="display:flex; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.03); border:1px solid var(--border-subtle); border-radius:12px; padding:12px; margin-bottom:14px; cursor:pointer;">
         <div>
           <div style="font-size:12px; font-weight:700; color:var(--text-main);">⚡ バックグラウンド自動同期</div>
           <div style="font-size:10px; color:var(--text-sub);">ピン移動・2タップ登録・ショット記録時に自動送信 (800msデバウンス)</div>
         </div>
         <input type="checkbox" id="vercel-autosync-toggle" checked aria-label="バックグラウンド自動同期" style="width:24px; height:24px; min-width:24px; min-height:24px; accent-color:#10b981; cursor:pointer;" onchange="toggleVercelKvAutoSyncSetting()">
-      </div>
+      </label>
 
       <!-- ⚙️ Vercel KV 接続先・エンドポイント設定 (詳細アコーディオン) -->
       <details id="vkv-settings-details" style="background:rgba(255,255,255,0.03); border:1px solid var(--border-subtle); border-radius:12px; padding:10px 12px; margin-bottom:14px; font-size:11px;">
@@ -9256,8 +9256,8 @@
           <td style="color:var(--text-sub);">${parDisp}</td>
           <td><input type="number" class="score-input-cell" placeholder="–" value="${d.score}" onchange="updateScoreValue(${hole.h}, 'score', this.value)"></td>
           <td><input type="number" class="score-input-cell" placeholder="–" value="${d.putt}" onchange="updateScoreValue(${hole.h}, 'putt', this.value)"></td>
-          <td><input type="checkbox" aria-label="${hole.h}番ホール フェアウェイキープ" style="width:24px;height:24px;cursor:pointer;" ${d.fw ? 'checked' : ''} onchange="updateScoreValue(${hole.h}, 'fw', this.checked)"></td>
-          <td><input type="checkbox" aria-label="${hole.h}番ホール パーオン" style="width:24px;height:24px;cursor:pointer;" ${d.gir ? 'checked' : ''} onchange="updateScoreValue(${hole.h}, 'gir', this.checked)"></td>
+          <td><label style="display:flex;align-items:center;justify-content:center;min-height:36px;cursor:pointer;"><input type="checkbox" aria-label="${hole.h}番ホール フェアウェイキープ" style="width:24px;height:24px;cursor:pointer;" ${d.fw ? 'checked' : ''} onchange="updateScoreValue(${hole.h}, 'fw', this.checked)"></label></td>
+          <td><label style="display:flex;align-items:center;justify-content:center;min-height:36px;cursor:pointer;"><input type="checkbox" aria-label="${hole.h}番ホール パーオン" style="width:24px;height:24px;cursor:pointer;" ${d.gir ? 'checked' : ''} onchange="updateScoreValue(${hole.h}, 'gir', this.checked)"></label></td>
         `;
         tbody.appendChild(tr);
       });
@@ -10644,6 +10644,8 @@
       };
       sc.addEventListener('scroll', update, { passive: true });
       window.addEventListener('resize', update);
+      // v24.58 帯内容幅の変化 (KV時刻更新等) にも追随する
+      if (window.ResizeObserver) { const ro = new ResizeObserver(update); ro.observe(sc); for (const el of sc.children) ro.observe(el); }
       update();
       setTimeout(update, 500);
       setTimeout(update, 2000);
