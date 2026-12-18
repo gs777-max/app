@@ -176,6 +176,7 @@
     }
 
     .brand-chip {
+      font: inherit; text-align: left; /* v24.62 button化に伴うリセット */
       display: flex;
       align-items: center;
       gap: 8px;
@@ -439,6 +440,7 @@
 
     /* 使用ティー選択バッジ（常時表示＆ワンタップ再選択） */
     .tee-badge-chip {
+      font-family: inherit; /* v24.62 button化に伴うリセット */
       display: inline-flex;
       align-items: center;
       gap: 3px;
@@ -544,7 +546,7 @@
       .green-side-toggle { padding: 1px; }
       .green-side-btn { min-width: 24px; min-height: 36px; font-size: 9px; padding: 2px 3px; }
     }
-    .hud-strip { display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
+    .hud-strip { display: flex; flex-direction: column; gap: 4px; pointer-events: none; overflow-x: clip; max-width: 100%; } /* v24.62 320px横はみ出し防止 */
     .hud-strip-main { gap: 6px; }
     .hud-strip .hud-card { padding: 3px 5px; border-radius: 12px; }
     .hud-strip .hud-label { font-size: 10px; }
@@ -554,7 +556,7 @@
     body.font-xlarge .hud-strip .hud-value.large { font-size: 40px; }
     .hud-strip .hud-sub { font-size: 10px; }
     .hud-strip #hud-recommended-club { font-size: 11.5px !important; color: #9a3412 !important; }
-    .hud-strip #wind-fresh { font-size: 10px !important; }
+    .hud-strip #wind-fresh { font-size: 10px !important; overflow: hidden; text-overflow: ellipsis; min-width: 0; } /* v24.62 風カード省略 */
     .hud-strip #wind-relative-detail { font-size: 11px !important; white-space: nowrap !important; }
     .hud-strip-sub { padding: 3px 8px; pointer-events: auto; }
     /* ★ 案2: 情報帯の折りたたみ (1行ミニマム表示) */
@@ -1558,7 +1560,7 @@
   <header class="top-nav">
     <h1 class="sr-only">SmartCaddie Pro</h1>
     <div class="top-nav-inner">
-      <div class="brand-chip" onclick="openRoundWizard(1)" title="ゴルフ場・コース・ティー変更 (3ステップウィザード)">
+      <button type="button" class="brand-chip" onclick="openRoundWizard(1)" title="ゴルフ場・コース・ティー変更 (3ステップウィザード)" aria-label="ゴルフ場・コース・ティーを変更">
         <div class="brand-logo-icon">⛳</div>
         <div class="course-title-wrap">
           <div class="course-title" id="current-course-display">
@@ -1567,7 +1569,7 @@
           </div>
           <div class="course-sub" id="current-course-pref">埼玉県戸田市 (タップで変更)</div>
         </div>
-      </div>
+      </button>
 
       <!-- ★ v24.7: ホールバーをコース名チップの右に1行で配置 -->
       <!-- ★ v24.24: ホール移動矢印をL/R切替の右・右端へ移動（ユーザー選択・案A） -->
@@ -1578,9 +1580,9 @@
       </div>
 
       <!-- 使用ティー選択バッジ（タップで即座にティー変更） -->
-      <div class="tee-badge-chip" id="hud-tee-badge" onclick="openRoundWizard(3)" title="使用ティーを変更">
+      <button type="button" class="tee-badge-chip" id="hud-tee-badge" onclick="openRoundWizard(3)" title="使用ティーを変更" aria-label="使用ティーを変更">
         ⚪ White
-      </div>
+      </button>
 
       <!-- 2グリーン（L/R）切替 -->
       <div class="green-side-toggle" title="2グリーン切替 (L: メイン / R: サブ)">
@@ -1626,7 +1628,7 @@
       <div class="hud-label">💨 風</div>
       <div class="hud-value amber" id="wind-spd-val" style="font-size:18px;">—</div>
       <div class="hud-sub" id="wind-relative-detail" style="font-size:11px; white-space:nowrap;">—</div>
-      <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+      <div style="display:flex; align-items:center; gap:6px; min-width:0;">
         <span id="wind-arrow" style="display:inline-block; font-size:16px; line-height:1; color:#9a3412; transition:transform .3s;">⬆</span>
         <span id="wind-fresh" style="font-size:10px; color:var(--text-muted); white-space:nowrap;">未取得</span>
       </div>
@@ -9336,7 +9338,16 @@
       const t = e.target;
       if (t && t.classList && t.classList.contains('score-input-cell')) {
         window.__scoreTabNav = { label: t.getAttribute('aria-label'), dir: e.shiftKey ? -1 : 1, at: Date.now() };
+        window.__scorePointerNav = null; // v24.62 Tab記録を正とし古いポインタ記録を消去
       }
+    }, true);
+    // v24.62 マウスクリック離脱でも再描画後のフォーカス先を決める。クリック先セルを
+    //   pointerdownで記録し、古いTab記録は消去する（誤ジャンプ防止）。表外クリックは記録なし。
+    document.addEventListener('pointerdown', (e) => {
+      window.__scoreTabNav = null;
+      const cell = e.target && e.target.closest ? e.target.closest('#score-table-body input[aria-label], #score-table-body label') : null;
+      const inp = cell ? (cell.tagName === 'INPUT' ? cell : cell.querySelector('input[aria-label]')) : null;
+      window.__scorePointerNav = inp ? { label: inp.getAttribute('aria-label'), at: Date.now() } : null;
     }, true);
 
     function updateScoreValue(holeNum, field, val) {
@@ -9373,10 +9384,13 @@
       const _ae = document.activeElement;
       const _al = _ae && _ae.getAttribute ? _ae.getAttribute('aria-label') : null;
       const _tab = window.__scoreTabNav;
-      // changeはblur後（activeElement=BODY）に発火するため、Tab記録のラベルを正とする
+      const _ptr = window.__scorePointerNav;
+      // changeはblur後（activeElement=BODY）に発火するため、Tab/ポインタ記録のラベルを正とする
       const _useTab = _tab && (!_al || _tab.label === _al) && (Date.now() - _tab.at) < 1000;
-      const _label = _useTab ? _tab.label : _al;
+      const _usePtr = !_useTab && _ptr && (Date.now() - _ptr.at) < 1000;
+      const _label = _useTab ? _tab.label : (_usePtr ? _ptr.label : _al);
       if (_useTab) window.__scoreTabNav = null;
+      if (_usePtr) window.__scorePointerNav = null;
       renderScoreTable();
       if (_label) {
         const _cells = Array.from(document.querySelectorAll('#score-table-body input[aria-label]'));
