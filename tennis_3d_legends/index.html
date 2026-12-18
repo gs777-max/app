@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  TENNIS 3D LEGENDS v1.2.1 — ワンハンド操作の3Dテニスゲーム（単一HTML）
+  TENNIS 3D LEGENDS v1.2.2 — ワンハンド操作の3Dテニスゲーム（単一HTML）
   VOLLEYBALL LEGENDS v2.1.2 の基本機能・品質（NEO-BROADCAST UI／技ドック／選択マーカー／
   ゲージ必殺／イレギュラー／セーブ・自動保存／safe-area／Wake Lock）を流用。
   キャラクターは実在の名プレーヤーへのオマージュ（実名・肖像は不使用、独自名＋
@@ -172,7 +172,7 @@
       <div class="font-sport font-bold tracking-widest text-[11px] text-amber-200/90">SOUTEN CIRCUIT&nbsp;・&nbsp;3D ARENA LIVE</div>
       <div class="text-[11px] text-slate-300/90 truncate">ワンハンド操作の本格3Dテニス</div>
     </div>
-    <span id="app-version-badge" class="flex-none text-[11px] font-black bg-amber-400 text-amber-950 rounded-full px-2.5 py-1">v1.2.1</span>
+    <span id="app-version-badge" class="flex-none text-[11px] font-black bg-amber-400 text-amber-950 rounded-full px-2.5 py-1">v1.2.2</span>
   </div>
   <div class="flex-1 flex flex-col items-center justify-center text-center px-2 min-h-0">
     <div class="font-sport text-amber-200 font-bold tracking-[.35em] text-xs sm:text-sm mb-1">🎾 TENNIS</div>
@@ -400,7 +400,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-const APP_VERSION = 'v1.2.1';
+const APP_VERSION = 'v1.2.2';
 /* ================= データ =================
    キャラクターは実在の名プレーヤーへのオマージュ。実名・肖像は使わず、
    独自名＋プレースタイル／得意ショット／シルエット／ギア色／決めポーズで表現する。 */
@@ -504,7 +504,7 @@ function defaultSave(){ return {
   cleared:{}, wins:0, losses:0, liveSession:null,
   doubles:false, formation:'net', favoriteShot:'cross', uniformId:'hero',
   tp:0, heroLv:1, daily:{date:'',claimed:false}, autoBoot:false,
-  sound:true, voice:false, fx:'full', classicTitle:false, cpuGod:false, cameraMode:'broadcast',
+  sound:true, bgm:true, voice:false, fx:'full', classicTitle:false, cpuGod:false, cameraMode:'broadcast',
   openWorld:{ x:0, z:9, collected:[], talked:[], chapter:0, visited:false, endingSeen:false },
   storyProgress:null, tutorialDone:false,
 };}
@@ -723,7 +723,9 @@ function renderTabSettings(){
       <button class="switch" role="switch" data-setting-toggle="cpuGod" aria-checked="${saveData.cpuGod}" aria-label="CPU最強モード切替"></button></div>
     <div class="toggle-row"><div><div class="font-bold text-sm">効果音</div><div class="text-[11px] text-slate-400">打球・得点の電子音</div></div>
       <button class="switch" role="switch" data-setting-toggle="sound" aria-checked="${saveData.sound}" aria-label="効果音切替"></button></div>
-    <div class="toggle-row"><div><div class="font-bold text-sm">実況ボイス</div><div class="text-[11px] text-slate-400">ショット名を読み上げ（端末の音声合成）</div></div>
+        <div class="toggle-row"><div><div class="font-bold text-sm">BGM</div><div class="text-[11px] text-slate-400">3曲ミックス（順送り・クロスフェード）</div></div>
+      <button class="switch" role="switch" data-setting-toggle="bgm" aria-checked="${saveData.bgm!==false}" aria-label="BGM切替"></button></div>
+<div class="toggle-row"><div><div class="font-bold text-sm">実況ボイス</div><div class="text-[11px] text-slate-400">ショット名を読み上げ（端末の音声合成）</div></div>
       <button class="switch" role="switch" data-setting-toggle="voice" aria-checked="${saveData.voice}" aria-label="実況ボイス切替"></button></div>
     <div class="toggle-row"><div><div class="font-bold text-sm">起動時自動再開</div><div class="text-[11px] text-slate-400">中断中の試合・島があれば起動直後に再開</div></div>
       <button class="switch" role="switch" data-setting-toggle="autoBoot" aria-checked="${saveData.autoBoot}" aria-label="起動時自動再開切替"></button></div>
@@ -734,7 +736,8 @@ function renderTabSettings(){
   $('toggle-random').addEventListener('click',e=>{ saveData.randomEnabled=!saveData.randomEnabled; e.currentTarget.setAttribute('aria-checked',saveData.randomEnabled); persistSave(); });
   document.querySelectorAll('[data-setting-toggle]').forEach(b=>b.addEventListener('click',()=>{
     const k=b.dataset.settingToggle; saveData[k]=!saveData[k]; b.setAttribute('aria-checked',saveData[k]); persistSave();
-    if(k==='doubles') refreshPlayerModels(); }));
+    if(k==='doubles') refreshPlayerModels();
+    if(k==='bgm'&&window.__bgmSetEnabled)window.__bgmSetEnabled(saveData.bgm); }));
   document.querySelectorAll('[data-strongest-toggle]').forEach(b=>b.addEventListener('click',()=>toggleStrongest()));
   bindChips($('tab-settings'));
 }
@@ -2360,6 +2363,7 @@ function playSE(kind,power=1){
   if(!saveData.sound) return;
   const ctx=ensureAudio(); if(!ctx) return;
   seCount++; lastSE=kind;
+  if((kind==='special'||kind==='super'||kind==='pointWin'||kind==='pointLose')&&window.__bgmDuck)window.__bgmDuck();
   const p=clamp(power,0.5,1.8);
   switch(kind){
     case 'hit': /* ラケット打球：弦のパチン＋ボールの芯 */
@@ -3133,6 +3137,84 @@ if(saveData.autoBoot&&(saveData.liveSession||saveData.openWorld.visited)){
   setTimeout(()=>{ if(currentScreen==='title') resumeLiveSession(); },600);
 }
 
+</script>
+
+<!-- BGMミックス（3曲順送り・クロスフェード）: v1.2.2 -->
+<script>
+(function(){
+  var TRACKS=[{"src": "bgm/reverie.mp3", "title": "Reverie"}, {"src": "bgm/gymnopedie-no1.mp3", "title": "Gymnopedie No 1"}, {"src": "bgm/backed-vibes.mp3", "title": "Backed Vibes"}];
+  var BASE_VOL=0.16, FADE=3.0;
+  var enabled=true;
+  try{ var s=localStorage.getItem('tennis_bgm_mix_v1'); if(s!==null) enabled=(s==='1'); }catch(e){}
+  var idx=0, cur=null, nxt=null, started=false, fading=false, duckUntil=0;
+  function mk(){ var a=new Audio(); a.preload='auto'; a.volume=0; return a; }
+  cur=mk(); nxt=mk();
+  function targetVol(){ return Date.now()<duckUntil ? 0.06 : BASE_VOL; }
+  function fadeTo(a,to,dur,done){
+    var from=a.volume, t0=performance.now();
+    (function step(){ var p=Math.min(1,(performance.now()-t0)/(dur*1000));
+      a.volume=Math.max(0,Math.min(1,from+(to-from)*p));
+      if(p<1) requestAnimationFrame(step); else if(done) done(); })();
+  }
+  function playTrack(i,fadeIn){
+    idx=((i%TRACKS.length)+TRACKS.length)%TRACKS.length;
+    cur.src=TRACKS[idx].src; cur.currentTime=0;
+    var pr=cur.play(); if(pr&&pr.catch)pr.catch(function(){});
+    fadeTo(cur,targetVol(),fadeIn?FADE:0.8);
+    started=true; updateBtn();
+  }
+  function crossfade(){
+    if(fading||!enabled) return; fading=true;
+    var old=cur; cur=nxt; nxt=old;
+    idx=(idx+1)%TRACKS.length;
+    cur.src=TRACKS[idx].src; cur.currentTime=0; cur.volume=0;
+    var pr=cur.play(); if(pr&&pr.catch)pr.catch(function(){});
+    fadeTo(cur,targetVol(),FADE);
+    fadeTo(old,0,FADE,function(){ old.pause(); old.removeAttribute('src'); old.load(); fading=false; });
+    updateBtn();
+  }
+  setInterval(function(){
+    if(!enabled||!started||fading) return;
+    if(cur.duration && isFinite(cur.duration) && cur.duration-cur.currentTime<=FADE+0.2 && !cur.paused) crossfade();
+    else if(cur.ended) crossfade();
+    if(!fading && started && !cur.paused && Math.abs(cur.volume-targetVol())>0.01) fadeTo(cur,targetVol(),0.6);
+  },400);
+  function start(){ if(enabled && !started) playTrack(0,true); else if(enabled && cur.paused && started){ var pr=cur.play(); if(pr&&pr.catch)pr.catch(function(){}); fadeTo(cur,targetVol(),1.0);} }
+  ['pointerdown','touchstart','keydown'].forEach(function(ev){
+    window.addEventListener(ev,start,{capture:true,passive:true}); });
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){ if(started&&!cur.paused) cur.pause(); }
+    else if(enabled&&started&&cur.paused){ var pr=cur.play(); if(pr&&pr.catch)pr.catch(function(){}); }
+  });
+  var btn=null;
+  function updateBtn(){ if(btn) btn.textContent='♪ BGM '+(enabled?'ON':'OFF'); }
+  window.__bgmSetEnabled=function(on){
+    enabled=!!on;
+    try{ localStorage.setItem('tennis_bgm_mix_v1',enabled?'1':'0'); }catch(e){}
+    if(!enabled){ fadeTo(cur,0,0.6,function(){cur.pause();}); if(fading) fadeTo(nxt,0,0.6); }
+    else start();
+    updateBtn(); return enabled;
+  };
+  window.__bgmDuck=function(){ duckUntil=Date.now()+1400; };
+  window.__bgmNext=function(){ if(!started){start();} else crossfade(); };
+  window.__bgmState=function(){ return {enabled:enabled,started:started,trackIndex:idx,
+    track:TRACKS[idx].title,src:cur.currentSrc||cur.src,paused:cur.paused,
+    volume:cur.volume,currentTime:cur.currentTime,duration:cur.duration||0,fading:fading}; };
+  // クレジット表示（CC BY）
+  var credit=document.createElement('div');
+  credit.id='bgm-credit';
+  credit.textContent='BGM: "Reverie" Scott Buckley (CC BY 4.0) / "Gymnopedie No 1"・"Backed Vibes" Kevin MacLeod (CC BY 4.0)';
+  credit.style.cssText='position:fixed;left:8px;bottom:38px;z-index:9998;max-width:62vw;font-size:9px;line-height:1.35;color:rgba(255,255,255,.55);text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none;';
+  document.body.appendChild(credit);
+
+  btn=document.createElement('button');
+  btn.id='btn-bgm-mix'; btn.type='button'; btn.setAttribute('aria-label','BGM切替');
+  btn.style.cssText='position:fixed;left:8px;bottom:8px;z-index:9999;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(10,15,30,.72);color:#fff;font-size:11px;font-weight:700;cursor:pointer;';
+  btn.addEventListener('click',function(e){ e.stopPropagation(); window.__bgmSetEnabled(!enabled); });
+  document.body.appendChild(btn);
+
+  updateBtn();
+})();
 </script>
 </body>
 </html>

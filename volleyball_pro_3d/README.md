@@ -21,6 +21,15 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v2.1.7** (2026-12-19): BGMミックス実装（ユーザー決定「全部ミックスで流して」）。
+  3曲順送りループ＋3秒クロスフェード、静かめ音量0.16、既存BGMトグル
+  （タイトル／試合中）連動、初回はユーザー操作後に開始。合成BGMは停止し
+  SEは不変。音源は `bgm/` に96kbps mp3で同梱（外部URL依存なし）:
+  "Carefree" Kevin MacLeod (CC BY 4.0, https://archive.org/details/KevinMacLeod_2019-04_Discography) /
+  "Be Chillin" Alexander Nakarada (CC0, https://archive.org/details/abook-music-freepd-cc0) /
+  "It's Going To Be A Good Day" Purrple Cat (CC BY 4.0, https://archive.org/details/purrplecat-now-or-never)。
+  CC BYクレジットはゲーム内左下にも表示。ゲーム機能・判定・セーブ不変
+  （BGM ON/OFFのみlocalStorage追加キー）。
 - **v2.1.6** (2026-12-19): daily improvement, 3-game shared core — PWA /
   favicon parity. The generated icon is now also registered as the
   browser-tab favicon (`rel="icon"`, same 512px canvas icon as the
