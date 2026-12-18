@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>dogfight zero 壱 — v1.4.0 | 3D空中戦</title>
+  <title>dogfight zero 壱 — v1.4.1 | 3D空中戦</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Orbitron:wght@600;800;900&display=swap');
@@ -88,7 +88,7 @@
     /* 3Dハンガー（機体・勢力・必殺技・任務選択） */
     #hangar-screen {
       display: flex; flex-direction: column; justify-content: space-between;
-      padding: 12px; background: linear-gradient(90deg, rgba(3, 9, 24, 0.88) 0%, rgba(3, 9, 24, 0.22) 48%, rgba(3, 9, 24, 0.88) 100%);
+      padding: 12px; background: radial-gradient(ellipse 62% 72% at 50% 46%, rgba(3, 9, 24, 0.52) 0%, rgba(3, 9, 24, 0.18) 62%, rgba(3, 9, 24, 0) 100%), linear-gradient(90deg, rgba(3, 9, 24, 0.88) 0%, rgba(3, 9, 24, 0.22) 48%, rgba(3, 9, 24, 0.88) 100%);
     }
     .hangar-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .hangar-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -263,7 +263,7 @@
       background: radial-gradient(circle at 50% 45%, rgba(255,255,255,0.95), rgba(255,190,90,0.45) 42%, rgba(255,90,30,0) 72%); }
     #drama-box { position: fixed; left: 50%; bottom: 6%; transform: translateX(-50%) translateY(24px); z-index: 60;
       width: min(680px, 92vw); padding: 18px 22px 14px; border-radius: 16px; cursor: pointer;
-      background: linear-gradient(180deg, rgba(2,8,20,0.72), rgba(2,8,20,0.92)); border: 1px solid rgba(125,211,252,0.45);
+      background: linear-gradient(180deg, rgba(2,8,20,0.94), rgba(2,8,20,0.97)); border: 1px solid rgba(125,211,252,0.45);
       box-shadow: 0 18px 60px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.14); opacity: 0; pointer-events: none; transition: all 0.45s ease; }
     #drama-box.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
     #drama-speaker { font-size: 12px; font-weight: 900; letter-spacing: 0.18em; color: #7dd3fc; }
@@ -431,7 +431,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
       <div class="badge">ULTRA 3D AERIAL SHOOTER — 全60機 × 7勢力</div>
       <h1 class="title-main">dogfight zero <span class="title-ichi">壱</span></h1>
       <div class="title-sub">蒼穹戦線 — ドッグファイト・ゼロ</div>
-      <div class="version-badge">v1.4.0</div>
+      <div class="version-badge">v1.4.1</div>
       <div id="title-slot-summary" class="title-slot-info">SLOT 1 | 日本 vs アメリカ | F-22A ラプター</div>
     </div>
     <div class="title-menu">
@@ -579,7 +579,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
     </div>
     <div id="trailer-caption">伝説の翼が、再び蒼穹へ。</div>
     <div class="letterbox">
-      <span>dogfight zero 壱 — v1.4.0</span>
+      <span>dogfight zero 壱 — v1.4.1</span>
       <span id="trailer-timer">00:00</span>
     </div>
   </div>
@@ -1210,12 +1210,14 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
           this._pickVoice = pick;
         }
       }
+      hideSubtitle() { const box = document.getElementById('nav-subtitle'); if (box) box.classList.add('hidden'); clearTimeout(this._subTimer); }
       save() { try { localStorage.setItem('DZ_NAV', JSON.stringify({ type: this.type, enabled: this.enabled, volume: this.volume })); } catch (e) {} }
       setType(t) { if (DZ_NAVIGATORS[t]) { this.type = t; this.save(); if (this._pickVoice) this._pickVoice(); } }
-      speak(text) {
+      speak(text, opts) {
         const nav = DZ_NAVIGATORS[this.type];
         const box = document.getElementById('nav-subtitle');
-        if (box) { box.querySelector('.nav-name').textContent = nav.name; box.querySelector('.nav-line').textContent = text;
+        // v1.4.1: ドラマ中は字幕を出さない（ドラマ字幕との二重表示防止）。音声のみ流す
+        if (box && !(opts && opts.subtitle === false) && !this.subtitleSuppressed) { box.querySelector('.nav-name').textContent = nav.name; box.querySelector('.nav-line').textContent = text;
           box.classList.remove('hidden'); clearTimeout(this._subTimer);
           this._subTimer = setTimeout(() => box.classList.add('hidden'), 4200); }
         if (this.enabled && 'speechSynthesis' in window) {
@@ -1234,9 +1236,9 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
         const now = performance.now();
         if (!force && this.lastAt[event] && now - this.lastAt[event] < 9000) return;
         this.lastAt[event] = now;
-        // 字幕（音声なし環境でも成立）
+        // 字幕（音声なし環境でも成立）。v1.4.1: ドラマ中は抑制
         const box = document.getElementById('nav-subtitle');
-        if (box) {
+        if (box && !this.subtitleSuppressed) {
           box.querySelector('.nav-name').textContent = nav.name;
           box.querySelector('.nav-line').textContent = line;
           box.classList.remove('hidden');
@@ -2642,7 +2644,7 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
         DZ_TEX[key]=new THREE.CanvasTexture(c);
       }
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: DZ_TEX[key], color, transparent: true,
-        opacity: opacity===undefined?0.55:opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
+        opacity: Math.min(opacity===undefined?0.55:opacity, 0.20), blending: THREE.AdditiveBlending, depthWrite: false })); // v1.4.1: 発光ハローの白飛び抑制
       sp.scale.set(scale, scale, 1); return sp;
     }
     function dzDetailOverlay(grp, spec, detail) {
@@ -4066,6 +4068,7 @@ this.showGatePopup(labels[this.viewMode].replace('🎥 ', '視点：'));
 }
 
  showRadio(speaker, text, isEnemy = false) {
+if (this.state === 'drama') return; // v1.4.1: ドラマ中は無線字幕を出さない
 this.sound.playSe('radio');
 const box = document.getElementById('radio-box');
 box.classList.toggle('enemy-radio', isEnemy);
@@ -4401,6 +4404,10 @@ setTimeout(() => this.showRadio(`${allyU.callsign} 2番機`, 'なんだ今の光
         ];
         this.drama = { lines, i: 0, onDone, t: 0 };
         this.state = 'drama';
+        // v1.4.1: 通常の無線字幕・ナビ字幕を消してドラマ字幕だけにする
+        document.getElementById('radio-box').classList.remove('show');
+        clearTimeout(this._radioTimer);
+        if (this.navigator) { this.navigator.subtitleSuppressed = true; this.navigator.hideSubtitle(); }
         this.sound.setMode('title');
         document.body.classList.add('letterbox');
         document.getElementById('drama-box').classList.add('show');
@@ -4418,7 +4425,7 @@ setTimeout(() => this.showRadio(`${allyU.callsign} 2番機`, 'なんだ今の光
         document.getElementById('drama-speaker').style.color = line.enemy ? '#fda4af' : '#7dd3fc';
         document.getElementById('drama-text').textContent = line.tx;
         document.getElementById('drama-next').textContent = d.i >= d.lines.length - 1 ? 'タップで戦果へ ▶' : 'タップで次へ ▶';
-        if (this.navigator && this.navigator.speak) this.navigator.speak(line.tx);
+        if (this.navigator && this.navigator.speak) this.navigator.speak(line.tx, { subtitle: false });
         d.t = 0;
       }
       advanceDrama() {
@@ -4428,6 +4435,7 @@ setTimeout(() => this.showRadio(`${allyU.callsign} 2番機`, 'なんだ今の光
       }
       endDrama() {
         const d = this.drama; this.drama = null;
+        if (this.navigator) this.navigator.subtitleSuppressed = false;
         document.body.classList.remove('letterbox');
         document.getElementById('drama-box').classList.remove('show');
         document.getElementById('drama-skip').classList.add('hidden');
@@ -4927,6 +4935,9 @@ this.updateWingmen(dt);
         }
 
         this.updateParticlesAndFx(rawDt);
+        // v1.4.1: ハンガーだけ露出を落としてキャラの色・シルエットを残す
+        const _expTarget = this.state === 'hangar' ? 0.80 : 1.08;
+        this.renderer.toneMappingExposure += (_expTarget - this.renderer.toneMappingExposure) * 0.12;
         this.renderer.render(this.scene, this.camera);
       }
 
@@ -5690,7 +5701,7 @@ this.showGatePopup('バレルロール＆フレア！');
     window.onload = () => {
       const app = new DogfightZeroGame();
       window.__dogfightZero = app;
-      window.__DZ_VERSION = '1.4.0';
+      window.__DZ_VERSION = '1.4.1';
       app.animate();
     };
   </script>
