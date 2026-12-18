@@ -1737,6 +1737,7 @@
       <div class="toggle-chip active" id="chip-toggle-contours" onclick="toggleGreenFeature('contours')">〰️ 等高線</div>
       <div class="toggle-chip" id="chip-toggle-cup" onclick="resetCupPosition()">⛳ ピン位置リセット</div>
     </div>
+    <div id="green-contour-status" style="display:none; font-size:11px; font-weight:700; color:#ffb224; padding:2px 2px 0;"></div>
   </div>
 
   <!-- 右側フローティングアクションボタン群 -->
@@ -4674,7 +4675,12 @@
       // ★ v24.33: L/R切替で予習・プロット表示も追随させる（残渣防止）
       if (typeof studyMode !== 'undefined' && studyMode && typeof refreshStudyMode === 'function') refreshStudyMode();
       if (typeof planMode !== 'undefined' && planMode && typeof renderPlanGraphics === 'function') renderPlanGraphics();
-      showCalibrationToast(`🟢 ${side}グリーン (${side === 'L' ? 'メイン' : 'サブ'}) に切り替えました (${holeYard}y)`);
+      // ★ v24.42: トーストのヤードはティー→ピンの直線距離であることを明示し、
+      //   L/R同一位置のホールではその旨も出す（切り替わったように見せない）。
+      const pinLOther = resolvePinCoordinate(hole, 'L');
+      const pinROther = resolvePinCoordinate(hole, 'R');
+      const samePin = isValidCoord(pinLOther) && isValidCoord(pinROther) && calcDistanceYards(pinLOther, pinROther) === 0;
+      showCalibrationToast(`🟢 ${side}グリーン (${side === 'L' ? 'メイン' : 'サブ'}) に切り替えました（直線${holeYard}y${samePin ? '・L/R同一位置' : ''}）`);
       if (currentCourse && currentCourse.id) triggerVercelKvAutoSync(currentCourse.id);
     }
 
@@ -5357,12 +5363,17 @@
         return;
       }
       if ([eN, eS, eE, eW].some(v => v == null)) {
-        // ★ 標高が取れない場合は傾斜を捏造せず、表示できない旨を知らせる
+        // ★ 標高が取れない場合は傾斜を捏造せず、表示できない旨を知らせる。
+        //   v24.42: トーストは後続通知に上書きされて消えるため、パネル内にも常時表示する。
+        const contourStatusFail = document.getElementById('green-contour-status');
+        if (contourStatusFail) { contourStatusFail.textContent = '⚠️ 標高データ取得失敗のため傾斜は表示できません（模式図も出していません）'; contourStatusFail.style.display = 'block'; }
         showCalibrationToast('⚠️ 標高データを取得できなかったため、グリーン傾斜を表示できません', 3200);
         if (greenLayerGroup) greenLayerGroup.clearLayers();
         return;
       }
       if (greenLayerGroup) greenLayerGroup.clearLayers();
+      const contourStatusOk = document.getElementById('green-contour-status');
+      if (contourStatusOk) { contourStatusOk.textContent = ''; contourStatusOk.style.display = 'none'; }
       const gradX = (eE - eW) / 30; // 東西傾斜勾配
       const gradY = (eS - eN) / 30; // 南北傾斜勾配
 
@@ -9245,10 +9256,12 @@
       if (title) title.innerText = `クイック入力: ${hole.h}H (Par ${knownPar ?? '–'})`;
       const pl = document.getElementById('quick-score-player');
       if (pl) pl.innerText = getPlayerName(currentScorePlayerId);
+      // ★ v24.42: 未入力時にPar/2パットを薄表示すると入力済みに見えるため「–」にする
+      //   （＋/－操作の基数は従来どおりPar/2で、押した時点で初めて値が入る）。
       const sv = document.getElementById('quick-score-val');
-      if (sv) { sv.innerText = sEntered ? rec.score : (knownPar ?? '–'); sv.style.opacity = sEntered ? '1' : '0.45'; }
+      if (sv) { sv.innerText = sEntered ? rec.score : '–'; sv.style.opacity = sEntered ? '1' : '0.45'; }
       const pv = document.getElementById('quick-putt-val');
-      if (pv) { pv.innerText = pEntered ? rec.putt : 2; pv.style.opacity = pEntered ? '1' : '0.45'; }
+      if (pv) { pv.innerText = pEntered ? rec.putt : '–'; pv.style.opacity = pEntered ? '1' : '0.45'; }
       const fw = document.getElementById('quick-fw-btn');
       if (fw) { fw.style.background = rec.fw ? 'var(--accent-green)' : ''; fw.style.color = rec.fw ? '#fff' : ''; }
       const gir = document.getElementById('quick-gir-btn');
@@ -10153,7 +10166,10 @@
       const zoneLatM = 1.645 * stats.sdLat / 1.09361;
       const hits = hazards.filter(hz => hz.farYd >= zoneLo && hz.nearYd <= zoneHi && (hz.crosses || hz.minDistM <= zoneLatM + 10));
       if (zoneEl) {
-        zoneEl.innerHTML = `${club ? escapeHtmlStr(club.name) : clubId} 想定: 平均 ${stats.mean}y（${stats.source}）<br>` +
+        // ★ v24.42: 経路長（ルート沿い）とIP区間バッジ合計（区間直線の合計）は
+        //   定義が違うため数値が一致しないことを明示する。
+        zoneEl.innerHTML = `<span style="color:#a3a892; font-size:11px;">経路長はルート沿いの距離です。地図のIP区間バッジ合計（区間直線の合計）とは定義が違うため一致しません。</span><br>` +
+          `${club ? escapeHtmlStr(club.name) : clubId} 想定: 平均 ${stats.mean}y（${stats.source}）<br>` +
           `着弾ゾーン ${zoneLo}–${zoneHi}y / 幅 ±${Math.round(1.645 * stats.sdLat)}y` +
           (hits.length ? `<br><span style="color:#ffb224; font-weight:800;">⚠️ ゾーンが${hits.map(h => h.type === 'water' ? '池' : 'バンカー').join('・')}にかかります</span>` : ((!currentCoursePolygons || currentCoursePolygons.length === 0) ? ' <span style="color:#a3a892;">ハザード未取得のためゾーン判定不可</span>' : ' <span style="color:#34d399;">OSMデータ上はゾーン内にハザードなし</span>'));
       }
@@ -10735,7 +10751,9 @@
       else if (windInfo && windInfo.fetchedAt) { const ageH = (Date.now() - windInfo.fetchedAt) / 3600000; push(ageH > 1 ? 'warn' : 'ok', '天気・風', `${new Date(windInfo.fetchedAt).toLocaleString('ja-JP')} 取得済み（30分ごとに自動更新）${ageH > 1 ? '・情報が古い可能性があります' : ''}`); }
       else push('info', '天気・風', '未取得（コース表示時に自動取得）');
       // クラウド同期
-      if (vercelKvLastSyncTime) { const syncMs = Date.parse(vercelKvLastSyncTime); const ageH = Number.isFinite(syncMs) ? (Date.now() - syncMs) / 3600000 : NaN; const stale = !Number.isFinite(ageH) || ageH > 24; push(stale ? 'warn' : 'ok', 'クラウド同期', `最終同期 ${Number.isFinite(syncMs) ? new Date(syncMs).toLocaleString('ja-JP') : '日時不明'}${Number.isFinite(ageH) && ageH > 24 ? '・24時間以上前の同期です' : (!Number.isFinite(ageH) ? '・同期日時を確認できません' : '')}`); }
+      // ★ v24.42: 表示値はコースデータの updatedAt（他端末の更新含む）であり、
+      //   この端末の同期完了時刻ではないため文言を実態に合わせる。
+      if (vercelKvLastSyncTime) { const syncMs = Date.parse(vercelKvLastSyncTime); const ageH = Number.isFinite(syncMs) ? (Date.now() - syncMs) / 3600000 : NaN; const stale = !Number.isFinite(ageH) || ageH > 24; push(stale ? 'warn' : 'ok', 'クラウド同期', `コースデータ更新 ${Number.isFinite(syncMs) ? new Date(syncMs).toLocaleString('ja-JP') : '日時不明'}（この端末の同期完了時刻ではありません）${Number.isFinite(ageH) && ageH > 24 ? '・24時間以上前の更新です' : (!Number.isFinite(ageH) ? '・更新日時を確認できません' : '')}`); }
       else push('info', 'クラウド同期', '未同期（IPや登録は端末内に保存されています）');
       // GPS許可 (非同期で更新)
       push('info', 'GPS許可', '確認中…');
