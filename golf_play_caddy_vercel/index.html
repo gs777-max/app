@@ -2085,7 +2085,7 @@
         </summary>
         <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
           <div>
-            <label style="color:var(--text-sub); font-size:10px; display:block; margin-bottom:2px;">カスタム API URL (任意 / Vercel本番URL等):</label>
+            <label for="vkv-custom-url-input" style="color:var(--text-sub); font-size:10px; display:block; margin-bottom:2px;">カスタム API URL (任意 / Vercel本番URL等):</label>
             <input type="text" id="vkv-custom-url-input" placeholder="例: https://your-app.vercel.app/api/course (空欄で自動検出)" style="width:100%; box-sizing:border-box; background:#0b1329; border:1px solid var(--border-subtle); color:#fff; padding:6px 8px; border-radius:6px; font-size:11px;">
           </div>
           <div style="display:flex; gap:6px;">
@@ -9256,8 +9256,8 @@
           <td style="color:var(--text-sub);">${parDisp}</td>
           <td><input type="number" class="score-input-cell" placeholder="–" value="${d.score}" onchange="updateScoreValue(${hole.h}, 'score', this.value)"></td>
           <td><input type="number" class="score-input-cell" placeholder="–" value="${d.putt}" onchange="updateScoreValue(${hole.h}, 'putt', this.value)"></td>
-          <td><label style="display:flex;align-items:center;justify-content:center;min-height:36px;cursor:pointer;"><input type="checkbox" aria-label="${hole.h}番ホール フェアウェイキープ" style="width:24px;height:24px;cursor:pointer;" ${d.fw ? 'checked' : ''} onchange="updateScoreValue(${hole.h}, 'fw', this.checked)"></label></td>
-          <td><label style="display:flex;align-items:center;justify-content:center;min-height:36px;cursor:pointer;"><input type="checkbox" aria-label="${hole.h}番ホール パーオン" style="width:24px;height:24px;cursor:pointer;" ${d.gir ? 'checked' : ''} onchange="updateScoreValue(${hole.h}, 'gir', this.checked)"></label></td>
+          <td><label style="display:flex;align-items:center;justify-content:center;min-height:41px;cursor:pointer;"><input type="checkbox" aria-label="${hole.h}番ホール フェアウェイキープ" style="width:24px;height:24px;cursor:pointer;" ${d.fw ? 'checked' : ''} onchange="updateScoreValue(${hole.h}, 'fw', this.checked)"></label></td>
+          <td><label style="display:flex;align-items:center;justify-content:center;min-height:41px;cursor:pointer;"><input type="checkbox" aria-label="${hole.h}番ホール パーオン" style="width:24px;height:24px;cursor:pointer;" ${d.gir ? 'checked' : ''} onchange="updateScoreValue(${hole.h}, 'gir', this.checked)"></label></td>
         `;
         tbody.appendChild(tr);
       });
@@ -9352,7 +9352,11 @@
         rec[field] = val;
       }
       saveLocalScoreCard(currentCourse.id, scoreCardData);
+      // v24.59 再描画でフォーカスがbodyへ落ちるのを防ぐ (FW/GIR切替後も同じセルへ復元)
+      const _ae = document.activeElement;
+      const _al = _ae && _ae.getAttribute ? _ae.getAttribute('aria-label') : null;
       renderScoreTable();
+      if (_al) { const _t = document.querySelector('input[aria-label="' + _al + '"]'); if (_t) _t.focus({ preventScroll: true }); }
       triggerVercelKvAutoSync(currentCourse.id);
     }
 
@@ -10645,7 +10649,7 @@
       sc.addEventListener('scroll', update, { passive: true });
       window.addEventListener('resize', update);
       // v24.58 帯内容幅の変化 (KV時刻更新等) にも追随する
-      if (window.ResizeObserver) { const ro = new ResizeObserver(update); ro.observe(sc); for (const el of sc.children) ro.observe(el); }
+      if (window.ResizeObserver) { const ro = new ResizeObserver(update); ro.observe(sc, { box: 'border-box' }); for (const el of sc.children) ro.observe(el, { box: 'border-box' }); } // v24.59 padding/border幅変化にも追随
       update();
       setTimeout(update, 500);
       setTimeout(update, 2000);
