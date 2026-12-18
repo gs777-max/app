@@ -784,6 +784,7 @@
     .safety-banner-scroll::-webkit-scrollbar { height: 6px; } /* v24.53 横スクロール手がかり強化 */
     .safety-banner-scroll::-webkit-scrollbar-thumb { background: rgba(23,24,15,0.6); border-radius: 3px; }
     .safety-banner-scroll > * { flex-shrink: 0; }
+    @media (max-width: 430px) { .safety-banner-scroll #hud-db-sync-badge { order: -1; } } /* v24.66 狭幅でKVチップを初期画面内に */
     .green-three-pts-badge {
       display: flex;
       align-items: center;
@@ -1378,6 +1379,8 @@
     .score-table th, .score-table td { border: 1px solid var(--border-subtle); padding: 3px 2px; }
     .score-table th { background: #e7dfc8; color: var(--text-sub); }
     .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    .skip-link { position:absolute; left:8px; top:-48px; z-index:2000; background:var(--bg-panel); color:var(--text-main); padding:8px 12px; border-radius:8px; font-size:13px; font-weight:700; transition:top .15s; } /* v24.66 スキップリンク */
+    .skip-link:focus { top:8px; }
     .score-input-cell { width: 44px; height: 40px; background: rgba(23,24,15,0.05); border: 1px solid var(--border-subtle); border-radius: 6px; color: var(--text-main); text-align: center; font-weight: 800; font-size: 15px; }
 
     /* ポケットタッチロック全画面オーバーレイ */
@@ -1559,9 +1562,10 @@
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#map-wrapper">地図へスキップ</a> <!-- v24.66 -->
 
   <!-- マップラッパー -->
-  <main id="map-wrapper" aria-label="コース地図">
+  <main id="map-wrapper" aria-label="コース地図" tabindex="-1">
     <div id="map"></div>
   </main>
 
@@ -1595,8 +1599,8 @@
 
       <!-- 2グリーン（L/R）切替 -->
       <div class="green-side-toggle" title="2グリーン切替 (L: メイン / R: サブ)">
-        <button class="green-side-btn active" id="btn-green-l" onclick="selectGreenSide('L')" aria-label="左グリーン（メイン）に切り替える">🟢 L</button>
-        <button class="green-side-btn" id="btn-green-r" onclick="selectGreenSide('R')" aria-label="右グリーン（サブ）に切り替える">⚪ R</button>
+        <button class="green-side-btn active" id="btn-green-l" onclick="selectGreenSide('L')" aria-pressed="true" aria-label="左グリーン（メイン）に切り替える">🟢 L</button>
+        <button class="green-side-btn" id="btn-green-r" onclick="selectGreenSide('R')" aria-pressed="false" aria-label="右グリーン（サブ）に切り替える">⚪ R</button>
       </div>
 
       <!-- ホール移動矢印（v24.24: L/R切替の右・右端） -->
@@ -1648,7 +1652,7 @@
       <div class="green-three-pts-badge" id="green-three-pts-display" title="打席進入角に沿った手前・中央・奥の3点ヤード">
         ⛳ F: <span id="g3-front">--</span> | C: <span id="g3-center">--</span> | B: <span id="g3-back">--</span>y
       </div>
-      <span id="hud-gps-badge" class="gps-badge-chip" role="button" tabindex="0" aria-label="GPS追従ON/OFF切替" onclick="toggleGpsTracking()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleGpsTracking();}" title="タップでGPS追従ON/OFF">📍 GPS: 手動</span>
+      <span id="hud-gps-badge" class="gps-badge-chip" role="button" tabindex="0" aria-pressed="false" aria-label="GPS追従ON/OFF切替" onclick="toggleGpsTracking()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleGpsTracking();}" title="タップでGPS追従ON/OFF">📍 GPS: 手動</span>
       <button type="button" id="btn-db-import" class="db-import-btn" onclick="importFromVercelKvManual()" title="他端末で設定した情報をVercel KVから取込">📥 取込</button>
       <span id="sunset-countdown-display" class="sunset-tag">🌅 日没計算中...</span>
       <span id="hud-db-sync-badge" class="gps-badge-chip" role="button" tabindex="0" aria-label="Vercel KVと即時再同期" onclick="triggerManualVercelSync()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();triggerManualVercelSync();}" title="タップでVercel KVと即時再同期" style="cursor:pointer; background:rgba(14,116,144,0.12); color:#0e7490;">☁️ KV同期済</span>
@@ -1795,7 +1799,7 @@
       <button id="tool-grid-toggle" aria-expanded="true" aria-controls="tool-grid" onclick="toggleToolGrid()">▼ ツール（隠す）</button> <!-- v24.63 aria-expanded -->
       <div id="tool-grid">
         <button class="icon-btn tool-btn" id="btn-voice-guide" onclick="speakVoiceCaddieGuide()" title="🗣️ ボイスキャディ音声案内">🗣️<span class="tool-label">音声</span></button>
-        <button class="icon-btn tool-btn" id="btn-gps-toggle" onclick="toggleGpsTracking()" title="📍 GPSリアルタイム測位追従">📍<span class="tool-label">GPS</span></button>
+        <button class="icon-btn tool-btn" id="btn-gps-toggle" aria-pressed="false" onclick="toggleGpsTracking()" title="📍 GPSリアルタイム測位追従">📍<span class="tool-label">GPS</span></button>
         <button class="icon-btn tool-btn" id="btn-compass-icon" onclick="toggleHeadingUpMode()" title="🧭 ヘディングアップ / ノースアップ切替">🧭<span class="tool-label">方角</span></button>
         <button class="icon-btn tool-btn" id="btn-overview" onclick="toggleCourseOverview()" title="🗺️ コース全景 (ノースアップで全体表示)">🗺️<span class="tool-label">全景</span></button>
         <button class="icon-btn tool-btn" id="btn-plan-plot" onclick="togglePlanMode()" title="🎯 予習プロット (仮想ショットで攻め方を設計)">🎯<span class="tool-label">予習</span></button>
@@ -4665,6 +4669,8 @@
 
       document.getElementById('btn-green-l').classList.toggle('active', side === 'L');
       document.getElementById('btn-green-r').classList.toggle('active', side === 'R');
+      document.getElementById('btn-green-l').setAttribute('aria-pressed', String(side === 'L')); // v24.66
+      document.getElementById('btn-green-r').setAttribute('aria-pressed', String(side === 'R'));
 
       const hole = holeList[currentHoleIndex];
       if (!hole) return;
@@ -6335,7 +6341,8 @@
           badge.innerText = '📍 GPS: 手動';
         }
         const btn = document.getElementById('btn-gps-toggle');
-        if (btn) btn.classList.remove('active');
+        if (btn) { btn.classList.remove('active'); btn.setAttribute('aria-pressed', 'false'); } // v24.66
+        if (badge) badge.setAttribute('aria-pressed', 'false');
         releaseWakeLock();
         showCalibrationToast('📍 GPS追従を停止しました (手動打席モード)');
       } else {
@@ -6347,7 +6354,8 @@
           badge.innerText = '📍 GPS: 測位中...';
         }
         const btn = document.getElementById('btn-gps-toggle');
-        if (btn) btn.classList.add('active');
+        if (btn) { btn.classList.add('active'); btn.setAttribute('aria-pressed', 'true'); } // v24.66
+        if (badge) badge.setAttribute('aria-pressed', 'true');
         showCalibrationToast('📍 高精度GPS測位を開始しました...');
         requestWakeLock();
 
@@ -7541,8 +7549,8 @@
           currentGreenSide = cloudData.currentGreenSide;
           const btnL = document.getElementById('btn-green-l');
           const btnR = document.getElementById('btn-green-r');
-          if (btnL) btnL.classList.toggle('active', currentGreenSide === 'L');
-          if (btnR) btnR.classList.toggle('active', currentGreenSide === 'R');
+          if (btnL) { btnL.classList.toggle('active', currentGreenSide === 'L'); btnL.setAttribute('aria-pressed', String(currentGreenSide === 'L')); } // v24.66
+          if (btnR) { btnR.classList.toggle('active', currentGreenSide === 'R'); btnR.setAttribute('aria-pressed', String(currentGreenSide === 'R')); }
         }
         if (restoreUiState && cloudData.currentSubCourseId && currentSubCourse && currentCourse && Array.isArray(currentCourse.subCourses)) {
           const matchedSub = currentCourse.subCourses.find(s => s.id === cloudData.currentSubCourseId);
@@ -9425,7 +9433,9 @@
       const _ptr = window.__scorePointerNav;
       // changeはblur後（activeElement=BODY）に発火するため、Tab/ポインタ記録のラベルを正とする
       const _useTab = _tab && (!_al || _tab.label === _al) && (Date.now() - _tab.at) < 1000;
-      const _usePtr = !_useTab && _ptr && (Date.now() - _ptr.at) < 1000;
+      const _upRec = window.__scorePointerUp;
+      // v24.66 タッチ長押し(1秒超)でも、同一ラベルで離したpointerup記録が新しければ期限切れにしない
+      const _usePtr = !_useTab && _ptr && ((Date.now() - _ptr.at) < 1000 || (_upRec && _upRec.label === _ptr.label && (Date.now() - _upRec.at) < 2000 && (Date.now() - _ptr.at) < 30000));
       const _label = _useTab ? _tab.label : (_usePtr ? _ptr.label : _al);
       if (_useTab) window.__scoreTabNav = null;
       if (_usePtr) window.__scorePointerNav = null;
