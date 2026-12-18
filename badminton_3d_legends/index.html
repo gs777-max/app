@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  BADMINTON 3D LEGENDS v1.1.0
+  BADMINTON 3D LEGENDS v1.1.1
   単一HTMLファイル。VOLLEYBALL LEGENDS の基本機能（コートタップ・チャージ／技ドック／
   選択マーカー／ゲージ必殺技／イレギュラー／セーブ・自動保存／safe-area／Wake Lock）を
   共用し、バドミントン独自のシャトル物理・コート・キャラ・ストーリーで構築。
@@ -132,7 +132,7 @@
   <div class="max-w-3xl mx-auto flex flex-col gap-3 min-h-full justify-center py-2">
     <div class="flex items-center justify-between gap-2">
       <span class="chip">NEO-BROADCAST 3D</span>
-      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.1.0</span>
+      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.1.1</span>
     </div>
     <div class="text-center">
       <p class="font-sport text-emerald-300 tracking-[.35em] text-xs sm:text-sm">SKY ARENA · WIND SHRINE CUP</p>
@@ -162,7 +162,7 @@
       </div>
       <p id="strongest-note" class="text-[11px] text-amber-300 text-center hidden">最強モード中：能力MAX・ゲージ常時満タン。通常セーブの勝敗・クリアには記録されません（別フラグ・解除可）。</p>
       <p class="text-[11px] text-slate-400 text-center leading-relaxed">
-        操作：コートタップ回数＝技ドックの番号（最後のタップから約0.135秒で確定）／ドック直接タップ＝即実行。<br>
+        操作：コートタップ回数＝左からその番目の技（1回＝1番、2回＝2番、N回＝N番）。タップは打球・サーブ実行まで数え続けます（通常4回まで、「4クリックで止まらない」で表示数まで）。サーブは1回目のタップでトスが上がり、トス中にタップを重ねられます。ドック直接タップ＝即実行。<br>
         キャラは名プレーヤーのプレースタイルへのオマージュ（実名・肖像は不使用）。
       </p>
     </div>
@@ -348,7 +348,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-const APP_VERSION = 'v1.1.0';
+const APP_VERSION = 'v1.1.1';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const rand = (a,b)=>a+Math.random()*(b-a);
@@ -1160,7 +1160,7 @@ lab.textContent=d<1.1?'◎ 今だ！ 合わせ地点':'◎ 合わせ地点';
 const game={
   phase:'idle', /* idle|serveWait|flight|pointEnd|challenge|result */
   paused:false, scorePlayer:0, scoreCpu:0, server:'player', rally:0, maxRally:0,
-  gauge:0, selectedIndex:-1, dock:[], pendingShot:null, tapCount:0, tapTimer:null,
+  gauge:0, selectedIndex:-1, dock:[], pendingShot:null, tapCount:0, tapTimer:null, commitReadyAt:0, serveTossUntil:0,
   shuttlePos:new THREE.Vector3(0,1.2,4.4), shuttleVel:new THREE.Vector3(),
   flight:null, /* {from,to,shot,byPlayer,quality,willOut,netFault,holdUntil} */
   serveTimer:0, pointTimer:0, stats:{smash:0,special:0,winners:0},
@@ -1278,8 +1278,9 @@ return '技選択';
 }
 function updateDockHint(){
 const el=$('dock-hint'); if(!el) return;
-el.textContent=`ドックをタップ＝その技を選択・実行／コートタップ回数でも選択`+
-(game.selectedShotName?`　選択中：「${game.selectedShotName}」`:'');
+el.textContent=game.tapCount>0
+?`チャージ${game.tapCount}回 ✓選択中 ${game.tapCount}番目「${game.selectedShotName}」― ${phaseLabel()}`
+:`コートタップ回数＝左からその番目の技／ドック直接タップ＝即実行`+(game.selectedShotName?`　✓選択中 ${game.selectedIndex+1}番目：「${game.selectedShotName}」`:'');
 }
 /* ================= ショット実行 ================= */
 function resolveRandom(shot){
@@ -1288,7 +1289,8 @@ function resolveRandom(shot){
   return pool[Math.floor(Math.random()*pool.length)];
 }
 function selectShot(index,source){
-  if(game.phase==='idle'||game.phase==='result'||game.paused) return;
+if(game.phase==='idle'||game.phase==='result'||game.paused) return;
+game.tapCount=0; game.serveTossUntil=0; game.commitReadyAt=0;
   index=clamp(index,0,game.dock.length-1);
 game.selectedIndex=index;
 let shot=resolveRandom(game.dock[index]);
@@ -1309,25 +1311,39 @@ tryPlayerHit();
 setStatus(`「${shot.name}」を選択 — 次に打てる球で実行`);
 }
 }
-/* コートタップ・チャージ: タップ回数=ドック番号、最後のタップから約0.135秒で確定。
-   通常は4回で頭打ち、イレギュラー「4クリックで止まらない」で表示数まで。 */
-container.addEventListener('pointerdown',ev=>{
-  if(game.owActive) return;
-  if(game.phase==='idle'||game.phase==='result'||game.paused) return;
-  if(!$('story-modal').classList.contains('hidden')) return;
-  if(!$('pause-modal').classList.contains('hidden')) return;
-  ev.preventDefault();
-  const cap=saveData.irregular.noCap?game.dock.length:Math.min(4,game.dock.length);
-  game.tapCount=Math.min(game.tapCount+1,cap);
-  game.selectedIndex=game.tapCount-1; renderDockSelection();
-  game.selectedShotName=game.dock[game.selectedIndex]?.name||''; updateDockHint();
- setStatus(`チャージ ${game.tapCount} — 「${game.selectedShotName}」を選択中`);
-  clearTimeout(game.tapTimer);
-  game.tapTimer=setTimeout(()=>{
-    const idx=game.tapCount-1; game.tapCount=0;
-    selectShot(idx,'court');
-  },135);
-});
+/* コートタップ・チャージ（バレーボール registerComboTap と同じ操作仕様）:
+N回タップ＝ドック左からN番目の技を選択し、打てる局面でその技を実行する。
+確定猶予は最後のタップから約0.135秒（4クリック上限到達時は0.02秒、
+「4クリックで止まらない」ON時は0.15秒で表示数まで数える）が、
+タップ数は実行されるまでリセットされない。人間の間隔でタップを重ねても
+2回目・3回目へ進める。サーブは1回目のタップでトスが上がり、
+トス中（約1.2秒、タップで延長）にタップを重ねて技を選べる。 */
+function chargeCap(){ return saveData.irregular.noCap?game.dock.length:Math.min(4,game.dock.length);}
+function registerComboTap(){
+if(game.owActive) return;
+if(game.phase==='idle'||game.phase==='result'||game.paused) return;
+if(!$('story-modal').classList.contains('hidden')) return;
+if(!$('pause-modal').classList.contains('hidden')) return;
+const cap=chargeCap();
+game.tapCount=Math.min(game.tapCount+1,cap);
+game.selectedIndex=game.tapCount-1;
+let shot=resolveRandom(game.dock[game.selectedIndex]);
+game.selectedShotName=shot.name; game.selectedPhase=phaseLabel();
+if(shot.cost && game.gauge<shot.cost &&!shot.freeSpecial &&!strongestMode){
+game.pendingShot=RALLY_SHOTS[0];
+setStatus(`チャージ${game.tapCount}回「${shot.name}」はゲージ${shot.cost}必要（🔒）― 通常技「クリア」で実行`);
+} else {
+game.pendingShot=shot;
+setStatus(`チャージ${game.tapCount}回「${shot.name}」― ✓選択中 ${game.tapCount}番目`);
+}
+game.commitReadyAt=Date.now()+(game.tapCount>=cap?20:(saveData.irregular.noCap?150:135));
+if(game.phase==='serveWait' && game.server==='player'){
+game.serveTossUntil=Math.max(game.serveTossUntil,Date.now()+(game.tapCount<=1?1200:800));
+setStatus(`トス！チャージ${game.tapCount}回「${shot.name}」✓選択中 ${game.tapCount}番目 ― トス中にタップを重ねて技変更可`);
+}
+renderDockSelection(); updateDockHint(); autosaveLive();
+}
+container.addEventListener('pointerdown',ev=>{ ev.preventDefault(); registerComboTap();});
 
 /* 目標地点の生成（kindごと） */
 function shotTarget(shot,byPlayer){
@@ -1433,9 +1449,11 @@ if(shot.cost){ game.gauge=strongestMode?100:clamp(game.gauge-Math.min(shot.cost,
   if(shot.hold){ setStatus('ためて…フェイント！'); setTimeout(()=>{ if(!game.paused) doLaunch(); },420); }
   else if(shot.special && !reducedMotion){ setTimeout(()=>{ if(!game.paused) doLaunch(); },380); }
   else doLaunch();
-  game.pendingShot=null;
-  buildDock();
-  game.selectedIndex=-1; game.selectedShotName=''; renderDockSelection(); updateDockHint();
+   game.pendingShot=null; game.tapCount=0; game.serveTossUntil=0; game.commitReadyAt=0;
+const executedIndex=game.selectedIndex;
+buildDock();
+game.selectedIndex=clamp(executedIndex,0,game.dock.length-1);
+game.selectedShotName=shot.name; renderDockSelection(); updateDockHint();
 }
 function showCutin(shot){
   $('cutin-kicker').textContent=shot.super?'SUPER SPECIAL SHOT':'SPECIAL SHOT';
@@ -1453,7 +1471,8 @@ function playerCanReach(){
 return (d<2.15 && p.y<2.9) || (p.z>0.3 && p.y<1.5 && game.shuttleVel.y<0 && d<2.8);
 }
 function tryPlayerHit(){
-  if(game.phase!=='flight'||!game.pendingShot) return false;
+if(game.phase!=='flight'||!game.pendingShot) return false;
+if(Date.now()<game.commitReadyAt) return false; /* 最後のタップから約0.135秒の確定猶予 */
   if(!playerCanReach()) return false;
   const shot=game.pendingShot;
   launchPlayerShot(shot);
@@ -1531,7 +1550,7 @@ function awardPoint(winner,inCourt,challenged){
   setStatus(challenged?`判定確定：${inCourt?'イン':'アウト'} — ${wp}の得点！`
     :`${inCourt?'決まった！':'アウト！'} ${wp}の得点（${game.scorePlayer}-${game.scoreCpu}）`);
   if(winner==='player') playerActor.poseT=0; else cpuActor.poseT=0;
-  game.flight=null; game.pendingShot=null; game.tapCount=0; game.selectedIndex=-1; game.selectedShotName=''; renderDockSelection();
+  game.flight=null; game.pendingShot=null; game.tapCount=0; game.serveTossUntil=0; renderDockSelection(); updateDockHint();
   updateHUD(); autosaveLive();
   const sp=game.scorePlayer, sc=game.scoreCpu;
   const done=(sp>=11||sc>=11)&&(Math.abs(sp-sc)>=2||sp>=15||sc>=15);
@@ -1629,14 +1648,20 @@ function stepShuttle(dt){
     return;
   }
   if(game.phase==='serveWait'){
-    game.serveTimer+=dt;
-    const sActor=game.server==='player'?playerActor:cpuActor;
-    game.shuttlePos.set(sActor.pos.x,1.25+Math.sin(elapsed*3)*0.04,sActor.pos.z+(game.server==='player'?-0.3:0.3));
-    shuttle.position.copy(game.shuttlePos);
-    if(game.server==='cpu' && game.serveTimer>1.15) cpuServe();
-    if(game.server==='player' && game.serveTimer>8){ /* 放置時は自動サーブで試合を止めない */
-      selectShot(0,'auto');
-    }
+     game.serveTimer+=dt;
+const sActor=game.server==='player'?playerActor:cpuActor;
+const tossing=game.server==='player'&&game.serveTossUntil>0;
+const tossY=tossing?1.25+Math.sin(clamp(1-(game.serveTossUntil-Date.now())/900,0,1)*Math.PI)*1.15
+:1.25+Math.sin(elapsed*3)*0.04;
+game.shuttlePos.set(sActor.pos.x,tossY,sActor.pos.z+(game.server==='player'?-0.3:0.3));
+shuttle.position.copy(game.shuttlePos);
+if(game.server==='cpu' && game.serveTimer>1.15) cpuServe();
+if(tossing && Date.now()>=game.serveTossUntil && game.pendingShot){
+const shot=game.pendingShot; game.serveTossUntil=0;
+launchPlayerShot(shot); /* トス終了：チャージ回数の技でサーブ実行 */
+} else if(game.server==='player' && game.serveTimer>8 &&!game.pendingShot){ /* 放置時は自動サーブで試合を止めない */
+selectShot(0,'auto');
+}
     return;
   }
   if(game.phase!=='flight'||!game.flight) return;
@@ -1925,7 +1950,7 @@ applyPerf(); resize();
 buildDock(); updateHUD(); renderResumeBanner(); setStrongest(strongestMode);
 animate();
 /* 検証・デバッグ用フック */
-window.__game={ game, saveData:()=>saveData, startMatch, selectShot, showScreen,
+window.__game={ game, saveData:()=>saveData, startMatch, selectShot, registerComboTap, chargeCap, showScreen,
   version:APP_VERSION, buildDock, enterOpenWorld, exitOpenWorld, moveOW, interactOW,
   setStrongest, strongest:()=>strongestMode, startTutorial, slots:()=>slots };
 </script>
