@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   SEAT WARS ― 満員電車椅子取合戦 (単一ファイル版)
-  Version: 1.5.8
+  Version: 1.5.9
   Created: 20261107
   Three.js (CDN) によるブラウザ3D FPS。音楽は Internet Archive API から情景に合うクラシックをランダム再生。
   v1.1.0 (20261107): 路線・乗車駅セレクト、十字キー/Enter操作、スマホのタッチ操作（ジョイスティック/視点ドラッグ/ボタン）を復活。
@@ -24,11 +24,12 @@
   v1.5.6 (20261211): トンネル明暗サイクルの強調 — 窓外景色の明るさが絶対時刻サイクルだけで決まり、駅停車中でも暗期に入ると窓の外が真っ暗になっていた。ドア開放中は明るさの目標値を1.0に固定（駅停車＝明るいホーム）し、トンネル下限を0.13→0.08に深めて駅とのコントラストを強め、目標値への追従を指数イージングにして到着・発車の明暗変化が滑らかになるようにした。走行中の34sサイクルは維持。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.7 (20261215): 酔い軽減（prefers-reduced-motion対応） — OSの「動きを減らす」設定が有効な端末では、カメラの揺れ（疲労スウェイ・歩行ボブ・車両スウェイ・レール継ぎ目の衝撃）と加速時のFOVキックを通常の3割に抑え、画面遷移のトランジションも止める。状態を揺れで伝える設計は方向・相対変化を残して維持し、設定OFF時は従来と完全同一。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.8 (20261215): おみくじ結果の空白修正 — スタート画面でおみくじを引くと「？」の枠が空白のままになり、運勢の結果（大吉など）と効果文が出勤前に読めなかった（結果はプレイ中HUDにだけ表示されていた）。引いた直後に枠へ運勢の大字と効果文を表示するようにした。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
+  v1.5.9 (20261219): ノッチ端末のsafe-area対応 — viewport-fit=cover を付け、HUD（現在駅・目的・実況・スキルバー・天気/おみくじチップ）・タッチボタン・スタート/結果画面の余白を safe-area-inset 分だけ内側へ寄せた。ノッチやホームインジケータのある端末で表示やボタンが欠けたり重なったりしない。safe-areaのない端末では従来と完全同一。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
 -->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>SEAT WARS ― 満員電車椅子取合戦</title>
 <style>
   /* ============ SEAT WARS v1.5.7 — RUSH HOUR OPS ============
@@ -41,6 +42,9 @@
     --line:#2b3340; --line2:#3d4757;
     --paper:#f2efe7; --muted:#a7aebb; --dim:#6e7787;
     --yel:#ffc800; --yel-dk:#7a5c00; --red:#ff3b30; --focus:#ffc800;
+    /* v1.5.9: ノッチ/ホームインジケータ回避（無い端末では0pxで従来同一） */
+    --sat:env(safe-area-inset-top,0px); --sar:env(safe-area-inset-right,0px);
+    --sab:env(safe-area-inset-bottom,0px); --sal:env(safe-area-inset-left,0px);
   }
   *,*::before,*::after{box-sizing:border-box;}
   html,body{margin:0;padding:0;overflow:hidden;background:var(--bg);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI","Yu Gothic",system-ui,sans-serif;color:var(--paper);-webkit-font-smoothing:antialiased;}
@@ -54,29 +58,29 @@
   #halo{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(circle at 50% 42%,rgba(255,244,200,.85),rgba(255,244,200,0) 55%);transition:opacity 1.2s;}
   #hud{position:fixed;inset:0;pointer-events:none;z-index:10;}
   /* ---- station board: 運行ボード風の現在駅 ---- */
-  #station{position:absolute;top:10px;left:10px;text-align:left;background:var(--bg);border:1px solid var(--line2);border-left:4px solid var(--yel);padding:7px 12px 8px;min-width:176px;box-shadow:4px 4px 0 rgba(0,0,0,.45);}
+  #station{position:absolute;top:calc(10px + var(--sat));left:calc(10px + var(--sal));text-align:left;background:var(--bg);border:1px solid var(--line2);border-left:4px solid var(--yel);padding:7px 12px 8px;min-width:176px;box-shadow:4px 4px 0 rgba(0,0,0,.45);}
   #station::before{content:"STATION — 現在駅";display:block;font-size:9px;font-weight:800;letter-spacing:.28em;color:var(--dim);margin-bottom:3px;}
   #station .line{display:inline-block;padding:2px 8px;border-radius:3px;font-weight:800;font-size:11px;letter-spacing:.06em;color:#fff;}
   #station .name{font-size:20px;font-weight:800;letter-spacing:.06em;line-height:1.2;margin-top:4px;}
   #station .next{font-size:11px;color:var(--muted);margin-top:2px;letter-spacing:.03em;}
   /* ---- mission strip: 目的 ---- */
-  #objective{position:absolute;top:124px;left:50%;transform:translateX(-50%);width:min(680px,calc(100vw - 20px));background:var(--panel);border:1px solid var(--line2);border-left:4px solid var(--yel);padding:9px 14px;font-size:13.5px;font-weight:600;letter-spacing:.02em;line-height:1.55;text-align:left;box-shadow:4px 4px 0 rgba(0,0,0,.45);}
+  #objective{position:absolute;top:calc(124px + var(--sat));left:50%;transform:translateX(-50%);width:min(680px,calc(100vw - 20px - var(--sal) - var(--sar)));background:var(--panel);border:1px solid var(--line2);border-left:4px solid var(--yel);padding:9px 14px;font-size:13.5px;font-weight:600;letter-spacing:.02em;line-height:1.55;text-align:left;box-shadow:4px 4px 0 rgba(0,0,0,.45);}
   #objective:empty{display:none;}
   /* ---- announce: 実況 ---- */
-  #announce{position:absolute;bottom:72px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line2);padding:7px 14px;font-size:13px;font-weight:600;color:var(--paper);text-align:center;white-space:pre-line;line-height:1.5;max-width:88vw;box-shadow:4px 4px 0 rgba(0,0,0,.45);}
+  #announce{position:absolute;bottom:calc(72px + var(--sab));left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line2);padding:7px 14px;font-size:13px;font-weight:600;color:var(--paper);text-align:center;white-space:pre-line;line-height:1.5;max-width:88vw;box-shadow:4px 4px 0 rgba(0,0,0,.45);}
   #announce:empty{display:none;}
   /* ---- prompt: 中央アラート（信号イエローの警告板） ---- */
   #prompt{position:absolute;top:36%;left:50%;transform:translate(-50%,0);font-size:19px;font-weight:800;letter-spacing:.03em;color:#111;background:var(--yel);border:2px solid #000;padding:10px 22px;display:none;box-shadow:6px 6px 0 rgba(0,0,0,.55);text-align:center;line-height:1.4;max-width:94vw;}
   /* ---- skill strip: 左下の通勤武術バー ---- */
-  #skillbar{position:absolute;bottom:10px;left:12px;width:min(760px,calc(100vw - 360px));background:var(--bg);border:1px solid var(--line2);border-top:3px solid var(--yel);padding:8px 14px;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--paper);text-align:left;line-height:1.6;box-shadow:4px 4px 0 rgba(0,0,0,.45);}
+  #skillbar{position:absolute;bottom:calc(10px + var(--sab));left:calc(12px + var(--sal));width:min(760px,calc(100vw - 360px - var(--sal) - var(--sar)));background:var(--bg);border:1px solid var(--line2);border-top:3px solid var(--yel);padding:8px 14px;font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--paper);text-align:left;line-height:1.6;box-shadow:4px 4px 0 rgba(0,0,0,.45);}
   #skillbar:empty{display:none;}
   /* ---- omikuji / weather: 右上の小チップ ---- */
-  #omikuji{position:absolute;top:66px;right:10px;font-size:11.5px;font-weight:600;color:var(--paper);background:var(--panel);border:1px solid var(--line2);padding:7px 10px;line-height:1.5;max-width:300px;text-align:left;box-shadow:4px 4px 0 rgba(0,0,0,.45);}
-  #weather{position:absolute;top:10px;right:10px;font-size:11.5px;font-weight:600;color:var(--paper);background:var(--panel);border:1px solid var(--line2);padding:7px 10px;text-align:right;line-height:1.5;max-width:300px;box-shadow:4px 4px 0 rgba(0,0,0,.45);}
+  #omikuji{position:absolute;top:calc(66px + var(--sat));right:calc(10px + var(--sar));font-size:11.5px;font-weight:600;color:var(--paper);background:var(--panel);border:1px solid var(--line2);padding:7px 10px;line-height:1.5;max-width:300px;text-align:left;box-shadow:4px 4px 0 rgba(0,0,0,.45);}
+  #weather{position:absolute;top:calc(10px + var(--sat));right:calc(10px + var(--sar));font-size:11.5px;font-weight:600;color:var(--paper);background:var(--panel);border:1px solid var(--line2);padding:7px 10px;text-align:right;line-height:1.5;max-width:300px;box-shadow:4px 4px 0 rgba(0,0,0,.45);}
   #crosshair{position:absolute;top:50%;left:50%;width:10px;height:10px;margin:-5px;border-radius:50%;border:2px solid rgba(242,239,231,.9);box-shadow:0 0 0 1px rgba(0,0,0,.6);}
   #crosshair::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:2px;margin:-1px;background:var(--yel);border-radius:50%;}
   /* ---- touch cluster: キーキャップ風のソリッドボタン ---- */
-  #touchBtns{position:fixed;right:10px;bottom:72px;z-index:30;display:none;flex-direction:column;gap:8px;width:min(302px,74vw);}
+  #touchBtns{position:fixed;right:calc(10px + var(--sar));bottom:calc(72px + var(--sab));z-index:30;display:none;flex-direction:column;gap:8px;width:min(302px,74vw);}
   #touchBtns button{pointer-events:auto;cursor:pointer;background:var(--panel2);color:var(--paper);border:1px solid var(--line2);border-bottom:3px solid #000;border-radius:8px;padding:10px 6px;font-size:14.5px;font-weight:700;min-height:48px;font-family:inherit;}
   #touchBtns button:active{transform:translateY(2px);border-bottom-width:1px;}
   #touchBtns button:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
@@ -88,24 +92,24 @@
   #touchBtns button.sel{border-color:var(--yel);color:var(--yel);background:#241f08;}
   #touchBtns button.cd{opacity:.55;}
   @media (max-width:640px){
-    #station{top:8px;left:8px;padding:6px 10px 7px;min-width:0;max-width:44vw;}
+    #station{top:calc(8px + var(--sat));left:calc(8px + var(--sal));padding:6px 10px 7px;min-width:0;max-width:44vw;}
     #station::before{font-size:8px;}
     #station .name{font-size:17px;}
     #station .next{font-size:10px;}
-    #objective{top:112px;font-size:12.5px;padding:8px 12px;}
+    #objective{top:calc(112px + var(--sat));font-size:12.5px;padding:8px 12px;}
     #prompt{top:33%;font-size:16px;padding:8px 16px;}
-    #announce{font-size:12px;bottom:252px;}
-    #omikuji{font-size:10px;max-width:46vw;padding:6px 8px;top:54px;}
+    #announce{font-size:12px;bottom:calc(252px + var(--sab));}
+    #omikuji{font-size:10px;max-width:46vw;padding:6px 8px;top:calc(54px + var(--sat));}
     #weather{font-size:9.5px;max-width:46vw;padding:6px 8px;}
-    #skillbar{font-size:11px;bottom:6px;left:8px;right:8px;width:auto;padding:7px 10px;}
-    #touchBtns{bottom:56px;}
+    #skillbar{font-size:11px;bottom:calc(6px + var(--sab));left:calc(8px + var(--sal));right:calc(8px + var(--sar));width:auto;padding:7px 10px;}
+    #touchBtns{bottom:calc(56px + var(--sab));}
   }
   /* ---- screens ---- */
   .screen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background-color:var(--bg);background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);background-size:48px 48px;color:var(--paper);overflow-y:auto;}
   .hazard{height:6px;flex:none;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#0a0e14 14px 28px);}
   .hazard.bottom{margin-top:auto;}
   #start{align-items:stretch;justify-content:flex-start;}
-  .start-wrap{width:100%;max-width:880px;margin:0 auto;padding:0 20px 56px;text-align:left;}
+  .start-wrap{width:100%;max-width:880px;margin:0 auto;padding:0 calc(20px + var(--sar)) calc(56px + var(--sab)) calc(20px + var(--sal));text-align:left;}
   .mast{padding-top:34px;}
   .eyebrow{font-size:11px;font-weight:800;letter-spacing:.34em;color:var(--yel);}
   .eyebrow-ja{color:var(--dim);letter-spacing:.2em;margin-left:10px;}
@@ -153,7 +157,7 @@
   .ctl-card p{font-size:13px;line-height:1.75;color:var(--muted);margin:0 0 8px;}
   .ctl-card p:last-child{margin-bottom:0;}
   .fineprint{font-size:11.5px;color:var(--dim);line-height:1.7;margin:26px 0 0;}
-  #gameover,#win{display:none;align-items:center;justify-content:center;text-align:center;padding:24px;}
+  #gameover,#win{display:none;align-items:center;justify-content:center;text-align:center;padding:calc(24px + var(--sat)) calc(24px + var(--sar)) calc(24px + var(--sab)) calc(24px + var(--sal));}
   #gameover h2,#win h2{font-size:32px;font-weight:900;letter-spacing:.04em;margin:0 0 10px;color:var(--paper);}
   #gameover h2{color:var(--red);}
   #win h2{color:var(--yel);}
@@ -201,7 +205,7 @@
     <header class="mast">
       <div class="eyebrow">TOKYO COMMUTER BATTLE<span class="eyebrow-ja">通勤サバイバル</span></div>
       <h1>SEAT WARS</h1>
-      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.8</span></div>
+      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.9</span></div>
       <p class="lede">朝の首都圏。座席は、戦場だ。一人称視点でホームの陣取りから乗車ダッシュ、下車予測の心理戦、そして着席防衛戦を戦い抜き、目的地まで生き延びろ。画面にゲージはない。視界の揺れ・心音・赤い視界が、あなたの状態を物語る。</p>
     </header>
     <section class="howto">
