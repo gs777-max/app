@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  VOLLEYBALL LEGENDS — 構成マップ（v2.1.6 時点。商業級キャラクター造形＆慣性・しなりモーション刷新＋0.2秒視認性＋390px最適化＋濃密神話シネマ強化＋全モードリアルタイム自動保存＆アプリ再起動後即再開対応＋陰陽道×気功道×波紋道 三道伝承オープンワールドRPG完全統合版（立体3D地形・パーティ追従・6感情シネマ劇場・全18章開幕＆決戦前＆撃破エピローグ・仲間会話24本・人物相関図・物語回想・統合終章「史上最強の三道伝承者」全12END）＋72必殺超演出＋v1.7.1即時ロールバック対応）
+  VOLLEYBALL LEGENDS — 構成マップ（v2.1.7 時点。商業級キャラクター造形＆慣性・しなりモーション刷新＋0.2秒視認性＋390px最適化＋濃密神話シネマ強化＋全モードリアルタイム自動保存＆アプリ再起動後即再開対応＋陰陽道×気功道×波紋道 三道伝承オープンワールドRPG完全統合版（立体3D地形・パーティ追従・6感情シネマ劇場・全18章開幕＆決戦前＆撃破エピローグ・仲間会話24本・人物相関図・物語回想・統合終章「史上最強の三道伝承者」全12END）＋72必殺超演出＋v1.7.1即時ロールバック対応）
   単一HTMLファイル。機能・コンテンツの改善はこの1ファイルを直す。
   詳細は HANDOFF.md、他AIへの依頼文は HANDOFF_TO_OTHER_AI.md を参照。
 
@@ -1241,7 +1241,7 @@ body.v215-light #v215-vignette { display: none; }
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="text-[10px] font-black tracking-[0.18em] text-[#ff8570] text-outline-dark">ROAD TO OLYMPIC</span>
-            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v2.1.6</span>
+            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v2.1.7</span>
           </div>
           <div class="font-sport text-[11px] sm:text-xs font-bold text-[#f6efe0] truncate text-outline-dark">3Dアリーナ中継<span class="hidden sm:inline"> ／ スローリプレイ ／ AI実況</span></div>
         </div>
@@ -3548,7 +3548,7 @@ body.v215-light #v215-vignette { display: none; }
     }
 
 
-    const APP_VERSION = 'v2.1.6';
+    const APP_VERSION = 'v2.1.7';
     const SAVE_KEY = 'vb_legends_commercial_master_v3';
     const SAVE_SLOTS_KEY = 'vb_legends_slots_v1';
     const ACTIVE_SLOT_KEY = 'vb_legends_active_slot_v1';
@@ -3972,7 +3972,7 @@ body.v215-light #v215-vignette { display: none; }
         const scheduleAheadTime = 0.12;
         const lookaheadMs = 25;
         const loop = () => {
-          if (!this.isHidden && this.bgmEnabled && this.ctx && this.ctx.state === 'running') {
+          if (false && !this.isHidden && this.bgmEnabled && this.ctx && this.ctx.state === 'running') { // v2.1.7: BGMはmp3ミックスへ移行（合成BGM停止・SEは不変）
             const tempo = this.bgmMode === 'matchpoint' ? 150 : (this.bgmMode === 'match' ? 136 : 112);
             const stepDur = 60 / tempo / 2;
             if (this.nextNoteTime < this.ctx.currentTime - 0.2) {
@@ -19210,5 +19210,82 @@ updateComboDockUI();
       window.addEventListener('pointerdown', syncWakeLock, { passive: true });
     })();
   </script>
+
+<!-- BGMミックス（3曲順送り・クロスフェード）: v2.1.7 -->
+<script>
+(function(){
+  var TRACKS=[{"src": "bgm/carefree.mp3", "title": "Carefree"}, {"src": "bgm/be-chillin.mp3", "title": "Be Chillin"}, {"src": "bgm/good-day.mp3", "title": "It's Going To Be A Good Day"}];
+  var BASE_VOL=0.16, FADE=3.0;
+  var enabled=true;
+  try{ var s=localStorage.getItem('vb_bgm_mix_v1'); if(s!==null) enabled=(s==='1'); }catch(e){}
+  var idx=0, cur=null, nxt=null, started=false, fading=false, duckUntil=0;
+  function mk(){ var a=new Audio(); a.preload='auto'; a.volume=0; return a; }
+  cur=mk(); nxt=mk();
+  function targetVol(){ return Date.now()<duckUntil ? 0.06 : BASE_VOL; }
+  function fadeTo(a,to,dur,done){
+    var from=a.volume, t0=performance.now();
+    (function step(){ var p=Math.min(1,(performance.now()-t0)/(dur*1000));
+      a.volume=Math.max(0,Math.min(1,from+(to-from)*p));
+      if(p<1) requestAnimationFrame(step); else if(done) done(); })();
+  }
+  function playTrack(i,fadeIn){
+    idx=((i%TRACKS.length)+TRACKS.length)%TRACKS.length;
+    cur.src=TRACKS[idx].src; cur.currentTime=0;
+    var pr=cur.play(); if(pr&&pr.catch)pr.catch(function(){});
+    fadeTo(cur,targetVol(),fadeIn?FADE:0.8);
+    started=true; updateBtn();
+  }
+  function crossfade(){
+    if(fading||!enabled) return; fading=true;
+    var old=cur; cur=nxt; nxt=old;
+    idx=(idx+1)%TRACKS.length;
+    cur.src=TRACKS[idx].src; cur.currentTime=0; cur.volume=0;
+    var pr=cur.play(); if(pr&&pr.catch)pr.catch(function(){});
+    fadeTo(cur,targetVol(),FADE);
+    fadeTo(old,0,FADE,function(){ old.pause(); old.removeAttribute('src'); old.load(); fading=false; });
+    updateBtn();
+  }
+  setInterval(function(){
+    if(!enabled||!started||fading) return;
+    if(cur.duration && isFinite(cur.duration) && cur.duration-cur.currentTime<=FADE+0.2 && !cur.paused) crossfade();
+    else if(cur.ended) crossfade();
+    if(!fading && started && !cur.paused && Math.abs(cur.volume-targetVol())>0.01) fadeTo(cur,targetVol(),0.6);
+  },400);
+  function start(){ if(enabled && !started) playTrack(0,true); else if(enabled && cur.paused && started){ var pr=cur.play(); if(pr&&pr.catch)pr.catch(function(){}); fadeTo(cur,targetVol(),1.0);} }
+  ['pointerdown','touchstart','keydown'].forEach(function(ev){
+    window.addEventListener(ev,start,{capture:true,passive:true}); });
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){ if(started&&!cur.paused) cur.pause(); }
+    else if(enabled&&started&&cur.paused){ var pr=cur.play(); if(pr&&pr.catch)pr.catch(function(){}); }
+  });
+  var btn=null;
+  function updateBtn(){ if(btn) btn.textContent='♪ BGM '+(enabled?'ON':'OFF'); }
+  window.__bgmSetEnabled=function(on){
+    enabled=!!on;
+    try{ localStorage.setItem('vb_bgm_mix_v1',enabled?'1':'0'); }catch(e){}
+    if(!enabled){ fadeTo(cur,0,0.6,function(){cur.pause();}); if(fading) fadeTo(nxt,0,0.6); }
+    else start();
+    updateBtn(); return enabled;
+  };
+  window.__bgmDuck=function(){ duckUntil=Date.now()+1400; };
+  window.__bgmNext=function(){ if(!started){start();} else crossfade(); };
+  window.__bgmState=function(){ return {enabled:enabled,started:started,trackIndex:idx,
+    track:TRACKS[idx].title,src:cur.currentSrc||cur.src,paused:cur.paused,
+    volume:cur.volume,currentTime:cur.currentTime,duration:cur.duration||0,fading:fading}; };
+  // クレジット表示（CC BY）
+  var credit=document.createElement('div');
+  credit.id='bgm-credit';
+  credit.textContent='BGM: "Carefree" Kevin MacLeod (CC BY 4.0) / "Be Chillin" Alexander Nakarada (CC0) / "It\'s Going To Be A Good Day" Purrple Cat (CC BY 4.0)';
+  credit.style.cssText='position:fixed;left:8px;bottom:38px;z-index:9998;max-width:62vw;font-size:9px;line-height:1.35;color:rgba(255,255,255,.55);text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none;';
+  document.body.appendChild(credit);
+
+  ['title-bgm-toggle','btn-bgm-match'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el) el.addEventListener('click',function(){ window.__bgmSetEnabled(!enabled); });
+  });
+
+  updateBtn();
+})();
+</script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 
 ワンハンド操作の3Dバドミントンゲーム（単一HTMLファイル、ビルド不要）。
 VOLLEYBALL LEGENDS の基本機能・品質を流用し、キャラ・ストーリー・競技ルールは
-バドミントン独自に構築。現行版 **v1.2.1**。
+バドミントン独自に構築。現行版 **v1.2.2**。
 
 ## 特徴
 
@@ -18,7 +18,7 @@ VOLLEYBALL LEGENDS の基本機能・品質を流用し、キャラ・ストー�
   影/体積光/塵/IBLを切ってスマホ性能を維持
 - SE（WebAudio合成・外部音源不使用）：打球（スマッシュ/ドライブ/ネット際/サーブで
   音色変化）・必殺/超必殺・得点・ネット・選択。AudioContextは最初のユーザー操作で
-  生成・resumeし、suspended時は発音ごとにresumeする（BGMは未実装）
+  生成・resumeし、suspended時は発音ごとにresumeする（BGMはv1.2.2で実装）
 - プロシージャル3D選手（色・体型・髪型・決めポーズが異なる）＋ラケット、走る／跳ぶ／
   スマッシュ等のモーション
 - シャトルコック（コルク＋羽根スカート）と高抵抗・急落下の飛行物理
@@ -216,3 +216,13 @@ VOLLEYBALL LEGENDS の基本機能・品質を流用し、キャラ・ストー�
 - **v1.0.0**（2026-12-18）：初版。VOLLEYBALL LEGENDS v2.1.2 の基本機能を流用し、
   バドミントン独自のコート・シャトル物理・名プレーヤーオマージュキャラ6人・
   天空の風社ストーリー（序章＋4章）・11点短縮マッチで新規構築。
+
+## BGM（v1.2.2）
+
+3曲ミックス順送りループ＋3秒クロスフェード、静かめ音量0.16、画面左下
+「♪ BGM」ボタンでON/OFF（既定ON、localStorage保存）、初回はユーザー
+操作後に開始。必殺・得点時はダッキング。音源は `bgm/` に96kbps mp3で同梱:
+"Connecting Rainbows" Kevin MacLeod (CC0, https://archive.org/details/abook-music-freepd-cc0) /
+"Trying Something New" Purrple Cat (CC BY 4.0, https://archive.org/details/purrplecat-now-or-never) /
+"Floating Cities" Kevin MacLeod (CC BY 4.0, https://archive.org/details/KevinMacLeod_2019-04_Discography)。
+CC BYクレジットはゲーム内左下にも表示。ゲーム機能・判定・セーブ不変。

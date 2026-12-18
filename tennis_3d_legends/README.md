@@ -3,7 +3,7 @@
 ワンハンド操作の3Dテニスゲーム（単一HTML、ビルド不要）。`index.html` をブラウザで開くだけで遊べます。
 Three.js（esm.sh importmap）／Tailwind CDN／canvas-confetti／Google Fonts を使用。トラッキングなし、`.glb`／`.hdr` 埋め込みなし。
 
-- 版：**v1.2.1**（ヘッダーコメント／`#app-version-badge`／`const APP_VERSION` の3か所）
+- 版：**v1.2.2**（ヘッダーコメント／`#app-version-badge`／`const APP_VERSION` の3か所）
 - 土台：VOLLEYBALL LEGENDS v2.1.2 の基本機能・品質（NEO-BROADCAST 濃紺＋金UI）を流用
 
 ## 遊び方（操作）
@@ -221,3 +221,14 @@ Three.js（esm.sh importmap）／Tailwind CDN／canvas-confetti／Google Fonts �
   プロシージャル選手6人（オマージュ表現）、バウンド判定のあるラリー、15/30/40スコア＋短縮マッチ（3ゲーム先取）、
   サーブ交代・セカンドサーブ・レット、必殺ゲージ、流派3種・戦術3種・難易度3段階、
   イレギュラー選択、蒼天サーキット全4章＋プロローグ、セーブ3スロット＋自動保存再開。
+
+## BGM（v1.2.2）
+
+3曲ミックス順送りループ＋3秒クロスフェード、静かめ音量0.16、設定の
+「BGM」トグル（既定ON）＋画面左下ボタン連動、初回はユーザー操作後に開始。
+必殺・得点時はダッキング。音源は `bgm/` に96kbps mp3で同梱:
+"Reverie" Scott Buckley (CC BY 4.0, https://archive.org/details/sb_reverie) /
+"Gymnopedie No 1"・"Backed Vibes" Kevin MacLeod (CC BY 4.0,
+https://archive.org/details/KevinMacLeod_2019-04_Discography)。
+CC BYクレジットはゲーム内左下にも表示。ゲーム機能・判定・セーブ不変
+（`saveData.bgm` 追加項目のみ）。
