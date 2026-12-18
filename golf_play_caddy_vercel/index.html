@@ -556,7 +556,7 @@
     body.font-xlarge .hud-strip .hud-value.large { font-size: 40px; }
     .hud-strip .hud-sub { font-size: 10px; }
     .hud-strip #hud-recommended-club { font-size: 11.5px !important; color: #9a3412 !important; }
-    .hud-strip #wind-fresh { font-size: 10px !important; flex: 0 0 auto; white-space: nowrap; } /* v24.63 取得時刻を優先表示（省略しない） */
+    .hud-strip #wind-fresh { font-size: 10px !important; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* v24.64 280px幅でもカード内に収める（省略時はtitleで全文） */
     .hud-strip #wind-relative-detail { font-size: 11px !important; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 0; } /* v24.63 相対風詳細側を省略し取得時刻をカード内に収める */
     .hud-strip-sub { padding: 3px 8px; pointer-events: auto; }
     /* ★ 案2: 情報帯の折りたたみ (1行ミニマム表示) */
@@ -1607,7 +1607,7 @@
 
     <!-- リアルタイムHUD情報バー -->
     <div class="hud-strip">
-    <div class="hud-metrics-grid hud-strip-main">
+    <div class="hud-metrics-grid hud-strip-main" id="hud-strip-main">
     <div class="hud-card highlight">
       <div class="hud-label">🎯 ピン実距離</div>
       <div class="hud-value large" id="hud-raw-dist">-- y</div>
@@ -1647,7 +1647,7 @@
       <span style="color:var(--text-sub); white-space:nowrap;">前回: <strong id="hud-last-shot-dist" style="color:#0e7490;">-- y</strong></span>
     </div>
     <span class="hud-scroll-hint" aria-hidden="true">›</span>
-    <button type="button" class="hud-collapse-btn" aria-expanded="true" onclick="setHudCollapsed(true)" title="情報帯を1行に折りたたむ">△ たたむ</button> <!-- v24.63 aria-expanded -->
+    <button type="button" class="hud-collapse-btn" aria-expanded="true" aria-controls="hud-strip-main" onclick="setHudCollapsed(true)" title="情報帯を1行に折りたたむ">△ たたむ</button> <!-- v24.64 aria-controls追加 -->
   </div>
   <div class="hud-mini" id="hud-mini">
     <span class="hm-item"><span class="hm-label">ピン</span><span class="hm-val cyan" id="hm-pin">--y</span></span>
@@ -1655,7 +1655,7 @@
     <span class="hm-item"><span class="hm-label">風</span><span class="hm-val amber"><span id="hm-wind-arrow" style="display:inline-block;">⬆</span><span id="hm-wind">--m</span></span></span>
     <span class="hm-item"><span class="hm-label">次IP</span><span class="hm-val" id="hm-ip">--y</span></span>
     <span class="hm-dots"><span class="hm-dot" id="hm-dot-gps" title="GPS状態 (緑=追従中)"></span><span class="hm-dot kv" id="hm-dot-kv" title="KV同期状態 (青=同期済)"></span></span>
-    <button type="button" class="hm-expand" aria-expanded="false" onclick="setHudCollapsed(false)" title="情報帯を広げる" aria-label="情報帯を広げる">▽</button>
+    <button type="button" class="hm-expand" aria-expanded="true" aria-controls="hud-strip-main" onclick="setHudCollapsed(false)" title="情報帯を広げる" aria-label="情報帯を広げる">▽</button> <!-- v24.64 aria-expandedは対象領域の開閉状態・aria-controls追加 -->
   </div>
     </div><!-- /.hud-strip -->
 
@@ -5072,7 +5072,7 @@
       strip.classList.toggle('collapsed', !!v);
       // v24.63 開閉状態をaria-expandedへ反映
       const _cb = strip.querySelector('.hud-collapse-btn'); if (_cb) _cb.setAttribute('aria-expanded', v ? 'false' : 'true');
-      const _eb = strip.querySelector('.hm-expand'); if (_eb) _eb.setAttribute('aria-expanded', v ? 'true' : 'false');
+      const _eb = strip.querySelector('.hm-expand'); if (_eb) _eb.setAttribute('aria-expanded', v ? 'false' : 'true'); // v24.64 折りたたみ時は対象領域が閉じているためfalse（従来は逆）
       try { localStorage.setItem('smart_hud_collapsed', v ? '1' : '0'); } catch (e) {}
       syncHudMini();
       setTimeout(() => { try { if (typeof map !== 'undefined' && map) map.invalidateSize({ animate: false, pan: false }); } catch (e) {} }, 60);
@@ -5225,7 +5225,7 @@
 
       const wrelEl = document.getElementById('wind-relative-detail');
       // ★ 取得失敗時は相対風も「—」（古い風向を現行値として残さない）。
-      if (wrelEl) wrelEl.innerText = (windKnown && !windInfo.failed) ? `(${windText})` : '—';
+      if (wrelEl) { wrelEl.innerText = (windKnown && !windInfo.failed) ? `(${windText})` : '—'; wrelEl.title = (windKnown && !windInfo.failed) ? windText : ''; } // v24.64 省略時もtitleで全文確認可
 
       // ★ 風の相対矢印 (打つ方向に対して風が吹いていく向き) と鮮度・強さの色分け
       //   風未取得の間は矢印の向き・色を変えない（初期表示のまま）。
@@ -5236,8 +5236,8 @@
       }
       const wFresh = document.getElementById('wind-fresh');
       if (wFresh) {
-        if (windFetching) wFresh.innerText = '再取得中…';
-        else if (windInfo.failed) wFresh.innerText = '取得失敗';
+        if (windFetching) { wFresh.innerText = '取得中…'; wFresh.title = '風を再取得中'; } // v24.64 狭幅でカード外へはみ出さない短縮表示
+        else if (windInfo.failed) { wFresh.innerText = '取得失敗'; wFresh.title = '風の取得に失敗（タップで再取得）'; }
         else if (windInfo.fetchedAt) { const d = new Date(windInfo.fetchedAt); wFresh.innerText = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; wFresh.title = '風の取得時刻'; } // v24.63 スマホ幅で判読できるよう時刻のみ表示
       }
       if (wspdEl && windInfo.failed) wspdEl.innerText = '—';
@@ -9348,10 +9348,31 @@
     //   pointerdownで記録し、古いTab記録は消去する（誤ジャンプ防止）。表外クリックは記録なし。
     document.addEventListener('pointerdown', (e) => {
       window.__scoreTabNav = null;
+      // v24.64 主ボタン（左クリック/タッチ/ペン）のみ記録。右クリック等では
+      //   チェックボックストグルを予約しない
+      if (e.button !== 0) { window.__scorePointerNav = null; return; }
       const cell = e.target && e.target.closest ? e.target.closest('#score-table-body input[aria-label], #score-table-body label') : null;
       const inp = cell ? (cell.tagName === 'INPUT' ? cell : cell.querySelector('input[aria-label]')) : null;
       window.__scorePointerNav = inp ? { label: inp.getAttribute('aria-label'), kind: inp.type, at: Date.now() } : null; // v24.63 チェックボックス種別も記録
     }, true);
+    // v24.64 編集直後のチェックボックストグルはpointerupで同一ラベル上と
+    //   突き合わせてから適用する（押してドラッグで外して離す取り消し動作で
+    //   静かにトグルが入らないようにする）
+    document.addEventListener('pointerup', (e) => {
+      const pend = window.__pendingCheckboxToggle;
+      window.__pendingCheckboxToggle = null;
+      if (!pend || e.button !== 0 || (Date.now() - pend.at) > 2000) return;
+      const cell = e.target && e.target.closest ? e.target.closest('#score-table-body input[aria-label], #score-table-body label') : null;
+      const inp = cell ? (cell.tagName === 'INPUT' ? cell : cell.querySelector('input[aria-label]')) : null;
+      if (!inp || inp.getAttribute('aria-label') !== pend.label) return;
+      const _m = /^(\d+)番ホール (フェアウェイキープ|パーオン)$/.exec(pend.label || '');
+      if (!_m) return;
+      const _hn = parseInt(_m[1], 10);
+      const _f = _m[2] === 'フェアウェイキープ' ? 'fw' : 'gir';
+      const _rec = (scoreCardData[currentScorePlayerId] || {})[_hn] || {};
+      updateScoreValue(_hn, _f, !(_rec[_f] === true));
+    }, true);
+    document.addEventListener('pointercancel', () => { window.__pendingCheckboxToggle = null; }, true);
 
     function updateScoreValue(holeNum, field, val) {
       if (!scoreCardData[currentScorePlayerId]) scoreCardData[currentScorePlayerId] = {};
@@ -9395,18 +9416,12 @@
       if (_useTab) window.__scoreTabNav = null;
       if (_usePtr) window.__scorePointerNav = null;
       // v24.63 編集直後にFW/GIRチェックボックスをクリックすると、blur/changeの再描画で
-      //   クリック先要素が差し替わり1回目のトグルが飲み込まれていた。再描画前に
-      //   ポインタ記録先チェックボックスのトグルを適用する（通常クリック時は
-      //   fieldがfw/girのため二重適用しない）
+      //   クリック先要素が差し替わり1回目のトグルが飲み込まれていた。
+      // v24.64 click成立前（pointerdown直後）に適用すると、ドラッグで外して離す
+      //   取り消し動作や右クリックでもトグルが入ってしまうため、ここでは予約のみとし
+      //   pointerupで同一ラベル上と突き合わせてから適用する
       if (_usePtr && _ptr.kind === 'checkbox' && (field === 'score' || field === 'putt')) {
-        const _m = /^(\d+)番ホール (フェアウェイキープ|パーオン)$/.exec(_ptr.label || '');
-        if (_m) {
-          const _hn = parseInt(_m[1], 10);
-          const _f = _m[2] === 'フェアウェイキープ' ? 'fw' : 'gir';
-          if (!scoreCardData[currentScorePlayerId][_hn]) scoreCardData[currentScorePlayerId][_hn] = { score: '', putt: '', fw: false, gir: false };
-          scoreCardData[currentScorePlayerId][_hn][_f] = !(scoreCardData[currentScorePlayerId][_hn][_f] === true);
-          saveLocalScoreCard(currentCourse.id, scoreCardData);
-        }
+        window.__pendingCheckboxToggle = { label: _ptr.label, at: Date.now() };
       }
       renderScoreTable();
       if (_label) {
