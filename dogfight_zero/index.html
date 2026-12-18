@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>dogfight zero 壱 — v1.1.0 | 3D空中戦</title>
+  <title>dogfight zero 壱 — v1.2.0 | 3D空中戦</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Orbitron:wght@600;800;900&display=swap');
@@ -342,6 +342,18 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
 .hangar-right { max-height:25vh; }
 .badge { font-size:10px; letter-spacing:0.12em; }
 }
+
+    /* v1.2.0 難易度ピッカー */
+    .diff-label { font-size:11px; font-weight:900; letter-spacing:0.14em; color:#7dd3fc; text-align:center; margin:2px 0 5px; }
+    .diff-picker { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; width:100%; }
+    .diff-btn { padding:8px 2px; border-radius:10px; border:1px solid rgba(125,211,252,0.4); background:rgba(15,23,42,0.82); color:#cbd5e1; font-family:'Orbitron',sans-serif; font-size:10px; font-weight:800; letter-spacing:0.02em; cursor:pointer; line-height:1.25; }
+    .diff-btn:active { transform:scale(0.96); }
+    .diff-btn.selected { background:linear-gradient(135deg,#0369a1,#0ea5e9); color:#fff; border-color:#7dd3fc; box-shadow:0 0 14px rgba(56,189,248,0.65); }
+    .diff-btn[data-diff="very_easy"].selected { background:linear-gradient(135deg,#047857,#34d399); border-color:#6ee7b7; box-shadow:0 0 14px rgba(52,211,153,0.65); }
+    .diff-btn[data-diff="easy"].selected { background:linear-gradient(135deg,#15803d,#4ade80); border-color:#86efac; box-shadow:0 0 14px rgba(74,222,128,0.6); }
+    .diff-btn[data-diff="hard"].selected { background:linear-gradient(135deg,#b45309,#f59e0b); border-color:#fcd34d; box-shadow:0 0 14px rgba(245,158,11,0.65); }
+    .diff-btn[data-diff="very_hard"].selected { background:linear-gradient(135deg,#9f1239,#f43f5e); border-color:#fda4af; box-shadow:0 0 16px rgba(244,63,94,0.75); }
+    .diff-desc { font-size:11px; color:#a5f3fc; text-align:center; margin-top:5px; line-height:1.5; min-height:16px; }
  </style>
 </head>
 <body>
@@ -373,12 +385,17 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
       <div class="badge">ULTRA 3D AERIAL SHOOTER — 全37機 × 7勢力</div>
       <h1 class="title-main">dogfight zero <span class="title-ichi">壱</span></h1>
       <div class="title-sub">蒼穹戦線 — ドッグファイト・ゼロ</div>
-      <div class="version-badge">v1.1.0</div>
+      <div class="version-badge">v1.2.0</div>
       <div id="title-slot-summary" class="title-slot-info">SLOT 1 | 日本 vs アメリカ | F-22A ラプター</div>
     </div>
     <div class="title-menu">
       <button id="btn-to-hangar" class="btn btn-main">ハンガー・出撃準備へ</button>
       <button id="btn-quick-sortie" class="btn btn-gold">即座に出撃する</button>
+      <div>
+        <div class="diff-label">DIFFICULTY / 難易度</div>
+        <div class="diff-picker" data-diff-picker></div>
+        <div class="diff-desc" data-diff-desc></div>
+      </div>
       <button id="btn-trailer" class="btn btn-sub">予告編（トレーラー）を再生</button>
       <div class="row">
         <button id="btn-open-saves" class="btn btn-sub">セーブ管理 (5枠)</button>
@@ -462,6 +479,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
           <div class="hud-card" style="text-align:right;">
             <div class="hud-lbl">SCORE</div>
             <div id="hud-score" class="hud-num" style="color:#fff;font-size:18px;">0</div>
+            <div id="hud-difficulty" style="font-family:'Orbitron',sans-serif;font-size:9px;font-weight:800;color:#7dd3fc;letter-spacing:0.08em;">NORMAL ×1.0</div>
           </div>
           <button id="btn-hud-sound" class="btn btn-sub" style="padding:9px 11px;">🔊</button>
           <button id="btn-view" class="btn btn-sub" style="padding:9px 11px;" title="視点切替">🎥 映画的TPS</button>
@@ -513,7 +531,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
     </div>
     <div id="trailer-caption">伝説の翼が、再び蒼穹へ。</div>
     <div class="letterbox">
-      <span>dogfight zero 壱 — v1.1.0</span>
+      <span>dogfight zero 壱 — v1.2.0</span>
       <span id="trailer-timer">00:00</span>
     </div>
   </div>
@@ -537,6 +555,9 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
   <div id="settings-modal" class="ui pe hidden">
     <div class="modal-box">
       <h2 style="font-size:20px;font-weight:900;color:#fde047;margin-bottom:12px;">設定 / テスト解放モード</h2>
+      <div class="diff-label">DIFFICULTY / 難易度</div>
+      <div class="diff-picker" data-diff-picker></div>
+      <div class="diff-desc" data-diff-desc style="margin-bottom:12px;"></div>
       <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
         <button id="btn-toggle-unlock-all" class="btn btn-gold">全機体＆全ウルトラ技 解放モード：OFF</button>
         <button id="btn-toggle-quality" class="btn btn-sub">画質設定：BALANCED</button>
@@ -552,6 +573,11 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
       <h2 style="font-size:24px;font-weight:900;color:#7dd3fc;margin-bottom:14px;">一時停止</h2>
       <div style="display:flex;flex-direction:column;gap:10px;">
         <button id="btn-resume" class="btn btn-main">戦闘を再開</button>
+        <div>
+          <div class="diff-label">DIFFICULTY / 難易度（即時反映：次に出現する敵・弾から）</div>
+          <div class="diff-picker" data-diff-picker></div>
+          <div class="diff-desc" data-diff-desc></div>
+        </div>
         <button id="btn-pause-hangar" class="btn btn-sub">ハンガーへ戻る</button>
         <button id="btn-pause-title" class="btn btn-sub">タイトルへ戻る</button>
       </div>
@@ -717,6 +743,14 @@ const AIRCRAFT_CATS = [
     // =========================================================================
     // 2. 5スロット リアルタイムセーブ管理
     // =========================================================================
+    // 難易度5段階 (v1.2.0)。NORMALは全係数1.0＝v1.1.0と同一バランス
+    const DIFFICULTIES = [
+      { id: 'very_easy', label: 'VERY EASY', desc: '敵は弱く弾も遅い。被弾しても猶予あり。スコア×0.5', enemyHp: 0.5, bossHp: 0.5, damage: 0.4, fireInterval: 1.6, bulletSpeed: 0.7, homing: 0, spawnInterval: 1.5, enemySpeed: 0.85, invuln: 1.8, grace: 2, scoreMult: 0.5 },
+      { id: 'easy', label: 'EASY', desc: '少し優しい空。被弾猶予1回。スコア×0.8', enemyHp: 0.75, bossHp: 0.75, damage: 0.7, fireInterval: 1.25, bulletSpeed: 0.85, homing: 0, spawnInterval: 1.2, enemySpeed: 0.93, invuln: 1.35, grace: 1, scoreMult: 0.8 },
+      { id: 'normal', label: 'NORMAL', desc: '標準バランス（v1.1.0と同一）。スコア×1.0', enemyHp: 1.0, bossHp: 1.0, damage: 1.0, fireInterval: 1.0, bulletSpeed: 1.0, homing: 0, spawnInterval: 1.0, enemySpeed: 1.0, invuln: 1.0, grace: 0, scoreMult: 1.0 },
+      { id: 'hard', label: 'HARD', desc: '敵は硬く速く、炎弾が追尾する。スコア×1.5', enemyHp: 1.4, bossHp: 1.4, damage: 1.35, fireInterval: 0.8, bulletSpeed: 1.15, homing: 0.35, spawnInterval: 0.8, enemySpeed: 1.08, invuln: 0.85, grace: 0, scoreMult: 1.5 },
+      { id: 'very_hard', label: 'VERY HARD', desc: '伝説の怪物も本気。猛追尾の炎弾嵐。スコア×2.0', enemyHp: 1.9, bossHp: 1.9, damage: 1.8, fireInterval: 0.62, bulletSpeed: 1.3, homing: 0.7, spawnInterval: 0.62, enemySpeed: 1.16, invuln: 0.7, grace: 0, scoreMult: 2.0 }
+    ];
     const SAVE_KEY = 'ACE_SKY_LEGENDS_SAVES_V1';
     function createDefaultSlot(slotIdx) {
       return {
@@ -730,6 +764,7 @@ const AIRCRAFT_CATS = [
         loadout: ['qaam', 'eml', 'hadouken', 'kamehameha'],
         totalKills: 0,
         highScore: 0,
+        difficulty: 'normal',
         updatedAt: '新規データ'
       };
     }
@@ -744,7 +779,10 @@ const AIRCRAFT_CATS = [
           const raw = localStorage.getItem(SAVE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed) && parsed.length === 5) return parsed;
+            if (Array.isArray(parsed) && parsed.length === 5) {
+              parsed.forEach(sl => { if (!DIFFICULTIES.some(d => d.id === sl.difficulty)) sl.difficulty = 'normal'; });
+              return parsed;
+            }
           }
         } catch (e) {}
         return [0, 1, 2, 3, 4].map(i => createDefaultSlot(i));
@@ -2015,6 +2053,7 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
         this.rebuildPlayerMesh();
         this.syncWingmen(10);
         this.bindEvents();
+        this.renderDifficultyPickers();
         this.refreshTitleSummary();
         this.applyQuality('balanced');
       }
@@ -2481,12 +2520,35 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
       // =======================================================================
       // 6. UI制御（タイトル・3Dハンガー・ブリーフィング・セーブ5枠・設定）
       // =======================================================================
+      get difficulty() {
+        return DIFFICULTIES.find(d => d.id === this.saves.current.difficulty) || DIFFICULTIES[2];
+      }
+      setDifficulty(id) {
+        if (!DIFFICULTIES.some(d => d.id === id)) return;
+        this.saves.current.difficulty = id;
+        this.saves.saveCurrent(true);
+        this.renderDifficultyPickers();
+        this.refreshTitleSummary();
+        if (this.state === 'hangar') this.renderHangar();
+      }
+      renderDifficultyPickers() {
+        const cur = this.difficulty;
+        document.querySelectorAll('[data-diff-picker]').forEach(box => {
+          box.innerHTML = DIFFICULTIES.map(d =>
+            `<button class="diff-btn ${d.id === cur.id ? 'selected' : ''}" data-diff="${d.id}">${d.label}</button>`).join('');
+          box.querySelectorAll('[data-diff]').forEach(b => b.onclick = (e) => { e.stopPropagation(); this.sound.init(); this.setDifficulty(b.dataset.diff); });
+        });
+        document.querySelectorAll('[data-diff-desc]').forEach(el => { el.textContent = `${cur.label}：${cur.desc}`; });
+        const hud = document.getElementById('hud-difficulty');
+        if (hud) hud.textContent = `${cur.label} ×${cur.scoreMult.toFixed(1)}`;
+      }
+      addScore(base) { this.score += Math.round(base * this.difficulty.scoreMult); }
       refreshTitleSummary() {
         const s = this.saves.current;
         const ally = this.getNation(s.allyId).short;
         const enemy = this.getNation(s.enemyId).short;
         const ac = this.getAircraftSpec(s.aircraftId).name;
-        document.getElementById('title-slot-summary').textContent = `SLOT ${s.slot + 1} | ${ally} vs ${enemy} | ${ac}`;
+        document.getElementById('title-slot-summary').textContent = `SLOT ${s.slot + 1} | ${ally} vs ${enemy} | ${ac} | ${this.difficulty.label}`;
         document.getElementById('btn-hangar-saves').textContent = `SLOT ${s.slot + 1}`;
       }
 
@@ -2523,7 +2585,7 @@ if (this.carrierDeck) this.carrierDeck.visible = false;
         const mis = MISSIONS[s.selectedMission];
 
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === this.hangarTab));
-        document.getElementById('hangar-status-bar').textContent = `${ally.short} vs ${enemy.short} | ${ac.name} | ${mis.code} ${mis.name}`;
+        document.getElementById('hangar-status-bar').textContent = `${ally.short} vs ${enemy.short} | ${ac.name} | ${mis.code} ${mis.name} | 難易度 ${this.difficulty.label}`;
 
         if (this.hangarTab === 'aircraft') {
           const pills = AIRCRAFT_CATS.map(c => `<button class="cat-pill ${this.hangarCat === c.id ? 'active' : ''}" data-cat="${c.id}">${c.name}</button>`).join('');
@@ -2640,7 +2702,7 @@ if (this.carrierDeck) this.carrierDeck.visible = false;
 document.getElementById('brief-lore').innerHTML =
 `${loreA.doctrine}<br>${loreE.doctrine}<br><span style="color:#fde68a;">因縁：${loreE.rival}</span>`;
 this.drawBriefHolo(ally, enemy, m);
-document.getElementById('brief-spec').textContent = `出撃機体：${ac.name} ／ 装備必殺技：${s.loadout.map(id => SKILLS.find(k => k.id === id).name).join('・')}`;
+document.getElementById('brief-spec').textContent = `出撃機体：${ac.name} ／ 装備必殺技：${s.loadout.map(id => SKILLS.find(k => k.id === id).name).join('・')} ／ 難易度：${this.difficulty.label}（スコア×${this.difficulty.scoreMult.toFixed(1)}）`;
         document.getElementById('briefing-modal').classList.remove('hidden');
       }
 
@@ -2693,7 +2755,7 @@ openSaveModal() {
           return `<div class="item-card ${isAct ? 'selected' : ''}" style="cursor:default;">
             <div>
               <div class="item-name">SLOT ${i + 1} ${isAct ? '【使用中】' : ''} <span style="font-size:10px;color:#94a3b8;">${sl.updatedAt}</span></div>
-              <div class="item-sub">${ally} vs ${enemy} | ${ac} | クリア:${sl.clearedMissions.length}/5 | 撃墜:${sl.totalKills}</div>
+              <div class="item-sub">${ally} vs ${enemy} | ${ac} | クリア:${sl.clearedMissions.length}/5 | 撃墜:${sl.totalKills} | ${(DIFFICULTIES.find(d => d.id === sl.difficulty) || DIFFICULTIES[2]).label}</div>
             </div>
             <div style="display:flex;gap:6px;">
               <button class="btn btn-sub" style="padding:6px 10px;font-size:11px;" data-load-slot="${i}">選択</button>
@@ -2705,6 +2767,7 @@ openSaveModal() {
         list.querySelectorAll('[data-load-slot]').forEach(b => b.onclick = () => {
           this.saves.switchSlot(Number(b.dataset.loadSlot));
           this.rebuildPlayerMesh();
+          this.renderDifficultyPickers();
           this.refreshTitleSummary();
           if (this.state === 'hangar') this.renderHangar();
           this.openSaveModal();
@@ -2720,6 +2783,7 @@ this.showGatePopup(`SLOT ${src + 1} → SLOT ${dst + 1} へ複製`);
 list.querySelectorAll('[data-reset-slot]').forEach(b => b.onclick = () => {
           this.saves.resetSlot(Number(b.dataset.resetSlot));
           this.rebuildPlayerMesh();
+          this.renderDifficultyPickers();
           this.refreshTitleSummary();
           if (this.state === 'hangar') this.renderHangar();
           this.openSaveModal();
@@ -2742,10 +2806,11 @@ this.launchTimer = 3.4;
 this.radioFlags = {}; this.gateStreak = 0;
 this.score = 0; this.kills = 0; this.squadCount = 1;
         this.missionProg = 0; this.missionTarget = m.target;
-        this.boostCd = 0; this.boostActive = 0; this.invuln = 1.6;
+        this.boostCd = 0; this.boostActive = 0; this.invuln = 1.6 * this.difficulty.invuln;
+        this.graceLives = this.difficulty.grace;
         this.spCds = [0, 0, 0, 0];
         this.timeScale = 1.0; this.timeStopTimer = 0; this.domainTimer = 0; this.overdriveTimer = 0;
-        this.enemySpawnTimer = 0.8; this.gateSpawnTimer = 2.4; this.fireTimer = 0; this.wingFireTimer = 0;
+        this.enemySpawnTimer = 0.8 * this.difficulty.spawnInterval; this.gateSpawnTimer = 2.4; this.fireTimer = 0; this.wingFireTimer = 0;
         this.dragonBossId = m.dragonBoss || null; this.dragonBossSpawned = false; this.holyRegenTimer = 12;
 
          this.rebuildPlayerMesh();
@@ -3048,7 +3113,8 @@ setTimeout(() => this.showRadio(`${allyU.callsign} 2番機`, 'なんだ今の光
         m.rotation.y = Math.PI;
         m.position.set((Math.random() - 0.5) * 44, (Math.random() - 0.5) * 16 + 3, -200 - Math.random() * 40);
         this.scene.add(m);
-        this.enemies.push({ mesh: m, hp: 3.5, radius: 2.8, speed: 50 + Math.random() * 18, phase: Math.random() * 6, shootTimer: 1.2 + Math.random() });
+        const df = this.difficulty;
+        this.enemies.push({ mesh: m, hp: 3.5 * df.enemyHp, radius: 2.8, speed: (50 + Math.random() * 18) * df.enemySpeed, phase: Math.random() * 6, shootTimer: (1.2 + Math.random()) * df.fireInterval });
       }
 
       spawnBoss(isFortress) {
@@ -3071,7 +3137,7 @@ setTimeout(() => this.showRadio(`${allyU.callsign} 2番機`, 'なんだ今の光
         this.shake = Math.max(this.shake, 0.55);
         grp.position.set(0, 14, -220);
         this.scene.add(grp);
-        const maxHp = isFortress ? 460 : 280;
+        const maxHp = (isFortress ? 460 : 280) * this.difficulty.bossHp;
          this.boss = { mesh: grp, hp: maxHp, maxHp, radius: isFortress? 24: 9, shootTimer: 1.1, phase: 0, phase2: false, partBroken: false, isFortress};
         document.getElementById('boss-hp-wrap').classList.remove('hidden');
         this.updateBossHud();
@@ -3096,7 +3162,7 @@ setTimeout(() => this.showRadio(`${allyU.callsign} 2番機`, 'なんだ今の光
         this.sound.playSe('roar');
         this.shake = Math.max(this.shake, 1.0);
         setTimeout(() => this.showRadio('AWACS スカイアイ', lines[dragonId] || '伝説の怪物が出現した！', false), 1500);
-        const maxHp = dragonId === 'dragon_holy' ? 520 : (dragonId === 'dragon_magma' ? 480 : 420);
+        const maxHp = (dragonId === 'dragon_holy' ? 520 : (dragonId === 'dragon_magma' ? 480 : 420)) * this.difficulty.bossHp;
         this.boss = { mesh: grp, hp: maxHp, maxHp, radius: 16.5, shootTimer: 1.4, breathTimer: 3.6, phase: 0, phase2: false, partBroken: false, isFortress: false, isDragon: true, dragonId, flameColor: spec.flame };
         document.getElementById('boss-name').textContent = `伝説の怪物『${spec.name}』`;
         document.getElementById('boss-hp-wrap').classList.remove('hidden');
@@ -3110,7 +3176,7 @@ setTimeout(() => this.showRadio(`${allyU.callsign} 2番機`, 'なんだ今の光
         const bossFlame = this.boss.flameColor || 0xf43f5e;
         this.spawnExplosion(this.boss.mesh.position, bossFlame, 34, 4.2);
         this.sound.playSe('bigexp');
-         this.score += 5000; this.kills++;
+         this.addScore(5000); this.kills++;
 this._bossLastPos = this.boss.mesh.position.clone();
 this.scene.remove(this.boss.mesh); this.boss = null;
          document.getElementById('boss-hp-wrap').classList.add('hidden');
@@ -3136,7 +3202,7 @@ setTimeout(() => {
         const e = this.enemies[idx];
         this.spawnExplosion(e.mesh.position, 0xfb923c, 10, 1.1);
         this.sound.playSe('exp');
-        this.score += 150; this.kills++;
+        this.addScore(150); this.kills++;
 if ((this.kills === 5 || this.kills === 12) &&!this.radioFlags['k' + this.kills]) {
 this.radioFlags['k' + this.kills] = true;
 const allyK = this.getNation(this.saves.current.allyId);
@@ -3167,6 +3233,7 @@ this.showRadio('AWACS スカイアイ', this.kills === 5? `${allyK.callsign}、�
         s.highScore = Math.max(s.highScore, this.score);
 
         document.getElementById('res-score').textContent = this.score.toLocaleString();
+        document.getElementById('res-desc').dataset.diffNote = `難易度 ${this.difficulty.label}（スコア×${this.difficulty.scoreMult.toFixed(1)}）`;
         document.getElementById('res-kills').textContent = this.kills;
 
         if (victory) {
@@ -3197,11 +3264,12 @@ if (isFinale) document.getElementById('res-title').textContent = '蒼穹の決�
           }
           document.getElementById('res-reward-text').textContent = rewardMsg +
 ` ／ 戦果レポート：通算撃墜 ${s.totalKills} 機・ハイスコア ${s.highScore.toLocaleString()}・制圧章 ${new Set([...s.clearedMissions, s.selectedMission]).size}/5`;
+          document.getElementById('res-desc').textContent += ` ／ ${document.getElementById('res-desc').dataset.diffNote}`;
           document.getElementById('res-reward-box').classList.remove('hidden');
         } else {
           document.getElementById('res-title').textContent = '作戦失敗…';
           document.getElementById('res-title').style.color = '#fb7185';
-          document.getElementById('res-desc').textContent = '増援ゲートと必殺技を駆使して再挑戦しよう！';
+          document.getElementById('res-desc').textContent = '増援ゲートと必殺技を駆使して再挑戦しよう！' + ` ／ ${document.getElementById('res-desc').dataset.diffNote}`;
           document.getElementById('res-reward-box').classList.add('hidden');
         }
         this.saves.saveCurrent(true);
@@ -3687,7 +3755,7 @@ this.sound.playSe('lockwarn');
         const m = MISSIONS[s.selectedMission];
         if (!m.isAceBoss && !m.isFortressBoss && !this.boss) {
           this.enemySpawnTimer -= eDt;
-          if (this.enemySpawnTimer <= 0) { this.enemySpawnTimer = 0.85; this.spawnEnemy(); }
+          if (this.enemySpawnTimer <= 0) { this.enemySpawnTimer = 0.85 * this.difficulty.spawnInterval; this.spawnEnemy(); }
         }
 
         // ゲート判定
@@ -3719,9 +3787,9 @@ this.showRadio('AWACS スカイアイ', `大編隊形成を確認！${this.squad
           e.mesh.position.x += Math.sin(e.phase) * 9 * eDt;
           e.shootTimer -= eDt;
           if (e.shootTimer <= 0 && e.mesh.position.z < -25 && e.mesh.position.z > -165) {
-            e.shootTimer = 2.0;
+            e.shootTimer = 2.0 * this.difficulty.fireInterval;
             this.fireEnemyFlame(e.mesh.position.clone(),
-              new THREE.Vector3().subVectors(this.player.position, e.mesh.position).normalize().multiplyScalar(76), 0xff5a2a, 0.95);
+              new THREE.Vector3().subVectors(this.player.position, e.mesh.position).normalize().multiplyScalar(76 * this.difficulty.bulletSpeed), 0xff5a2a, 0.95);
           }
           if (e.mesh.position.distanceTo(this.player.position) < e.radius + 1.8) {
             this.scene.remove(e.mesh); this.enemies.splice(i, 1); this.damagePlayer(); continue;
@@ -3742,7 +3810,7 @@ this.showRadio('AWACS スカイアイ', `大編隊形成を確認！${this.squad
           if (b.mesh.userData.ring) b.mesh.userData.ring.rotation.z += eDt * 1.2;
           b.shootTimer -= eDt;
           if (b.shootTimer <= 0) {
-            b.shootTimer = b.phase2 ? 0.72 : 1.0;
+            b.shootTimer = (b.phase2 ? 0.72 : 1.0) * this.difficulty.fireInterval;
             const spread = b.isDragon ? [-1.5, -0.5, 0.5, 1.5] : [-1, 0, 1];
             const origin = b.isDragon
               ? b.mesh.localToWorld((b.mesh.userData.mouth || new THREE.Vector3(0, 0.5, -3.8)).clone())
@@ -3750,7 +3818,7 @@ this.showRadio('AWACS スカイアイ', `大編隊形成を確認！${this.squad
             spread.forEach(k => {
               const tPos = this.player.position.clone().add(new THREE.Vector3(k * 7, 0, 0));
               this.fireEnemyFlame(origin.clone(),
-                new THREE.Vector3().subVectors(tPos, origin).normalize().multiplyScalar(82),
+                new THREE.Vector3().subVectors(tPos, origin).normalize().multiplyScalar(82 * this.difficulty.bulletSpeed),
                 b.flameColor || 0xff5a2a, b.isDragon ? 1.5 : 1.1);
             });
             if (b.isDragon) {
@@ -3762,7 +3830,7 @@ this.showRadio('AWACS スカイアイ', `大編隊形成を確認！${this.squad
           if (b.isDragon && eDt > 0) {
             b.breathTimer -= eDt;
             if (b.breathTimer <= 0) {
-              b.breathTimer = b.phase2 ? 3.4 : 4.6;
+              b.breathTimer = (b.phase2 ? 3.4 : 4.6) * this.difficulty.fireInterval;
               this.dragonBreath(b);
             }
           }
@@ -3791,7 +3859,7 @@ t.mesh.material.color.setHex(b.flameColor || 0xff8a2a);
 }
           let hit = false;
           if (this.boss && b.mesh.position.distanceTo(this.boss.mesh.position) < this.boss.radius) {
-            hit = true; this.boss.hp -= b.dmg; this.score += 15; this.updateBossHud(); this.updateHud();
+            hit = true; this.boss.hp -= b.dmg; this.addScore(15); this.updateBossHud(); this.updateHud();
             if (this.boss.hp <= 0) this.defeatBoss();
           }
           if (!hit) {
@@ -3809,6 +3877,10 @@ t.mesh.material.color.setHex(b.flameColor || 0xff8a2a);
 
         for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
           const eb = this.enemyBullets[i];
+          if (this.difficulty.homing > 0 && eDt > 0) {
+            const spd = eb.vel.length();
+            eb.vel.lerp(new THREE.Vector3().subVectors(this.player.position, eb.mesh.position).normalize().multiplyScalar(spd), Math.min(1, eDt * this.difficulty.homing));
+          }
           eb.mesh.position.addScaledVector(eb.vel, eDt); eb.life -= eDt;
           if (eb.flameColor) {
             eb.mesh.lookAt(eb.mesh.position.clone().add(eb.vel));
@@ -3873,10 +3945,10 @@ t.mesh.material.color.setHex(b.flameColor || 0xff8a2a);
 
       damagePlayer() {
         if (this.invuln > 0) return;
-        this.invuln = 0.85; this.shake = 0.95; this.sound.playSe('exp'); this.spawnExplosion(this.player.position.clone().add(new THREE.Vector3(0, 0, 1.5)), 0xfb7185, 8, 0.85);
+        this.invuln = 0.85 * this.difficulty.invuln; this.shake = 0.95; this.sound.playSe('exp'); this.spawnExplosion(this.player.position.clone().add(new THREE.Vector3(0, 0, 1.5)), 0xfb7185, 8, 0.85);
         const fl = document.getElementById('damage-flash'); fl.style.opacity = '1'; setTimeout(() => fl.style.opacity = '0', 180);
          if (this.squadCount > 1) {
-this.squadCount = Math.max(1, this.squadCount - Math.max(1, Math.floor(this.squadCount * 0.2)));
+this.squadCount = Math.max(1, this.squadCount - Math.max(1, Math.floor(this.squadCount * 0.2 * this.difficulty.damage)));
 this.syncWingmen(this.squadCount); this.updateHud();
 const ally = this.getNation(this.saves.current.allyId);
 if (this.squadCount <= 3 &&!this.radioFlags.pinch) {
@@ -3886,7 +3958,12 @@ this.showRadio('AWACS スカイアイ', `${ally.callsign}、編隊が危険域�
 this.radioFlags.hit = this.elapsed;
 this.showRadio(`${ally.callsign} 2番機`, '被弾した味方がいる！カバーに入る！', false);
 }
-} else {
+} else if (this.graceLives > 0) {
+          this.graceLives--;
+          this.invuln = 2.2;
+          this.showGatePopup(`被弾猶予！残り${this.graceLives}回（${this.difficulty.label}）`);
+          this.showRadio('AWACS スカイアイ', 'まだ落ちるな！編隊を立て直せ！', false);
+        } else {
           this.finishMission(false);
         }
       }
@@ -4013,9 +4090,10 @@ f.text().then(txt => {
 try {
 const parsed = JSON.parse(txt);
 if (Array.isArray(parsed) && parsed.length === 5 && parsed.every(p => p && p.aircraftId && p.allyId)) {
+parsed.forEach(sl => { if (!DIFFICULTIES.some(d => d.id === sl.difficulty)) sl.difficulty = 'normal'; });
 this.saves.slots = parsed;
 this.saves.saveCurrent(true);
-this.rebuildPlayerMesh(); this.refreshTitleSummary(); this.openSaveModal();
+this.rebuildPlayerMesh(); this.renderDifficultyPickers(); this.refreshTitleSummary(); this.openSaveModal();
 this.showGatePopup('セーブをインポートしました');
 } else this.showGatePopup('インポート失敗：形式が違います');
 } catch (err) { this.showGatePopup('インポート失敗：JSONエラー'); }
@@ -4119,7 +4197,7 @@ this.showGatePopup('バレルロール＆フレア！');
     window.onload = () => {
       const app = new DogfightZeroGame();
       window.__dogfightZero = app;
-      window.__DZ_VERSION = '1.1.0';
+      window.__DZ_VERSION = '1.2.0';
       app.animate();
     };
   </script>
