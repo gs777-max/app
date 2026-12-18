@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>dogfight zero 壱 — v1.3.0 | 3D空中戦</title>
+  <title>dogfight zero 壱 — v1.4.0 | 3D空中戦</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Orbitron:wght@600;800;900&display=swap');
@@ -110,8 +110,11 @@
     .hangar-left { width: min(360px, 44vw); }
     .hangar-right { width: min(320px, 38vw); }
     @media (max-width: 820px) {
-      .hangar-body { flex-direction: column; justify-content: flex-end; }
-      .hangar-left, .hangar-right { width: 100%; max-height: 36vh; }
+      .hangar-body { flex-direction: column; justify-content: space-between; }
+      .hangar-left { width: 100%; max-height: 27vh; }
+      .hangar-right { width: 100%; max-height: 25vh; }
+      .panel { background: rgba(7, 17, 36, 0.72); padding: 9px; }
+      .item-card { padding: 7px 10px; }
     }
 
     .cat-pills { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -246,6 +249,30 @@
       opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.35s ease;
     }
     #gate-popup.show { opacity: 1; transform: translate(-50%, -72%) scale(1.08); }
+    #combo-popup { position: fixed; right: 18px; top: 22%; z-index: 40; pointer-events: none; text-align: right;
+      font-family: Orbitron, sans-serif; font-weight: 900; color: #fde047; opacity: 0; transform: scale(0.7) rotate(-4deg);
+      text-shadow: 0 0 18px rgba(249,115,22,0.95), 0 3px 0 #7c2d12; transition: all 0.16s ease-out; }
+    #combo-popup.show { opacity: 1; transform: scale(1.12) rotate(-4deg); }
+    #combo-popup .combo-num { font-size: clamp(34px, 8vw, 64px); line-height: 1; }
+    #combo-popup .combo-label { font-size: clamp(12px, 2.6vw, 18px); letter-spacing: 0.22em; color: #fff7ed; }
+    #scene-banner { position: fixed; left: 50%; top: 15%; transform: translateX(-50%); z-index: 39; pointer-events: none;
+      font-weight: 900; letter-spacing: 0.34em; color: #e0f2fe; font-size: clamp(13px,3vw,20px); opacity: 0;
+      text-shadow: 0 2px 14px rgba(0,0,0,0.8), 0 0 22px rgba(56,189,248,0.8); transition: opacity 0.5s; white-space: nowrap; }
+    #scene-banner.show { opacity: 1; }
+    #impact-flash { position: fixed; inset: 0; z-index: 38; pointer-events: none; opacity: 0;
+      background: radial-gradient(circle at 50% 45%, rgba(255,255,255,0.95), rgba(255,190,90,0.45) 42%, rgba(255,90,30,0) 72%); }
+    #drama-box { position: fixed; left: 50%; bottom: 6%; transform: translateX(-50%) translateY(24px); z-index: 60;
+      width: min(680px, 92vw); padding: 18px 22px 14px; border-radius: 16px; cursor: pointer;
+      background: linear-gradient(180deg, rgba(2,8,20,0.72), rgba(2,8,20,0.92)); border: 1px solid rgba(125,211,252,0.45);
+      box-shadow: 0 18px 60px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.14); opacity: 0; pointer-events: none; transition: all 0.45s ease; }
+    #drama-box.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+    #drama-speaker { font-size: 12px; font-weight: 900; letter-spacing: 0.18em; color: #7dd3fc; }
+    #drama-text { margin-top: 7px; font-size: clamp(16px, 3.6vw, 21px); font-weight: 800; line-height: 1.65; color: #f8fafc; text-shadow: 0 2px 10px rgba(0,0,0,0.7); }
+    #drama-next { margin-top: 10px; text-align: right; font-size: 11px; font-weight: 900; letter-spacing: 0.14em; color: #fde047; animation: dramaPulse 1.1s ease-in-out infinite alternate; }
+    @keyframes dramaPulse { from { opacity: 0.35; } to { opacity: 1; } }
+    #drama-skip { position: fixed; right: 16px; bottom: 6%; z-index: 61; }
+    .letterbox::before, .letterbox::after { content: ''; position: fixed; left: 0; right: 0; height: 7vh; background: #000; z-index: 37; pointer-events: none; }
+    .letterbox::before { top: 0; } .letterbox::after { bottom: 0; }
     #damage-flash {
       position: fixed; inset: 0; z-index: 9; pointer-events: none; opacity: 0;
       background: radial-gradient(circle, transparent 45%, rgba(244, 63, 94, 0.58) 100%); transition: opacity 0.18s ease;
@@ -383,6 +410,11 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
   <div id="damage-flash"></div>
   <div id="reticle" class="hidden"></div>
   <div id="gate-popup">+2 編隊増強!</div>
+  <div id="combo-popup"><div class="combo-num">2</div><div class="combo-label">CHAIN DOWN!</div></div>
+  <div id="scene-banner"></div>
+  <div id="impact-flash"></div>
+  <div id="drama-box"><div id="drama-speaker">AWACS スカイアイ</div><div id="drama-text"></div><div id="drama-next">タップで次へ ▶</div></div>
+  <button id="drama-skip" class="btn btn-sub hidden">ドラマをスキップ ≫</button>
   <div id="autosave-toast">AUTO SAVED [SLOT 1]</div>
 
   <!-- ウルトラ必殺技カットイン -->
@@ -396,10 +428,10 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
   <!-- タイトル画面 -->
   <div id="title-screen" class="ui pe">
     <div class="title-head">
-      <div class="badge">ULTRA 3D AERIAL SHOOTER — 全44機 × 7勢力</div>
+      <div class="badge">ULTRA 3D AERIAL SHOOTER — 全60機 × 7勢力</div>
       <h1 class="title-main">dogfight zero <span class="title-ichi">壱</span></h1>
       <div class="title-sub">蒼穹戦線 — ドッグファイト・ゼロ</div>
-      <div class="version-badge">v1.3.0</div>
+      <div class="version-badge">v1.4.0</div>
       <div id="title-slot-summary" class="title-slot-info">SLOT 1 | 日本 vs アメリカ | F-22A ラプター</div>
     </div>
     <div class="title-menu">
@@ -423,7 +455,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
   <div id="hangar-screen" class="ui pe hidden">
     <div class="hangar-top">
       <div class="hangar-tabs">
-        <button class="tab-btn active" data-tab="aircraft">機体選択 (44機)</button>
+        <button class="tab-btn active" data-tab="aircraft">機体選択 (60機)</button>
         <button class="tab-btn" data-tab="nation">自国・敵国</button>
         <button class="tab-btn" data-tab="skills">必殺技装備 (4枠)</button>
         <button class="tab-btn" data-tab="mission">作戦選択 (全5章)</button>
@@ -547,7 +579,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
     </div>
     <div id="trailer-caption">伝説の翼が、再び蒼穹へ。</div>
     <div class="letterbox">
-      <span>dogfight zero 壱 — v1.3.0</span>
+      <span>dogfight zero 壱 — v1.4.0</span>
       <span id="trailer-timer">00:00</span>
     </div>
   </div>
@@ -639,7 +671,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
 
   <script>
     // =========================================================================
-    // 1. マスターデータ（全44機・7勢力・全5章・17種必殺技）
+    // 1. マスターデータ（全60機・7勢力・全5章・17種必殺技）
     // =========================================================================
     const NATIONS = [
       { id: 'jp', name: '日本 (JASDF 蒼穹航空団)', short: '日本', color: 0xef4444, hex: '#ef4444', callsign: 'サクラ1', ace: '白鷹隊・蒼天の零' },
@@ -666,10 +698,10 @@ const AIRCRAFT_CATS = [
       { id: 'gen6', name: '第6世代 (6)' },
       { id: 'ww2', name: 'WW2伝説 (6)' },
       { id: 'heli', name: '超音速ヘリ (2)' },
-      { id: 'star', name: '銀河系 (7)' },
-      { id: 'legend', name: '伝説の怪物 (4)' },
-      { id: 'kaiju', name: '伝説の怪獣 (2)' },
-      { id: 'hero', name: 'ヒーロー (5)' }
+      { id: 'star', name: '銀河系・架空メカ (11)' },
+      { id: 'legend', name: '伝説の怪物 (8)' },
+      { id: 'kaiju', name: '伝説の怪獣 (6)' },
+      { id: 'hero', name: 'ヒーロー・架空英雄 (9)' }
     ];
 
     // shape: jet_twin, jet_canard, jet_sweep, jet_forward, jet_delta, ww2_prop, ww2_shinden, heli_airwolf, heli_apache, sw_xwing, sw_awing, sw_ywing, sw_n1, sw_tie_in, sw_tie_d, sw_eta2
@@ -718,7 +750,7 @@ const AIRCRAFT_CATS = [
       { id: 'eta2', cat: 'star', name: 'イータ2 アクティス級', shape: 'sw_eta2', col: 0xfde047, acc: 0xef4444, spd: 98, mob: 100, atk: 94, arm: 78, stl: 85 },
 
       // 伝説の怪物：ドラゴン4体 (v1.1.0)
-      { id: 'dragon_magma', cat: 'legend', name: '黒炎マグマ竜ヴォルカニス', shape: 'dragon_magma', col: 0x241417, acc: 0xff6a00, flame: 0xff7a1a, dragon: true, spd: 88, mob: 84, atk: 100, arm: 98, stl: 70, desc: '黒曜石の鱗にマグマの亀裂が走る破壊の古竜。攻撃と装甲は全44機最強クラス。' },
+      { id: 'dragon_magma', cat: 'legend', name: '黒炎マグマ竜ヴォルカニス', shape: 'dragon_magma', col: 0x241417, acc: 0xff6a00, flame: 0xff7a1a, dragon: true, spd: 88, mob: 84, atk: 100, arm: 98, stl: 70, desc: '黒曜石の鱗にマグマの亀裂が走る破壊の古竜。攻撃と装甲は全60機最強クラス。' },
       { id: 'dragon_azure', cat: 'legend', name: '蒼天の東洋龍リュウジン', shape: 'dragon_azure', col: 0x1d5fae, acc: 0x9fdcff, flame: 0x7fd4ff, dragon: true, spd: 92, mob: 100, atk: 94, arm: 88, stl: 90, desc: '白い鬣と鹿角を持つ蒼天の東洋龍。蛇身のうねりで空を泳ぎ、旋回性能は随一。' },
       { id: 'dragon_mecha', cat: 'legend', name: '機械竜メカドレイク・オメガ', shape: 'dragon_mecha', col: 0x2b3440, acc: 0x22d3ee, flame: 0x38e1ff, dragon: true, spd: 100, mob: 92, atk: 97, arm: 92, stl: 95, desc: '装甲と発光ラインを纏う機械竜。翼スラスターで最高速度を誇り、プラズマ炎を吐く。' },
       { id: 'dragon_holy', cat: 'legend', name: '白金聖竜ルミエル', shape: 'dragon_holy', col: 0xf3ead2, acc: 0xf5c542, flame: 0xffd76a, dragon: true, spd: 94, mob: 96, atk: 95, arm: 94, stl: 98, desc: '羽毛翼と光輪を持つ白金の聖竜。聖なる加護で編隊を少しずつ回復させる。' },
@@ -730,17 +762,34 @@ const AIRCRAFT_CATS = [
       { id: 'hero_cape', cat: 'hero', name: '蒼穹超人セレス', shape: 'hero_cape', col: 0x1d4ed8, sub: 0xdc2626, acc: 0xfacc15, flame: 0xff4d4d, hero: true, spd: 98, mob: 95, atk: 96, arm: 94, stl: 85, desc: '青いスーツと赤いマントの超人。胸の菱形エンブレム、目から熱線を放つ。' },
       { id: 'hero_giant', cat: 'hero', name: '銀河巨人ノヴァ', shape: 'hero_giant', col: 0xd7dde6, sub: 0xdc2626, acc: 0x38e1ff, flame: 0xbdf3ff, hero: true, spd: 92, mob: 90, atk: 98, arm: 96, stl: 88, desc: '銀×赤の光の巨人。頭のフィンと胸の発光タイマー、十字に組んだ腕から光線を放つ。' },
       { id: 'hero_boy', cat: 'hero', name: 'マント少年コスモキッド', shape: 'hero_boy', col: 0x2563eb, sub: 0xdc2626, acc: 0xfacc15, flame: 0xffd76a, hero: true, spd: 94, mob: 100, atk: 88, arm: 80, stl: 90, desc: 'ヘルメットとマントの少年ヒーロー。小柄だが機動力は最速クラス。' },
-      { id: 'hero_cloud', cat: 'hero', name: '黄金雲の武道家リュウセイ', shape: 'hero_cloud', col: 0xf97316, sub: 0x1e3a8a, acc: 0xfacc15, flame: 0x54c8ff, hero: true, spd: 97, mob: 99, atk: 97, arm: 90, stl: 92, desc: '橙の道着に逆立った黒髪、黄金の雲に乗る武道家。両手から青い気弾「蒼波気功弾」を放つ。' }
+      { id: 'hero_cloud', cat: 'hero', name: '黄金雲の武道家リュウセイ', shape: 'hero_cloud', col: 0xf97316, sub: 0x1e3a8a, acc: 0xfacc15, flame: 0x54c8ff, hero: true, spd: 97, mob: 99, atk: 97, arm: 90, stl: 92, desc: '橙の道着に逆立った黒髪、黄金の雲に乗る武道家。両手から青い気弾「蒼波気功弾」を放つ。' }      ,
+      // 架空キャラ16体 (v1.4.0) ※完全オリジナル
+      { id:'fic_phoenix', cat:'legend', name:'炎の鳳凰フェニクス・イグニス', shape:'fic_phoenix', col:0xb91c1c, sub:0xf59e0b, acc:0xffd76a, flame:0xff7a1a, dragon:true, fictional:true, spd:95, mob:97, atk:96, arm:84, stl:82, desc:'燃え盛る羽根と長い尾羽を持つ不死の鳳凰。炎の翼で空を焦がす。' },
+      { id:'fic_griffin', cat:'legend', name:'雷のグリフォン・ボルテール', shape:'fic_griffin', col:0x92400e, sub:0xfacc15, acc:0x7dd3fc, flame:0x7dd3fc, dragon:true, fictional:true, spd:93, mob:94, atk:93, arm:88, stl:78, desc:'鷲の頭と獅子の体、雷を纏う翼を持つ天空の王者。' },
+      { id:'fic_hydra', cat:'legend', name:'氷結ヒュドラ・グレイシア', shape:'fic_hydra', col:0x155e75, sub:0xa5f3fc, acc:0xe0f2fe, flame:0x7fd4ff, dragon:true, fictional:true, spd:84, mob:88, atk:97, arm:92, stl:84, desc:'三つの首から氷のブレスを放つ氷結の多頭竜。' },
+      { id:'fic_whale', cat:'legend', name:'天鯨クジラ・セレスティア', shape:'fic_whale', col:0x1e40af, sub:0x93c5fd, acc:0xbfdbfe, flame:0x60a5fa, dragon:true, fictional:true, spd:80, mob:82, atk:90, arm:99, stl:70, desc:'雲海を泳ぐ巨大な天鯨。星屑を噴き上げて空を渡る。' },
+      { id:'fic_mech3', cat:'kaiju', name:'三つ首機械怪獣トリニティ', shape:'fic_mech3', col:0x334155, sub:0x94a3b8, acc:0xf43f5e, flame:0xfb7185, kaiju:true, fictional:true, spd:82, mob:80, atk:99, arm:97, stl:62, desc:'三つの機械首と装甲砲塔を持つ巨大機械怪獣。' },
+      { id:'fic_golem', cat:'kaiju', name:'熔岩ゴーレム・マグマロック', shape:'fic_golem', col:0x292524, sub:0x78716c, acc:0xff6a00, flame:0xff7a1a, kaiju:true, fictional:true, spd:76, mob:74, atk:98, arm:100, stl:55, desc:'岩の体に熔岩の亀裂が走る巨人。拳の一撃は隕石級。' },
+      { id:'fic_serpent', cat:'kaiju', name:'翼蛇ヨルムンガルド・スカイ', shape:'fic_serpent', col:0x14532d, sub:0x86efac, acc:0xfacc15, flame:0x4ade80, kaiju:true, fictional:true, spd:90, mob:95, atk:94, arm:90, stl:86, desc:'膜翼を持つ大蛇。うねる体で雲を切り裂く。' },
+      { id:'fic_crystal', cat:'kaiju', name:'結晶巨人クリスタル・タイタン', shape:'fic_crystal', col:0x67e8f9, sub:0xe0f2fe, acc:0xf0abfc, flame:0x67e8f9, kaiju:true, fictional:true, spd:78, mob:76, atk:95, arm:98, stl:68, desc:'全身が結晶の巨人。胸のコアから光線を放つ。' },
+      { id:'fic_ninja', cat:'hero', name:'疾風忍者ハヤテ', shape:'fic_ninja', col:0x1e3a8a, sub:0xdc2626, acc:0xe2e8f0, flame:0x93c5fd, hero:true, fictional:true, spd:99, mob:100, atk:92, arm:82, stl:99, desc:'赤いマフラーをなびかせる疾風の忍者。刀と手裏剣光弾で戦う。' },
+      { id:'fic_witch', cat:'hero', name:'星詠み魔女ルナリア', shape:'fic_witch', col:0x581c87, sub:0xf59e0b, acc:0xf0abfc, flame:0xc084fc, hero:true, fictional:true, spd:92, mob:96, atk:97, arm:80, stl:90, desc:'星屑の帽子と箒で空を駆ける魔女。星霊の光弾を操る。' },
+      { id:'fic_knight', cat:'hero', name:'竜騎士ガウェイン・スカイ', shape:'fic_knight', col:0x475569, sub:0xb91c1c, acc:0xfacc15, flame:0xffd76a, hero:true, fictional:true, spd:90, mob:90, atk:96, arm:97, stl:76, desc:'銀の鎧と竜の翼、聖槍を持つ天空の竜騎士。' },
+      { id:'fic_fighter', cat:'hero', name:'雷拳格闘家ライジン', shape:'fic_fighter', col:0xf97316, sub:0x1e3a8a, acc:0xfacc15, flame:0xfacc15, hero:true, fictional:true, spd:94, mob:97, atk:98, arm:88, stl:80, desc:'雷を纏う拳で戦う格闘家。気合の光弾を連打する。' },
+      { id:'fic_robot', cat:'star', name:'変形ロボ戦闘機ヴァルキオン', shape:'fic_robot', col:0x2563eb, sub:0xe2e8f0, acc:0xf43f5e, flame:0x60a5fa, fictional:true, spd:97, mob:95, atk:96, arm:92, stl:84, desc:'戦闘機とロボットに変形する可変機。腕部ビーム砲を装備。' },
+      { id:'fic_fortress', cat:'star', name:'浮遊要塞コア・オービタル', shape:'fic_fortress', col:0x334155, sub:0x64748b, acc:0x38e1ff, flame:0x38e1ff, fictional:true, spd:74, mob:72, atk:99, arm:100, stl:60, desc:'回転リングと砲塔を持つ浮遊要塞のコア。' },
+      { id:'fic_angel', cat:'star', name:'光翼天使ドローン・セラフィム', shape:'fic_angel', col:0xf8fafc, sub:0xf5c542, acc:0xffe9a8, flame:0xffd76a, fictional:true, spd:96, mob:98, atk:93, arm:85, stl:94, desc:'六枚の光の翼と光輪を持つ天使型ドローン。' },
+      { id:'fic_airship', cat:'star', name:'蒸気飛行船アーク・スチーム', shape:'fic_airship', col:0x92400e, sub:0xd6c39a, acc:0xf59e0b, flame:0xffb37d, fictional:true, spd:78, mob:84, atk:91, arm:94, stl:66, desc:'蒸気機関と真鍮の装飾を持つレトロな飛行船。' }
     ];
 
     const MISSIONS = [
       {
-        id: 0, code: '第1章「境界線の邂逅」', name: '暁の国境スクランブル', area: '夕陽の海峡', target: 14, kaijuBoss: 'kaiju_ray',
+        id: 0, code: '第1章「境界線の邂逅」', name: '暁の国境スクランブル', area: '夕陽の海峡', target: 14, kaijuBoss: 'kaiju_ray', extraBoss: 'fic_hydra',
         theme: { horizon: [1.0, 0.55, 0.32], mid: [0.22, 0.45, 0.68], high: [0.16, 0.12, 0.36], seaDeep: [0.06, 0.16, 0.30], seaBright: [0.85, 0.48, 0.25] },
         story: '突如として国境海峡に侵入した{ENEMY}の先遣航空隊。{ALLY}司令部は緊急スクランブルを発令。夕陽に染まる海峡で最初の制空権を奪取せよ！海の彼方では伝説の怪獣『核炎巨獣レイガドン』が目覚めつつある——'
       },
       {
-        id: 1, code: '第2章「渓谷の追撃」', name: 'ダガー・ラン渓谷突破', area: '浮遊結晶渓谷', target: 20, dragonBoss: 'dragon_azure',
+        id: 1, code: '第2章「渓谷の追撃」', name: 'ダガー・ラン渓谷突破', area: '浮遊結晶渓谷', target: 20, dragonBoss: 'dragon_azure', extraBoss: 'fic_phoenix',
         theme: { horizon: [0.88, 0.72, 0.48], mid: [0.10, 0.68, 0.72], high: [0.15, 0.18, 0.45], seaDeep: [0.03, 0.24, 0.38], seaBright: [0.18, 0.80, 0.76] },
         story: '{ENEMY}の防空網を掻い潜るため、超低空で浮遊渓谷を突破する『ダガー・ラン作戦』が始動。光の増援ゲートをくぐり、味方大編隊を構築せよ！渓谷の奥では伝説の怪物『蒼天の東洋龍リュウジン』が目覚める——'
       },
@@ -1163,6 +1212,21 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
       }
       save() { try { localStorage.setItem('DZ_NAV', JSON.stringify({ type: this.type, enabled: this.enabled, volume: this.volume })); } catch (e) {} }
       setType(t) { if (DZ_NAVIGATORS[t]) { this.type = t; this.save(); if (this._pickVoice) this._pickVoice(); } }
+      speak(text) {
+        const nav = DZ_NAVIGATORS[this.type];
+        const box = document.getElementById('nav-subtitle');
+        if (box) { box.querySelector('.nav-name').textContent = nav.name; box.querySelector('.nav-line').textContent = text;
+          box.classList.remove('hidden'); clearTimeout(this._subTimer);
+          this._subTimer = setTimeout(() => box.classList.add('hidden'), 4200); }
+        if (this.enabled && 'speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang='ja-JP'; u.pitch=nav.pitch; u.rate=nav.rate; u.volume=this.volume;
+            if (this.voice) u.voice=this.voice;
+            window.speechSynthesis.speak(u);
+          } catch(e) {}
+        }
+      }
       say(event, force) {
         const nav = DZ_NAVIGATORS[this.type];
         const line = nav.lines[event];
@@ -1327,15 +1391,15 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
       });
       DZ_FLAME_MATS.push(flameMat);
       const M = {
-        body: new THREE.MeshStandardMaterial({ map: tex.map, roughnessMap: tex.rough, normalMap: tex.normal, normalScale: new THREE.Vector2(0.55, 0.55), aoMap: tex.ao, aoMapIntensity: 0.85, metalnessMap: tex.metal, roughness: 0.92, metalness: 0.72, envMapIntensity: 0.95 }),
+        body: new THREE.MeshStandardMaterial({ map: tex.map, roughnessMap: tex.rough, normalMap: tex.normal, normalScale: new THREE.Vector2(0.85, 0.85), aoMap: tex.ao, aoMapIntensity: 0.85, metalnessMap: tex.metal, roughness: 0.92, metalness: 0.72, envMapIntensity: 1.2 }),
         bodyLite: new THREE.MeshStandardMaterial({ map: tex.map, roughness: 0.55, metalness: 0.5, envMapIntensity: 0.8 }),
-        accent: new THREE.MeshStandardMaterial({ color: acc, emissive: acc, emissiveIntensity: 0.30, roughness: 0.34, metalness: 0.55, envMapIntensity: 1.0 }),
+        accent: new THREE.MeshStandardMaterial({ color: acc, emissive: acc, emissiveIntensity: 0.48, roughness: 0.30, metalness: 0.55, envMapIntensity: 1.0 }),
         dark: new THREE.MeshStandardMaterial({ color: 0x11161f, roughness: 0.46, metalness: 0.72, envMapIntensity: 0.7 }),
         intake: new THREE.MeshStandardMaterial({ color: 0x05070c, roughness: 0.92, metalness: 0.25 }),
         metal: new THREE.MeshStandardMaterial({ color: 0x9aa1ab, roughness: 0.30, metalness: 0.96, envMapIntensity: 1.35 }),
         nozzle: new THREE.MeshStandardMaterial({ color: 0x565d68, roughness: 0.38, metalness: 0.94, envMapIntensity: 1.2, side: THREE.DoubleSide }),
         radome: new THREE.MeshStandardMaterial({ color: dzShade(spec.col, 0.62), roughness: 0.52, metalness: 0.18, envMapIntensity: 0.7 }),
-        canopy: new THREE.MeshStandardMaterial({ color: 0x9fd4e8, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.42, envMapIntensity: 2.2, side: THREE.DoubleSide, depthWrite: false }),
+        canopy: new THREE.MeshStandardMaterial({ color: 0x9fd4e8, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.34, envMapIntensity: 2.7, side: THREE.DoubleSide, depthWrite: false }),
         seat: new THREE.MeshStandardMaterial({ color: 0x2e3a2c, roughness: 0.9, metalness: 0.05 }),
         suit: new THREE.MeshStandardMaterial({ color: 0x3c4a3a, roughness: 0.92, metalness: 0.02 }),
         helmet: new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.28, metalness: 0.2, envMapIntensity: 1.1 }),
@@ -1688,6 +1752,8 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
           dzAdd(grp, new THREE.CylinderGeometry(0.035, 0.035, 0.55, 8), M.metal, sd * 0.58, -0.62, -1.25, 0, 0, sd * 0.35);
           dzAdd(grp, new THREE.CylinderGeometry(0.035, 0.035, 0.55, 8), M.metal, sd * 0.58, -0.62, 0.25, 0, 0, sd * 0.35);
         });
+      } else if (s.startsWith('fic_')) {
+        buildFictional(grp, spec, M, detail, flames, spinners);
       } else if (s.startsWith('kaiju_')) {
         buildKaiju(grp, spec, M, detail, flames);
       } else if (s.startsWith('hero_')) {
@@ -1699,6 +1765,7 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
       } else {
         buildJet(grp, spec, M, detail, flames);
       }
+      dzDetailOverlay(grp, spec, detail);
       grp.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
       return grp;
     }
@@ -1897,7 +1964,7 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
       const kind = spec.shape.replace('dragon_', '');
       const skin = dzDragonSkin(spec);
       const body = new THREE.MeshStandardMaterial({
-        map: skin, roughness: kind === 'mecha' ? 0.34 : 0.58,
+        map: skin, bumpMap: skin, bumpScale: 0.09, roughness: kind === 'mecha' ? 0.30 : 0.52,
         metalness: kind === 'mecha' ? 0.88 : (kind === 'holy' ? 0.42 : 0.22),
         envMapIntensity: 1.05,
         emissive: kind === 'magma' ? 0xff5500 : 0x000000,
@@ -1909,10 +1976,10 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
       const M = {
         body,
         belly: new THREE.MeshStandardMaterial({ color: bellyCol, roughness: 0.72, metalness: 0.12, envMapIntensity: 0.7 }),
-        wing: new THREE.MeshStandardMaterial({ color: wingCol, emissive: wingCol, emissiveIntensity: 0.38, roughness: 0.62, metalness: kind === 'mecha' ? 0.8 : 0.15, side: THREE.DoubleSide, transparent: kind === 'azure', opacity: kind === 'azure' ? 0.88 : 1, envMapIntensity: 0.9 }),
+        wing: new THREE.MeshStandardMaterial({ map: dzDetailTexture(kind==='holy'?'feather':(kind==='mecha'?'mecha':kind), wingCol, spec.acc), bumpMap: dzDetailTexture(kind==='holy'?'feather':(kind==='mecha'?'mecha':kind), wingCol, spec.acc), bumpScale: 0.05, color: 0xffffff, emissive: wingCol, emissiveIntensity: 0.38, roughness: 0.62, metalness: kind === 'mecha' ? 0.8 : 0.15, side: THREE.DoubleSide, transparent: kind === 'azure', opacity: kind === 'azure' ? 0.88 : 1, envMapIntensity: 0.9 }),
         horn: new THREE.MeshStandardMaterial({ color: { magma: 0x191114, azure: 0xe9e2cf, mecha: 0x59636f, holy: 0xd9a83c }[kind], roughness: 0.38, metalness: kind === 'holy' || kind === 'mecha' ? 0.9 : 0.2, envMapIntensity: 1.2 }),
-        mane: new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.95, metalness: 0.0 }),
-        feather: new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.85, metalness: 0.08, side: THREE.DoubleSide, envMapIntensity: 0.8 }),
+        mane: new THREE.MeshStandardMaterial({ map: dzDetailTexture('feather', 0xeaf4ff, 0x9fdcff), color: 0xffffff, roughness: 0.92, metalness: 0.0, emissive: 0x335577, emissiveIntensity: 0.25 }),
+        feather: new THREE.MeshStandardMaterial({ map: dzDetailTexture('feather', 0xfff3d8, 0xf5c542), bumpMap: dzDetailTexture('feather', 0xfff3d8, 0xf5c542), bumpScale: 0.04, color: 0xffffff, roughness: 0.85, metalness: 0.08, side: THREE.DoubleSide, envMapIntensity: 0.8 }),
         gold: new THREE.MeshStandardMaterial({ color: 0xf5c542, emissive: 0x9a6a00, emissiveIntensity: 0.45, roughness: 0.25, metalness: 0.95, envMapIntensity: 1.6 }),
         glowEye: new THREE.MeshBasicMaterial({ color: { magma: 0xffa018, azure: 0xbdf3ff, mecha: 0xff2233, holy: 0xffd76a }[kind] }),
         glowCore: new THREE.MeshBasicMaterial({ color: spec.flame }),
@@ -2174,20 +2241,24 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
       if (DZ_CHAR_MAT[spec.id]) return DZ_CHAR_MAT[spec.id];
       const std = (c, rough, metal, em, emi) => new THREE.MeshStandardMaterial({
         color: c, roughness: rough === undefined ? 0.55 : rough, metalness: metal === undefined ? 0.35 : metal,
-        emissive: em || 0x000000, emissiveIntensity: emi || 0, envMapIntensity: 0.32 });
+        emissive: em || 0x000000, emissiveIntensity: emi || 0, envMapIntensity: 0.9 });
+      const texKind = spec.shape === 'kaiju_turtle' ? 'shell' : (spec.shape==='fic_phoenix'||spec.shape==='fic_griffin'||spec.shape==='fic_angel') ? 'feather' : (spec.kaiju || spec.shape==='fic_hydra' || spec.shape==='fic_serpent' || spec.shape==='fic_whale') ? 'scale' : (spec.shape==='fic_robot'||spec.shape==='fic_fortress'||spec.shape==='fic_mech3'||spec.shape==='fic_knight') ? 'armor'
+        : (spec.shape === 'hero_armor' || spec.shape === 'hero_giant') ? 'armor' : 'cloth';
+      const mainTex = dzDetailTexture(texKind, spec.col, spec.acc);
+      const subTex = dzDetailTexture(spec.kaiju ? 'scale' : 'cloth', spec.sub, spec.acc);
       const M = {
-        main: std(spec.col, 0.68, 0.12),
-        sub: std(spec.sub, 0.58, 0.28),
+        main: (() => { const m = std(0xffffff, spec.hero?0.42:0.62, spec.shape==='hero_armor'?0.75:0.25); m.map = mainTex; m.bumpMap = mainTex; m.bumpScale = 0.07; return m; })(),
+        sub: (() => { const m = std(0xffffff, 0.5, 0.45); m.map = subTex; m.bumpMap = subTex; m.bumpScale = 0.05; return m; })(),
         dark: std(0x14181f, 0.55, 0.5),
-        skin: std(0xe8b48c, 0.75, 0.0),
+        skin: std(0xf0c09a, 0.62, 0.0),
         white: std(0xf4f6f8, 0.6, 0.1),
-        hair: std(0x101014, 0.85, 0.0),
-        cape: new THREE.MeshStandardMaterial({ color: spec.sub, roughness: 0.95, metalness: 0.0, side: THREE.DoubleSide, envMapIntensity: 0.22 }),
+        hair: std(0x16161e, 0.55, 0.15),
+        cape: new THREE.MeshStandardMaterial({ map: dzDetailTexture('cloth', spec.sub, spec.acc), bumpMap: dzDetailTexture('cloth', spec.sub, spec.acc), bumpScale: 0.04, color: 0xffffff, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide, envMapIntensity: 0.55 }),
         glow: new THREE.MeshBasicMaterial({ color: spec.flame }),
         glowAcc: new THREE.MeshBasicMaterial({ color: spec.acc }),
         eye: new THREE.MeshBasicMaterial({ color: spec.acc }),
         tooth: std(0xf6f1e2, 0.35, 0.05),
-        cloud: new THREE.MeshStandardMaterial({ color: 0xffc94d, emissive: 0xcc7a00, emissiveIntensity: 0.55, roughness: 0.9, metalness: 0.0 })
+        cloud: new THREE.MeshStandardMaterial({ color: 0xffd97a, emissive: 0xdd8800, emissiveIntensity: 0.85, roughness: 0.85, metalness: 0.0, envMapIntensity: 0.7 })
       };
       DZ_CHAR_MAT[spec.id] = M;
       return M;
@@ -2493,6 +2564,412 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
       grp.userData.wingtips = [new THREE.Vector3(-0.9, 0, -2.0), new THREE.Vector3(0.9, 0, -2.0)];
     }
 
+
+    // ===== v1.4.0 コンセプト水準ディテール層 =====
+    function dzDetailTexture(kind, base, acc) {
+      const key = 'detail_' + kind + '_' + base + '_' + acc;
+      if (DZ_TEX[key]) return DZ_TEX[key];
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const x = c.getContext('2d'); const rnd = dzRand(dzHash(key));
+      x.fillStyle = dzCss(base); x.fillRect(0,0,512,512);
+      const grad = x.createLinearGradient(0,0,0,512);
+      grad.addColorStop(0,'rgba(255,255,255,0.20)'); grad.addColorStop(0.5,'rgba(255,255,255,0)');
+      grad.addColorStop(1,'rgba(0,0,0,0.38)'); x.fillStyle = grad; x.fillRect(0,0,512,512);
+      if (kind === 'scale' || kind === 'magma' || kind === 'azure') {
+        for (let row=0; row<16; row++) for (let col=0; col<12; col++) {
+          const cx = col*46 + (row%2)*23, cy = row*34;
+          x.beginPath(); x.arc(cx, cy, 27, Math.PI*0.05, Math.PI*0.95);
+          x.fillStyle = dzShade(base, 0.82 + rnd()*0.36); x.globalAlpha = 0.34; x.fill();
+          x.globalAlpha = 0.55; x.strokeStyle = 'rgba(0,0,0,0.5)'; x.lineWidth = 2.2; x.stroke();
+          x.strokeStyle = 'rgba(255,255,255,0.28)'; x.lineWidth = 1.4;
+          x.beginPath(); x.arc(cx, cy-3, 24, Math.PI*0.15, Math.PI*0.6); x.stroke();
+        }
+        x.globalAlpha = 1;
+        if (kind === 'magma') {
+          x.strokeStyle = '#ff7a1a'; x.shadowColor = '#ff5500'; x.shadowBlur = 12; x.lineWidth = 3.4;
+          for (let i=0;i<34;i++){ let px=rnd()*512, py=rnd()*512; x.beginPath(); x.moveTo(px,py);
+            for(let k=0;k<6;k++){ px+=(rnd()-0.5)*110; py+=(rnd()-0.3)*80; x.lineTo(px,py);} x.stroke(); }
+          x.shadowBlur = 0;
+        }
+        if (kind === 'azure') for (let i=0;i<220;i++){ x.fillStyle=`rgba(210,245,255,${0.3+rnd()*0.65})`;
+          x.beginPath(); x.arc(rnd()*512,rnd()*512,0.8+rnd()*2.4,0,Math.PI*2); x.fill(); }
+      } else if (kind === 'shell') {
+        for (let row=0; row<8; row++) for (let col=0; col<8; col++) {
+          const cx=col*68+(row%2)*34, cy=row*66;
+          x.beginPath();
+          for(let i=0;i<6;i++){ const a=i*Math.PI/3+Math.PI/6; const px=cx+Math.cos(a)*36, py=cy+Math.sin(a)*36; i?x.lineTo(px,py):x.moveTo(px,py);}
+          x.closePath(); x.fillStyle=dzShade(base,0.75+rnd()*0.5); x.globalAlpha=0.75; x.fill();
+          x.globalAlpha=1; x.strokeStyle='rgba(20,14,6,0.8)'; x.lineWidth=5; x.stroke();
+          x.strokeStyle='rgba(255,240,200,0.35)'; x.lineWidth=2; x.stroke();
+        }
+      } else if (kind === 'armor' || kind === 'mecha') {
+        for (let i=0;i<70;i++){ x.fillStyle=dzShade(base,0.7+rnd()*0.65); x.globalAlpha=0.5;
+          x.fillRect(rnd()*480, rnd()*480, 30+rnd()*90, 18+rnd()*60); }
+        x.globalAlpha=1; x.strokeStyle='rgba(0,0,0,0.65)'; x.lineWidth=3;
+        for(let px=0;px<=512;px+=64){x.beginPath();x.moveTo(px,0);x.lineTo(px,512);x.stroke();}
+        for(let py=0;py<=512;py+=52){x.beginPath();x.moveTo(0,py);x.lineTo(512,py);x.stroke();}
+        x.strokeStyle=dzCss(acc,0.95); x.shadowColor=dzCss(acc); x.shadowBlur=9; x.lineWidth=2.6;
+        for(let i=0;i<22;i++){ const px=rnd()*512, py=rnd()*512; x.beginPath(); x.moveTo(px,py);
+          x.lineTo(px+50+rnd()*100,py); x.lineTo(px+50+rnd()*100,py+(rnd()-0.5)*60); x.stroke(); }
+        x.shadowBlur=0;
+        x.fillStyle='rgba(0,0,0,0.6)';
+        for(let px=16;px<512;px+=64) for(let py=13;py<512;py+=52){x.beginPath();x.arc(px,py,3,0,Math.PI*2);x.fill();}
+      } else if (kind === 'feather' || kind === 'holy') {
+        for(let i=0;i<130;i++){ const cx=rnd()*512, cy=rnd()*512, len=44+rnd()*70;
+          x.strokeStyle=dzShade(base,0.82+rnd()*0.3); x.globalAlpha=0.75; x.lineWidth=5+rnd()*6;
+          x.beginPath(); x.moveTo(cx,cy); x.quadraticCurveTo(cx+14,cy+len*0.55,cx+4,cy+len); x.stroke();
+          x.strokeStyle='rgba(196,148,44,0.55)'; x.lineWidth=1.6;
+          x.beginPath(); x.moveTo(cx,cy); x.lineTo(cx+4,cy+len); x.stroke(); }
+        x.globalAlpha=1;
+      } else { // cloth
+        for(let py=0;py<512;py+=5){ x.fillStyle=py%10?'rgba(255,255,255,0.07)':'rgba(0,0,0,0.13)'; x.fillRect(0,py,512,2); }
+        for(let px=0;px<512;px+=5){ x.fillStyle=px%10?'rgba(255,255,255,0.05)':'rgba(0,0,0,0.10)'; x.fillRect(px,0,2,512); }
+        for(let i=0;i<26;i++){ const gx=rnd()*512; const g2=x.createLinearGradient(gx,0,gx+46,0);
+          g2.addColorStop(0,'rgba(0,0,0,0)'); g2.addColorStop(0.5,'rgba(0,0,0,0.22)'); g2.addColorStop(1,'rgba(255,255,255,0.10)');
+          x.fillStyle=g2; x.fillRect(gx,0,46,512); }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+      DZ_TEX[key] = t; return t;
+    }
+    function dzGlowSprite(color, scale, opacity) {
+      const key = 'glowSprite';
+      if (!DZ_TEX[key]) {
+        const c=document.createElement('canvas'); c.width=c.height=128;
+        const x=c.getContext('2d'); const g=x.createRadialGradient(64,64,2,64,64,64);
+        g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(0.35,'rgba(255,255,255,0.45)');
+        g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,128,128);
+        DZ_TEX[key]=new THREE.CanvasTexture(c);
+      }
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: DZ_TEX[key], color, transparent: true,
+        opacity: opacity===undefined?0.55:opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
+      sp.scale.set(scale, scale, 1); return sp;
+    }
+    function dzDetailOverlay(grp, spec, detail) {
+      const hi = detail >= 2;
+      const D = grp.userData.dragon;
+      const glowCol = spec.flame || spec.acc;
+      // オーラ粒子（重点キャラのみ、軽量）
+      if (spec.dragon || spec.kaiju || spec.hero || spec.fictional) {
+        const n = hi ? 56 : 24;
+        const pos = new Float32Array(n*3); const rnd = dzRand(dzHash(spec.id)^0x77);
+        for (let i=0;i<n;i++){ const a=rnd()*Math.PI*2, r=1.5+rnd()*2.6;
+          pos[i*3]=Math.cos(a)*r; pos[i*3+1]=(rnd()-0.5)*2.6; pos[i*3+2]=Math.sin(a)*r*0.8; }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(pos,3));
+        const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: glowCol, size: 0.11,
+          transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+        grp.add(pts); if (D) D.aura = pts;
+        const halo = dzGlowSprite(glowCol, spec.kaiju?6.5:5.2, 0.06); halo.position.set(0,0.2,0.6); grp.add(halo);
+      }
+      if (!hi) return;
+      const M = (spec.dragon && !spec.fictional) ? dzDragonMaterials(spec) : (spec.kaiju||spec.hero||spec.fictional) ? dzCharMaterials(spec) : null;
+      if (!M) return;
+      const plate = (mat,x,y,z,sx,sy,sz,rz) => dzAdd(grp, dzSphere(0.5,'charBall'), mat, x,y,z, 0,0,rz||0, sx,sy,sz);
+      if (spec.shape === 'dragon_magma') {
+        for(let i=0;i<14;i++){ const t=i/13, z=-1.9+t*4.3;
+          [-1,1].forEach(sd=>plate(M.body, sd*(0.62-Math.abs(t-0.4)*0.3), 0.42-Math.abs(t-0.45)*0.5, z, 0.52,0.30,0.72, sd*0.5)); }
+        const crack = new THREE.MeshBasicMaterial({ color: 0xff7a1a });
+        [-1,1].forEach(sd=>{ grp.add(dzTube([[sd*0.55,0.55,-1.7],[sd*0.78,0.15,-0.5],[sd*0.62,-0.25,0.9],[sd*0.40,0.1,2.2]],0.035,crack,16)); });
+      } else if (spec.shape === 'dragon_azure') {
+        for(let i=0;i<12;i++){ const t=i/11; plate(M.mane, 0, 0.62+Math.sin(t*5.2)*0.18, -1.6+t*6.2, 0.34,0.62,0.9,0); }
+        const ring = dzAdd(grp, new THREE.TorusGeometry(0.52,0.035,8,36), new THREE.MeshBasicMaterial({color:0x9fdcff}), 0,-0.13,-4.3, 0.4,0,0);
+        if (D) D.orbRing = ring;
+      } else if (spec.shape === 'dragon_mecha') {
+        [-1,1].forEach(sd=>{ for(let i=0;i<5;i++) dzAdd(grp, new THREE.BoxGeometry(0.10,0.5,0.72), M.body, sd*0.78, 0.28-i*0.06, -1.5+i*0.95, 0,0,sd*0.28); });
+      } else if (spec.shape === 'dragon_holy') {
+        for(let i=0;i<16;i++){ const a=(i/15-0.5)*1.7; plate(M.feather, Math.sin(a)*1.5, 0.75-Math.abs(a)*0.35, 2.4+Math.cos(a)*0.7, 0.34,0.09,1.7, -a*0.5); }
+        const halo2 = dzAdd(grp, new THREE.TorusGeometry(1.05,0.03,8,44), M.gold, 0,1.5,-2.0, 1.15,0,0);
+        if (D) D.halo2 = halo2;
+      } else if (spec.shape === 'kaiju_ray') {
+        // 結晶状の背びれ（大小・発光）
+        const crys = new THREE.MeshStandardMaterial({ color:0x9fdcff, emissive:0x2288ff, emissiveIntensity:0.85, roughness:0.18, metalness:0.1, transparent:true, opacity:0.94 });
+        for(let i=0;i<13;i++){ const t=i/12, z=-2.05+t*5.0, h=0.7+Math.sin(t*Math.PI)*1.25, y=1.05-Math.abs(t-0.45)*0.6;
+          dzAdd(grp, new THREE.ConeGeometry(0.30,h,5), crys, 0, y+h*0.42, z, 0.18,0,0, 1,1,0.42);
+          [-1,1].forEach(sd=>dzAdd(grp, new THREE.ConeGeometry(0.20,h*0.62,5), crys, sd*0.45, y+h*0.2, z+0.12, 0.15,0,sd*-0.5, 1,1,0.42)); }
+        for(let i=0;i<16;i++){ const t=i/15; [-1,1].forEach(sd=>plate(M.main, sd*(0.88-Math.abs(t-0.4)*0.35), 0.55-Math.abs(t-0.45)*0.7, -1.8+t*4.1, 0.58,0.36,0.78, sd*0.55)); }
+        const crack = new THREE.MeshBasicMaterial({ color: 0x54c8ff });
+        [-1,1].forEach(sd=>grp.add(dzTube([[sd*0.7,0.9,-1.8],[sd*1.0,0.2,-0.4],[sd*0.85,-0.5,1.0],[sd*0.5,0.0,2.3]],0.032,crack,16)));
+      } else if (spec.shape === 'kaiju_turtle') {
+        const hexGeo = new THREE.CylinderGeometry(0.52,0.58,0.20,6);
+        const hexPos=[[0,1.62,-0.95],[-0.95,1.42,-0.35],[0.95,1.42,-0.35],[0,1.72,0.35],[-1.08,1.32,0.95],[1.08,1.32,0.95],[0,1.48,1.55],[-0.55,1.55,0.95],[0.55,1.55,0.95]];
+        hexPos.forEach((pp,i)=>dzAdd(grp, hexGeo, i%2?M.sub:M.main, pp[0],pp[1],pp[2], 0.12, i*0.4, pp[0]*-0.22));
+        for(let i=0;i<14;i++){ const a=i/14*Math.PI*2;
+          dzAdd(grp, new THREE.ConeGeometry(0.17,0.55,6), M.sub, Math.cos(a)*1.78, 0.02, 0.15+Math.sin(a)*2.42, Math.sin(a)*0.9, 0, -Math.cos(a)*0.9); }
+      } else if (spec.hero) {
+        // 筋肉・装甲のボリューム追加（飛行姿勢の胴まわり）
+        const sc = spec.shape==='hero_boy'?0.98:(spec.shape==='hero_giant'?1.48:1.28);
+        const y0 = spec.shape==='hero_cloud'?0.55:0;
+        [-1,1].forEach(sd=>{
+          plate(spec.shape==='hero_armor'?M.main:M.main, sd*0.66*sc, y0+0.22*sc, -0.85*sc, 0.62*sc,0.58*sc,0.85*sc, sd*0.3); // 肩
+          plate(M.main, sd*0.40*sc, y0-0.02*sc, 1.35*sc, 0.52*sc,0.5*sc,1.15*sc, sd*0.15); // 太腿
+        });
+        plate(M.main, 0, y0+0.42*sc, -0.55*sc, 1.05*sc,0.5*sc,1.25*sc,0); // 胸
+        if (spec.shape==='hero_armor') {
+          [-1,1].forEach(sd=>{ for(let i=0;i<3;i++)
+            dzAdd(grp, dzFin([[-0.9+i*0.28,0.1],[-0.25+i*0.28,0.62],[0.35+i*0.28,0.12]],0.16,'armorPlate'), i%2?M.sub:M.main, sd*0.86*sc, y0+0.30*sc, -0.55*sc, 0,0,sd*-0.35); });
+          const cg = dzGlowSprite(0xffe9a8, 1.7, 0.75); cg.position.set(0,y0+0.66*sc,-1.0*sc); grp.add(cg);
+        }
+        if (spec.shape==='hero_cape' || spec.shape==='hero_boy') {
+          // マントの波打つ重ね布
+          for(let i=0;i<5;i++){ const w=1.25-i*0.1;
+            const seg = dzMembrane([[-w,0],[w,0],[w*0.82,1.05],[0,0.82],[-w*0.82,1.05]], M.cape);
+            seg.position.set(0, y0+0.48*sc - i*0.05, (-0.35+i*0.78)*sc); seg.rotation.x = Math.sin(i*1.3)*0.16;
+            grp.add(seg); if(D){ D.capeSegs = D.capeSegs||[]; D.capeSegs.push(seg);} }
+        }
+        if (spec.shape==='hero_giant') {
+          const tg = dzGlowSprite(0x38e1ff, 1.35, 0.8); tg.position.set(0,y0+0.66*sc,-1.05*sc); grp.add(tg);
+          [-1,1].forEach(sd=>grp.add(dzTube([[sd*0.15,y0+0.55*sc,-1.15*sc],[sd*0.62,y0+0.30*sc,-0.35*sc],[sd*0.45,y0+0.05*sc,0.75*sc]],0.07*sc,M.sub,12)));
+        }
+        if (spec.shape==='hero_cloud') {
+          for(let i=0;i<14;i++){ const a=i/14*Math.PI*2;
+            plate(M.cloud, Math.cos(a)*1.55, y0-1.95*sc+Math.sin(i*2.1)*0.16, 0.55*sc+Math.sin(a)*1.65, 1.15,0.72,1.05,0); }
+          const og = dzGlowSprite(0x54c8ff, 2.1, 0.85); og.position.set(0,y0+0.06*sc,-2.9*sc); grp.add(og);
+          const ring = dzAdd(grp, new THREE.TorusGeometry(0.62,0.035,8,36), new THREE.MeshBasicMaterial({color:0x9fdcff}), 0,y0+0.06*sc,-2.9*sc, 0.3,0,0);
+          if(D) D.orbRing = ring;
+        }
+        if (spec.shape==='hero_boy') {
+          const bg = dzGlowSprite(0xfacc15, 1.15, 0.7); bg.position.set(0,y0+0.60*sc,-0.95*sc); grp.add(bg);
+        }
+      }
+    }
+
+
+    // ===== v1.4.0 架空キャラ16体（完全オリジナル） =====
+    function buildFictional(grp, spec, Mjet, detail, flames, spinners) {
+      const kind = spec.shape.replace('fic_', '');
+      const M = dzCharMaterials(spec);
+      const D = { kind, wings: [], tailSegs: [], jaw: null, head: null, halo: null, orb: null, cape: null, cloud: null, shell: null, core: null, arms: null, phase: Math.random() * 6.28, jawOpenUntil: 0 };
+      grp.userData.dragon = D;
+      const glow = new THREE.MeshBasicMaterial({ color: spec.flame });
+      const ball = (mat,x,y,z,sx,sy,sz,rz) => dzAdd(grp, dzSphere(0.5,'charBall'), mat, x,y,z, 0,0,rz||0, sx,sy,sz);
+      const cone = (mat,x,y,z,r,h,rx,ry,rz,flat) => dzAdd(grp, new THREE.ConeGeometry(r,h,10), mat, x,y,z, rx||0,ry||0,rz||0, 1,1,flat||1);
+      const bodyLoft = (mat, w, h, len, y) => dzAdd(grp, dzLoft([
+        {z:-len,w:w*0.35,h:h*0.4,y:y||0},{z:-len*0.55,w:w,h:h,y:y||0},{z:0,w:w*1.05,h:h*1.05,y:y||0},
+        {z:len*0.6,w:w*0.8,h:h*0.85,y:y||0},{z:len,w:w*0.3,h:h*0.35,y:y||0}], 20, 0.82), mat);
+      const featherWings = (mat, span, rows, y, z) => {
+        [-1,1].forEach(sd => {
+          const holder = new THREE.Group(); holder.position.set(sd*0.35, y, z); grp.add(holder);
+          for (let r=0;r<rows;r++) for (let i=0;i<6;i++) {
+            const t=i/5, len=span*(0.45+t*0.75)*(1-r*0.16);
+            const f = dzAdd(holder, dzSphere(0.5,'charBall'), r%2?M.sub:mat,
+              sd*(0.4+t*span*0.72), 0.28-r*0.22+t*0.35, 0.25+t*0.9+r*0.28, 0,0,sd*(0.5-t*0.25), len*0.40,0.14,0.85);
+          }
+          D.wings.push({ mesh: holder, side: sd, baseZ: 0 });
+        });
+      };
+      const membraneWings = (mat, span, y, z) => {
+        [-1,1].forEach(sd => {
+          const holder = new THREE.Group(); holder.position.set(sd*0.3, y, z); grp.add(holder);
+          const mem = dzMembrane([[0,-0.7],[span*0.55,-1.05],[span,-0.55],[span*0.82,0.35],[span*0.55,0.15],[span*0.38,0.95],[0.15,0.8]], mat);
+          if (sd<0) mem.scale.x = -1;
+          holder.add(mem);
+          holder.add(dzTube([[0,0.05,-0.6],[sd*span*0.55,0.18,-0.85],[sd*span,0.02,-0.5]],0.055,M.main,10));
+          D.wings.push({ mesh: holder, side: sd, baseZ: 0 });
+        });
+      };
+      const headBeast = (x,y,z,scale,mat) => {
+        const head = new THREE.Group(); head.position.set(x,y,z); head.scale.setScalar(scale); grp.add(head);
+        dzAdd(head, dzLoft([{z:-1.15,w:0.16,h:0.18,y:-0.05},{z:-0.55,w:0.34,h:0.36,y:0.05},{z:0.15,w:0.42,h:0.44,y:0.12},{z:0.7,w:0.3,h:0.34,y:0.05}],16,0.8), mat||M.main);
+        [-1,1].forEach(sd=>{
+          dzAdd(head, dzSphere(0.09,'eyeBall'), glow, sd*0.3,0.28,-0.45);
+          dzAdd(head, new THREE.ConeGeometry(0.09,0.55,8), M.sub, sd*0.28,0.62,0.35, 0.7,0,sd*-0.3);
+          for(let i=0;i<4;i++) dzAdd(head, new THREE.ConeGeometry(0.045,0.24,6), M.tooth, sd*0.2,-0.28,-0.95+i*0.3, Math.PI,0,0);
+        });
+        const jaw = new THREE.Group(); jaw.position.set(0,-0.3,0.25); head.add(jaw);
+        dzAdd(jaw, dzLoft([{z:-1.25,w:0.13,h:0.1,y:0},{z:-0.5,w:0.26,h:0.16,y:0},{z:0.2,w:0.3,h:0.2,y:0}],12,0.85), mat||M.main);
+        if (!D.head) { D.head = head; D.jaw = jaw; }
+        return head;
+      };
+      const humanoid = (sc, y0, mat, subMat) => {
+        const b = new THREE.Group(); b.position.y = y0||0; b.scale.setScalar(sc); grp.add(b);
+        dzAdd(b, dzLoft([{z:-1.25,w:0.42,h:0.34,y:0.1},{z:-0.55,w:0.58,h:0.42,y:0.12},{z:0.25,w:0.44,h:0.36,y:0.05},{z:0.95,w:0.4,h:0.34,y:0},{z:1.55,w:0.26,h:0.26,y:-0.02}],18,0.78), mat||M.main);
+        ball2(b, M.skin, 0,0.18,-1.72, 0.62,0.66,0.7);
+        [-1,1].forEach(sd=>{
+          ball2(b, mat||M.main, sd*0.68,0.1,-0.95, 0.55,0.52,0.8);
+          ball2(b, mat||M.main, sd*0.82,0.02,-0.25, 0.4,0.38,1.15);
+          ball2(b, M.skin, sd*0.85,0,0.42, 0.34,0.32,0.4);
+          ball2(b, subMat||M.sub, sd*0.34,-0.02,1.55, 0.46,0.44,1.25);
+          ball2(b, subMat||M.sub, sd*0.36,-0.06,2.55, 0.38,0.36,1.0);
+        });
+        return b;
+        function ball2(parent,mm,x,y,z,sx,sy,sz){ return dzAdd(parent, dzSphere(0.5,'charBall'), mm, x,y,z, 0,0,0, sx,sy,sz); }
+      };
+      grp.userData.mouth = new THREE.Vector3(0, 0, -2.6);
+      grp.userData.wingtips = [new THREE.Vector3(-3,0,0.4), new THREE.Vector3(3,0,0.4)];
+
+      if (kind === 'phoenix') {
+        bodyLoft(M.main, 0.62, 0.66, 1.9, 0); ball(M.sub,0,-0.25,-0.5,0.9,0.7,1.5);
+        featherWings(M.main, 3.4, 3, 0.35, -0.2);
+        const head = headBeast(0,0.55,-2.05,0.85); cone(M.sub,0,0.35,-3.15,0.16,0.85,-Math.PI/2.3,0,0,0.6);
+        for(let i=0;i<5;i++) cone(glow, (i-2)*0.16, 1.25, -1.75+Math.abs(i-2)*0.12, 0.09, 0.85-Math.abs(i-2)*0.13, 0.5,0,(i-2)*-0.22, 0.4);
+        for(let i=0;i<7;i++){ const sd=i-3;
+          grp.add(dzTube([[sd*0.14,0.05,1.7],[sd*0.4,0.45,3.0],[sd*0.55,0.15,4.5]],0.07,i%2?M.sub:glow,14)); }
+        const cg = dzGlowSprite(0xff9a3c, 3.2, 0.5); cg.position.set(0,0.2,-0.6); grp.add(cg);
+      } else if (kind === 'griffin') {
+        bodyLoft(M.main, 0.78, 0.8, 2.1, 0); ball(M.sub,0,0.45,-1.2,1.25,0.9,1.3);
+        featherWings(M.sub, 3.2, 3, 0.5, 0.1);
+        headBeast(0,0.75,-2.25,0.95,M.sub); cone(M.acc,0,0.55,-3.45,0.2,1.0,-Math.PI/2.2,0,0,0.55);
+        [-1,1].forEach(sd=>{ ball(M.main,sd*0.55,-0.75,-1.1,0.55,0.9,0.7); ball(M.main,sd*0.6,-0.7,1.25,0.65,1.0,0.85); });
+        grp.add(dzTube([[0,0.25,2.0],[0.4,0.8,3.1],[0.1,1.25,3.9]],0.09,M.main,12));
+        ball(glow,0.1,1.3,3.95,0.42,0.42,0.42);
+      } else if (kind === 'hydra') {
+        bodyLoft(M.main, 1.05, 0.95, 2.2, -0.1);
+        [-1,0,1].forEach((sd,i)=>{
+          grp.add(dzTube([[sd*0.55,0.45,-1.5],[sd*0.95,1.25,-2.2],[sd*0.8,1.55,-3.15]],0.3-i*0.03,M.main,14));
+          headBeast(sd*0.8,1.6,-3.55,0.9);
+          for(let k=0;k<4;k++) cone(M.sub, sd*0.85, 1.15+k*0.18, -2.35-k*0.22, 0.14,0.55,0.4,0,sd*-0.3,0.4);
+        });
+        membraneWings(M.cape, 2.9, 0.55, 0.3);
+        for(let i=0;i<7;i++){ const seg=ball(M.main,0,0.05,2.0+i*0.62,1.15-i*0.13,0.95-i*0.1,0.85);
+          D.tailSegs.push({mesh:seg,baseX:0,baseY:0.05,i:i+1}); }
+        grp.userData.mouth = new THREE.Vector3(0,1.55,-4.6);
+      } else if (kind === 'whale') {
+        bodyLoft(M.main, 1.45, 1.25, 3.1, 0); ball(M.sub,0,-0.65,-0.6,2.1,1.15,4.4);
+        headBeast(0,0.25,-3.35,1.25);
+        [-1,1].forEach(sd=>{
+          const fin = dzMembrane([[0,-0.4],[1.9,-0.9],[2.6,0.25],[1.1,0.75],[0.1,0.55]], M.cape);
+          fin.position.set(sd*1.15,-0.45,-0.7); if(sd<0)fin.scale.x=-1; grp.add(fin);
+          dzAdd(grp, dzSphere(0.13,'eyeBall'), glow, sd*1.05,0.35,-3.5);
+        });
+        const fluke = dzMembrane([[-2.2,0.7],[-0.5,0.05],[0,0.55],[0.5,0.05],[2.2,0.7],[1.7,1.5],[0,1.05],[-1.7,1.5]], M.cape);
+        fluke.position.set(0,0.15,3.0); grp.add(fluke);
+        for(let i=0;i<6;i++) ball(glow,(i%2?0.5:-0.5),1.15,-2.2+i*0.85,0.22,0.22,0.22);
+        const cg = dzGlowSprite(0x93c5fd, 4.2, 0.35); cg.position.set(0,0.8,-2.6); grp.add(cg);
+        grp.userData.mouth = new THREE.Vector3(0,0.1,-4.8);
+      } else if (kind === 'mech3') {
+        bodyLoft(M.main, 1.25, 1.05, 2.3, 0);
+        [-1,0,1].forEach(sd=>{
+          grp.add(dzTube([[sd*0.7,0.5,-1.6],[sd*1.0,1.15,-2.4],[sd*0.9,1.3,-3.2]],0.34,M.sub,12));
+          headBeast(sd*0.9,1.35,-3.6,1.0,M.main);
+          dzAdd(grp, new THREE.CylinderGeometry(0.13,0.16,1.5,12), M.dark, sd*0.9,0.75,-3.9, Math.PI/2,0,0);
+          dzAdd(grp, dzSphere(0.16,'eyeBall'), glow, sd*0.9,0.75,-4.65);
+        });
+        [-1,1].forEach(sd=>{ ball(M.main,sd*0.95,-0.85,-1.0,0.8,1.25,0.9); ball(M.main,sd*1.0,-0.8,1.35,0.9,1.35,1.0);
+          dzAdd(grp, new THREE.BoxGeometry(0.22,0.9,1.7), M.sub, sd*1.32,0.45,0.2, 0,0,sd*0.2); });
+        for(let i=0;i<8;i++) cone(M.sub,0,1.18,-1.7+i*0.55,0.2,0.65,0.3,0,0,0.45);
+        grp.userData.mouth = new THREE.Vector3(0,1.3,-4.8);
+      } else if (kind === 'golem') {
+        ball(M.main,0,0.25,0,2.5,2.3,2.9); ball(M.sub,0,0.85,-0.7,1.9,1.5,1.9);
+        headBeast(0,1.15,-1.95,1.05,M.sub);
+        [-1,1].forEach(sd=>{
+          ball(M.main,sd*1.55,0.55,-0.55,1.15,1.3,1.25);
+          ball(M.sub,sd*1.85,-0.65,-0.95,0.95,1.7,0.95);
+          ball(M.main,sd*1.8,-1.75,-1.15,1.15,0.85,1.25);
+          ball(M.main,sd*0.75,-1.35,1.15,1.0,1.5,1.1);
+          grp.add(dzTube([[sd*0.5,1.15,-1.2],[sd*1.05,0.45,-0.2],[sd*0.8,-0.35,0.9]],0.05,glow,12));
+        });
+        for(let i=0;i<9;i++) cone(i%2?M.sub:M.main,(i%3-1)*0.75,1.65,-0.9+Math.floor(i/3)*0.85,0.34,1.05,0.25,0,(i%3-1)*-0.3,0.8);
+        const cg = dzGlowSprite(0xff7a1a, 3.0, 0.5); cg.position.set(0,0.3,-1.2); grp.add(cg);
+        grp.userData.mouth = new THREE.Vector3(0,1.0,-3.2);
+      } else if (kind === 'serpent') {
+        for(let i=0;i<13;i++){ const t=i/12, z=-2.3+t*6.4, x=Math.sin(t*5.4)*0.55;
+          const seg=ball(M.main,x,Math.cos(t*5.4)*0.22,z,1.25-t*0.75,1.1-t*0.62,0.95);
+          D.tailSegs.push({mesh:seg,baseX:x,baseY:Math.cos(t*5.4)*0.22,i:i+1});
+          if(i%2===0) cone(M.sub,x,0.62-t*0.3,z,0.16,0.6,0.35,0,0,0.4); }
+        headBeast(0,0.35,-3.15,1.05);
+        membraneWings(M.cape, 3.1, 0.55, -0.9);
+        grp.userData.mouth = new THREE.Vector3(0,0.25,-4.4);
+      } else if (kind === 'crystal') {
+        const b = humanoid(1.55, 0, M.main, M.sub);
+        for(let i=0;i<11;i++){ const a=i/11*Math.PI*2;
+          cone(M.main, Math.cos(a)*1.15, 1.15, -0.55+Math.sin(a)*1.15, 0.3,1.5, Math.sin(a)*0.55,0,-Math.cos(a)*0.55, 0.7); }
+        const core = ball(glow,0,0.75,-1.55,0.72,0.72,0.45); D.core = core;
+        const cg = dzGlowSprite(0x67e8f9, 3.0, 0.55); cg.position.set(0,0.75,-1.7); grp.add(cg);
+        grp.userData.mouth = new THREE.Vector3(0,0.75,-2.6);
+      } else if (kind === 'ninja') {
+        const b = humanoid(1.22, 0, M.main, M.dark);
+        ball(M.sub,0,0.42,-2.05,0.78,0.34,0.72);
+        [-1,1].forEach(sd=>grp.add(dzTube([[sd*0.22,0.35,-1.75],[sd*0.75,0.65,-0.7],[sd*0.55,0.4,0.65]],0.09,M.sub,12)));
+        dzAdd(grp, new THREE.BoxGeometry(0.07,0.16,2.5), M.white, 1.15,0.25,-0.9, 0,0.35,0);
+        dzAdd(grp, new THREE.CylinderGeometry(0.07,0.07,0.65,10), M.dark, 0.95,0.25,0.35, Math.PI/2.4,0,0);
+        const orb = ball(glow,-1.05,0.1,-0.55,0.5,0.5,0.5); D.orb = orb;
+        grp.userData.mouth = new THREE.Vector3(-1.05,0.1,-1.2);
+      } else if (kind === 'witch') {
+        const b = humanoid(1.18, 0.25, M.main, M.main);
+        cone(M.main,0,0.85,-2.05,0.72,1.35,0.35,0,0.18,1);
+        dzAdd(grp, new THREE.CylinderGeometry(0.78,0.84,0.09,24), M.main, 0,0.52,-2.0, 0.18,0,0.1);
+        ball(glow,0,1.55,-1.72,0.3,0.3,0.3);
+        grp.add(dzTube([[0.55,-0.55,-1.9],[0.62,-0.62,0.2],[0.58,-0.55,2.2]],0.075,M.dark,10));
+        for(let i=0;i<7;i++) cone(M.sub,0.58+(i-3)*0.11,-0.55,2.85,0.1,1.15,Math.PI/2.15,0,(i-3)*0.12,0.5);
+        const orb = ball(glow,-1.05,0.35,-1.15,0.62,0.62,0.62); D.orb = orb;
+        const cg = dzGlowSprite(0xc084fc, 2.2, 0.6); cg.position.set(-1.05,0.35,-1.3); grp.add(cg);
+        grp.userData.mouth = new THREE.Vector3(-1.05,0.35,-1.9);
+      } else if (kind === 'knight') {
+        const b = humanoid(1.3, 0, M.main, M.sub);
+        ball(M.sub,0,0.55,-1.15,1.25,0.62,1.15);
+        cone(M.main,0,0.72,-2.25,0.34,0.95,-0.5,0,0,0.75);
+        membraneWings(M.cape, 2.7, 0.55, -0.35);
+        dzAdd(grp, new THREE.CylinderGeometry(0.045,0.045,4.4,10), M.white, 1.15,0.3,-1.5, Math.PI/2,0,0);
+        cone(M.sub,1.15,0.3,-3.95,0.17,0.85,-Math.PI/2,0,0,0.6);
+        dzAdd(grp, dzFin([[-0.75,0.65],[0.75,0.65],[0.55,-0.75],[0,-1.05],[-0.55,-0.75]],0.12,'knightShield'), M.sub, -1.05,0.25,-0.85, 0,Math.PI/2,0);
+        const cg = dzGlowSprite(0xffd76a, 1.8, 0.55); cg.position.set(0,0.55,-1.45); grp.add(cg);
+        grp.userData.mouth = new THREE.Vector3(1.15,0.3,-4.2);
+      } else if (kind === 'fighter') {
+        const b = humanoid(1.34, 0, M.main, M.sub);
+        ball(M.skin,0,0.48,-1.35,1.35,0.72,1.05);
+        dzAdd(grp, new THREE.TorusGeometry(0.42,0.09,8,24), M.sub, 0,0.48,-2.3, 0.25,0,0);
+        [-1,1].forEach(sd=>{
+          grp.add(dzTube([[sd*0.3,0.48,-2.15],[sd*0.85,0.8,-1.1],[sd*0.65,0.55,0.1]],0.08,M.sub,12));
+          const fist = ball(glow,sd*1.18,0.05,-0.75,0.62,0.62,0.62);
+          const cg = dzGlowSprite(0xfacc15, 1.7, 0.65); cg.position.set(sd*1.18,0.05,-0.9); grp.add(cg);
+        });
+        grp.userData.mouth = new THREE.Vector3(0,0.05,-2.2);
+      } else if (kind === 'robot') {
+        bodyLoft(M.main, 0.72, 0.66, 2.5, 0.1);
+        dzAdd(grp, dzWing([[-3.1,0.55],[-0.55,-0.55],[0.55,-0.55],[3.1,0.55],[2.75,1.15],[-2.75,1.15]],0.11,'ficRobotWing'), M.sub, 0,0.28,0.25);
+        ball(M.white,0,0.62,-2.15,0.72,0.62,0.8);
+        dzAdd(grp, new THREE.BoxGeometry(0.62,0.14,0.1), glow, 0,0.68,-2.52);
+        cone(M.sub,0,1.12,-2.15,0.14,0.75,0.3,0,0,0.4);
+        [-1,1].forEach(sd=>{
+          ball(M.main,sd*1.05,0.25,-0.75,0.62,0.62,0.95);
+          ball(M.sub,sd*1.25,0.05,0.35,0.48,0.48,1.35);
+          dzAdd(grp, new THREE.CylinderGeometry(0.14,0.17,1.45,12), M.dark, sd*1.25,0.05,-0.75, Math.PI/2,0,0);
+          ball(glow,sd*1.25,0.05,-1.5,0.34,0.34,0.34);
+          ball(M.main,sd*0.48,-0.35,1.85,0.55,0.55,1.5);
+          cone(glow,sd*0.48,-0.35,3.05,0.26,0.95,Math.PI/2,0,0,1);
+        });
+        grp.userData.mouth = new THREE.Vector3(0,0.1,-3.0);
+      } else if (kind === 'fortress') {
+        ball(M.main,0,0,0,2.5,2.5,2.5);
+        const core = ball(glow,0,0,-1.35,1.05,1.05,0.7); D.core = core;
+        [0,1,2].forEach(i=>{
+          const ring = dzAdd(grp, new THREE.TorusGeometry(2.15-i*0.28,0.13,10,44), i%2?M.sub:M.main, 0,0,0, i*1.05,i*0.7,0);
+          if(i===0) D.halo = ring;
+        });
+        for(let i=0;i<8;i++){ const a=i/8*Math.PI*2;
+          dzAdd(grp, new THREE.CylinderGeometry(0.13,0.17,0.95,10), M.dark, Math.cos(a)*1.55,Math.sin(a)*1.55,-0.75, Math.PI/2,0,0);
+          ball(glow,Math.cos(a)*1.55,Math.sin(a)*1.55,-1.28,0.26,0.26,0.26); }
+        const cg = dzGlowSprite(0x38e1ff, 3.6, 0.5); cg.position.set(0,0,-1.6); grp.add(cg);
+        grp.userData.mouth = new THREE.Vector3(0,0,-2.4);
+      } else if (kind === 'angel') {
+        bodyLoft(M.main, 0.5, 0.52, 1.65, 0);
+        ball(M.sub,0,0.42,-1.55,0.72,0.66,0.78);
+        dzAdd(grp, new THREE.BoxGeometry(0.55,0.12,0.1), glow, 0,0.48,-1.95);
+        featherWings(M.main, 3.5, 3, 0.45, -0.35);
+        const halo = dzAdd(grp, new THREE.TorusGeometry(0.62,0.045,8,36), M.sub, 0,1.18,-1.55, 1.25,0,0); D.halo = halo;
+        [-1,1].forEach(sd=>{ ball(M.main,sd*0.62,0.05,-0.55,0.42,0.42,1.05); ball(glow,sd*0.68,0,-1.2,0.36,0.36,0.36); });
+        cone(glow,0,-0.05,2.15,0.3,1.15,Math.PI/2,0,0,1);
+        grp.userData.mouth = new THREE.Vector3(0,0.35,-2.6);
+      } else if (kind === 'airship') {
+        dzAdd(grp, dzLoft([{z:-3.2,w:0.25,h:0.3,y:0.75},{z:-2.0,w:1.05,h:1.05,y:0.85},{z:0,w:1.25,h:1.2,y:0.9},{z:2.0,w:1.0,h:1.0,y:0.85},{z:3.2,w:0.3,h:0.38,y:0.8}],22,0.95), M.sub);
+        [-1.8,-0.6,0.6,1.8].forEach(z=>dzAdd(grp, new THREE.TorusGeometry(1.16-Math.abs(z)*0.13,0.045,8,36), M.main, 0,0.88,z));
+        dzAdd(grp, dzLoft([{z:-1.9,w:0.42,h:0.4,y:-0.75},{z:-0.8,w:0.62,h:0.55,y:-0.85},{z:0.8,w:0.6,h:0.52,y:-0.85},{z:1.9,w:0.38,h:0.36,y:-0.72}],16,0.75), M.main);
+        for(let i=0;i<6;i++) ball(glow,(i%2?0.58:-0.58),-0.72,-1.35+Math.floor(i/2)*1.15,0.2,0.2,0.2);
+        [-1,1].forEach(sd=>{
+          dzAdd(grp, dzWing([[0,-0.25],[sd*1.7,0.35],[sd*1.85,0.95],[0,0.75]],0.09,'ficShipFin'+sd), M.main, 0,0.75,2.55);
+          const prop = new THREE.Group(); prop.position.set(sd*1.05,-0.55,1.95); grp.add(prop);
+          for(let i=0;i<3;i++){ const bl=dzAdd(prop, dzSphere(0.5,'charBall'), M.dark, 0,0.55,0, 0,0,0, 0.22,1.05,0.08);
+            const holder=new THREE.Group(); }
+          prop.children.forEach((c,i)=>{ const a=i/3*Math.PI*2; c.position.set(Math.cos(a)*0.55,Math.sin(a)*0.55,0); c.rotation.z=a+Math.PI/2; });
+          if (spinners) spinners.push({ mesh: prop, axis: 'z', speed: 22 });
+          cone(glow,sd*0.45,-0.85,2.55,0.22,0.8,Math.PI/2,0,0,1);
+        });
+        dzAdd(grp, dzFin([[2.45,0.75],[3.35,1.95],[3.7,1.9],[3.35,0.75]],0.09,'ficShipTail'), M.main);
+        grp.userData.mouth = new THREE.Vector3(0,-0.7,-2.7);
+      }
+    }
+
     // 銀河スターファイター系（各機のシルエットを作り分け）
     function buildStarfighter(grp, spec, M, detail, flames, spinners) {
       const s = spec.shape, hi = detail >= 2, radial = hi ? 18 : 12;
@@ -2667,14 +3144,14 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
         this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
         this.renderer.setSize(window.innerWidth, window.innerHeight);
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 1.12;
+        this.renderer.toneMappingExposure = 1.08;
         this.renderer.outputEncoding = THREE.sRGBEncoding;
         document.getElementById('canvas-wrap').appendChild(this.renderer.domElement);
 
-        this.scene.add(new THREE.HemisphereLight(0xa8cdf5, 0x24304d, 0.95));
-        const d1 = new THREE.DirectionalLight(0xffe9c4, 1.85); d1.position.set(150, 95, -430); this.scene.add(d1);
-        const d2 = new THREE.DirectionalLight(0x7dd3fc, 0.85); d2.position.set(-190, 70, 190); this.scene.add(d2);
-        const rim = new THREE.DirectionalLight(0xfda4af, 0.55); rim.position.set(60, -40, 260); this.scene.add(rim);
+        this.scene.add(new THREE.HemisphereLight(0xbcd9ff, 0x2a3350, 1.05));
+        const d1 = new THREE.DirectionalLight(0xffe2b0, 2.25); d1.position.set(150, 95, -430); this.scene.add(d1);
+        const d2 = new THREE.DirectionalLight(0x7dd3fc, 1.05); d2.position.set(-190, 70, 190); this.scene.add(d2);
+        const rim = new THREE.DirectionalLight(0xffb37d, 0.95); rim.position.set(60, -40, 260); this.scene.add(rim);
         this.sunLight = d1;
       }
 
@@ -3072,6 +3549,7 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
         this.skyUniforms.uHigh.value.set(...th.high);
         this.seaUniforms.uDeep.value.set(...th.seaDeep);
         this.seaUniforms.uBright.value.set(...th.seaBright);
+        this.sceneIdx = mIdx % 8; this.sceneTimer = 0; this.sceneName = this.dzScenes()[this.sceneIdx].name;
       }
 
       makeCircleTex(c1, c2) {
@@ -3490,7 +3968,7 @@ this.score = 0; this.kills = 0; this.squadCount = 1;
         this.spCds = [0, 0, 0, 0];
         this.timeScale = 1.0; this.timeStopTimer = 0; this.domainTimer = 0; this.overdriveTimer = 0;
         this.enemySpawnTimer = 0.8 * this.difficulty.spawnInterval; this.gateSpawnTimer = 2.4; this.fireTimer = 0; this.wingFireTimer = 0;
-        this.legendBossQueue = [m.kaijuBoss, m.dragonBoss].filter(Boolean); this.dragonBossId = this.legendBossQueue[0] || null; this.dragonBossSpawned = false; this.holyRegenTimer = 12;
+        this.legendBossQueue = [m.kaijuBoss, m.dragonBoss, m.extraBoss].filter(Boolean); this.dragonBossId = this.legendBossQueue[0] || null; this.dragonBossSpawned = false; this.holyRegenTimer = 12;
 
          this.rebuildPlayerMesh();
 this.syncWingmen(1);
@@ -3853,9 +4331,133 @@ setTimeout(() => this.showRadio(`${allyU.callsign} 2番機`, 'なんだ今の光
         this.updateHud();
       }
 
+
+      // ===== v1.4.0 シーン／ド派手演出／ドラマ =====
+      dzScenes() {
+        return [
+          { name:'夕焼け雲海', horizon:[1.0,0.52,0.30], mid:[0.30,0.42,0.70], high:[0.18,0.12,0.38], seaDeep:[0.06,0.16,0.32], seaBright:[0.95,0.50,0.24] },
+          { name:'夜間都市上空', horizon:[0.20,0.28,0.55], mid:[0.06,0.12,0.34], high:[0.02,0.03,0.14], seaDeep:[0.02,0.05,0.14], seaBright:[0.35,0.65,1.0] },
+          { name:'雷雲接近', horizon:[0.55,0.58,0.72], mid:[0.16,0.20,0.38], high:[0.05,0.06,0.16], seaDeep:[0.05,0.10,0.20], seaBright:[0.75,0.85,1.0] },
+          { name:'雪山峡谷', horizon:[0.92,0.96,1.0], mid:[0.45,0.68,0.92], high:[0.20,0.36,0.70], seaDeep:[0.35,0.55,0.78], seaBright:[1.0,1.0,1.0] },
+          { name:'火山地帯', horizon:[1.0,0.36,0.16], mid:[0.42,0.16,0.20], high:[0.14,0.06,0.14], seaDeep:[0.16,0.05,0.05], seaBright:[1.0,0.42,0.12] },
+          { name:'浮遊大陸', horizon:[0.75,0.95,0.85], mid:[0.18,0.66,0.72], high:[0.16,0.30,0.62], seaDeep:[0.04,0.32,0.40], seaBright:[0.45,0.98,0.82] },
+          { name:'宇宙空間・衛星軌道', horizon:[0.16,0.24,0.52], mid:[0.04,0.07,0.24], high:[0.01,0.01,0.07], seaDeep:[0.02,0.04,0.12], seaBright:[0.55,0.78,1.0] },
+          { name:'古代遺跡上空', horizon:[0.98,0.78,0.45], mid:[0.52,0.44,0.34], high:[0.24,0.22,0.42], seaDeep:[0.22,0.20,0.14], seaBright:[0.98,0.82,0.48] }
+        ];
+      }
+      applyScene(idx, announce) {
+        const scenes = this.dzScenes();
+        this.sceneIdx = ((idx % scenes.length) + scenes.length) % scenes.length;
+        const sc = scenes[this.sceneIdx];
+        this.skyUniforms.uHorizon.value.set(...sc.horizon);
+        this.skyUniforms.uMid.value.set(...sc.mid);
+        this.skyUniforms.uHigh.value.set(...sc.high);
+        this.seaUniforms.uDeep.value.set(...sc.seaDeep);
+        this.seaUniforms.uBright.value.set(...sc.seaBright);
+        this.sceneName = sc.name;
+        if (announce) {
+          const el = document.getElementById('scene-banner');
+          el.textContent = '— ' + sc.name + ' —'; el.classList.add('show');
+          clearTimeout(this._sceneTimer); this._sceneTimer = setTimeout(() => el.classList.remove('show'), 2600);
+        }
+      }
+      impactFlash(strength) {
+        const el = document.getElementById('impact-flash');
+        el.style.transition = 'none'; el.style.opacity = String(Math.min(0.95, strength || 0.7));
+        requestAnimationFrame(() => { el.style.transition = 'opacity 0.45s ease-out'; el.style.opacity = '0'; });
+      }
+      registerCombo() {
+        const now = this.elapsed;
+        this.comboCount = (now - (this.comboAt || -99) < 4.5) ? (this.comboCount || 0) + 1 : 1;
+        this.comboAt = now;
+        if (this.comboCount >= 2) {
+          const el = document.getElementById('combo-popup');
+          el.querySelector('.combo-num').textContent = this.comboCount;
+          el.querySelector('.combo-label').textContent = this.comboCount >= 8 ? 'LEGENDARY CHAIN!!' : this.comboCount >= 5 ? 'RAMPAGE!' : 'CHAIN DOWN!';
+          el.classList.add('show');
+          clearTimeout(this._comboTimer); this._comboTimer = setTimeout(() => el.classList.remove('show'), 1500);
+          this.addScore(this.comboCount * 25);
+        }
+        // ヒットストップ（短い時間の静止で撃墜の重みを出す）
+        this.timeScale = 0.12;
+        clearTimeout(this._hitStopTimer);
+        this._hitStopTimer = setTimeout(() => { if (this.state === 'playing' && !this.slowmoCam) this.timeScale = 1.0; }, 70);
+        this.shake = Math.max(this.shake, 0.35);
+      }
+      startDrama(bossName, wasDragon, onDone) {
+        const m = MISSIONS[this.saves.current.selectedMission];
+        const ally = this.getNation(this.saves.current.allyId);
+        const enemy = this.getNation(this.saves.current.enemyId);
+        const next = MISSIONS[this.saves.current.selectedMission + 1];
+        const evoNext = Math.min(5, this.evoStage() + 1);
+        const lines = [
+          { sp: bossName, tx: wasDragon ? 'ぐ……おおお……！　この空は……まだ、終わらぬ……！' : '見事だ……この空を、託す……！', enemy: true },
+          { sp: 'AWACS スカイアイ', tx: `${ally.callsign}、敵性反応の消滅を確認。……よくやった。本当に、よくやった。` },
+          { sp: `${ally.callsign} 2番機`, tx: 'やった……！　見えたか今の光！　お前となら、どこまでも飛べる気がする！' },
+          { sp: 'ナビゲーター', tx: `機体に新たな力が宿っています。進化 Lv.${evoNext} への覚醒を確認——武器が、応えています。` },
+          next
+            ? { sp: 'AWACS スカイアイ', tx: `だが喜ぶのはまだ早い。次は『${next.name}』——${enemy.short}の主力が待ち構えている。覚悟を決めろ、${ally.callsign}。` }
+            : { sp: 'AWACS スカイアイ', tx: '全空域、静寂。……蒼穹に朝日が戻る。帰還せよ、英雄。みんなが待っている。' }
+        ];
+        this.drama = { lines, i: 0, onDone, t: 0 };
+        this.state = 'drama';
+        this.sound.setMode('title');
+        document.body.classList.add('letterbox');
+        document.getElementById('drama-box').classList.add('show');
+        document.getElementById('drama-skip').classList.remove('hidden');
+        document.getElementById('hud').classList.add('hidden');
+        this.showDramaLine();
+        const box = document.getElementById('drama-box');
+        box.onclick = () => this.advanceDrama();
+        document.getElementById('drama-skip').onclick = (e) => { e.stopPropagation(); this.endDrama(); };
+      }
+      showDramaLine() {
+        const d = this.drama; if (!d) return;
+        const line = d.lines[d.i];
+        document.getElementById('drama-speaker').textContent = line.sp;
+        document.getElementById('drama-speaker').style.color = line.enemy ? '#fda4af' : '#7dd3fc';
+        document.getElementById('drama-text').textContent = line.tx;
+        document.getElementById('drama-next').textContent = d.i >= d.lines.length - 1 ? 'タップで戦果へ ▶' : 'タップで次へ ▶';
+        if (this.navigator && this.navigator.speak) this.navigator.speak(line.tx);
+        d.t = 0;
+      }
+      advanceDrama() {
+        const d = this.drama; if (!d) return;
+        d.i++;
+        if (d.i >= d.lines.length) this.endDrama(); else this.showDramaLine();
+      }
+      endDrama() {
+        const d = this.drama; this.drama = null;
+        document.body.classList.remove('letterbox');
+        document.getElementById('drama-box').classList.remove('show');
+        document.getElementById('drama-skip').classList.add('hidden');
+        this.timeScale = 1.0; this.slowmoCam = 0;
+        if (d && d.onDone) d.onDone();
+      }
+      updateDrama(rawDt) {
+        const d = this.drama; if (!d) return;
+        d.t += rawDt;
+        if (d.t > 4.2) this.advanceDrama();
+        const t = this.elapsed;
+        this.player.position.set(Math.sin(t * 0.4) * 4, 3 + Math.sin(t * 0.7) * 1.2, -6);
+        this.player.rotation.y = Math.sin(t * 0.35) * 0.7;
+        this.player.rotation.z = Math.sin(t * 0.5) * 0.18;
+        this.updateWingmen(rawDt);
+        const ang = t * 0.22;
+        const dist = 17 - Math.min(6, d.t * 1.2);
+        this.camera.position.set(Math.sin(ang) * dist, 6.5 + Math.sin(t * 0.3) * 2.2, -6 + Math.cos(ang) * dist);
+        this.camera.lookAt(this.player.position.x, this.player.position.y + 0.6, -14);
+        if (Math.random() < 0.10 * this.particleScale) {
+          this.spawnExplosion(new THREE.Vector3((Math.random()-0.5)*46, 6+Math.random()*16, -55-Math.random()*40),
+            [0xffd76a,0x7dd3fc,0xfb7185,0x6ee7b7][Math.floor(Math.random()*4)], 8, 1.6);
+        }
+      }
+
       defeatBoss() {
         if (!this.boss) return;
         const wasDragon = !!this.boss.isDragon;
+        const bossName = document.getElementById('boss-name').textContent || '伝説の存在';
+        this.impactFlash(0.95); this.shake = Math.max(this.shake, 1.2);
         const bossFlame = this.boss.flameColor || 0xf43f5e;
         this.spawnExplosion(this.boss.mesh.position, bossFlame, 34, 4.2);
         this.sound.playSe('bigexp');
@@ -3876,15 +4478,21 @@ if (wasDragon) {
 const nextDragon = (this.legendBossQueue && this.legendBossQueue[0]) || null;
 setTimeout(() => {
   this.timeScale = 1.0; this.slowmoCam = 0;
-  if (nextDragon && this.state === 'playing') this.spawnDragonBoss(nextDragon);
-  else this.finishMission(true);
+  if (nextDragon && this.state === 'playing') {
+    this.showRadio('AWACS スカイアイ', 'まだ終わりじゃない——次の伝説反応、接近中！', false);
+    this.applyScene((this.sceneIdx || 0) + 3, true);
+    this.spawnDragonBoss(nextDragon);
+  } else if (this.state === 'playing') {
+    this.startDrama(bossName, wasDragon, () => this.finishMission(true));
+  }
 }, 1700);
       }
 
       killEnemy(idx) {
         const e = this.enemies[idx];
-        this.spawnExplosion(e.mesh.position, 0xfb923c, 10, 1.1);
+        this.spawnExplosion(e.mesh.position, 0xfb923c, 16, 1.35);
         this.sound.playSe('exp');
+        this.registerCombo();
         this.addScore(150); this.kills++;
 if ((this.kills === 5 || this.kills === 12) &&!this.radioFlags['k' + this.kills]) {
 this.radioFlags['k' + this.kills] = true;
@@ -4121,6 +4729,17 @@ if (isFinale) document.getElementById('res-title').textContent = '蒼穹の決�
         ring.position.copy(pos);
         this.scene.add(ring);
         this.fxMeshes.push({ mesh: ring, vel: new THREE.Vector3(0, 0, 8), life: 0.5, grow: 30 * scale, fade: true, flat: true });
+        // 縦の衝撃波リング＋白熱コア（多層爆発）
+        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1, 0.07, 8, 40),
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+        ring2.position.copy(pos); ring2.rotation.y = Math.PI / 2.4;
+        this.scene.add(ring2);
+        this.fxMeshes.push({ mesh: ring2, vel: new THREE.Vector3(0, 0, 8), life: 0.62, grow: 24 * scale, fade: true, flat: true });
+        const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._fireTex, color: 0xffffff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
+        core.position.copy(pos); core.scale.setScalar(1.8 * scale);
+        this.scene.add(core);
+        this.fxMeshes.push({ mesh: core, vel: new THREE.Vector3(0, 1, 7), life: 0.30, grow: 34 * scale, fade: true });
+        if (scale >= 2.2) this.impactFlash(Math.min(0.85, 0.3 + scale * 0.11));
       }
 
       findTarget(rand = false) {
@@ -4223,6 +4842,10 @@ mesh.userData.sfoils.forEach(sf => { sf.mesh.rotation.z = sf.sign * (0.06 + open
           if (D.core) { const cp = 1 + Math.sin(t * 5.0) * 0.18; D.core.scale.set(cp, cp, cp * 0.55); }
           if (D.arms) D.arms.forEach((a, ai) => { a.rotation.x = a.userData.baseRx + Math.sin(t * 2.7 + ai * 1.9) * 0.10; });
           if (D.orb) { const p = 1 + Math.sin(t * 4.2) * 0.16; D.orb.scale.setScalar(p); }
+          if (D.aura) { D.aura.rotation.y += dt * 0.9; D.aura.position.y = Math.sin(t*2.2)*0.12; }
+          if (D.orbRing) { D.orbRing.rotation.z += dt * 2.6; D.orbRing.rotation.x = 0.3 + Math.sin(t*3.0)*0.25; }
+          if (D.halo2) { D.halo2.rotation.z -= dt * 1.1; }
+          if (D.capeSegs) D.capeSegs.forEach((seg, i) => { seg.rotation.x = Math.sin(t*3.4 - i*0.85) * 0.20; seg.position.y += Math.sin(t*3.4 - i*0.85) * 0.0016; });
         }
         if (mesh.userData.evoRing) mesh.userData.evoRing.rotation.z += dt * 2.4;
         if (mesh.userData.evoRing2) mesh.userData.evoRing2.rotation.z -= dt * 1.7;
@@ -4282,12 +4905,14 @@ else fl.scale.set(flick, flick, boost * (0.92 + Math.sin(this.elapsed * 31 + i) 
           this.camera.position.set(Math.sin(t * 0.25) * 20, 10, 26);
           this.camera.lookAt(0, 4, -40);
         } else if (this.state === 'hangar') {
-          this.player.position.set(0, 0.5, 0);
-          this.player.rotation.y += rawDt * 0.55;
-          this.player.rotation.z = Math.sin(this.elapsed) * 0.08;
-          const _hs = this.getAircraftSpec(this.saves.current.aircraftId); const hangarDist = _hs.dragon ? 14.5 : (_hs.kaiju ? 16.0 : (_hs.hero ? 11.8 : 9.6));
-          this.camera.position.set(0, 3.1, hangarDist);
-          this.camera.lookAt(0, 0.5, 0);
+          this.player.position.set(0, 0.5 + Math.sin(this.elapsed*1.4)*0.14, 0);
+          this.player.rotation.y = Math.sin(this.elapsed * 0.42) * 0.62;
+          this.player.rotation.x = Math.sin(this.elapsed * 0.31) * 0.05;
+          this.player.rotation.z = Math.sin(this.elapsed) * 0.05;
+          const _hs = this.getAircraftSpec(this.saves.current.aircraftId);
+          const hangarDist = (_hs.dragon ? 12.4 : (_hs.kaiju ? 13.6 : (_hs.hero ? 10.2 : 8.8))) * (this.camera.aspect < 1 ? 1.28 : 1.0);
+          this.camera.position.set(Math.sin(this.elapsed*0.42)*1.1, 2.15, hangarDist);
+          this.camera.lookAt(0, 0.3, 0);
         } else if (this.state === 'launch') {
 this.updateLaunch(rawDt);
 this.updateWingmen(dt);
@@ -4295,6 +4920,10 @@ this.updateWingmen(dt);
           this.updateTrailer(rawDt);
         } else if (this.state === 'playing') {
           this.updateGameplay(dt, rawDt);
+          this.sceneTimer = (this.sceneTimer || 0) + rawDt;
+          if (this.sceneTimer > 38) { this.sceneTimer = 0; this.applyScene((this.sceneIdx || 0) + 1, true); }
+        } else if (this.state === 'drama') {
+          this.updateDrama(rawDt);
         }
 
         this.updateParticlesAndFx(rawDt);
@@ -4307,7 +4936,7 @@ this.updateWingmen(dt);
         document.getElementById('trailer-timer').textContent = `00:${String(Math.floor(t)).padStart(2, '0')}`;
         const caps = [
           { s: 1, e: 7, t: '伝説の翼が、再び蒼穹へ。' },
-          { s: 8.5, e: 15, t: '全44機 × 7勢力、伝説の怪物と怪獣、そしてヒーローたち。' },
+          { s: 8.5, e: 15, t: '全60機 × 7勢力、伝説の怪物と怪獣、そしてヒーローたち。' },
            { s: 16.5, e: 24, t: '常識を砕く、12のウルトラ必殺技。'},
 { s: 24.2, e: 25.3, t: '境界線の向こうに、答えはある。'},
           { s: 25.5, e: 33, t: 'dogfight zero 壱' }
@@ -5061,7 +5690,7 @@ this.showGatePopup('バレルロール＆フレア！');
     window.onload = () => {
       const app = new DogfightZeroGame();
       window.__dogfightZero = app;
-      window.__DZ_VERSION = '1.3.0';
+      window.__DZ_VERSION = '1.4.0';
       app.animate();
     };
   </script>
