@@ -2343,7 +2343,7 @@
         name: "宍戸ヒルズカントリークラブ",
         yomi: "ししどひるずかんとりーくらぶ",
         pref: "茨城県",
-        lat: 36.3315, lon: 140.3126,
+        lat: 36.325394, lon: 140.279834,
         par: 72,
         desc: "ツアー選手権開催。名門チャンピオン36ホール",
         subCourses: [
@@ -2356,7 +2356,7 @@
         name: "PGM石岡ゴルフクラブ",
         yomi: "ぴーじーえむいしおかごるふくらぶ",
         pref: "茨城県",
-        lat: 36.2087, lon: 140.2315,
+        lat: 36.21306, lon: 140.37417,
         par: 72,
         desc: "J・ニクラス設計による高難度のトーナメントコース",
         subCourses: [
@@ -2369,7 +2369,7 @@
         name: "太平洋クラブ 御殿場コース",
         yomi: "たいへいようくらぶごてんばこーす",
         pref: "静岡県",
-        lat: 35.2974, lon: 138.8921,
+        lat: 35.285579, lon: 138.87693,
         par: 72,
         desc: "VISA太平洋マスターズ開催。富士山を望む世界基準コース",
         subCourses: [
@@ -2382,7 +2382,7 @@
         name: "霞ヶ関カンツリー倶楽部",
         yomi: "かすみがせきかんとりーくらぶ",
         pref: "埼玉県",
-        lat: 35.9189, lon: 139.4087,
+        lat: 35.900672, lon: 139.406351,
         par: 71,
         desc: "東京2020オリンピック舞台の世界屈指の名門",
         subCourses: [
@@ -2449,7 +2449,7 @@
         name: "川奈ホテルゴルフコース 富士コース",
         yomi: "かわなほてるごるふこーすふじこーす",
         pref: "静岡県",
-        lat: 34.9542, lon: 139.1412,
+        lat: 34.948533, lon: 139.143293,
         par: 72,
         desc: "世界ゴルフ100選に常に選出される名門シーサイド",
         subCourses: [
@@ -2461,7 +2461,7 @@
         name: "フェニックスカントリークラブ",
         yomi: "ふぇにっくすかんとりーくらぶ",
         pref: "宮崎県",
-        lat: 31.9567, lon: 131.4712,
+        lat: 31.973127, lon: 131.475136,
         par: 72,
         desc: "ダンロップフェニックス開催。名門黒松林コース",
         subCourses: [
@@ -4020,6 +4020,36 @@
       } catch (e) { /* 境界線描画の失敗で本機能を止めない */ }
     }
 
+
+    // ★ v24.32: 外枠ゲート。未検証・壊れた外枠を権威的に描かない。
+    //   有限座標・3点以上・面積>0・自己交差なしを満たすものだけ採用する。
+    function isValidBoundaryPoints(pts) {
+      if (!Array.isArray(pts) || pts.length < 3) return false;
+      for (const p of pts) {
+        if (!Array.isArray(p) || p.length < 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return false;
+        if (Math.abs(p[0]) > 90 || Math.abs(p[1]) > 180) return false;
+      }
+      let area2 = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length];
+        area2 += a[1] * b[0] - b[1] * a[0];
+      }
+      if (Math.abs(area2) < 1e-10) return false;
+      const segInt = (p1, p2, p3, p4) => {
+        const d = (a, b, c) => (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0]);
+        const d1=d(p3,p4,p1), d2=d(p3,p4,p2), d3=d(p1,p2,p3), d4=d(p1,p2,p4);
+        return ((d1>0&&d2<0)||(d1<0&&d2>0)) && ((d3>0&&d4<0)||(d3<0&&d4>0));
+      };
+      const n = pts.length;
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 2; j < n; j++) {
+          if (i === 0 && j === n - 1) continue;
+          if (segInt(pts[i], pts[(i+1)%n], pts[j], pts[(j+1)%n])) return false;
+        }
+      }
+      return true;
+    }
+
     let courseBoundaryLayerGroup = null;
     // コース全体の外枠 (トップレベル boundary キー) を青い太線で描画する。
     // ホール切替で消えないよう、ホール境界 (boundaryLayerGroup) とは別のレイヤーグループで管理する。
@@ -4032,7 +4062,7 @@
         const cid = (typeof currentCourse !== 'undefined' && currentCourse && currentCourse.id) ? currentCourse.id : null;
         const b = cid ? lastCloudBoundaryByCourse[cid] : null;
         const pts = b && Array.isArray(b.points) ? b.points : null;
-        if (!pts || pts.length < 3) return;
+        if (!isValidBoundaryPoints(pts)) return;
         L.polygon(pts, { color: '#1d4ed8', weight: 3, opacity: 0.9, fill: false, interactive: false }).addTo(courseBoundaryLayerGroup);
       } catch (e) { /* 外枠描画の失敗で本機能を止めない */ }
     }
@@ -7151,7 +7181,7 @@
     let lastCloudCombosByCourse = {};
     let lastCloudTopHolesByCourse = {};
     // ★ コース全体の外枠 (トップレベル boundary キー) をコースID別に保持する。
-    //   boundary は Toride のみが持つ（他コースは未登録）。表示は renderCourseBoundary() が行う。
+    //   boundary は検証済みコースのみが持つ（v24.32で習志野修正＋宍戸・石岡・御殿場・霞ヶ関・川奈登録）。表示は renderCourseBoundary() が行う。
     let lastCloudBoundaryByCourse = {};
 
     // ★ 正準ホール照合 (v20): 校正キー・手動キーはデフォルト（トップ holes[]／主組合せ）のホール h に対して作られたもの。
@@ -7207,7 +7237,7 @@
       if (!cloudData) return;
       // ★ v20: 正準ホール照合のため、トップ holes[] を保持する
       if (Array.isArray(cloudData.holes)) lastCloudTopHolesByCourse[courseId] = cloudData.holes;
-      if (cloudData.boundary && Array.isArray(cloudData.boundary.points) && cloudData.boundary.points.length >= 3) lastCloudBoundaryByCourse[courseId] = cloudData.boundary;
+      if (cloudData.boundary && Array.isArray(cloudData.boundary.points) && isValidBoundaryPoints(cloudData.boundary.points)) lastCloudBoundaryByCourse[courseId] = cloudData.boundary;
       isApplyingCloudData = true;
       try {
         // 0. ★ 削除マークを先に適用する: 他端末での削除をこの端末にも反映し、
@@ -7473,7 +7503,7 @@
         cloudPulledCourses.add(courseId);
         if (cloudData && cloudData.combos && typeof cloudData.combos === 'object') lastCloudCombosByCourse[courseId] = cloudData.combos;
         if (cloudData && Array.isArray(cloudData.holes)) lastCloudTopHolesByCourse[courseId] = cloudData.holes;
-        if (cloudData && cloudData.boundary && Array.isArray(cloudData.boundary.points) && cloudData.boundary.points.length >= 3) lastCloudBoundaryByCourse[courseId] = cloudData.boundary;
+        if (cloudData && cloudData.boundary && Array.isArray(cloudData.boundary.points) && isValidBoundaryPoints(cloudData.boundary.points)) lastCloudBoundaryByCourse[courseId] = cloudData.boundary;
         decision = decideVercelKvSync(courseId, cloudData, !!opts.force);
 
         // ★ 組合せ別コースで、選択中ローテーションの節がまだ端末に無く
@@ -7549,7 +7579,7 @@
         //   クラウドと一致）では再描画が走らず、取込済みの boundary がホール
         //   切替まで表示されない問題の修正（2026-11-30 実ブラウザ確認＋再現済み）。
         //   boundary は表示専用で保存対象外のため、描画だけしてよい。
-        if (cloudData && cloudData.boundary && Array.isArray(cloudData.boundary.points) && cloudData.boundary.points.length >= 3
+        if (cloudData && cloudData.boundary && Array.isArray(cloudData.boundary.points) && isValidBoundaryPoints(cloudData.boundary.points)
             && currentCourse && currentCourse.id === courseId) {
           renderCourseBoundary();
         }
