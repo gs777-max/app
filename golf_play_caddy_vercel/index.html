@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <title>SmartCaddie Pro - PGA Tour Grade WebGIS Golf Navigator</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><!-- v24.61 ピンチズーム有効化（maximum-scale/user-scalable=noを外す） -->
   <meta name="theme-color" content="#0d0f0a">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
@@ -1366,6 +1366,7 @@
     .score-table { width: 100%; border-collapse: collapse; font-size: 10.5px; text-align: center; }
     .score-table th, .score-table td { border: 1px solid var(--border-subtle); padding: 3px 2px; }
     .score-table th { background: #e7dfc8; color: var(--text-sub); }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
     .score-input-cell { width: 44px; height: 40px; background: rgba(23,24,15,0.05); border: 1px solid var(--border-subtle); border-radius: 6px; color: var(--text-main); text-align: center; font-weight: 800; font-size: 15px; }
 
     /* ポケットタッチロック全画面オーバーレイ */
@@ -1549,12 +1550,13 @@
 <body>
 
   <!-- マップラッパー -->
-  <div id="map-wrapper">
+  <main id="map-wrapper" aria-label="コース地図">
     <div id="map"></div>
-  </div>
+  </main>
 
   <!-- 上部ヘッダーバー -->
   <header class="top-nav">
+    <h1 class="sr-only">SmartCaddie Pro</h1>
     <div class="top-nav-inner">
       <div class="brand-chip" onclick="openRoundWizard(1)" title="ゴルフ場・コース・ティー変更 (3ステップウィザード)">
         <div class="brand-logo-icon">⛳</div>
@@ -9328,6 +9330,15 @@
       updateScoreValue(hole.h, field, !(rec[field] === true));
     }
 
+    // v24.61 スコア表入力でのTab方向を記録（change時の再描画後フォーカス先決定用）
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const t = e.target;
+      if (t && t.classList && t.classList.contains('score-input-cell')) {
+        window.__scoreTabNav = { label: t.getAttribute('aria-label'), dir: e.shiftKey ? -1 : 1, at: Date.now() };
+      }
+    }, true);
+
     function updateScoreValue(holeNum, field, val) {
       if (!scoreCardData[currentScorePlayerId]) scoreCardData[currentScorePlayerId] = {};
       if (!scoreCardData[currentScorePlayerId][holeNum]) {
@@ -9357,10 +9368,23 @@
       }
       saveLocalScoreCard(currentCourse.id, scoreCardData);
       // v24.59 再描画でフォーカスがbodyへ落ちるのを防ぐ (FW/GIR切替後も同じセルへ復元)
+      // v24.61 編集後Tab/Shift+Tabでは同一セル復元がTab既定動作と競合しbodyへ落ちたため、
+      //   直前のTab方向を記録し、再描画後の次/前セルへ明示的に移す
       const _ae = document.activeElement;
       const _al = _ae && _ae.getAttribute ? _ae.getAttribute('aria-label') : null;
+      const _tab = window.__scoreTabNav;
+      // changeはblur後（activeElement=BODY）に発火するため、Tab記録のラベルを正とする
+      const _useTab = _tab && (!_al || _tab.label === _al) && (Date.now() - _tab.at) < 1000;
+      const _label = _useTab ? _tab.label : _al;
+      if (_useTab) window.__scoreTabNav = null;
       renderScoreTable();
-      if (_al) { const _t = document.querySelector('input[aria-label="' + _al + '"]'); if (_t) _t.focus({ preventScroll: true }); }
+      if (_label) {
+        const _cells = Array.from(document.querySelectorAll('#score-table-body input[aria-label]'));
+        const _i = _cells.findIndex(el => el.getAttribute('aria-label') === _label);
+        let _t = _i >= 0 ? _cells[_i] : null;
+        if (_useTab && _i >= 0) _t = _cells[_i + _tab.dir] || _t;
+        if (_t) _t.focus({ preventScroll: true });
+      }
       triggerVercelKvAutoSync(currentCourse.id);
     }
 
