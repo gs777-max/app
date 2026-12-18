@@ -21,6 +21,44 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v2.1.5** (2026-12-18): visual-only arena overhaul (gold x navy),
+  no gameplay / operation / physics / scoring / save change. Procedural
+  PMREM arena environment (overhead light banks, gold LED fascia, navy
+  ribbon, crimson/sky side glow, warm wood bounce; no external HDRI,
+  RoomEnvironment only as failure fallback), stronger dual-fresnel rim
+  light + gold back-rim directional, softer contact shadows. Court:
+  layered wood-grain streaks/knots, line under-glow, bump map, glossier
+  PBR floor (roughness 0.17, envMapIntensity 0.98). Net: finer knotted
+  mesh with shaded gold-pinstripe tape. Characters: jersey fabric weave,
+  larger shadowed front/back numbers, skin/hair/shoe sheen; Shoma GLB
+  material sheen + back-number emissive only (geometry/animation
+  untouched). Arena: denser/richer instanced crowd, gold/sky tier trim,
+  LED/jumbotron toneMapped punch, dome light-bank glows + gold horizon,
+  gold dust motes, ceiling light rings, floor light-pool streaks,
+  stronger spot cones, additive ball trail, clearcoat bump ball,
+  broadcast vignette + film grain + cut-in sheen. Audio fix (same
+  version): dedicated SFX bus (gain 1.15 + compressor), gesture
+  unlock/resume on any pointer/touch/key/click, silent-buffer iOS
+  unlock, every SE entry auto-resumes instead of dropping while
+  suspended, clearer hit/chime levels — hit/serve/score/special SE
+  audible; verified AudioContext running with SE node creation. All effects follow
+  perfMode (light hides vignette/grain/dust/rings/cones; AUTO/high keep
+  them). IDs additions only (static unique IDs 405 -> 406,
+  `v215-vignette`), save keys unchanged, no new saved fields,
+  `assets/shoma.glb` and `old/` rollback untouched. Verified
+  `node --check` plus Playwright: 390x844 title -> hub -> match,
+  1/2/3 court taps (charge text + tier marker), score 0-1 progression,
+  shoma.glb HTTP 200, zero page errors, no horizontal overflow,
+  AudioContext running (SE playCount 34, 460 audio nodes created);
+  1280x800 title -> hub -> match, 1/2/3 taps, AudioContext running,
+  screenshot (score progression not observed within the SwiftShader
+  window at 1280). Before/after screenshots:
+  `vbcheck/shots/visual1218-volleyball-before-390.png`,
+  `visual1218-volleyball-after-390.png`, `-after-1280.png`.
+  `index.html` md5 `b981b89091c2f2cc27f153db494987bf`
+  (19,209 lines, 1,218,247 bytes; base v2.1.4 md5
+  `cbbc5f2e330d2a9f80e80535bbbb40ea`).
+
 - **v2.1.4** (2026-12-18): 3-game shared-core simultaneous fix
   (volleyball / badminton / tennis) — realtime save, 5 slots, all
   modes. Volleyball already had 5 slots (`MAX_SAVE_SLOTS = 5`, title
