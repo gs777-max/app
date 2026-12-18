@@ -2235,7 +2235,7 @@
           ティーからグリーンまでフラットで素直なホール。フェアウェイセンターやや右狙いがセオリー。
         </div>
         <div style="background:#e7dfc8; border-radius:8px; padding:8px; margin-top:4px;">
-          <div style="font-size:11px; font-weight:700; color:var(--accent-green);">プロキャディの推奨レイアップ戦略:</div>
+          <div style="font-size:11px; font-weight:700; color:var(--accent-green);">IP距離からの目安:</div>
           <div style="font-size:12px; color:var(--text-main); margin-top:3px;" id="guide-caddie-advice">
             ティーショットは中間点(IP1)まで220y。セカンドは残り145y、無理のないセンター狙いが有効です。
           </div>
@@ -3644,7 +3644,7 @@
     function toggleFacilityPins() {
       isFacilityPinsOn = !isFacilityPinsOn;
       const statusEl = document.getElementById('modal-facility-status');
-      if (statusEl) statusEl.innerText = isFacilityPinsOn ? 'ON' : 'OFF';
+      if (statusEl) statusEl.innerText = isFacilityPinsOn ? ((currentCourseFacilities && currentCourseFacilities.length > 0) ? 'ON' : 'ON（データなし）') : 'OFF';
       if (isFacilityPinsOn) {
         renderFacilityPins(currentCourse.lat, currentCourse.lon);
       } else {
@@ -4517,7 +4517,7 @@
       if (!goldAvailable) {
         const note = document.createElement('div');
         note.style.cssText = 'font-size:11px; color:var(--text-sub); padding:6px 2px; line-height:1.6;';
-        note.innerText = '戸田パブリックでは Gold は選べません。Gold は前半・後半で使い分ける「もう一方のティー」で、フロントティーではありません。';
+        note.innerText = ((typeof wizardTempCourse !== 'undefined' && wizardTempCourse && /toda/.test(wizardTempCourse.id || '')) ? '戸田パブリックでは Gold は選べません。Gold は前半・後半で使い分ける「もう一方のティー」で、フロントティーではありません。' : 'このコースに Gold ティーはありません（公式ティーのみ表示しています）。');
         container.appendChild(note);
       }
     }
@@ -4574,6 +4574,7 @@
       renderScoreTable();
       armHeaderParYardPending(currentCourse.id); // ★ v24.11: KV取込までヘッダーは「Par – / –y」
       applyHole(startIdx);
+      if (typeof planMode !== 'undefined' && planMode && typeof renderPlanGraphics === 'function') renderPlanGraphics();
       fetchCourseFromVercelKv(currentCourse.id);
 
       fetchRealWeather(currentCourse.lat, currentCourse.lon);
@@ -5287,7 +5288,7 @@
         map.setView(currentPinCoord, 19, { animate: true, duration: 0.8 });
       }
       renderGreenContourCanvas();
-      showCalibrationToast('🎯 グリーンアンジュレーション高密度解析中...');
+      showCalibrationToast('🎯 グリーン傾斜の模式図を表示中（標高10mメッシュ・実測ではありません）');
     }
 
     function exitGreenContourMode() {
@@ -10118,14 +10119,14 @@
       if (zoneEl) {
         zoneEl.innerHTML = `${club ? escapeHtmlStr(club.name) : clubId} 想定: 平均 ${stats.mean}y（${stats.source}）<br>` +
           `着弾ゾーン ${zoneLo}–${zoneHi}y / 幅 ±${Math.round(1.645 * stats.sdLat)}y` +
-          (hits.length ? `<br><span style="color:#ffb224; font-weight:800;">⚠️ ゾーンが${hits.map(h => h.type === 'water' ? '池' : 'バンカー').join('・')}にかかります</span>` : ' <span style="color:#34d399;">ゾーン内にハザードなし</span>');
+          (hits.length ? `<br><span style="color:#ffb224; font-weight:800;">⚠️ ゾーンが${hits.map(h => h.type === 'water' ? '池' : 'バンカー').join('・')}にかかります</span>` : ((!currentCoursePolygons || currentCoursePolygons.length === 0) ? ' <span style="color:#a3a892;">ハザード未取得のためゾーン判定不可</span>' : ' <span style="color:#34d399;">OSMデータ上はゾーン内にハザードなし</span>'));
       }
       // ハザード一覧
       if (hazEl) {
         if (!currentCoursePolygons || currentCoursePolygons.length === 0) {
           hazEl.innerHTML = '<div style="font-size:12px; color:#a3a892;">ハザード情報はコース実測データ (OSM) の取得後に表示されます。</div>';
         } else if (hazards.length === 0) {
-          hazEl.innerHTML = '<div style="font-size:12px; color:#34d399;">ルート周辺40m以内にバンカー・池はありません。</div>';
+          hazEl.innerHTML = '<div style="font-size:12px; color:#34d399;">OSMデータ上はルート周辺40m以内にバンカー・池はありません（登録ハザードは含みません）。</div>';
         } else {
           hazEl.innerHTML = hazards.map(hz => `
             <div style="display:flex; justify-content:space-between; font-size:12.5px; padding:3px 0; border-bottom:1px dashed rgba(241,237,225,.15);">
@@ -10281,7 +10282,7 @@
       ctx.font = '700 15px "Inter", sans-serif';
       // ★ v24.17: 取込窓はプリセットParを描かない（「Par –」）。完了後は公式Par優先。
       const parForCard = headerParYardPending ? '–' : (officialParOf(hole) ?? hole.par);
-      ctx.fillText(`${hole.h}H  Par ${parForCard}  ${currentYard}y  (${teeDef.shortName} / ${currentGreenSide}グリーン)`, 36, 126);
+      ctx.fillText(`${hole.h}H  Par ${parForCard}  公式${officialYardOf(hole) ?? '—'}y／直線${currentYard}y  (${teeDef.shortName} / ${currentGreenSide}グリーン)`, 36, 126);
 
       // コースレイアウト枠
       const boxX = 36, boxY = 145, boxW = w - 72, boxH = 280;
@@ -10462,11 +10463,11 @@
 
       ctx.font = '800 19px "Inter"';
       ctx.fillStyle = '#34d399';
-      ctx.fillText(`Gross Score: ${gross}`, 36, 512);
+      ctx.fillText(`Gross Score: ${/^0\s/.test(gross) || gross === '0' ? '—' : gross}`, 36, 512);
 
       ctx.fillStyle = '#64748b';
       ctx.font = '600 13px "Inter"';
-      ctx.fillText(`GSI DEM & Open-Meteo & WebGIS Engine`, 36, 550);
+      ctx.fillText(`SmartCaddie Pro`, 36, 550);
     }
 
     function downloadSnsCardImage() {
@@ -10487,7 +10488,7 @@
       if (hole.placeholder) {
         if (titleEl) titleEl.innerText = `${hole.h}H (位置データ未取得)`;
         const descElP = document.getElementById('guide-hole-desc');
-        if (descElP) descElP.innerText = hole.advice || "フェアウェイセンター狙いがセオリー。";
+        if (descElP) descElP.innerText = hole.advice || "このホールの攻略メモは未登録です。";
         const caddieElP = document.getElementById('guide-caddie-advice');
         if (caddieElP) caddieElP.innerText = `風の計算を念頭に、グリーン中央へ正確なキャリーで打つのが鉄則です。`;
         return;
@@ -10497,7 +10498,7 @@
       //   「Par – / –y」とし、汚染プリセット値をタイトルに出さない。
       if (titleEl) titleEl.innerText = headerParYardPending ? `${hole.h}H (Par – / –y)` : `${hole.h}H (Par ${officialParOf(hole) ?? hole.par} / ${officialYardOf(hole) ?? holeYard}y)`;
       const descEl = document.getElementById('guide-hole-desc');
-      if (descEl) descEl.innerText = hole.advice || "フェアウェイセンター狙いがセオリー。";
+      if (descEl) descEl.innerText = hole.advice || "このホールの攻略メモは未登録です。";
 
       const caddieEl = document.getElementById('guide-caddie-advice');
       if (caddieEl) {
@@ -10680,7 +10681,7 @@
       // コース実測データ
       const boundCount = Array.isArray(holeList) ? holeList.filter(h => !h.placeholder).length : 0;
       if (course && boundCount > 0) {
-        push('ok', 'コース実測データ', `${boundCount}ホール分の座標がバインド済み（${courseHoleSource === 'osm' ? 'OSM実測' : courseHoleSource}）`);
+        push(boundCount >= 18 ? 'ok' : 'warn', 'コース座標データ', `${boundCount}ホール分の座標データあり（出典: ${courseHoleSource === 'osm' ? 'OSM' : (courseHoleSource && courseHoleSource !== 'none' ? courseHoleSource : '登録データ')}）`);
       } else {
         push('warn', 'コース実測データ', 'まだ仮座標です。コースを開くと実測を自動取得します（未登録コースは2タップ登録）');
       }
