@@ -148,7 +148,7 @@
   <div class="max-w-3xl mx-auto flex flex-col gap-3 min-h-full justify-center py-2">
     <div class="flex items-center justify-between gap-2">
       <span class="chip">NEO-BROADCAST 3D</span>
-      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.2.2</span>
+      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.3.0</span>
     </div>
     <div class="text-center">
       <p class="font-sport text-emerald-300 tracking-[.35em] text-xs sm:text-sm">SKY ARENA · WIND SHRINE CUP</p>
@@ -364,7 +364,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-const APP_VERSION = 'v1.2.2';
+const APP_VERSION = 'v1.3.0';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const rand = (a,b)=>a+Math.random()*(b-a);
@@ -548,14 +548,84 @@ const RALLY_SHOTS = [
   { name:'ヘアピン', cat:'技巧', kind:'net', time:0.9, apex:0.28, quality:0.65, gauge:8 },
   { name:'カットスマッシュ', cat:'攻撃', kind:'smash', time:0.68, apex:0.3, quality:0.85, gauge:9 },
 ];
-const SPECIAL_POOL = [
-  { name:'疾風一閃ドライブ', cat:'攻撃', kind:'drive', time:0.5, apex:0.25, quality:1.15, gauge:0, cost:50, special:true },
-  { name:'幻影クロスドロップ', cat:'技巧', kind:'crossDrop', time:0.95, apex:0.6, quality:1.1, gauge:0, cost:50, special:true },
-  { name:'鉄壁カウンターリフト', cat:'守備', kind:'lift', time:1.3, apex:1.6, quality:0.9, gauge:0, cost:50, special:true },
-  { name:'重砲バックスマッシュ', cat:'攻撃', kind:'smash', time:0.48, apex:0.2, quality:1.25, gauge:0, cost:50, special:true },
-  { name:'蜃気楼ヘアピン', cat:'技巧', kind:'net', time:0.8, apex:0.25, quality:1.12, gauge:0, cost:50, special:true },
-  { name:'風読みクリア', cat:'守備', kind:'clear', time:1.35, apex:1.7, quality:0.95, gauge:0, cost:50, special:true },
+/* 局面別必殺技72種（v1.3.0）: 6局面（サーブ/レシーブ/ドライブ/ドロップ/スマッシュ/ネット）×3流派（疾風/幻惑/重砲）×4（必殺3+超必殺1）。バレーボールの局面単位・テーマ3×24=72必殺と同じ仕様 */
+const CONTEXT_LABELS={serve:'サーブ',receive:'レシーブ',drive:'ドライブ',drop:'ドロップ',smash:'スマッシュ',net:'ネット'};
+const CONTEXT_SPECIALS=[
+  { name:'一閃サーブ', cat:'攻撃', theme:'hayate', context:'serve', kind:'flickServe', time:0.95, apex:0.75, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'旋風サーブ・改', cat:'攻撃', theme:'hayate', context:'serve', kind:'driveServe', time:0.68, apex:0.32, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'瞬速サーブ・閃', cat:'攻撃', theme:'hayate', context:'serve', kind:'lowServe', time:0.8, apex:0.22, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'疾風奥義・烈風サーブ・極', cat:'攻撃', theme:'hayate', context:'serve', kind:'highServe', time:1.4, apex:1.4, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'蜃気楼サーブ', cat:'技巧', theme:'genwaku', context:'serve', kind:'flickServe', time:0.95, apex:0.75, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'幻惑サーブ・改', cat:'技巧', theme:'genwaku', context:'serve', kind:'driveServe', time:0.68, apex:0.32, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'鏡花サーブ・閃', cat:'技巧', theme:'genwaku', context:'serve', kind:'lowServe', time:0.8, apex:0.22, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'幻惑奥義・幻奏サーブ・極', cat:'技巧', theme:'genwaku', context:'serve', kind:'highServe', time:1.4, apex:1.4, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'大山サーブ', cat:'守備', theme:'juho', context:'serve', kind:'flickServe', time:0.95, apex:0.75, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'震天サーブ・改', cat:'守備', theme:'juho', context:'serve', kind:'driveServe', time:0.68, apex:0.32, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'不動サーブ・閃', cat:'守備', theme:'juho', context:'serve', kind:'lowServe', time:0.8, apex:0.22, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'重砲奥義・天崩サーブ・極', cat:'守備', theme:'juho', context:'serve', kind:'highServe', time:1.4, apex:1.4, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'天翔返し', cat:'攻撃', theme:'hayate', context:'receive', kind:'lift', time:1.32, apex:1.6, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'飛燕返し・改', cat:'攻撃', theme:'hayate', context:'receive', kind:'clear', time:1.38, apex:1.7, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'蒼穹返し・閃', cat:'攻撃', theme:'hayate', context:'receive', kind:'net', time:0.82, apex:0.26, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'疾風奥義・蒼穹返し・極', cat:'攻撃', theme:'hayate', context:'receive', kind:'lift', time:1.32, apex:1.6, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'影踏み返し', cat:'技巧', theme:'genwaku', context:'receive', kind:'lift', time:1.32, apex:1.6, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'幻夢返し・改', cat:'技巧', theme:'genwaku', context:'receive', kind:'clear', time:1.38, apex:1.7, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'幻奏返し・閃', cat:'技巧', theme:'genwaku', context:'receive', kind:'net', time:0.82, apex:0.26, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'幻惑奥義・霧散返し・極', cat:'技巧', theme:'genwaku', context:'receive', kind:'lift', time:1.32, apex:1.6, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'岩砕返し', cat:'守備', theme:'juho', context:'receive', kind:'lift', time:1.32, apex:1.6, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'金剛返し・改', cat:'守備', theme:'juho', context:'receive', kind:'clear', time:1.38, apex:1.7, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'重圧返し・閃', cat:'守備', theme:'juho', context:'receive', kind:'net', time:0.82, apex:0.26, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'重砲奥義・重砲返し・極', cat:'守備', theme:'juho', context:'receive', kind:'lift', time:1.32, apex:1.6, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'迅雷ドライブ', cat:'攻撃', theme:'hayate', context:'drive', kind:'drive', time:0.52, apex:0.26, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'烈風ドライブ・改', cat:'攻撃', theme:'hayate', context:'drive', kind:'drive', time:0.52, apex:0.26, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'追風ドライブ・閃', cat:'攻撃', theme:'hayate', context:'drive', kind:'crossDrop', time:0.98, apex:0.68, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'疾風奥義・閃光ドライブ・極', cat:'攻撃', theme:'hayate', context:'drive', kind:'drive', time:0.52, apex:0.26, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'朧月ドライブ', cat:'技巧', theme:'genwaku', context:'drive', kind:'drive', time:0.52, apex:0.26, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'幽玄ドライブ・改', cat:'技巧', theme:'genwaku', context:'drive', kind:'drive', time:0.52, apex:0.26, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'幻界ドライブ・閃', cat:'技巧', theme:'genwaku', context:'drive', kind:'crossDrop', time:0.98, apex:0.68, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'幻惑奥義・幻界ドライブ・極', cat:'技巧', theme:'genwaku', context:'drive', kind:'drive', time:0.52, apex:0.26, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'轟雷ドライブ', cat:'守備', theme:'juho', context:'drive', kind:'drive', time:0.52, apex:0.26, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'巨塔ドライブ・改', cat:'守備', theme:'juho', context:'drive', kind:'drive', time:0.52, apex:0.26, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'重砲ドライブ・閃', cat:'守備', theme:'juho', context:'drive', kind:'crossDrop', time:0.98, apex:0.68, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'重砲奥義・鉄壁ドライブ・極', cat:'守備', theme:'juho', context:'drive', kind:'drive', time:0.52, apex:0.26, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'瞬速落とし', cat:'攻撃', theme:'hayate', context:'drop', kind:'drop', time:0.92, apex:0.62, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'閃光落とし・改', cat:'攻撃', theme:'hayate', context:'drop', kind:'crossDrop', time:0.98, apex:0.68, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'一閃落とし・閃', cat:'攻撃', theme:'hayate', context:'drop', kind:'hold', time:1.05, apex:0.58, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'疾風奥義・追風落とし・極', cat:'攻撃', theme:'hayate', context:'drop', kind:'drop', time:0.92, apex:0.62, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'鏡花落とし', cat:'技巧', theme:'genwaku', context:'drop', kind:'drop', time:0.92, apex:0.62, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'霧散落とし・改', cat:'技巧', theme:'genwaku', context:'drop', kind:'crossDrop', time:0.98, apex:0.68, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'蜃気楼落とし・閃', cat:'技巧', theme:'genwaku', context:'drop', kind:'hold', time:1.05, apex:0.58, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'幻惑奥義・幻影落とし・極', cat:'技巧', theme:'genwaku', context:'drop', kind:'drop', time:0.92, apex:0.62, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'不動落とし', cat:'守備', theme:'juho', context:'drop', kind:'drop', time:0.92, apex:0.62, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'天崩落とし・改', cat:'守備', theme:'juho', context:'drop', kind:'crossDrop', time:0.98, apex:0.68, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'大山落とし・閃', cat:'守備', theme:'juho', context:'drop', kind:'hold', time:1.05, apex:0.58, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'重砲奥義・大山落とし・極', cat:'守備', theme:'juho', context:'drop', kind:'drop', time:0.92, apex:0.62, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'蒼穹スマッシュ', cat:'攻撃', theme:'hayate', context:'smash', kind:'smash', time:0.47, apex:0.2, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'極速スマッシュ・改', cat:'攻撃', theme:'hayate', context:'smash', kind:'smash', time:0.47, apex:0.2, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'天翔スマッシュ・閃', cat:'攻撃', theme:'hayate', context:'smash', kind:'smash', time:0.47, apex:0.2, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'疾風奥義・極速スマッシュ・極', cat:'攻撃', theme:'hayate', context:'smash', kind:'smash', time:0.47, apex:0.2, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'幻奏スマッシュ', cat:'技巧', theme:'genwaku', context:'smash', kind:'smash', time:0.47, apex:0.2, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'幻影スマッシュ・改', cat:'技巧', theme:'genwaku', context:'smash', kind:'smash', time:0.47, apex:0.2, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'影踏みスマッシュ・閃', cat:'技巧', theme:'genwaku', context:'smash', kind:'smash', time:0.47, apex:0.2, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'幻惑奥義・蜃気楼スマッシュ・極', cat:'技巧', theme:'genwaku', context:'smash', kind:'smash', time:0.47, apex:0.2, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'重圧スマッシュ', cat:'守備', theme:'juho', context:'smash', kind:'smash', time:0.47, apex:0.2, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'鉄壁スマッシュ・改', cat:'守備', theme:'juho', context:'smash', kind:'smash', time:0.47, apex:0.2, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'岩砕スマッシュ・閃', cat:'守備', theme:'juho', context:'smash', kind:'smash', time:0.47, apex:0.2, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'重砲奥義・剛撃スマッシュ・極', cat:'守備', theme:'juho', context:'smash', kind:'smash', time:0.47, apex:0.2, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'追風ヘアピン', cat:'攻撃', theme:'hayate', context:'net', kind:'net', time:0.82, apex:0.26, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'疾走ヘアピン・改', cat:'攻撃', theme:'hayate', context:'net', kind:'hold', time:1.05, apex:0.58, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'迅雷ヘアピン・閃', cat:'攻撃', theme:'hayate', context:'net', kind:'net', time:0.82, apex:0.26, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'疾風奥義・一閃ヘアピン・極', cat:'攻撃', theme:'hayate', context:'net', kind:'crossDrop', time:0.98, apex:0.68, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'幻界ヘアピン', cat:'技巧', theme:'genwaku', context:'net', kind:'net', time:0.82, apex:0.26, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'霧幻ヘアピン・改', cat:'技巧', theme:'genwaku', context:'net', kind:'hold', time:1.05, apex:0.58, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'朧月ヘアピン・閃', cat:'技巧', theme:'genwaku', context:'net', kind:'net', time:0.82, apex:0.26, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'幻惑奥義・霧幻ヘアピン・極', cat:'技巧', theme:'genwaku', context:'net', kind:'crossDrop', time:0.98, apex:0.68, quality:1.55, gauge:0, cost:100, special:true, super:true },
+  { name:'重砲ヘアピン', cat:'守備', theme:'juho', context:'net', kind:'net', time:0.82, apex:0.26, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'剛撃ヘアピン・改', cat:'守備', theme:'juho', context:'net', kind:'hold', time:1.05, apex:0.58, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'轟雷ヘアピン・閃', cat:'守備', theme:'juho', context:'net', kind:'net', time:0.82, apex:0.26, quality:1.18, gauge:0, cost:50, special:true },
+  { name:'重砲奥義・岩砕ヘアピン・極', cat:'守備', theme:'juho', context:'net', kind:'crossDrop', time:0.98, apex:0.68, quality:1.55, gauge:0, cost:100, special:true, super:true }
 ];
+const SPECIAL_POOL=CONTEXT_SPECIALS;
+function contextSpecials(ctx){ return CONTEXT_SPECIALS.filter(x=>x.context===ctx); }
 const IRREGULAR_DEFS = [
   { key:'allSpecial', name:'全スロット必殺技', desc:'ドックの全枠が必殺技になる' },
   { key:'gaugeMax', name:'ゲージ常にMAX', desc:'必殺ゲージが100で固定される' },
@@ -2173,58 +2243,77 @@ function autosaveLive(){
 }
 
 /* ================= 技ドック ================= */
-function specialShot(cost){
+function specialShot(cost,ctx,shift){
+  ctx=ctx||dockContext();
   const st=styleDef();
-  if(cost>=100) return { name:st.super, cat:st.cat, kind:st.id==='genwaku'?'crossDrop':'smash',
-    time:st.id==='genwaku'?0.85:0.45, apex:0.3, quality:1.6, gauge:0, cost:100, special:true, super:true };
-  const base=SPECIAL_POOL.find(s=>s.name===st.special) ||
-    { name:st.special, cat:st.cat, kind:'smash', time:0.5, apex:0.25, quality:1.2, gauge:0 };
-  return Object.assign({},base,{cost:50,special:true});
+  const cand=contextSpecials(ctx).filter(x=>x.theme===st.id&&(cost>=100?x.super:!x.super));
+  const rot=(game.scorePlayer+game.scoreCpu+game.rally+(shift||0))%Math.max(1,cand.length);
+  const base=cand[rot]||contextSpecials(ctx)[0];
+  return Object.assign({},base,{cost:cost>=100?100:50,special:true,super:cost>=100});
 }
+function dockContext(){
+  if(game.phase==='serveWait') return game.server==='player'?'serve':'receive';
+  if(game.flight&&!game.flight.byPlayer){
+    if(game.shuttlePos.y>=2.0) return 'smash';
+    if(typeof playerActor!=='undefined'&&playerActor&&playerActor.pos.z<2.3) return 'net';
+    if(game.shuttlePos.y<0.9) return 'drop';
+    return 'drive';
+  }
+  return game.lastContext||'drive';
+}
+const CONTEXT_NORMAL={
+  serve:null, /* SERVE_SHOTS */
+  receive:['リフト','クリア','ネットショット','ドライブ','ヘアピン','クロスドロップ','ドロップ','ためフェイント','カットスマッシュ','スマッシュ'],
+  drive:['ドライブ','クリア','クロスドロップ','スマッシュ','ドロップ','リフト','ネットショット','ためフェイント','ヘアピン','カットスマッシュ'],
+  drop:['ドロップ','クロスドロップ','ためフェイント','ヘアピン','ネットショット','リフト','クリア','ドライブ','カットスマッシュ','スマッシュ'],
+  smash:['スマッシュ','カットスマッシュ','ドライブ','クロスドロップ','ドロップ','クリア','ネットショット','ためフェイント','ヘアピン','リフト'],
+  net:['ネットショット','ヘアピン','ためフェイント','クロスドロップ','ドロップ','ドライブ','リフト','カットスマッシュ','スマッシュ','クリア'],
+};
 function buildDock(){
   const count=clamp(saveData.displayCount||5,4,10);
-  const serving = game.phase==='serveWait' && game.server==='player';
-  const pool = serving?SERVE_SHOTS:RALLY_SHOTS;
+  const ctx=dockContext(); game.lastContext=ctx;
+  const serving = ctx==='serve';
+  const specials=contextSpecials(ctx);
+  const rot=(game.scorePlayer+game.scoreCpu+game.rally)%Math.max(1,specials.length);
   let slots=[];
   if(saveData.irregular.allSpecial){
-for(let i=0;i<count-1;i++){
-slots.push(Object.assign({},SPECIAL_POOL[i%SPECIAL_POOL.length],
-{cost:10+i*5,special:true,freeSpecial:true}));
-}
-slots.push(Object.assign({},specialShot(100),{freeSpecial:true})); /* 右端は常に超必殺 */
-}else if(saveData.irregular.autoBalanced){
-    const cats=['攻撃','守備','技巧'];
+    /* 全枠必殺：局面の必殺12種から順送り、右端は常に超必殺 */
+    const nonSuper=specials.filter(x=>!x.super), supers=specials.filter(x=>x.super);
+    for(let i=0;i<count-1;i++)
+      slots.push(Object.assign({},nonSuper[(rot+i)%nonSuper.length],{cost:10+i*5,special:true,freeSpecial:true}));
+    slots.push(Object.assign({},supers[rot%supers.length],{cost:100,special:true,super:true,freeSpecial:true}));
+  }else if(saveData.irregular.autoBalanced){
+    const themes=['hayate','genwaku','juho'];
     for(let i=0;i<count;i++){
-      const cat=cats[i%3];
-      const cand=SPECIAL_POOL.filter(s=>s.cat===cat);
+      const cand=specials.filter(x=>x.theme===themes[i%3]&&!x.super);
       slots.push(Object.assign({},cand[Math.floor(i/3)%cand.length],{cost:0,special:true,freeSpecial:true}));
     }
   } else {
-    /* 技順はフェーズ内で固定（マーカー下の技が勝手に変わらない） */
-for(let i=0;i<count;i++) slots.push(pool[i%pool.length]);
+    const pool = serving?SERVE_SHOTS:CONTEXT_NORMAL[ctx].map(n=>RALLY_SHOTS.find(r=>r.name===n)).filter(Boolean);
+    for(let i=0;i<count;i++) slots.push(pool[i%pool.length]);
     if(saveData.randomEnabled && count>=4)
       slots[3]={ name:'ランダム', cat:'？', kind:'random', time:1, apex:0.6, quality:0.6, gauge:6, random:true };
-    if(!serving && game.gauge>=50) slots[count-1]=specialShot(50);
-    if(!serving && (game.gauge>=100||saveData.irregular.gaugeMax)){
-      if(count>=6) slots[count-2]=specialShot(50);
-      slots[count-1]=specialShot(100);
+    if(game.gauge>=50||saveData.irregular.gaugeMax||strongestMode) slots[count-1]=specialShot(50,ctx);
+    if(game.gauge>=100||saveData.irregular.gaugeMax||strongestMode){
+      if(count>=6) slots[count-2]=specialShot(50,ctx,1);
+      slots[count-1]=specialShot(100,ctx);
     }
   }
-  game.dock=slots;
+  game.dock=slots; game.dockContext=ctx;
   const dock=$('skill-dock');
   dock.style.gridTemplateColumns=`repeat(${count<=5?count:5},1fr)`;
   dock.innerHTML=slots.map((s,i)=>`
     <button class="dock-btn ${s.super?'super':s.special?'special':''} ${s.random?'random-slot':''}"
       data-dock="${i}" aria-label="技${i+1} ${s.name}${s.cost?` ゲージ${s.cost}消費`:''}">
       <span class="sel-ribbon">✓ 選択中</span><span class="sel-check">✓</span>
-<span class="dock-num">${i+1}</span><span class="dock-cat">${s.cat}</span>${s.name}
+<span class="dock-num">${i+1}</span><span class="dock-cat">${CONTEXT_LABELS[ctx]}・${s.cat}</span>${s.name}
       ${s.cost?`<span class="block text-[9px] text-amber-200">ゲージ${s.cost}</span>`:''}
     </button>`).join('');
   dock.querySelectorAll('[data-dock]').forEach(b=>{
 const fire=ev=>{ ev.stopPropagation(); ev.preventDefault();
-const now=Date.now(); if(game.lastDockFireAt&&now-game.lastDockFireAt<450) return; game.lastDockFireAt=now; b._firedAt=now; /* ドック再構築後のclick誤爆防止 */
+const now=Date.now(); if(game.lastDockFireAt&&now-game.lastDockFireAt<450) return; game.lastDockFireAt=now; b._firedAt=now;
 selectShot(parseInt(b.dataset.dock,10),'dock');};
-b.addEventListener('pointerdown',fire); b.addEventListener('click',ev=>{ if(ev.detail===0) fire(ev); }); /* click誤爆防止: キーボードのみ */
+b.addEventListener('pointerdown',fire); b.addEventListener('click',ev=>{ if(ev.detail===0) fire(ev); });
 });
 renderDockSelection(); updateDockHint();
 }
@@ -2423,6 +2512,7 @@ game.selectedShotName=shot.name; renderDockSelection(); updateDockHint();
 }
 function showCutin(shot){
   playSE('special',{super:!!shot.super});
+  if(window.__specialFX)window.__specialFX(shot.name,!!shot.super,shot.theme);
   $('cutin-kicker').textContent=shot.super?'SUPER SPECIAL SHOT':'SPECIAL SHOT';
   $('cutin-name').textContent=shot.name;
   const el=$('cutin'); el.classList.remove('hidden','show');
@@ -2974,7 +3064,7 @@ animate();
 /* 検証・デバッグ用フック */
 window.__game={ game, saveData:()=>saveData, startMatch, selectShot, registerComboTap, chargeCap, showScreen,
   version:APP_VERSION, buildDock, enterOpenWorld, exitOpenWorld, moveOW, interactOW,
-  setStrongest, strongest:()=>strongestMode, startTutorial, slots:()=>slots, audioState, playSE };
+  setStrongest, strongest:()=>strongestMode, startTutorial, slots:()=>slots, audioState, playSE, buildDock, dockContext, contextSpecials, specialsCount:()=>CONTEXT_SPECIALS.length };
 </script>
 
 <!-- BGMミックス（3曲順送り・クロスフェード）: v1.2.2 -->
@@ -3052,6 +3142,47 @@ window.__game={ game, saveData:()=>saveData, startMatch, selectShot, registerCom
   document.body.appendChild(btn);
 
   updateBtn();
+})();
+</script>
+<script>
+/* ===== 必殺ド派手演出（v1.3.0）: フラッシュ/衝撃波/粒子/大字/画面シェイク ===== */
+(function(){
+  var st=document.createElement('style');
+  st.textContent=[
+   '#special-fx{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden}',
+   '#special-fx .fx-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.95),transparent 62%);animation:fxFlash .55s ease-out forwards}',
+   '@keyframes fxFlash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}',
+   '#special-fx .fx-ring{position:absolute;left:50%;top:45%;width:60px;height:60px;margin:-30px;border-radius:50%;border:6px solid var(--fxc,#facc15);box-shadow:0 0 34px var(--fxc,#facc15),inset 0 0 24px var(--fxc,#facc15);animation:fxRing .85s cubic-bezier(.16,1,.3,1) forwards}',
+   '#special-fx .fx-ring.r2{animation-delay:.14s;border-width:3px}',
+   '@keyframes fxRing{0%{transform:scale(.4);opacity:1}100%{transform:scale(11);opacity:0}}',
+   '#special-fx .fx-particle{position:absolute;left:50%;top:45%;width:9px;height:9px;border-radius:50%;background:var(--fxc,#facc15);box-shadow:0 0 14px var(--fxc,#facc15);animation:fxPart .95s cubic-bezier(.16,1,.3,1) forwards}',
+   '@keyframes fxPart{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.15);opacity:0}}',
+   '#special-fx .fx-name{position:absolute;left:0;right:0;top:34%;text-align:center;font-weight:900;letter-spacing:.06em;color:#fff;font-size:clamp(30px,8.5vw,64px);text-shadow:0 0 18px var(--fxc,#facc15),0 3px 0 rgba(0,0,0,.55),0 6px 22px rgba(0,0,0,.8);animation:fxName 1.05s cubic-bezier(.16,1.3,.3,1) forwards}',
+   '#special-fx.super .fx-name{font-size:clamp(38px,11vw,84px)}',
+   '@keyframes fxName{0%{transform:scale(2.6) rotate(-4deg);opacity:0}22%{transform:scale(1) rotate(-2deg);opacity:1}78%{opacity:1}100%{transform:scale(1.06) rotate(-2deg);opacity:0}}',
+   '#special-fx .fx-band{position:absolute;left:-10%;right:-10%;top:40%;height:15%;transform:rotate(-6deg);background:linear-gradient(90deg,transparent,var(--fxc,#facc15),transparent);opacity:.5;animation:fxFlash .8s ease-out forwards}',
+   '.fx-shake{animation:fxShake .45s ease-in-out}',
+   '@keyframes fxShake{0%,100%{transform:translate(0,0)}20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,2px)}}'
+  ].join('\n');
+  document.head.appendChild(st);
+  var COLORS={hayate:'#38bdf8',genwaku:'#c084fc',juho:'#f59e0b',power:'#f97316',tech:'#a78bfa',speed:'#22d3ee'};
+  window.__specialFX=function(name,isSuper,theme){
+    try{
+      var old=document.getElementById('special-fx'); if(old) old.remove();
+      var fx=document.createElement('div'); fx.id='special-fx'; if(isSuper) fx.className='super';
+      fx.style.setProperty('--fxc',COLORS[theme]||'#facc15');
+      var light=(typeof reducedMotion!=='undefined'&&reducedMotion);
+      var n=light?0:(isSuper?52:30);
+      var html='<div class="fx-flash"></div><div class="fx-band"></div><div class="fx-ring"></div><div class="fx-ring r2"></div>';
+      for(var i=0;i<n;i++){ var a=Math.random()*Math.PI*2, d=120+Math.random()*(isSuper?340:240);
+        html+='<div class="fx-particle" style="--dx:'+Math.round(Math.cos(a)*d)+'px;--dy:'+Math.round(Math.sin(a)*d*0.72)+'px"></div>'; }
+      html+='<div class="fx-name">'+String(name).replace(/</g,'&lt;')+'</div>';
+      fx.innerHTML=html; document.body.appendChild(fx);
+      var cc=document.getElementById('canvas-container');
+      if(cc&&!light){ cc.classList.remove('fx-shake'); void cc.offsetWidth; cc.classList.add('fx-shake'); }
+      setTimeout(function(){ fx.remove(); },1250);
+    }catch(e){}
+  };
 })();
 </script>
 </body>

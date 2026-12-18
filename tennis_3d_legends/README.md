@@ -3,7 +3,7 @@
 ワンハンド操作の3Dテニスゲーム（単一HTML、ビルド不要）。`index.html` をブラウザで開くだけで遊べます。
 Three.js（esm.sh importmap）／Tailwind CDN／canvas-confetti／Google Fonts を使用。トラッキングなし、`.glb`／`.hdr` 埋め込みなし。
 
-- 版：**v1.2.2**（ヘッダーコメント／`#app-version-badge`／`const APP_VERSION` の3か所）
+- 版：**v1.3.0**（ヘッダーコメント／`#app-version-badge`／`const APP_VERSION` の3か所）
 - 土台：VOLLEYBALL LEGENDS v2.1.2 の基本機能・品質（NEO-BROADCAST 濃紺＋金UI）を流用
 
 ## 遊び方（操作）
@@ -232,3 +232,14 @@ Three.js（esm.sh importmap）／Tailwind CDN／canvas-confetti／Google Fonts �
 https://archive.org/details/KevinMacLeod_2019-04_Discography)。
 CC BYクレジットはゲーム内左下にも表示。ゲーム機能・判定・セーブ不変
 （`saveData.bgm` 追加項目のみ）。
+
+## 局面別必殺技72種（v1.3.0）
+
+バレーボールと同じ仕様（局面単位×テーマ3×24=72必殺）に増量。
+6局面（サーブ／リターン／ストローク／ボレー／スマッシュ／ドロップ）×
+3流派（剛球流／技巧流／疾走流）×4（必殺3＋超必殺1）＝72種、全てオリジナル名。
+局面はサーブ権・ボールの高さ／位置で判定し、ドックの通常技も局面別に並ぶ。
+ゲージ50で局面の必殺、100で超必殺が出現。全スロット必殺は局面の必殺から順送り
+（右端は超必殺・コスト100）、自動選択は3流派均等。操作（Nタップ＝N番目）は不変。
+必殺発動時はド派手演出（フラッシュ／衝撃波リング／粒子／技名大字／画面シェイク、
+流派色、超必殺は一段大きく）。セーブ互換（追加のみ）。
