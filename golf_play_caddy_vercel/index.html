@@ -4609,6 +4609,9 @@
       // ★ v24.4: 公式 Par／ヤーデージがあるホールは公式値を優先表示する（トーストの距離は選択中ティー・グリーンの実測値のまま）
       if (parEl) parEl.innerText = headerParYardText(hole, holeYard);
 
+      // ★ v24.33: L/R切替で予習・プロット表示も追随させる（残渣防止）
+      if (typeof studyMode !== 'undefined' && studyMode && typeof refreshStudyMode === 'function') refreshStudyMode();
+      if (typeof planMode !== 'undefined' && planMode && typeof renderPlanGraphics === 'function') renderPlanGraphics();
       showCalibrationToast(`🟢 ${side}グリーン (${side === 'L' ? 'メイン' : 'サブ'}) に切り替えました (${holeYard}y)`);
       if (currentCourse && currentCourse.id) triggerVercelKvAutoSync(currentCourse.id);
     }
@@ -7319,6 +7322,13 @@
             if (typeof cHole.no !== 'undefined') target.no = cHole.no;
             if (typeof cHole.hdcp !== 'undefined') target.hdcp = cHole.hdcp;
             if (typeof cHole.advice === 'string' && cHole.advice) target.advice = cHole.advice; /* v24.10: KVのadviceをガイド表示へ（富貴のGreenOnコメント／未対応案内）。toride/todaはプリセットと同一文のため表示不変。 */
+            // ★ v24.33: 仮置きホール由来の bend/advice 残渣を消す。KVに無い
+            //   形状・ガイド文を実データとして表示しない（潮来全H「直線的」問題）。
+            if (target.placeholder === true && cHole.placeholder === false) {
+              if (typeof cHole.bend !== 'string' || !cHole.bend) { target.bend = null; target.bendInt = null; }
+              if (typeof cHole.advice !== 'string' || !cHole.advice) target.advice = '';
+            }
+            if (typeof cHole.bend === 'string' && cHole.bend) target.bend = cHole.bend;
             if (typeof cHole.placeholder === 'boolean') target.placeholder = cHole.placeholder;
 
             // ★ 重要: localStorage 個別キャリブレーションキーも同時に同期 (resolvePinCoordinate で即座に参照可能にする)
@@ -7510,7 +7520,7 @@
         //   プレースホルダのままの場合、同期判定が none でもその節を適用する
         //   (同一セッションでローテーションを切り替えると、クラウド側に新しい
         //   更新が無い限り永遠にプレースホルダ表示になる問題への対処)
-        if (decision === 'none' && cloudData && cloudData.combos && typeof cloudData.combos === 'object'
+        if ((decision === 'none' || decision === 'push') && cloudData && cloudData.combos && typeof cloudData.combos === 'object'
             && currentCourse && currentCourse.id === courseId && Array.isArray(holeList)
             && holeList.some(h => h.placeholder)) {
           const comboEntry = cloudData.combos[currentComboKey()];
@@ -8143,7 +8153,7 @@
       //   従来は前ホールのタイトル・一覧・点列が残り、地図タップが前ホールの
       //   点列を新ホールのキーで保存して新ホールの保存済みプロットを上書きした。
       if (typeof planMode !== 'undefined' && planMode) {
-        planPoints = loadPlanPoints(currentCourse.id, hole.h);
+        planPoints = loadPlanPoints(currentCourse.id, hole.h, hole);
         renderPlanGraphics();
       } else {
         renderSavedPlanOverlay(); // 保存済み予習プロットを薄く重ねる (計画と実績の比較用)
@@ -9444,11 +9454,16 @@
     let planPoints = [];
     let planLayer = null;
 
-    function planStorageKey(courseId, holeNum) { return `smart_plan_${courseId}_${holeNum}`; }
+    // ★ v24.33: 27Hコースでは h がコンボで別物理ホールを指すため、
+    //   プロット/メモの保存キーに物理ホール識別（sub+no）を含める。
+    function physicalHoleKeyPart(hole) {
+      return (hole && hole.sub && typeof hole.no !== 'undefined') ? `${hole.sub}${hole.no}` : (hole ? hole.h : '');
+    }
+    function planStorageKey(courseId, holeNum, hole) { return `smart_plan_${courseId}_${hole ? physicalHoleKeyPart(hole) : holeNum}`; }
 
-    function loadPlanPoints(courseId, holeNum) {
+    function loadPlanPoints(courseId, holeNum, hole) {
       try {
-        const d = JSON.parse(localStorage.getItem(planStorageKey(courseId, holeNum)) || 'null');
+        const d = JSON.parse(localStorage.getItem(planStorageKey(courseId, holeNum, hole)) || 'null');
         return (d && Array.isArray(d.points)) ? d.points.filter(isValidCoord) : [];
       } catch (e) { return []; }
     }
@@ -9457,7 +9472,7 @@
       const hole = holeList[currentHoleIndex];
       if (!hole) return;
       try {
-        localStorage.setItem(planStorageKey(currentCourse.id, hole.h), JSON.stringify({ points: planPoints, updatedAt: new Date().toISOString() }));
+        localStorage.setItem(planStorageKey(currentCourse.id, hole.h, hole), JSON.stringify({ points: planPoints, updatedAt: new Date().toISOString() }));
       } catch (e) {}
     }
 
@@ -9502,7 +9517,7 @@
       if (!planMode && studyMode) refreshStudyMode();
       if (planLayer && map) { try { map.removeLayer(planLayer); } catch (e) {} planLayer = null; }
       if (planMode) {
-        planPoints = loadPlanPoints(currentCourse.id, hole.h);
+        planPoints = loadPlanPoints(currentCourse.id, hole.h, hole);
         renderPlanGraphics();
         showCalibrationToast('🎯 予習プロット: 地図をタップして落下地点を順に置いてください (ティーから自動でつながります)', 3400);
       } else {
@@ -9599,7 +9614,7 @@
       if (showOv !== '1') return;
       const hole = holeList[currentHoleIndex];
       if (!hole || hole.placeholder) return;
-      const pts = loadPlanPoints(currentCourse.id, hole.h);
+      const pts = loadPlanPoints(currentCourse.id, hole.h, hole);
       if (pts.length === 0) return;
       const tee = resolveTeeCoordinate(hole, currentTeeType);
       planLayer = L.layerGroup().addTo(map);
@@ -9955,19 +9970,19 @@
       sel.innerHTML = userClubs.map(c => `<option value="${escapeHtmlStr(c.id)}" ${c.id === cur ? 'selected' : ''}>${escapeHtmlStr(c.name)} (${c.dist}y)</option>`).join('');
     }
 
-    function studyMemoKey(holeNum) { return `smart_study_memo_${currentCourse.id}_${holeNum}`; }
+    function studyMemoKey(holeNum, hole) { return `smart_study_memo_${currentCourse.id}_${hole ? physicalHoleKeyPart(hole) : holeNum}`; }
 
     function loadStudyMemo(hole) {
       const ta = document.getElementById('study-memo');
       if (!ta || document.activeElement === ta) return;
-      try { ta.value = localStorage.getItem(studyMemoKey(hole.h)) || ''; } catch (e) {}
+      try { ta.value = localStorage.getItem(studyMemoKey(hole.h, hole)) || ''; } catch (e) {}
     }
 
     function saveStudyMemo() {
       const hole = holeList[currentHoleIndex];
       const ta = document.getElementById('study-memo');
       if (!hole || !ta || !currentCourse) return;
-      try { localStorage.setItem(studyMemoKey(hole.h), ta.value); } catch (e) {}
+      try { localStorage.setItem(studyMemoKey(hole.h, hole), ta.value); } catch (e) {}
     }
 
     function drawStudyPastShots(hole) {
@@ -10128,7 +10143,7 @@
           const { hazards } = analyzeStudyHazards(route, currentCoursePolygons);
           hazText = hazards.length
             ? `${hazards[0].type === 'water' ? '💧池' : '🟤バンカー'} ${hazards[0].nearYd}y〜${hazards.length > 1 ? ` 他${hazards.length - 1}件` : ''}`
-            : 'ハザードなし';
+            : (!currentCoursePolygons || currentCoursePolygons.length === 0) ? 'ハザード未取得' : 'ハザードなし';
         }
         // ★ v24.28: 仮座標ホール・KV取込中・bend不明は形状を出さない
         //   （仮置き bend:'straight' の「直線的」や旧コースのプリセット
@@ -10139,7 +10154,7 @@
           : (typeof hole.bend === 'string' && hole.bend.includes('right')) ? '↪ 右ドッグレッグ'
           : (hole.bend === 'straight') ? '直線的' : '';
         let memo = '';
-        try { memo = localStorage.getItem(studyMemoKey(hole.h)) || ''; } catch (e) {}
+        try { memo = localStorage.getItem(studyMemoKey(hole.h, hole)) || ''; } catch (e) {}
         const past = (shotHistoryData || []).filter(s => s.holeNum === hole.h).length;
         // ★ v24.13: 仮座標ホールは Par/ヤードを出さない（仮置きの 153y 等の
         //   偽値を一覧に出さない。ヘッダー・ホール選択リストと同一の扱い）。
