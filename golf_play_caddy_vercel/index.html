@@ -1260,6 +1260,10 @@
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    /* v24.60 OSの「動きを減らす」設定ではアニメーションを止める */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
 
     /* サブコース選択カード */
     .subcourse-card {
@@ -2286,7 +2290,7 @@
     </div>
   </div>
 
-  <div id="calibration-toast"></div>
+  <div id="calibration-toast" role="status" aria-live="polite"></div>
   <div id="calib-banner" style="display:none; position:fixed; bottom:calc(var(--safe-bottom) + 96px); left:50%; transform:translateX(-50%); z-index:1500; background:rgba(15,23,42,0.96); border:1.5px solid #10b981; border-radius:30px; padding:8px 16px; color:#f8fafc; font-size:12px; font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,0.6); align-items:center; gap:10px; max-width:92vw;">
     <span id="calib-text"></span>
     <button onclick="cancelHoleCalibration()" style="background:#ef4444; border:none; border-radius:14px; padding:4px 12px; color:#fff; font-size:11px; font-weight:700;">終了</button>
@@ -9254,8 +9258,8 @@
         tr.innerHTML = `
           <td style="font-weight:800; color:#fff;">${hole.h}</td>
           <td style="color:var(--text-sub);">${parDisp}</td>
-          <td><input type="number" class="score-input-cell" placeholder="–" value="${d.score}" onchange="updateScoreValue(${hole.h}, 'score', this.value)"></td>
-          <td><input type="number" class="score-input-cell" placeholder="–" value="${d.putt}" onchange="updateScoreValue(${hole.h}, 'putt', this.value)"></td>
+          <td><input type="number" inputmode="numeric" aria-label="${hole.h}番ホール スコア" class="score-input-cell" placeholder="–" value="${d.score}" onchange="updateScoreValue(${hole.h}, 'score', this.value)"></td>
+          <td><input type="number" inputmode="numeric" aria-label="${hole.h}番ホール パット数" class="score-input-cell" placeholder="–" value="${d.putt}" onchange="updateScoreValue(${hole.h}, 'putt', this.value)"></td>
           <td><label style="display:flex;align-items:center;justify-content:center;min-height:41px;cursor:pointer;"><input type="checkbox" aria-label="${hole.h}番ホール フェアウェイキープ" style="width:24px;height:24px;cursor:pointer;" ${d.fw ? 'checked' : ''} onchange="updateScoreValue(${hole.h}, 'fw', this.checked)"></label></td>
           <td><label style="display:flex;align-items:center;justify-content:center;min-height:41px;cursor:pointer;"><input type="checkbox" aria-label="${hole.h}番ホール パーオン" style="width:24px;height:24px;cursor:pointer;" ${d.gir ? 'checked' : ''} onchange="updateScoreValue(${hole.h}, 'gir', this.checked)"></label></td>
         `;
@@ -10855,6 +10859,48 @@
       //   後続DOMの下部ドック(z1000)に隠れた。全モーダルをbody直下へ移し、
       //   z2000が全体で効くようにする（id・onclickは不変）。
       document.querySelectorAll('.modal-overlay').forEach(m => document.body.appendChild(m));
+      // ★ v24.60: モーダルのセマンティクスとフォーカス管理（開時モーダル内へ移動、
+      //   Tab循環で背景へ脱出させない、閉時開いた要素へ復帰）。
+      const _modalReturnFocus = new WeakMap();
+      const _focusables = (root) => [...root.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+        .filter(el => !el.disabled && el.offsetParent !== null);
+      document.querySelectorAll('.modal-overlay').forEach(m => {
+        const card = m.querySelector('.modal-card');
+        const title = m.querySelector('.modal-title, .wizard-title');
+        if (card) {
+          card.setAttribute('role', 'dialog');
+          card.setAttribute('aria-modal', 'true');
+          if (title) { if (!title.id) title.id = m.id + '-title'; card.setAttribute('aria-labelledby', title.id); }
+        }
+        let wasOpen = getComputedStyle(m).display !== 'none';
+        new MutationObserver(() => {
+          const isOpen = getComputedStyle(m).display !== 'none';
+          if (isOpen === wasOpen) return;
+          wasOpen = isOpen;
+          if (isOpen) {
+            const ae = document.activeElement;
+            if (ae && ae !== document.body && !m.contains(ae)) _modalReturnFocus.set(m, ae);
+            const f = _focusables(m);
+            if (f.length && !m.contains(document.activeElement)) f[0].focus({ preventScroll: true });
+          } else {
+            const back = _modalReturnFocus.get(m);
+            _modalReturnFocus.delete(m);
+            if (back && document.contains(back)) back.focus({ preventScroll: true });
+          }
+        }).observe(m, { attributes: true, attributeFilter: ['style', 'class'] });
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Tab') return;
+        const open = [...document.querySelectorAll('.modal-overlay')]
+          .filter(m => getComputedStyle(m).display !== 'none');
+        if (!open.length) return;
+        const top = open[open.length - 1];
+        const f = _focusables(top);
+        if (!f.length) { e.preventDefault(); return; }
+        const idx = f.indexOf(document.activeElement);
+        if (e.shiftKey && idx <= 0) { e.preventDefault(); f[f.length - 1].focus({ preventScroll: true }); }
+        else if (!e.shiftKey && (idx === -1 || idx === f.length - 1)) { e.preventDefault(); f[0].focus({ preventScroll: true }); }
+      });
       // ★ v24.36: Esc で最前面モーダルを閉じる（各モーダルの × ボタンを押すのと
       //   同じ経路で閉じ、個別の後片付けをそのまま通す）。IME変換中の Esc は
       //   変換キャンセルなので閉じない。重なった場合は DOM 後方（最前面）だけ閉じる。
