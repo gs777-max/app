@@ -1180,7 +1180,7 @@
         <h3 id="help-modal-title" class="text-sm font-extrabold text-white flex items-center gap-2">
           <span class="text-[#ff621a]">⌨️</span> 操作ガイド＆キーボードショートカット
         </h3>
-        <button id="btn-close-help" class="text-gray-400 hover:text-white text-sm font-bold px-2 py-0.5 rounded">✕</button>
+        <button id="btn-close-help" aria-label="操作ガイドを閉じる" class="text-gray-400 hover:text-white text-sm font-bold px-2 py-0.5 rounded">✕</button>
       </div>
       <div class="grid grid-cols-2 gap-2 text-xs">
         <div class="bg-[#21242c] p-2 rounded flex justify-between items-center"><span class="text-gray-300">弾道アニメーション再生</span><kbd class="px-1.5 py-0.5 bg-[#121317] rounded border border-[#383c47] font-mono text-[10px] text-amber-300">Space</kbd></div>
@@ -4268,24 +4268,32 @@
         'https://gs777-max.github.io/app/golf_3d_shutrack/'
       ].join('\n');
     }
+    let copyResultLabelTimer = null;
     function copyShotResult() {
       const shot = state.currentShot || calculateShotPhysics(state);
       const text = buildShotResultText(shot);
       const btn = document.getElementById('btn-copy-result');
-      const done = () => {
+      // 連打しても元のラベルへ必ず戻す (2026-12-19。従来は表示中の
+      // 「✓ コピーしました」を元のラベルとして捕捉し、そのまま残ることがあった。
+      // 失敗時も成功表示にせず、その旨を出す)
+      const done = (ok = true) => {
         if (!btn) return;
-        const orig = btn.textContent;
-        btn.textContent = '✓ コピーしました';
-        setTimeout(() => { btn.textContent = orig; }, 1600);
+        btn.textContent = ok ? '✓ コピーしました' : 'コピーできませんでした';
+        if (copyResultLabelTimer) clearTimeout(copyResultLabelTimer);
+        copyResultLabelTimer = setTimeout(() => { btn.textContent = '📋 結果をコピー'; }, 1600);
       };
       const fallbackCopy = () => {
+        const prevFocus = document.activeElement;
         const ta = document.createElement('textarea');
         ta.value = text;
         ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta);
         ta.select();
-        try { document.execCommand('copy'); done(); } catch (e) { /* clipboard unavailable */ }
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
         document.body.removeChild(ta);
+        if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+        done(ok);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
@@ -4473,12 +4481,34 @@
 
     // Help Modal Controls
     const helpModal = document.getElementById('help-modal');
-    document.getElementById('btn-help-modal').addEventListener('click', () => helpModal.classList.remove('hidden'));
-    document.getElementById('btn-close-help').addEventListener('click', () => helpModal.classList.add('hidden'));
-    helpModal.addEventListener('click', (e) => { if (e.target === helpModal) helpModal.classList.add('hidden'); });
+    // 開いたら閉じるボタンへフォーカスし、閉じたら元の要素へ戻す (2026-12-19。
+    // 従来はフォーカスが背面に残り、Tab や Space が見えない背面を操作していた)
+    let helpReturnFocus = null;
+    function openHelpModal() {
+      helpReturnFocus = document.activeElement;
+      helpModal.classList.remove('hidden');
+      document.getElementById('btn-close-help')?.focus();
+    }
+    function closeHelpModal() {
+      helpModal.classList.add('hidden');
+      if (helpReturnFocus && typeof helpReturnFocus.focus === 'function') helpReturnFocus.focus();
+      helpReturnFocus = null;
+    }
+    document.getElementById('btn-help-modal').addEventListener('click', openHelpModal);
+    document.getElementById('btn-close-help').addEventListener('click', closeHelpModal);
+    helpModal.addEventListener('click', (e) => { if (e.target === helpModal) closeHelpModal(); });
 
     // Global Keyboard Shortcuts
     window.addEventListener('keydown', (e) => {
+      // Ctrl/Cmd/Alt 付きはブラウザ・OS のショートカット (Ctrl+R 再読込、
+      // Ctrl+C コピー等) を優先する (2026-12-19。従来は preventDefault で
+      // 潰して計測・コピーが誤発火していた)
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // ガイド表示中は Esc / ? で閉じる以外、背面のショートカットを止める
+      if (!helpModal.classList.contains('hidden')) {
+        if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); closeHelpModal(); }
+        return;
+      }
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
 
       if (e.code === 'Space') {
@@ -4492,15 +4522,11 @@
         document.getElementById('toggle-sidebar-btn').click();
       } else if (e.key === '?') {
         e.preventDefault();
-        helpModal.classList.toggle('hidden');
+        openHelpModal();
       } else if (e.key === 'Escape') {
-        if (!helpModal.classList.contains('hidden')) {
-          helpModal.classList.add('hidden');
-        } else {
-          state.impactOffset = 0.0;
-          state.impactHeight = 0.0;
-          recalculateAndRefreshUI(true);
-        }
+        state.impactOffset = 0.0;
+        state.impactHeight = 0.0;
+        recalculateAndRefreshUI(true);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         state.impactOffset = Math.min(24, +(state.impactOffset + 0.5).toFixed(1));
@@ -4597,14 +4623,19 @@
         if (p >= 1.0) state.activeFlightAnim = null;
       }
 
-      rangeControls.update();
-      if (state.rangeTheme === 'night') {
-        composer.render();
-      } else {
-        rangeRenderer.render(rangeScene, rangeCamera);
+      // 非表示パネルは描画しない (2026-12-19。screen1 では 3D レンジ、
+      // range_only では左列が隠れているのに毎フレーム描画し続けていた。
+      // 弾道アニメーションの進行は上で更新済みなので見た目は変わらない)
+      if (state.layoutMode !== 'screen1') {
+        rangeControls.update();
+        if (state.rangeTheme === 'night') {
+          composer.render();
+        } else {
+          rangeRenderer.render(rangeScene, rangeCamera);
+        }
       }
 
-      if (state.impactViewMode === '3d') {
+      if (state.impactViewMode === '3d' && state.layoutMode !== 'range_only') {
         headControls.update();
         headRenderer.render(headScene, headCamera);
       }
