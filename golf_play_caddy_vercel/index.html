@@ -766,7 +766,10 @@
       -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); /* v24.56 右側に続きがあることをフェードで示す */
       mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
     }
+    /* v24.57 スクロール不要時・終端ではフェードと続き表示を消す (続きの誤示唆防止) */
+    .safety-banner-scroll.hud-scroll-done { -webkit-mask-image: none; mask-image: none; }
     .hud-scroll-hint { flex-shrink: 0; font-size: 14px; font-weight: 800; color: var(--text-muted); line-height: 1; } /* v24.56 横スクロール続き表示 */
+    .hud-scroll-hint.hud-scroll-done { display: none; }
     .safety-banner-scroll::-webkit-scrollbar { height: 6px; } /* v24.53 横スクロール手がかり強化 */
     .safety-banner-scroll::-webkit-scrollbar-thumb { background: rgba(23,24,15,0.6); border-radius: 3px; }
     .safety-banner-scroll > * { flex-shrink: 0; }
@@ -1909,7 +1912,7 @@
               <div style="font-size:10px; color:var(--text-sub);">コース構成:</div>
               <div style="font-size:12px; font-weight:800; color:#17180f;" id="wizard-summary-course-info">--</div>
             </div>
-            <button class="btn-sub" style="padding:3px 8px; font-size:10px;" onclick="gotoWizardStep(2)">コース再選択</button>
+            <button class="btn-sub" style="padding:3px 8px; font-size:10px; min-height:28px;" onclick="gotoWizardStep(2)">コース再選択</button>
           </div>
 
           <div style="font-size:11.5px; font-weight:700; color:var(--text-main); margin-top:4px;">使用ティーグラウンド（規定ヤード・マーカー連動）を選択:</div>
@@ -2071,7 +2074,7 @@
           <div style="font-size:12px; font-weight:700; color:var(--text-main);">⚡ バックグラウンド自動同期</div>
           <div style="font-size:10px; color:var(--text-sub);">ピン移動・2タップ登録・ショット記録時に自動送信 (800msデバウンス)</div>
         </div>
-        <input type="checkbox" id="vercel-autosync-toggle" checked style="width:18px; height:18px; accent-color:#10b981; cursor:pointer;" onchange="toggleVercelKvAutoSyncSetting()">
+        <input type="checkbox" id="vercel-autosync-toggle" checked aria-label="バックグラウンド自動同期" style="width:24px; height:24px; min-width:24px; min-height:24px; accent-color:#10b981; cursor:pointer;" onchange="toggleVercelKvAutoSyncSetting()">
       </div>
 
       <!-- ⚙️ Vercel KV 接続先・エンドポイント設定 (詳細アコーディオン) -->
@@ -10626,7 +10629,25 @@
       try { open = localStorage.getItem('smart_toolgrid_open') !== '0'; } catch (e) {}
       applyToolGridState(open);
       try { if (localStorage.getItem('smart_hud_collapsed') === '1') setHudCollapsed(true); } catch (e) {}
+      initHudScrollHint();
     });
+
+    // v24.57 HUD横スクロール帯: 続きがある時だけフェードと「›」を表示する
+    function initHudScrollHint() {
+      const sc = document.querySelector('.safety-banner-scroll');
+      const hint = document.querySelector('.hud-scroll-hint');
+      if (!sc || !hint) return;
+      const update = () => {
+        const done = sc.scrollWidth - sc.clientWidth <= 1 || sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 1;
+        sc.classList.toggle('hud-scroll-done', done);
+        hint.classList.toggle('hud-scroll-done', done);
+      };
+      sc.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      update();
+      setTimeout(update, 500);
+      setTimeout(update, 2000);
+    }
 
     function closeLayerModal() { document.getElementById('layer-modal').style.display = 'none'; }
     function openClubModal() { document.getElementById('club-modal').style.display = 'flex'; renderClubEditor(); }
