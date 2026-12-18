@@ -1137,6 +1137,7 @@
       align-items: center;
       justify-content: center;
       padding: 12px;
+      pointer-events: auto;
     }
     .modal-card {
       background: #f1ede1;
@@ -3347,10 +3348,9 @@
           return;
         }
       } catch (e) {}
-      const fallback = new Date();
-      fallback.setHours(17, 20, 0);
-      currentSunsetDate = fallback;
-      updateSunsetCountdown(currentSunsetDate);
+      // ★ v24.34: 取得失敗時は固定時刻を日没として出さない
+      currentSunsetDate = null;
+      updateSunsetCountdown(null);
     }
 
     function updateSunsetCountdown(sunsetDate) {
@@ -3360,8 +3360,9 @@
       const now = new Date();
       let target = sunsetDate || currentSunsetDate;
       if (!target) {
-        target = new Date();
-        target.setHours(17, 20, 0);
+        el.innerText = "🌅 日没 —";
+        el.className = "sunset-tag";
+        return;
       }
       const diffMs = target - now;
       if (diffMs <= 0) {
@@ -3654,13 +3655,10 @@
     function renderFacilityPins(lat, lon) {
       if (!facilityLayerGroup) return;
       facilityLayerGroup.clearLayers();
+      // ★ v24.34: 実施設データが無ければ描かない（固定オフセットの捏造ピンを廃止）
       const list = (currentCourseFacilities && currentCourseFacilities.length > 0)
         ? currentCourseFacilities
-        : [
-            { type: 'wc', label: 'WC', lat: lat + 0.002, lon: lon + 0.001 },
-            { type: 'chaya', label: '茶屋', lat: lat - 0.003, lon: lon + 0.002 },
-            { type: 'shop', label: '売店', lat: lat + 0.001, lon: lon - 0.003 }
-          ];
+        : [];
       list.forEach(f => {
         const icon = L.divIcon({
           className: '',
@@ -4050,6 +4048,55 @@
       return true;
     }
 
+    // ★ v24.35 複数リング外枠: boundary.rings=[[pts],[pts]]（分離敷地）+ holes（囲まれた飛び地除外）。points単独は旧形式。
+    function boundaryRings(b) {
+      if (!b || typeof b !== 'object') return null;
+      if (Array.isArray(b.rings) && b.rings.length) return b.rings;
+      if (Array.isArray(b.points)) return [b.points];
+      return null;
+    }
+    function ringSegCross(a, b) {
+      const d = (p, q, r) => (q[0]-p[0])*(r[1]-p[1]) - (q[1]-p[1])*(r[0]-p[0]);
+      for (let i = 0; i < a.length; i++) {
+        const a1 = a[i], a2 = a[(i+1)%a.length];
+        for (let j = 0; j < b.length; j++) {
+          const b1 = b[j], b2 = b[(j+1)%b.length];
+          const d1=d(b1,b2,a1), d2=d(b1,b2,a2), d3=d(a1,a2,b1), d4=d(a1,a2,b2);
+          if (((d1>0&&d2<0)||(d1<0&&d2>0)) && ((d3>0&&d4<0)||(d3<0&&d4>0))) return true;
+        }
+      }
+      return false;
+    }
+    function pointInRing(pt, ring) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi=ring[i][1], yi=ring[i][0], xj=ring[j][1], yj=ring[j][0];
+        if (((yi>pt[0])!==(yj>pt[0])) && pt[1] < (xj-xi)*(pt[0]-yi)/(yj-yi)+xi) inside = !inside;
+      }
+      return inside;
+    }
+    function isValidBoundary(b) {
+      const rings = boundaryRings(b);
+      if (!rings || rings.length > 8) return false;
+      for (const r of rings) if (!isValidBoundaryPoints(r)) return false;
+      for (let i = 0; i < rings.length; i++) for (let j = i+1; j < rings.length; j++) {
+        if (ringSegCross(rings[i], rings[j])) return false;
+        if (pointInRing(rings[i][0], rings[j]) || pointInRing(rings[j][0], rings[i])) return false;
+      }
+      if (b.holes != null) {
+        if (!Array.isArray(b.holes) || b.holes.length > rings.length) return false;
+        for (let i = 0; i < b.holes.length; i++) {
+          if (!Array.isArray(b.holes[i])) return false;
+          for (const h of b.holes[i]) {
+            if (!isValidBoundaryPoints(h)) return false;
+            if (!h.every(pt => pointInRing(pt, rings[i]))) return false;
+            if (ringSegCross(h, rings[i])) return false;
+          }
+        }
+      }
+      return true;
+    }
+
     let courseBoundaryLayerGroup = null;
     // コース全体の外枠 (トップレベル boundary キー) を青い太線で描画する。
     // ホール切替で消えないよう、ホール境界 (boundaryLayerGroup) とは別のレイヤーグループで管理する。
@@ -4061,9 +4108,12 @@
         courseBoundaryLayerGroup.clearLayers();
         const cid = (typeof currentCourse !== 'undefined' && currentCourse && currentCourse.id) ? currentCourse.id : null;
         const b = cid ? lastCloudBoundaryByCourse[cid] : null;
-        const pts = b && Array.isArray(b.points) ? b.points : null;
-        if (!isValidBoundaryPoints(pts)) return;
-        L.polygon(pts, { color: '#1d4ed8', weight: 3, opacity: 0.9, fill: false, interactive: false }).addTo(courseBoundaryLayerGroup);
+        if (!isValidBoundary(b)) return;
+        boundaryRings(b).forEach((ring, i) => {
+          const holes = (Array.isArray(b.holes) && Array.isArray(b.holes[i])) ? b.holes[i] : [];
+          // 1敷地ずつ描く（rings全体を渡すと2本目が穴になる）
+          L.polygon([ring, ...holes], { color: '#1d4ed8', weight: 3, opacity: 0.9, fill: false, interactive: false }).addTo(courseBoundaryLayerGroup);
+        });
       } catch (e) { /* 外枠描画の失敗で本機能を止めない */ }
     }
 
@@ -4651,9 +4701,10 @@
       // ★ v24.17: 取込窓はプリセットParを読み上げない（公式Parがあればそれを、
       //   なければパー句を省く。ヤードは実測値のためそのまま読む）。
       const parForVoice = officialParOf(hole) ?? (headerParYardPending ? null : hole.par);
+      const officialYardVoice = officialYardOf(hole);
       let text = parForVoice != null
-        ? `第${hole.h}ホール、パー${parForVoice}、${currentYard}ヤード。`
-        : `第${hole.h}ホール、${currentYard}ヤード。`;
+        ? `第${hole.h}ホール、パー${parForVoice}、${officialYardVoice != null ? `公式${officialYardVoice}ヤード、ピンまで直線${currentYard}ヤード。` : `ピンまで直線${currentYard}ヤード。`}`
+        : `第${hole.h}ホール、ピンまで直線${currentYard}ヤード。`;
 
       if (isAtTee) {
         if (currentIpCoords.length === 1) {
@@ -5020,8 +5071,9 @@
       }
 
       // ★ グリーン3点距離 (Front / Center / Back) のポリゴン実測計算
-      let frontDist = Math.max(5, rawDist - 14);
-      let backDist = rawDist + 14;
+      //   v24.34: ポリゴン無し時は±14y固定の仮値を出さず「—」にする
+      let frontDist = null;
+      let backDist = null;
 
       const greenPolys = (currentCoursePolygons || []).filter(p => p.type === 'green' && Array.isArray(p.pts) && p.pts.length >= 3);
       let targetGreenPoly = null;
@@ -5051,13 +5103,14 @@
         }
       }
 
-      // Front <= Center <= Back の順序と物理的一貫性を保証
-      frontDist = Math.min(frontDist, Math.max(1, rawDist - 4));
-      backDist = Math.max(backDist, rawDist + 4);
-
-      document.getElementById('g3-front').innerText = frontDist;
+      if (frontDist != null && backDist != null) {
+        // Front <= Center <= Back の順序と物理的一貫性を保証
+        frontDist = Math.min(frontDist, Math.max(1, rawDist - 4));
+        backDist = Math.max(backDist, rawDist + 4);
+      }
+      document.getElementById('g3-front').innerText = frontDist != null ? frontDist : '—';
       document.getElementById('g3-center').innerText = rawDist;
-      document.getElementById('g3-back').innerText = backDist;
+      document.getElementById('g3-back').innerText = backDist != null ? backDist : '—';
 
       try {
         const [uElev, pElev] = await Promise.all([
@@ -7240,7 +7293,7 @@
       if (!cloudData) return;
       // ★ v20: 正準ホール照合のため、トップ holes[] を保持する
       if (Array.isArray(cloudData.holes)) lastCloudTopHolesByCourse[courseId] = cloudData.holes;
-      if (cloudData.boundary && Array.isArray(cloudData.boundary.points) && isValidBoundaryPoints(cloudData.boundary.points)) lastCloudBoundaryByCourse[courseId] = cloudData.boundary;
+      if (cloudData.boundary && isValidBoundary(cloudData.boundary)) lastCloudBoundaryByCourse[courseId] = cloudData.boundary;
       isApplyingCloudData = true;
       try {
         // 0. ★ 削除マークを先に適用する: 他端末での削除をこの端末にも反映し、
@@ -7513,7 +7566,7 @@
         cloudPulledCourses.add(courseId);
         if (cloudData && cloudData.combos && typeof cloudData.combos === 'object') lastCloudCombosByCourse[courseId] = cloudData.combos;
         if (cloudData && Array.isArray(cloudData.holes)) lastCloudTopHolesByCourse[courseId] = cloudData.holes;
-        if (cloudData && cloudData.boundary && Array.isArray(cloudData.boundary.points) && isValidBoundaryPoints(cloudData.boundary.points)) lastCloudBoundaryByCourse[courseId] = cloudData.boundary;
+        if (cloudData && cloudData.boundary && isValidBoundary(cloudData.boundary)) lastCloudBoundaryByCourse[courseId] = cloudData.boundary;
         decision = decideVercelKvSync(courseId, cloudData, !!opts.force);
 
         // ★ 組合せ別コースで、選択中ローテーションの節がまだ端末に無く
@@ -7589,7 +7642,7 @@
         //   クラウドと一致）では再描画が走らず、取込済みの boundary がホール
         //   切替まで表示されない問題の修正（2026-11-30 実ブラウザ確認＋再現済み）。
         //   boundary は表示専用で保存対象外のため、描画だけしてよい。
-        if (cloudData && cloudData.boundary && Array.isArray(cloudData.boundary.points) && isValidBoundaryPoints(cloudData.boundary.points)
+        if (cloudData && cloudData.boundary && isValidBoundary(cloudData.boundary)
             && currentCourse && currentCourse.id === courseId) {
           renderCourseBoundary();
         }
@@ -7671,6 +7724,7 @@
         // ★ holes は「そのコースを表示中」のときだけ送る (別コースのキーへ現在コースのホールを書き込む事故の防止)
         if (currentCourse && currentCourse.id === courseId) {
           const cachedCombos = lastCloudCombosByCourse[courseId];
+          const hasPlaceholderHole = Array.isArray(holeList) && holeList.some(h => h && h.placeholder === true);
           if (cachedCombos) {
             // ★ v21: 組合せのアップロードは、キャッシュされたクラウドデータを土台にし、
             //   端末の calibPins/calibTees（ユーザーのドラッグ）のみを重ねる。
@@ -7679,7 +7733,7 @@
             //   端末の holeList が placeholder を含む場合はコンボを送らない（キャッシュの方が正しい）。
             const comboKey = currentComboKey();
             const cachedEntry = cachedCombos[comboKey];
-            const hasPlaceholder = Array.isArray(holeList) && holeList.some(h => h && h.placeholder === true);
+            const hasPlaceholder = hasPlaceholderHole;
             if (!hasPlaceholder && cachedEntry && Array.isArray(cachedEntry.holes)) {
               const byH = new Map();
               holeList.forEach(h => { if (h && typeof h.h !== 'undefined') byH.set(h.h, h); });
@@ -7698,7 +7752,9 @@
             }
             // cachedEntry があり placeholder の場合は payload.combos を送らない
             // （キー群のみ同期し、コンボはクラウドのものを保持する）
-          } else if (cloudPulledCourses.has(courseId)) {
+          } else if (cloudPulledCourses.has(courseId) && !hasPlaceholderHole) {
+            // ★ v24.35: placeholder（仮座標）を含む holeList は送らない（フェニックスKV汚染の再発防止。
+            //   仮座標を保存すると officialPar/Yard が刻印され実配線として表示される）
             // ★ v24.5: クラウドから一度も取得していないコースの holes は送らない。
             //   未取得の端末の holeList はプリセット値（取手 H1 Par 4/352y 等の汚染値を
             //   含みうる）で、そのまま送ると api/course.js が KV の holes[] を丸ごと
@@ -9248,19 +9304,21 @@
       let gross = 0;
       const hiddenHoles = [2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18];
       let hiddenStrokes = 0;
-      let totalPar = 0;
+      let hiddenPar = 0;
 
       holeList.forEach(hole => {
         const p = knownParOf(hole);
-        totalPar += p;
         const sc = parseInt(pData[hole.h]?.score, 10) || p;
         gross += sc;
         if (hiddenHoles.includes(hole.h)) {
           hiddenStrokes += sc;
+          hiddenPar += p;
         }
       });
 
-      const hdcp = Math.max(0, parseFloat(((hiddenStrokes * 1.5 - totalPar) * 0.8).toFixed(1)));
+      // ★ v24.34: 隠しPar合計で補正（コンボで隠しPar合計が48/50と違う27Hでも
+      //   全ホールParプレーでHDCP 0になる。隠しPar48の通常コースでは従来式と一致）
+      const hdcp = Math.max(0, parseFloat(((hiddenStrokes - hiddenPar) * 1.5 * 0.8).toFixed(1)));
       const net = parseFloat((gross - hdcp).toFixed(1));
 
       if (hdcpEl) hdcpEl.innerText = hdcp.toFixed(1);
@@ -9279,8 +9337,8 @@
       }
       let results = [];
       const hiddenHoles = [2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 17, 18];
-      let totalPar = 0;
-      holeList.forEach(h => { totalPar += knownParOf(h); });
+      let hiddenPar = 0;
+      holeList.forEach(h => { if (hiddenHoles.includes(h.h)) hiddenPar += knownParOf(h); });
 
       for (let i = 1; i <= 4; i++) {
         const pData = scoreCardData[i] || {};
@@ -9296,7 +9354,7 @@
           gross += sc;
           if (hiddenHoles.includes(h.h)) hiddenStrokes += sc;
         });
-        const hdcp = Math.max(0, parseFloat(((hiddenStrokes * 1.5 - totalPar) * 0.8).toFixed(1)));
+        const hdcp = Math.max(0, parseFloat(((hiddenStrokes - hiddenPar) * 1.5 * 0.8).toFixed(1)));
         const net = parseFloat((gross - hdcp).toFixed(1));
         const incomplete = entered < holeList.length;
         results.push({ name: `${getPlayerName(i)}${i===1?' (自分)':''}${incomplete ? ' (暫定・未入力あり)' : ''}`, gross, hdcp, net, incomplete });
@@ -10031,7 +10089,7 @@
       // ★ v24.15: 取込中はプリセットParを出さない（ヘッダーと同一の扱い）。
       //   取込完了後は公式Parを優先する（hole.par は取込で公式値に更新されるが、
       //   手動記録など公式Parと異なる経路があるため明示的に公式値を優先）。
-      if (titleEl) titleEl.innerText = headerParYardPending ? `📚 予習: ${hole.h}H Par – / –y` : `📚 予習: ${hole.h}H Par${officialParOf(hole) ?? hole.par} ${totalYd}y`;
+      if (titleEl) titleEl.innerText = headerParYardPending ? `📚 予習: ${hole.h}H Par – / –y` : `📚 予習: ${hole.h}H Par${officialParOf(hole) ?? hole.par} 公式${officialYardOf(hole) ?? '—'}y／経路長${totalYd}y`;
       // 攻め筋ルート
       L.polyline(route, { color: '#0d0f0a', weight: 6, opacity: 0.35, interactive: false }).addTo(studyLayer);
       L.polyline(route, { color: '#39c2d7', weight: 3, opacity: 0.95, interactive: false }).addTo(studyLayer);
@@ -10682,6 +10740,10 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      // ★ v24.34: header内モーダルはheader(z1000)のスタッキングに閉じ込められ、
+      //   後続DOMの下部ドック(z1000)に隠れた。全モーダルをbody直下へ移し、
+      //   z2000が全体で効くようにする（id・onclickは不変）。
+      document.querySelectorAll('.modal-overlay').forEach(m => document.body.appendChild(m));
       // ★ Service Worker (オフライン対応: 本体＋地図タイルのキャッシュ)。失敗してもアプリは通常動作する
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
