@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  VOLLEYBALL LEGENDS — 構成マップ（v2.1.4 時点。商業級キャラクター造形＆慣性・しなりモーション刷新＋0.2秒視認性＋390px最適化＋濃密神話シネマ強化＋全モードリアルタイム自動保存＆アプリ再起動後即再開対応＋陰陽道×気功道×波紋道 三道伝承オープンワールドRPG完全統合版（立体3D地形・パーティ追従・6感情シネマ劇場・全18章開幕＆決戦前＆撃破エピローグ・仲間会話24本・人物相関図・物語回想・統合終章「史上最強の三道伝承者」全12END）＋72必殺超演出＋v1.7.1即時ロールバック対応）
+  VOLLEYBALL LEGENDS — 構成マップ（v2.1.5 時点。商業級キャラクター造形＆慣性・しなりモーション刷新＋0.2秒視認性＋390px最適化＋濃密神話シネマ強化＋全モードリアルタイム自動保存＆アプリ再起動後即再開対応＋陰陽道×気功道×波紋道 三道伝承オープンワールドRPG完全統合版（立体3D地形・パーティ追従・6感情シネマ劇場・全18章開幕＆決戦前＆撃破エピローグ・仲間会話24本・人物相関図・物語回想・統合終章「史上最強の三道伝承者」全12END）＋72必殺超演出＋v1.7.1即時ロールバック対応）
   単一HTMLファイル。機能・コンテンツの改善はこの1ファイルを直す。
   詳細は HANDOFF.md、他AIへの依頼文は HANDOFF_TO_OTHER_AI.md を参照。
 
@@ -1189,6 +1189,18 @@ html, body { overscroll-behavior: none; }
   }
 }
 
+/* v2.1.5 visual-only: broadcast vignette + film grain + cut-in sheen (no layout/input change) */
+#v215-vignette { position: fixed; inset: 0; z-index: 2; pointer-events: none;
+  background:
+    radial-gradient(ellipse 118% 92% at 50% 42%, transparent 52%, rgba(2,6,18,.42) 100%),
+    linear-gradient(180deg, rgba(250,204,21,.055), transparent 22%, transparent 82%, rgba(2,6,18,.30)); }
+#v215-vignette::after { content: ""; position: absolute; inset: 0; opacity: .05; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E"); }
+body.v215-light #v215-vignette { display: none; }
+@media (prefers-reduced-motion: reduce) { #v215-vignette::after { display: none; } }
+#v150-special-cutin { filter: drop-shadow(0 0 22px rgba(250,204,21,.35)) saturate(1.12); }
+.animate-cutin { filter: drop-shadow(0 10px 24px rgba(0,0,0,.65)) saturate(1.1); }
+#combo-dock .combo-chip { box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 -14px 22px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.45); }
 </style>
 
   <script type="importmap">
@@ -1204,6 +1216,7 @@ html, body { overscroll-behavior: none; }
 
   <!-- 3D WebGL Arena Viewport -->
   <div id="canvas-container" role="img" aria-label="3Dバレーボールアリーナ"></div>
+  <div id="v215-vignette" aria-hidden="true"></div>
 
   <!-- Swipe Aim Overlay SVG (Visualizes drag power & direction) -->
   <svg id="swipe-vector-overlay" class="fixed inset-0 w-full h-full z-[15] pointer-events-none hidden">
@@ -1228,7 +1241,7 @@ html, body { overscroll-behavior: none; }
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="text-[10px] font-black tracking-[0.18em] text-[#ff8570] text-outline-dark">ROAD TO OLYMPIC</span>
-            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v2.1.4</span>
+            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v2.1.5</span>
           </div>
           <div class="font-sport text-[11px] sm:text-xs font-bold text-[#f6efe0] truncate text-outline-dark">3Dアリーナ中継<span class="hidden sm:inline"> ／ スローリプレイ ／ AI実況</span></div>
         </div>
@@ -2552,7 +2565,7 @@ html, body { overscroll-behavior: none; }
         aoi:     { glb: './assets/aoi.glb',     animations: ['Idle', 'Run', 'Jump', 'Spike', 'Receive', 'Block', 'Celebrate'] }
       },
       // Per-stage arena HDRI. Empty string = keep the built-in RoomEnvironment.
-      hdri: { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '', 7: './assets/hdri/olympic_arena.hdr' }
+      hdri: { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '', 7: '' } // v2.1.5: procedural PMREM arena env, no external HDRI
     };
     // Lazy, failure-proof loader factories. Dynamic import() is used so a
     // missing/blocked add-on can never prevent the game from booting: the
@@ -2595,7 +2608,7 @@ html, body { overscroll-behavior: none; }
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <emissivemap_fragment>',
           '#include <emissivemap_fragment>\n' +
-          `      { vec3 rimV = normalize(vViewPosition); float rimF = pow(1.0 - abs(dot(rimV, normalize(vNormal))), 3.2); totalEmissiveRadiance += ${rVec} * rimF * 0.22; }`
+          `      { vec3 rimV = normalize(vViewPosition); float rimD = abs(dot(rimV, normalize(vNormal))); float rimF = pow(1.0 - rimD, 2.6); float rimG = pow(1.0 - rimD, 6.0); totalEmissiveRadiance += ${rVec} * (rimF * 0.30 + rimG * 0.38); }`
         );
       };
       mat.needsUpdate = true;
@@ -3531,7 +3544,7 @@ html, body { overscroll-behavior: none; }
     }
 
 
-    const APP_VERSION = 'v2.1.4';
+    const APP_VERSION = 'v2.1.5';
     const SAVE_KEY = 'vb_legends_commercial_master_v3';
     const SAVE_SLOTS_KEY = 'vb_legends_slots_v1';
     const ACTIVE_SLOT_KEY = 'vb_legends_active_slot_v1';
@@ -3891,6 +3904,7 @@ html, body { overscroll-behavior: none; }
       constructor() {
         this.ctx = null;
         this.masterBgmGain = null;
+        this.sfxGain = null; this.__playCount = 0;
         this.sfxEnabled = true;
         this.bgmEnabled = true;
         this.voiceEnabled = true;
@@ -3904,16 +3918,49 @@ html, body { overscroll-behavior: none; }
       init() {
         if (!this.ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
           this.ctx = new AudioCtx();
           this.masterBgmGain = this.ctx.createGain();
           this.masterBgmGain.gain.value = 0.85;
           this.masterBgmGain.connect(this.ctx.destination);
+          // v2.1.5 audio fix: dedicated SFX bus (gain + compressor) so hit /
+          // serve / score / special SE are clearly audible over BGM.
+          this.sfxGain = this.ctx.createGain();
+          this.sfxGain.gain.value = 1.15;
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.value = -18; comp.knee.value = 24; comp.ratio.value = 6;
+          comp.attack.value = 0.003; comp.release.value = 0.18;
+          this.sfxGain.connect(comp); comp.connect(this.ctx.destination);
+          this.ctx.onstatechange = () => { this.publishDiag(); };
         }
-        if (this.ctx.state === 'suspended') this.ctx.resume();
+        this.ensureRunning();
+        // Silent-buffer unlock inside the user gesture (iOS Safari requirement)
+        try {
+          const buf = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+          const src = this.ctx.createBufferSource(); src.buffer = buf;
+          src.connect(this.sfxGain || this.ctx.destination); src.start(0);
+        } catch (e) {}
         if (!this.schedulerId) {
           this.nextNoteTime = this.ctx.currentTime + 0.05;
           this.startLookaheadScheduler();
         }
+        this.publishDiag();
+      }
+      ensureRunning() {
+        if (!this.ctx) { try { this.init(); } catch (e) {} return; }
+        if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+          const pr = this.ctx.resume(); if (pr && pr.catch) pr.catch(() => {});
+        }
+      }
+      sfxDest() { return this.sfxGain || this.ctx.destination; }
+      publishDiag() {
+        window.__v215AudioDiag = () => ({
+          state: this.ctx ? this.ctx.state : 'none',
+          sfxEnabled: this.sfxEnabled, bgmEnabled: this.bgmEnabled,
+          sfxGain: this.sfxGain ? this.sfxGain.gain.value : null,
+          playCount: this.__playCount,
+          currentTime: this.ctx ? this.ctx.currentTime : null
+        });
       }
 
       // Bug #9 Fixed: Rock-solid Lookahead Scheduler using ctx.currentTime!
@@ -3975,10 +4022,10 @@ html, body { overscroll-behavior: none; }
       }
 
       createPanner(worldX = 0) {
-        if (!this.ctx.createStereoPanner) return this.ctx.destination;
+        if (!this.ctx.createStereoPanner) return this.sfxDest();
         const panner = this.ctx.createStereoPanner();
         panner.pan.value = THREE.MathUtils.clamp(worldX / 10.5, -0.85, 0.85);
-        panner.connect(this.ctx.destination);
+        panner.connect(this.sfxDest());
         return panner;
       }
 
@@ -4030,7 +4077,7 @@ html, body { overscroll-behavior: none; }
       }
 
       playWhistle(double = false) {
-        if (!this.sfxEnabled || !this.ctx) return;
+        if (!this.sfxEnabled) return; this.ensureRunning(); if (!this.ctx) return; this.__playCount++; this.publishDiag();
         const now = this.ctx.currentTime;
         const blow = (start, dur) => {
           const osc = this.ctx.createOscillator();
@@ -4043,14 +4090,14 @@ html, body { overscroll-behavior: none; }
           gain.gain.setValueAtTime(0.001, start);
           gain.gain.linearRampToValueAtTime(0.15, start + 0.025);
           gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
-          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.connect(gain); gain.connect(this.sfxDest());
           osc.start(start); lfo.start(start); osc.stop(start + dur); lfo.stop(start + dur);
         };
         if (double) { blow(now, 0.13); blow(now + 0.19, 0.3); } else { blow(now, 0.32); }
       }
 
       playHit(power = 0.7, isPerfect = false, worldX = 0) {
-        if (!this.sfxEnabled || !this.ctx) return;
+        if (!this.sfxEnabled) return; this.ensureRunning(); if (!this.ctx) return; this.__playCount++; this.publishDiag();
         const now = this.ctx.currentTime;
         const dest = this.createPanner(worldX);
 
@@ -4059,7 +4106,7 @@ html, body { overscroll-behavior: none; }
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(135 + power * 95, now);
         osc.frequency.exponentialRampToValueAtTime(36, now + 0.15 + power * 0.08);
-        oscGain.gain.setValueAtTime(0.35 + power * 0.35, now);
+        oscGain.gain.setValueAtTime(0.42 + power * 0.42, now);
         oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.17 + power * 0.08);
         osc.connect(oscGain); oscGain.connect(dest);
         osc.start(now); osc.stop(now + 0.26);
@@ -4071,7 +4118,7 @@ html, body { overscroll-behavior: none; }
         const noise = this.ctx.createBufferSource(); noise.buffer = buffer;
         const filter = this.ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = isPerfect ? 1900 : 1150;
         const nGain = this.ctx.createGain();
-        nGain.gain.setValueAtTime(0.25 + power * 0.45, now);
+        nGain.gain.setValueAtTime(0.32 + power * 0.52, now);
         nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
         noise.connect(filter); filter.connect(nGain); nGain.connect(dest);
         noise.start(now);
@@ -4093,7 +4140,7 @@ html, body { overscroll-behavior: none; }
       }
 
       playSqueak(worldX = 0) {
-        if (!this.sfxEnabled || !this.ctx) return;
+        if (!this.sfxEnabled) return; this.ensureRunning(); if (!this.ctx) return; this.__playCount++; this.publishDiag();
         const now = this.ctx.currentTime;
         const dest = this.createPanner(worldX);
         const osc = this.ctx.createOscillator();
@@ -4110,7 +4157,7 @@ html, body { overscroll-behavior: none; }
       }
 
       playComboChime(count = 1) {
-        if (!this.sfxEnabled || !this.ctx) return;
+        if (!this.sfxEnabled) return; this.ensureRunning(); if (!this.ctx) return; this.__playCount++; this.publishDiag();
         const now = this.ctx.currentTime;
         const freqs = [523.25, 659.25, 783.99, 932.33];
         const f = freqs[Math.max(0, Math.min(3, count - 1))];
@@ -4123,14 +4170,14 @@ html, body { overscroll-behavior: none; }
           osc.frequency.exponentialRampToValueAtTime(f * 0.7, now + 0.22);
         }
         gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(count >= 4? 0.14: 0.11, now + 0.015);
+        gain.gain.linearRampToValueAtTime(count >= 4? 0.18: 0.15, now + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.001, now + (count >= 4? 0.24: 0.14));
-        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.connect(gain); gain.connect(this.sfxDest());
         osc.start(now); osc.stop(now + 0.25);
       }
 
       playLoudSqueak() {
-        if (!this.sfxEnabled || !this.ctx) return;
+        if (!this.sfxEnabled) return; this.ensureRunning(); if (!this.ctx) return; this.__playCount++; this.publishDiag();
         const now = this.ctx.currentTime;
         [0, 0.09].forEach(offset => {
           const osc = this.ctx.createOscillator();
@@ -4142,13 +4189,13 @@ html, body { overscroll-behavior: none; }
           gain.gain.setValueAtTime(0.001, now + offset);
           gain.gain.linearRampToValueAtTime(0.16, now + offset + 0.015);
           gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
-          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.connect(gain); gain.connect(this.sfxDest());
           osc.start(now + offset); osc.stop(now + offset + 0.13);
         });
       }
 
       playLaserZap() {
-        if (!this.sfxEnabled || !this.ctx) return;
+        if (!this.sfxEnabled) return; this.ensureRunning(); if (!this.ctx) return; this.__playCount++; this.publishDiag();
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -4157,12 +4204,12 @@ html, body { overscroll-behavior: none; }
         osc.frequency.exponentialRampToValueAtTime(260, now + 0.28);
         gain.gain.setValueAtTime(0.14, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.29);
-        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.connect(gain); gain.connect(this.sfxDest());
         osc.start(now); osc.stop(now + 0.3);
       }
 
       playSmokePoof() {
-        if (!this.sfxEnabled || !this.ctx) return;
+        if (!this.sfxEnabled) return; this.ensureRunning(); if (!this.ctx) return; this.__playCount++; this.publishDiag();
         const now = this.ctx.currentTime;
         const sz = Math.floor(this.ctx.sampleRate * 0.32);
         const buf = this.ctx.createBuffer(1, sz, this.ctx.sampleRate);
@@ -4171,12 +4218,12 @@ html, body { overscroll-behavior: none; }
         const src = this.ctx.createBufferSource(); src.buffer = buf;
         const flt = this.ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 900;
         const g = this.ctx.createGain(); g.gain.setValueAtTime(0.28, now);
-        src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+        src.connect(flt); flt.connect(g); g.connect(this.sfxDest());
         src.start(now);
       }
 
       playVarTension() {
-        if (!this.sfxEnabled || !this.ctx) return;
+        if (!this.sfxEnabled) return; this.ensureRunning(); if (!this.ctx) return; this.__playCount++; this.publishDiag();
         const now = this.ctx.currentTime;
         for (let i = 0; i < 4; i++) {
           const osc = this.ctx.createOscillator();
@@ -4185,13 +4232,13 @@ html, body { overscroll-behavior: none; }
           osc.frequency.setValueAtTime(420 + i * 75, now + i * 0.24);
           gain.gain.setValueAtTime(0.095, now + i * 0.24);
           gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.24 + 0.18);
-          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.connect(gain); gain.connect(this.sfxDest());
           osc.start(now + i * 0.24); osc.stop(now + i * 0.24 + 0.2);
         }
       }
 
       playSchoolUltimateSFX(theme = 'kekkai', vfx = 'domain', isSuper = true, worldX = 0) {
-        if (!this.sfxEnabled || !this.ctx) return;
+        if (!this.sfxEnabled) return; this.ensureRunning(); if (!this.ctx) return; this.__playCount++; this.publishDiag();
         const now = this.ctx.currentTime;
         const dest = this.createPanner(worldX);
         const mult = isSuper ? 1.0 : 0.78;
@@ -4268,7 +4315,7 @@ html, body { overscroll-behavior: none; }
       }
 
       playNetHit() {
-        if (!this.sfxEnabled || !this.ctx) return;
+        if (!this.sfxEnabled) return; this.ensureRunning(); if (!this.ctx) return; this.__playCount++; this.publishDiag();
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -4278,12 +4325,12 @@ html, body { overscroll-behavior: none; }
         const filter = this.ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 310;
         gain.gain.setValueAtTime(0.22, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+        osc.connect(filter); filter.connect(gain); gain.connect(this.sfxDest());
         osc.start(now); osc.stop(now + 0.26);
       }
 
       playCheer() {
-        if (!this.sfxEnabled || !this.ctx) return;
+        if (!this.sfxEnabled) return; this.ensureRunning(); if (!this.ctx) return; this.__playCount++; this.publishDiag();
         const now = this.ctx.currentTime;
         const dur = 1.45;
         const bufferSize = Math.floor(this.ctx.sampleRate * dur);
@@ -4297,13 +4344,21 @@ html, body { overscroll-behavior: none; }
         const noise = this.ctx.createBufferSource(); noise.buffer = buffer;
         const filter = this.ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 980; filter.Q.value = 0.65;
         const gain = this.ctx.createGain(); gain.gain.setValueAtTime(0.24, now);
-        noise.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+        noise.connect(filter); filter.connect(gain); gain.connect(this.sfxDest());
         noise.start(now);
       }
     }
 
     const audio = new CommercialAudioAndVoice();
-    document.addEventListener('visibilitychange', () => { audio.isHidden = document.hidden; });
+    audio.publishDiag();
+    // v2.1.5 audio fix: unlock/resume AudioContext on ANY first gesture so
+    // play SE never stay suspended (root cause of silent hits on phones).
+    ['pointerdown', 'touchend', 'keydown', 'click'].forEach(ev =>
+      document.addEventListener(ev, () => { try { audio.init(); } catch (e) {} }, { capture: true, passive: true }));
+    document.addEventListener('visibilitychange', () => {
+      audio.isHidden = document.hidden;
+      if (!document.hidden) { try { audio.ensureRunning(); } catch (e) {} }
+    });
 
     /**
      * ============================================================================
@@ -4387,9 +4442,21 @@ html, body { overscroll-behavior: none; }
             const delta = Math.floor((Math.random() - 0.5) * 26);
             ctx.fillStyle = `rgb(${Math.min(255, baseR + delta)}, ${Math.min(255, baseG + Math.floor(delta * 0.78))}, ${Math.max(0, baseB + Math.floor(delta * 0.52))})`;
             ctx.fillRect(x, y, drawW, plankH);
-            // Subtle wood fiber highlight line
-            ctx.fillStyle = 'rgba(255, 240, 210, 0.08)';
-            ctx.fillRect(x, y + plankH * 0.25, drawW, 1.5);
+            // v2.1.5: layered wood grain streaks + occasional knot (albedo detail only)
+            for (let gLine = 0; gLine < 3; gLine++) {
+              const gy = y + plankH * (0.18 + gLine * 0.3) + (Math.random() - 0.5) * 2;
+              ctx.strokeStyle = gLine === 1 ? 'rgba(255, 240, 210, 0.10)' : 'rgba(90, 48, 18, 0.13)';
+              ctx.lineWidth = 1;
+              ctx.beginPath(); ctx.moveTo(x + 2, gy);
+              ctx.bezierCurveTo(x + drawW * 0.35, gy + (Math.random() - 0.5) * 3, x + drawW * 0.7, gy + (Math.random() - 0.5) * 3, x + drawW - 2, gy);
+              ctx.stroke();
+            }
+            if (Math.random() < 0.05) {
+              const kx = x + drawW * (0.2 + Math.random() * 0.6), ky = y + plankH * 0.5;
+              ctx.strokeStyle = 'rgba(80, 42, 16, 0.30)'; ctx.lineWidth = 1.2;
+              ctx.beginPath(); ctx.ellipse(kx, ky, 5, 2.6, 0, 0, Math.PI * 2); ctx.stroke();
+              ctx.beginPath(); ctx.ellipse(kx, ky, 2.2, 1.2, 0, 0, Math.PI * 2); ctx.stroke();
+            }
             ctx.strokeStyle = 'rgba(55, 28, 10, 0.26)'; ctx.lineWidth = 1; ctx.strokeRect(x, y, drawW, plankH);
             const rVal = 20 + Math.floor(Math.random() * 16);
             rCtx.fillStyle = `rgb(${rVal}, ${rVal}, ${rVal})`; rCtx.fillRect(x, y, drawW, plankH);
@@ -4430,6 +4497,9 @@ html, body { overscroll-behavior: none; }
 
       // Official FIVB court lines + 3m attack line exterior dashes + service hashes
       const lineW = Math.max(5, 0.068 * meterToPxX);
+      // v2.1.5: soft under-glow pass so court lines read at 390px (same geometry)
+      ctx.save(); ctx.strokeStyle = 'rgba(250, 204, 21, 0.20)'; ctx.lineWidth = lineW * 2.1;
+      ctx.strokeRect(courtX, courtY, courtW, courtH); ctx.restore();
       ctx.strokeStyle = palette.line; ctx.lineWidth = lineW;
       ctx.strokeRect(courtX, courtY, courtW, courtH);
       ctx.beginPath();
@@ -4470,7 +4540,8 @@ html, body { overscroll-behavior: none; }
 
       const map = new THREE.CanvasTexture(colorCanvas); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
       const roughnessMap = new THREE.CanvasTexture(roughCanvas); roughnessMap.anisotropy = 8;
-      return { map, roughnessMap };
+      const bumpMap = new THREE.CanvasTexture(roughCanvas); bumpMap.anisotropy = 8;
+      return { map, roughnessMap, bumpMap };
     }
 
     function createVolleyballTexture() {
@@ -4504,13 +4575,21 @@ html, body { overscroll-behavior: none; }
     }
 
     function createNetTexture() {
-      const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 128;
-      const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, 512, 128);
-      ctx.strokeStyle = 'rgba(241, 245, 249, 0.90)'; ctx.lineWidth = 2;
-      for (let x = 0; x <= 512; x += 12) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 128); ctx.stroke(); }
-      for (let y = 0; y <= 128; y += 12) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 512, 15); ctx.fillRect(0, 117, 512, 11);
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.45)'; ctx.fillRect(0, 14, 512, 2);
+      // v2.1.5: finer knotted mesh + shaded tape with gold pinstripe (same net geometry)
+      const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 256;
+      const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, 1024, 256);
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)'; ctx.lineWidth = 3.4;
+      for (let x = 0; x <= 1024; x += 20) { ctx.beginPath(); ctx.moveTo(x + 1.5, 0); ctx.lineTo(x + 1.5, 256); ctx.stroke(); }
+      for (let y = 0; y <= 256; y += 20) { ctx.beginPath(); ctx.moveTo(0, y + 1.5); ctx.lineTo(1024, y + 1.5); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(241, 245, 249, 0.94)'; ctx.lineWidth = 2.2;
+      for (let x = 0; x <= 1024; x += 20) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
+      for (let y = 0; y <= 256; y += 20) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      for (let x = 0; x <= 1024; x += 20) for (let y = 0; y <= 256; y += 20) ctx.fillRect(x - 1.6, y - 1.6, 3.2, 3.2);
+      const tapeGrad = ctx.createLinearGradient(0, 0, 0, 34);
+      tapeGrad.addColorStop(0, '#ffffff'); tapeGrad.addColorStop(0.75, '#e2e8f0'); tapeGrad.addColorStop(1, '#94a3b8');
+      ctx.fillStyle = tapeGrad; ctx.fillRect(0, 0, 1024, 30); ctx.fillRect(0, 232, 1024, 24);
+      ctx.fillStyle = '#facc15'; ctx.fillRect(0, 30, 1024, 4); ctx.fillRect(0, 228, 1024, 4);
       const tex = new THREE.CanvasTexture(canvas); tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(3, 1); tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     }
@@ -4576,6 +4655,20 @@ html, body { overscroll-behavior: none; }
           ctx.fillRect(0, 0, 1024, 420);
         }
       }
+      // v2.1.5: ceiling light-bank glows + gold horizon band (arena depth cue)
+      for (let bx = 90; bx < 1024; bx += 170) {
+        const bg = ctx.createRadialGradient(bx, 62, 4, bx, 62, 92);
+        bg.addColorStop(0, 'rgba(255, 251, 235, 0.50)');
+        bg.addColorStop(0.35, 'rgba(253, 224, 71, 0.16)');
+        bg.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = bg; ctx.fillRect(bx - 95, 0, 190, 170);
+        ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(bx - 34, 54, 68, 9);
+      }
+      const horizon = ctx.createLinearGradient(0, 392, 0, 452);
+      horizon.addColorStop(0, 'rgba(250, 204, 21, 0)');
+      horizon.addColorStop(0.55, 'rgba(250, 204, 21, 0.20)');
+      horizon.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = horizon; ctx.fillRect(0, 392, 1024, 60);
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
@@ -4619,6 +4712,11 @@ html, body { overscroll-behavior: none; }
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, 512, 512);
 
+      // v2.1.5: woven fabric cross-hatch under the mesh dots
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.07)'; ctx.lineWidth = 1;
+      for (let wy = 0; wy < 512; wy += 5) { ctx.beginPath(); ctx.moveTo(0, wy); ctx.lineTo(512, wy); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+      for (let wx = 0; wx < 512; wx += 5) { ctx.beginPath(); ctx.moveTo(wx, 0); ctx.lineTo(wx, 512); ctx.stroke(); }
       // Subtle breathable athletic mesh micro-dot pattern
       ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
       for (let y = 8; y < 512; y += 14) {
@@ -4674,18 +4772,21 @@ html, body { overscroll-behavior: none; }
         ctx.lineWidth = Math.max(4, sizePx * 0.045);
         ctx.strokeStyle = trimColor || '#fde047';
         ctx.strokeText(String(numberStr), nx, ny);
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 7; ctx.shadowOffsetY = 4;
         ctx.fillStyle = '#ffffff';
         ctx.fillText(String(numberStr), nx, ny);
+        ctx.restore();
       };
-      drawNumber(128, 245, 138); // Front chest number
-      drawNumber(384, 248, 184); // Bold back number (high contrast on behind-server camera!)
+      drawNumber(128, 245, 146); // Front chest number
+      drawNumber(384, 252, 198); // Bold back number (high contrast on behind-server camera!)
 
       // Back top athlete stripe bar above number
       ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
       ctx.fillRect(324, 96, 120, 12);
 
       const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
+      tex.anisotropy = 8;
       return tex;
     }
 
@@ -4816,10 +4917,32 @@ html, body { overscroll-behavior: none; }
     renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
 
-    // Commercial PBR Upgrade: RoomEnvironment IBL Reflections on Court Floor!
+    // v2.1.5: procedural gold x navy arena PMREM environment (no external HDRI;
+    // RoomEnvironment kept only as a failure fallback). Visual only.
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.52;
+    try {
+      const envScene = new THREE.Scene();
+      const envDome = new THREE.Mesh(
+        new THREE.SphereGeometry(30, 24, 16),
+        new THREE.MeshBasicMaterial({ color: 0x0a1730, side: THREE.BackSide })
+      );
+      envScene.add(envDome);
+      const envPanel = (w, h, color, x, y, z, rx, ry) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
+        m.position.set(x, y, z); m.rotation.set(rx, ry, 0); envScene.add(m);
+      };
+      // Overhead light banks (warm white) -> court/skin specular streaks
+      [-9, 0, 9].forEach(x => envPanel(11, 3.2, 0xfff3d6, x, 16, 0, Math.PI / 2, 0));
+      envPanel(26, 2.2, 0xfacc15, 0, 9, -22, 0, 0);          // gold LED fascia behind
+      envPanel(26, 1.6, 0x2563eb, 0, 5, -23, 0, 0);          // navy-blue ribbon
+      envPanel(20, 5, 0x7f1d1d, -24, 6, 0, 0, Math.PI / 2);  // crimson side glow
+      envPanel(20, 5, 0x0c4a6e, 24, 6, 0, 0, -Math.PI / 2);  // sky side glow
+      envPanel(34, 34, 0x8a5a2b, 0, -8, 0, -Math.PI / 2, 0); // warm wood bounce
+      scene.environment = pmremGenerator.fromScene(envScene, 0.06).texture;
+    } catch (e) {
+      scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    }
+    scene.environmentIntensity = 0.64;
 
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
@@ -4868,6 +4991,11 @@ html, body { overscroll-behavior: none; }
           if (mainLight.shadow.map) { mainLight.shadow.map.dispose(); mainLight.shadow.map = null; }
         }
       }
+      // v2.1.5 visual layer follows perfMode: light drops vignette/grain/dust/rings/cones
+      document.body.classList.toggle('v215-light', lightActive);
+      if (window.__v215Group) window.__v215Group.visible = !lightActive;
+      if (window.__arenaSpotCones) window.__arenaSpotCones.forEach(c => { c.mesh.visible = !lightActive; });
+      window.__v215Visual = { version: 'v2.1.5', perf: perfPref, light: lightActive, groupVisible: window.__v215Group ? window.__v215Group.visible : null };
       const tEl = document.getElementById('title-bloom-state');
       if (tEl) tEl.textContent = lightActive ? '軽量' : bloomSettingMode.toUpperCase();
       const mBtn = document.getElementById('btn-bloom-match');
@@ -4885,7 +5013,7 @@ html, body { overscroll-behavior: none; }
     updateCameraAspectAndFOV();
 
     // Commercial 3-Point Studio Broadcast Lighting (Crisp character visibility on 390px & 1280px!)
-    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x1e293b, 0.98);
+    const hemiLight = new THREE.HemisphereLight(0xfff7e0, 0x16233f, 1.04); // v2.1.5 gold sky / navy ground
     scene.add(hemiLight);
 
     const mainLight = new THREE.DirectionalLight(0xfff9ee, 1.95);
@@ -4898,6 +5026,7 @@ html, body { overscroll-behavior: none; }
     mainLight.shadow.camera.left = -shadowBound; mainLight.shadow.camera.right = shadowBound;
     mainLight.shadow.camera.top = shadowBound; mainLight.shadow.camera.bottom = -shadowBound;
     mainLight.shadow.bias = -0.0005;
+    mainLight.shadow.normalBias = 0.02; mainLight.shadow.radius = 4; // v2.1.5 softer contact shadows
     scene.add(mainLight);
     applyBloomSetting();
 
@@ -4908,12 +5037,16 @@ html, body { overscroll-behavior: none; }
     const frontFillLight = new THREE.DirectionalLight(0xfef3c7, 0.42);
     frontFillLight.position.set(0, 5.5, 14);
     scene.add(frontFillLight);
+    // v2.1.5: gold back-rim directional (no shadow) for silhouette separation
+    const goldRimLight = new THREE.DirectionalLight(0xfbbf24, 0.55);
+    goldRimLight.position.set(0, 9, -13);
+    scene.add(goldRimLight);
 
     // Arena Floor with IBL Gloss
     const initialFloor = generateStageCourtTextures(CAREER_STAGES[0].courtPalette, 0);
     const floorMat = new THREE.MeshStandardMaterial({
-      map: initialFloor.map, roughnessMap: initialFloor.roughnessMap,
-      roughness: 0.24, metalness: 0.08, envMapIntensity: 0.72
+      map: initialFloor.map, roughnessMap: initialFloor.roughnessMap, bumpMap: initialFloor.bumpMap, bumpScale: 0.6,
+      roughness: 0.17, metalness: 0.06, envMapIntensity: 0.98
     });
     const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(28, 14), floorMat);
     floorMesh.rotation.x = -Math.PI / 2;
@@ -4923,7 +5056,7 @@ html, body { overscroll-behavior: none; }
     // Expanded dark arena concourse outer floor apron so no void seam ever shows (mobile 390x844 safe)
     const outerApronMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(120, 90),
-      new THREE.MeshStandardMaterial({ color: 0x0c162b, roughness: 0.86, metalness: 0.12 })
+      new THREE.MeshStandardMaterial({ color: 0x0d1a33, roughness: 0.62, metalness: 0.18, envMapIntensity: 0.55 })
     );
     outerApronMesh.rotation.x = -Math.PI / 2;
     outerApronMesh.position.y = -0.02;
@@ -5209,7 +5342,7 @@ html, body { overscroll-behavior: none; }
         grp.add(housing);
         const tex = createLedRibbonTexture('VOLLEYBALL LEGENDS ★ ROAD TO OLYMPIC', '#071429', '#facc15');
         tex.repeat.set(repeatX, 1);
-        const faceMat = new THREE.MeshBasicMaterial({ map: tex });
+        const faceMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }); // v2.1.5 LED punch
         const face = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.16, h - 0.12), faceMat);
         face.position.z = d / 2 + 0.01;
         grp.add(face);
@@ -5277,14 +5410,14 @@ html, body { overscroll-behavior: none; }
       jumboTrimTop.position.set(0, 9.75, -13.38); arenaGroup.add(jumboTrimTop);
       const jumboTrimBot = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.14, 0.48), goldTrimMat);
       jumboTrimBot.position.set(0, 6.65, -13.38); arenaGroup.add(jumboTrimBot);
-      const jumboScreen = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 2.65), new THREE.MeshBasicMaterial({ map: jumboTexture }));
+      const jumboScreen = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 2.65), new THREE.MeshBasicMaterial({ map: jumboTexture, toneMapped: false }));
       jumboScreen.position.set(0, 8.2, -13.16);
       arenaGroup.add(jumboScreen);
 
       // 360° Multi-Tiered Stadium Bowl (2-Part Humanoid Torso + Head Spectators in Authentic Broadcast Jersey Palette!)
-      const standMat = new THREE.MeshStandardMaterial({ color: 0x0b1222, roughness: 0.85, metalness: 0.14 });
-      const riserMat = new THREE.MeshStandardMaterial({ color: 0x162238, roughness: 0.75 });
-      const fanJerseyPalette = [0x1e3a8a, 0x1e293b, 0x991b1b, 0x0f172a, 0x0369a1, 0x334155, 0xca8a04, 0xcbd5e1, 0x7f1d1d, 0x1d4ed8];
+      const standMat = new THREE.MeshStandardMaterial({ color: 0x0d1b33, roughness: 0.72, metalness: 0.2, envMapIntensity: 0.5 });
+      const riserMat = new THREE.MeshStandardMaterial({ color: 0x1b2f52, roughness: 0.66, metalness: 0.18, envMapIntensity: 0.55 });
+      const fanJerseyPalette = [0x2563eb, 0x334155, 0xdc2626, 0x1e3a8a, 0x0284c7, 0xf59e0b, 0xe2e8f0, 0xbe123c, 0x1d4ed8, 0xfacc15, 0x0f766e, 0xf8fafc]; // v2.1.5 richer crowd
       const fanSkinPalette = [0xf1c27d, 0xe8be98, 0xd9a06c, 0xc68642, 0xf3d4b8];
       const torsoGeo = new THREE.CylinderGeometry(0.18, 0.21, 0.44, 8);
       const headGeo = new THREE.SphereGeometry(0.118, 8, 8);
@@ -5334,9 +5467,12 @@ html, body { overscroll-behavior: none; }
         const step = new THREE.Mesh(new THREE.BoxGeometry(30, 0.86, 1.18), tier % 2 === 0 ? standMat : riserMat);
         step.position.set(0, y, z); arenaGroup.add(step);
         const coords = [];
-        for (let i = 0; i < 34; i++) {
-          coords.push({ x: -14.4 + i * 0.87 + (Math.random() - 0.5) * 0.14, y: y + 0.62, z });
+        for (let i = 0; i < 40; i++) { // v2.1.5 denser stands (instanced, cheap)
+          coords.push({ x: -14.4 + i * 0.74 + (Math.random() - 0.5) * 0.12, y: y + 0.62, z });
         }
+        const tierTrim = new THREE.Mesh(new THREE.BoxGeometry(30, 0.07, 0.06),
+          new THREE.MeshBasicMaterial({ color: tier % 2 === 0 ? 0xfacc15 : 0x38bdf8, toneMapped: false }));
+        tierTrim.position.set(0, y + 0.46, z + 0.6); arenaGroup.add(tierTrim);
         addSpectatorRow(coords, tier, false);
       }
 
@@ -5354,8 +5490,8 @@ html, body { overscroll-behavior: none; }
           wingStep.position.set(x, y, -0.8);
           arenaGroup.add(wingStep);
           const coords = [];
-          for (let i = 0; i < 14; i++) {
-            coords.push({ x, y: y + 0.60, z: -6.3 + i * 0.90 + (Math.random() - 0.5) * 0.14 });
+          for (let i = 0; i < 16; i++) {
+            coords.push({ x, y: y + 0.60, z: -6.3 + i * 0.82 + (Math.random() - 0.5) * 0.12 });
           }
           addSpectatorRow(coords, tier, true);
         }
@@ -5385,7 +5521,7 @@ html, body { overscroll-behavior: none; }
       const coneGeo = new THREE.ConeGeometry(3.4, 11.8, 20, 1, true);
       [[-5.8, -2.6, 0x38bdf8], [-5.8, 2.6, 0xfacc15], [5.8, -2.6, 0xf43f5e], [5.8, 2.6, 0x38bdf8]].forEach(([sx, sz, col], idx) => {
         const coneMat = new THREE.MeshBasicMaterial({
-          color: col, transparent: true, opacity: 0.052,
+          color: col, transparent: true, opacity: 0.078,
           side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
         });
         const cone = new THREE.Mesh(coneGeo, coneMat);
@@ -5396,6 +5532,40 @@ html, body { overscroll-behavior: none; }
       });
 
       scene.add(arenaGroup);
+      // v2.1.5 visual-only layer: gold dust motes, ceiling light rings, floor
+      // light-pool streaks. One group so perfMode=light hides it wholesale.
+      const v215Group = new THREE.Group();
+      const dustCount = 240;
+      const dustPos = new Float32Array(dustCount * 3);
+      for (let i = 0; i < dustCount; i++) {
+        dustPos[i * 3] = (Math.random() - 0.5) * 24;
+        dustPos[i * 3 + 1] = 0.6 + Math.random() * 8.5;
+        dustPos[i * 3 + 2] = (Math.random() - 0.5) * 15;
+      }
+      const dustGeo = new THREE.BufferGeometry();
+      dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+      const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+        map: SHARED_ORB_TEX, color: 0xfde68a, size: 0.09, transparent: true, opacity: 0.5,
+        depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
+      }));
+      v215Group.add(dust);
+      window.__v215Dust = dust;
+      const ringGold = new THREE.Mesh(new THREE.TorusGeometry(6.4, 0.07, 8, 72),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15, toneMapped: false, transparent: true, opacity: 0.9 }));
+      ringGold.rotation.x = Math.PI / 2; ringGold.position.set(0, 10.9, 0); v215Group.add(ringGold);
+      const ringBlue = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.05, 8, 64),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, toneMapped: false, transparent: true, opacity: 0.75 }));
+      ringBlue.rotation.x = Math.PI / 2; ringBlue.position.set(0, 11.15, 0); v215Group.add(ringBlue);
+      window.__v215Rings = [ringGold, ringBlue];
+      [-4.6, 4.6].forEach(sx => {
+        const streak = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 1.5),
+          new THREE.MeshBasicMaterial({ color: 0xfff2cc, transparent: true, opacity: 0.07, depthWrite: false, blending: THREE.AdditiveBlending }));
+        streak.rotation.x = -Math.PI / 2; streak.rotation.z = 0.32;
+        streak.position.set(sx, 0.015, 0); v215Group.add(streak);
+      });
+      scene.add(v215Group);
+      window.__v215Group = v215Group;
+      if (typeof applyBloomSetting === 'function') applyBloomSetting();
       rebuildStageLandmark(0);
     }
     buildArenaEnvironment();
@@ -5405,7 +5575,8 @@ html, body { overscroll-behavior: none; }
       const tex = generateStageCourtTextures(stage.courtPalette, stageIdx);
       if (floorMat.map) floorMat.map.dispose();
       if (floorMat.roughnessMap) floorMat.roughnessMap.dispose();
-      floorMat.map = tex.map; floorMat.roughnessMap = tex.roughnessMap; floorMat.needsUpdate = true;
+      if (floorMat.bumpMap) floorMat.bumpMap.dispose();
+      floorMat.map = tex.map; floorMat.roughnessMap = tex.roughnessMap; floorMat.bumpMap = tex.bumpMap; floorMat.needsUpdate = true;
 
       // Update Arena Sky Dome & Fog per stage
       const domeTex = createArenaDomeTexture(stageIdx);
@@ -5431,7 +5602,7 @@ html, body { overscroll-behavior: none; }
     const NET_TOP = 2.43, NET_BOTTOM = 1.43, NET_WIDTH = 9.5;
     const netGeo = new THREE.PlaneGeometry(NET_WIDTH, NET_TOP - NET_BOTTOM, 32, 8);
     const netMesh = new THREE.Mesh(netGeo, new THREE.MeshStandardMaterial({
-      map: createNetTexture(), transparent: true, alphaTest: 0.15, side: THREE.DoubleSide, roughness: 0.55
+      map: createNetTexture(), transparent: true, alphaTest: 0.15, side: THREE.DoubleSide, roughness: 0.42, envMapIntensity: 0.7
     }));
     netMesh.rotation.y = Math.PI / 2;
     netMesh.position.set(0, (NET_TOP + NET_BOTTOM) / 2, 0);
@@ -5486,7 +5657,8 @@ html, body { overscroll-behavior: none; }
     const BALL_RADIUS = 0.21;
     const ballMesh = new THREE.Mesh(
       new THREE.SphereGeometry(BALL_RADIUS, 32, 32),
-      new THREE.MeshStandardMaterial({ map: createVolleyballTexture(), roughness: 0.35, metalness: 0.05 })
+      new THREE.MeshPhysicalMaterial({ map: createVolleyballTexture(), bumpMap: createVolleyballTexture(), bumpScale: 0.35,
+        roughness: 0.27, metalness: 0.02, clearcoat: 0.65, clearcoatRoughness: 0.35, envMapIntensity: 0.95 })
     );
     ballMesh.castShadow = true;
     const ballOutlineShell = new THREE.Mesh(
@@ -5517,7 +5689,7 @@ html, body { overscroll-behavior: none; }
     for (let i = 0; i < TRAIL_COUNT; i++) {
       const tMesh = new THREE.Mesh(
         new THREE.SphereGeometry(BALL_RADIUS * (1 - i / TRAIL_COUNT) * 0.85, 10, 10),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0 })
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }) // v2.1.5 additive trail
       );
       scene.add(tMesh);
       trailMeshes.push(tMesh);
@@ -6281,12 +6453,12 @@ html, body { overscroll-behavior: none; }
                 }
                 if (/NumberWhite/i.test(mName) && m.isMeshStandardMaterial) {
                   m.emissive = new THREE.Color(0x3a3a3a);
-                  m.emissiveIntensity = 0.30;
+                  m.emissiveIntensity = 0.42; // v2.1.5 back-number legibility
                   m.roughness = 0.32;
                 }
                 if (/Flame/i.test(mName)) return;
                 if (m.isMeshStandardMaterial) {
-                  m.envMapIntensity = 0.72;
+                  m.envMapIntensity = 0.92; // v2.1.5 GLB material sheen only (geometry/anim untouched)
                   applyRimLightToMaterial(m, rimCol);
                 }
               });
@@ -6401,17 +6573,17 @@ html, body { overscroll-behavior: none; }
         const effectiveShoeHex = isShoma ? 0xdc2626 : (this.team === 'player' ? 0xf8fafc : 0x1e293b);
         const effectiveShoeAccent = isShoma ? 0xfacc15 : (this.team === 'player' ? 0x0284c7 : 0xf43f5e);
 
-        const skinMat = new THREE.MeshStandardMaterial({ color: p.skinColor || '#f1c27d', roughness: 0.48, metalness: 0.02 });
-        const jerseyMat = new THREE.MeshStandardMaterial({ map: createJerseyTexture(effectiveJersey, effectiveSleeve, displayNumber, effectiveTrim), roughness: 0.44, metalness: 0.05 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: p.skinColor || '#f1c27d', roughness: 0.42, metalness: 0.0, envMapIntensity: 0.55 });
+        const jerseyMat = new THREE.MeshStandardMaterial({ map: createJerseyTexture(effectiveJersey, effectiveSleeve, displayNumber, effectiveTrim), roughness: 0.38, metalness: 0.04, envMapIntensity: 0.72 });
         const jerseySleeveMat = new THREE.MeshStandardMaterial({ color: effectiveSleeve, roughness: 0.46 });
         const cuffTrimMat = new THREE.MeshStandardMaterial({ color: effectiveTrim, roughness: 0.35, metalness: 0.25 });
         const shortsMat = new THREE.MeshStandardMaterial({ color: this.team === 'player' ? 0x0f172a : 0x18181b, roughness: 0.56 });
-        const shoeMat = new THREE.MeshStandardMaterial({ color: effectiveShoeHex, roughness: 0.32, metalness: 0.08 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: effectiveShoeHex, roughness: 0.24, metalness: 0.08, envMapIntensity: 0.9 });
         const soleMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.42 });
         const shoeStripeMat = new THREE.MeshStandardMaterial({ color: effectiveShoeAccent, roughness: 0.3 });
         const sockMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.72 });
         const kneePadMat = new THREE.MeshStandardMaterial({ color: acc.includes('knee_pads_color') ? 0xf97316 : 0x111827, roughness: 0.52 });
-        const hairMat = new THREE.MeshStandardMaterial({ color: effectiveHairHex, roughness: 0.62, metalness: 0.08 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: effectiveHairHex, roughness: 0.48, metalness: 0.06, envMapIntensity: 0.85 });
         const tipHairMat = new THREE.MeshStandardMaterial({ color: effectiveTipHex, roughness: 0.55, metalness: 0.10 });
         const compSleeveMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.48 });
 
@@ -12261,7 +12433,7 @@ return result;
         const tm = trailMeshes[i];
         if (i < gameState.ballTrailHistory.length) {
           tm.position.copy(gameState.ballTrailHistory[i]);
-          tm.material.opacity = (1 - i / TRAIL_COUNT) * 0.68;
+          tm.material.opacity = (1 - i / TRAIL_COUNT) * 0.82;
           tm.material.color.setHex(gameState.trailColorHex);
         } else {
           tm.material.opacity = 0;
@@ -12490,6 +12662,11 @@ return result;
       }
       if (window.__celestialHaloMesh) {
         window.__celestialHaloMesh.rotation.z += dt * (gameState.zoneTimer > 0 ? 0.9 : 0.22);
+      }
+      if (window.__v215Dust && window.__v215Group && window.__v215Group.visible) {
+        window.__v215Dust.rotation.y = time * 0.012;
+        window.__v215Dust.position.y = Math.sin(time * 0.35) * 0.22;
+        if (window.__v215Rings) window.__v215Rings.forEach((r, ri) => { r.rotation.z = time * (ri ? -0.05 : 0.035); });
       }
       if (window.__celestialMotes) {
         window.__celestialMotes.rotation.y = Math.sin(time * 0.14) * 0.08;
@@ -15256,7 +15433,8 @@ updateComboDockUI();
       const tex = generateStageCourtTextures(variant.courtPalette, 6);
       if (floorMat.map) floorMat.map.dispose();
       if (floorMat.roughnessMap) floorMat.roughnessMap.dispose();
-      floorMat.map = tex.map; floorMat.roughnessMap = tex.roughnessMap; floorMat.needsUpdate = true;
+      if (floorMat.bumpMap) floorMat.bumpMap.dispose();
+      floorMat.map = tex.map; floorMat.roughnessMap = tex.roughnessMap; floorMat.bumpMap = tex.bumpMap; floorMat.needsUpdate = true;
 
       const domeTex = createOwSkyDomeTexture(variant.skyColors, campId, choiceKey);
       if (arenaDomeMat.map) arenaDomeMat.map.dispose();
