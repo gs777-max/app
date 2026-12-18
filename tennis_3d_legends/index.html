@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  TENNIS 3D LEGENDS v1.1.0 — ワンハンド操作の3Dテニスゲーム（単一HTML）
+  TENNIS 3D LEGENDS v1.1.1 — ワンハンド操作の3Dテニスゲーム（単一HTML）
   VOLLEYBALL LEGENDS v2.1.2 の基本機能・品質（NEO-BROADCAST UI／技ドック／選択マーカー／
   ゲージ必殺／イレギュラー／セーブ・自動保存／safe-area／Wake Lock）を流用。
   キャラクターは実在の名プレーヤーへのオマージュ（実名・肖像は不使用、独自名＋
@@ -162,7 +162,7 @@
       <div class="font-sport font-bold tracking-widest text-[11px] text-amber-200/90">SOUTEN CIRCUIT&nbsp;・&nbsp;3D ARENA LIVE</div>
       <div class="text-[11px] text-slate-300/90 truncate">ワンハンド操作の本格3Dテニス</div>
     </div>
-    <span id="app-version-badge" class="flex-none text-[11px] font-black bg-amber-400 text-amber-950 rounded-full px-2.5 py-1">v1.1.0</span>
+    <span id="app-version-badge" class="flex-none text-[11px] font-black bg-amber-400 text-amber-950 rounded-full px-2.5 py-1">v1.1.1</span>
   </div>
   <div class="flex-1 flex flex-col items-center justify-center text-center px-2 min-h-0">
     <div class="font-sport text-amber-200 font-bold tracking-[.35em] text-xs sm:text-sm mb-1">🎾 TENNIS</div>
@@ -186,7 +186,7 @@
     <button id="btn-title-howto" class="btn-ghost mt-2 w-full max-w-md" aria-label="遊び方を見る">遊び方</button>
     <div id="howto-box" class="broadcast-panel mt-3 px-4 py-3 w-full max-w-md text-left text-[13px] leading-relaxed hidden">
       <b class="text-amber-200">操作はワンタップだけ。</b><br>
-      ・コートを<b>タップした回数</b>で下のショット枠を選択（1回=1番、2回=2番…最大4回）。最後のタップから約0.135秒で実行。<br>
+      ・コートを<b>タップした回数</b>で左からその番目のショットを選択・実行（1回=1番、2回=2番、N回=N番。通常4回まで、「4クリックで止まらない」で表示数まで）。タップは打球まで数え続け、サーブは1回目のタップでトスが上がりトス中に重ねられます。<br>
       ・下の<b>ショット枠をタップ／クリック</b>すると「選択中」マーカーが付き、次の打てる瞬間にそのショットを必ず実行します（サーブ時はその場で実行）。選手は自動でボールへ移動します。<br>
       ・黄色い大きなボール＋軌跡、落下地点ビーコン、金色の「合わせ地点」リングが打つ場所とタイミングを示します。<br>
       ・相手コートで<b>1回バウンド</b>させて返すのが基本。ネット際ではボレー（ノーバウンド）も可。2バウンド・アウト・ネットは失点。<br>
@@ -390,7 +390,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-const APP_VERSION = 'v1.1.0';
+const APP_VERSION = 'v1.1.1';
 /* ================= データ =================
    キャラクターは実在の名プレーヤーへのオマージュ。実名・肖像は使わず、
    独自名＋プレースタイル／得意ショット／シルエット／ギア色／決めポーズで表現する。 */
@@ -1138,7 +1138,7 @@ const M = {
   active:false, paused:false, chapter:null, opp:null, phase:'idle',
   games:[0,0], points:[0,0], tiebreak:false, gameServer:0, server:0, serveCount:1,
   gauge:0, cpuGauge:0, rally:0, tapCount:0, selectedIndex:0, dockSlots:[], dockContext:'rally',
-  queuedShot:null, pendingName:'', lastSelected:null, lastExecuted:null, zone:false, partnerCooldown:0, commitTimer:null, pointTimer:0, cpuServeTimer:0, challengeTimer:0, pendingPoint:null,
+  queuedShot:null, pendingName:'', lastSelected:null, lastExecuted:null, zone:false, partnerCooldown:0, commitTimer:null, commitReadyAt:0, serveTossUntil:0, pointTimer:0, cpuServeTimer:0, challengeTimer:0, pendingPoint:null,
   stats:{winners:0, aces:0, errors:0, maxRally:0, pointsWon:0},
   ball:{ pos:new THREE.Vector3(0,1,12), vel:new THREE.Vector3(), live:false, lastHitter:-1,
          bounces:0, isServe:false, netTouch:false, spin:'flat', quality:1, special:false, sinceBounce:0, heldBy:-1 },
@@ -1326,7 +1326,7 @@ function awardPoint(winner, reason, opts={}){
     setStatus('チャレンジ！ ライン判定を確認中…');
     return;
   }
-  M.phase='pointEnd'; M.pointTimer=1.7; M.ball.live=false; M.queuedShot=null; M.pendingName=''; M.zone=false; M.lastReason=reason; playBeep(winner===0?1046:392,0.14);
+  M.phase='pointEnd'; M.pointTimer=1.7; M.ball.live=false; M.queuedShot=null; M.pendingName=''; M.tapCount=0; M.serveTossUntil=0; M.zone=false; M.lastReason=reason; playBeep(winner===0?1046:392,0.14);
   if(winner===0){ M.stats.pointsWon++; addGauge(opts.ace||opts.winner?14:9);
     if(opts.ace) M.stats.aces++; if(opts.winner) M.stats.winners++;
   } else { M.cpuGauge=clamp(M.cpuGauge+9,0,100); if(opts.errorBy===0) M.stats.errors++; }
@@ -1515,7 +1515,7 @@ function updatePlayers(dt, time){
   P.root.rotation.y=Math.PI + clamp((P.targetPos.x-P.pos.x)*0.06,-0.4,0.4);
   C.root.rotation.y=clamp(-(C.targetPos.x-C.pos.x)*0.06,-0.4,0.4);
   /* プレイヤーのキュー実行 */
-  if(M.phase==='rally' && M.queuedShot && playerHitWindow()){
+   if(M.phase==='rally' && M.queuedShot && Date.now()>=M.commitReadyAt && playerHitWindow()){
     const slot=M.queuedShot; M.queuedShot=null;
     executePlayerShot(slot);
   }
@@ -1546,7 +1546,8 @@ function updatePlayers(dt, time){
   applyPose(P,dt,time); applyPose(C,dt,time);
 }
 function executePlayerShot(slot){
-  const resolved=resolveSlot(slot);
+M.tapCount=0; M.serveTossUntil=0; M.commitReadyAt=0;
+const resolved=resolveSlot(slot);
   if(!resolved){ M.pendingName=''; updateChargeIndicator(); return; }
   M.lastExecuted={name:resolved.name, shotKey:resolved.shotKey, kind:resolved.kind||null, phase:M.phase, context:M.dockContext, at:Date.now()};
   M.pendingName='';
@@ -1651,8 +1652,8 @@ function renderDock(){
 }
 function updateChargeIndicator(){
   const el=$('charge-indicator'); if(!el) return;
-  if(M.pendingName) el.textContent='✓ 選択中：「'+M.pendingName+'」― 次の打球で実行';
-  else if(M.tapCount>0) el.textContent='●'.repeat(M.tapCount)+' ショット'+M.tapCount+' を選択中…';
+  if(M.tapCount>0) el.textContent='チャージ'+M.tapCount+'回 ✓選択中 '+M.tapCount+'番目「'+M.pendingName+'」― 次の打球で実行';
+  else if(M.pendingName) el.textContent='✓ 選択中：「'+M.pendingName+'」― 次の打球で実行';
   else { const s=M.dockSlots[M.selectedIndex];
     el.textContent=s?('選択中：「'+s.name+'」（枠タップで変更）'):''; }
 }
@@ -1677,9 +1678,9 @@ function resolveSlot(slot){
    選択マーカー＋選択中リボンを即表示し、打てる局面なら即実行、
    まだ打てなければキューに保持して次の打球で必ずそのショットを実行する。 */
 function selectShot(i, via){
-  if(!M.active||M.paused) return false;
-  const slot=M.dockSlots[i]; if(!slot) return false;
-  M.selectedIndex=i; M.tapCount=0; clearTimeout(M.commitTimer);
+if(!M.active||M.paused) return false;
+const slot=M.dockSlots[i]; if(!slot) return false;
+M.selectedIndex=i; M.tapCount=0; M.serveTossUntil=0; M.commitReadyAt=0; clearTimeout(M.commitTimer);
   M.pendingName=slot.name; M.queuedShot=slot;
   M.lastSelected={name:slot.name, index:i, via:via||'dock', phase:M.phase, context:M.dockContext, at:Date.now()};
   renderDock();
@@ -1706,18 +1707,30 @@ function selectShot(i, via){
   return true;
 }
 function executeSlot(i, via){ return selectShot(i, via); }
+/* コートタップ・チャージ（バレーボール registerComboTap と同じ操作仕様）:
+N回タップ＝ドック左からN番目のショットを選択し、打てる局面で実行する。
+確定猶予は最後のタップから約0.135秒（上限到達時0.02秒、「4クリックで
+止まらない」ON時0.15秒で表示数まで）だが、タップ数は実行まで
+リセットされない。サーブは1回目のタップでトスが上がり、トス中
+（約0.9秒）にタップを重ねてショットを選べる。 */
+function chargeCap(){ return saveData.irregular.noCap?M.dockSlots.length:Math.min(4,M.dockSlots.length);}
 function registerComboTap(){
-  if(!M.active||M.paused) return;
-  if(M.phase!=='serveWait'&&M.phase!=='rally') return;
-  const cap=saveData.irregular.noCap?M.dockSlots.length:Math.min(4,M.dockSlots.length);
-  M.tapCount=Math.min(M.tapCount+1,cap);
-  M.selectedIndex=M.tapCount-1;
-  const slot=M.dockSlots[M.selectedIndex];
-  if(slot){ M.pendingName=slot.name; M.queuedShot=slot;
-    M.lastSelected={name:slot.name,index:M.selectedIndex,via:'court',phase:M.phase,context:M.dockContext,at:Date.now()}; }
-  renderDock();
-  clearTimeout(M.commitTimer);
-  M.commitTimer=setTimeout(()=>{ const i=M.selectedIndex; M.tapCount=0; selectShot(i,'court'); },135);
+if(!M.active||M.paused) return;
+if(M.phase!=='serveWait'&&M.phase!=='rally'&&M.phase!=='pointEnd') return;
+const cap=chargeCap();
+M.tapCount=Math.min(M.tapCount+1,cap);
+M.selectedIndex=M.tapCount-1;
+const slot=M.dockSlots[M.selectedIndex];
+if(slot){ M.pendingName=slot.name; M.queuedShot=slot;
+M.lastSelected={name:slot.name,index:M.selectedIndex,via:'court',phase:M.phase,context:M.dockContext,at:Date.now()};
+setStatus('チャージ'+M.tapCount+'回「'+slot.name+'」― ✓選択中 '+M.tapCount+'番目');}
+M.commitReadyAt=Date.now()+(M.tapCount>=cap?20:(saveData.irregular.noCap?150:135));
+if(M.phase==='serveWait'&&M.server===0){
+M.serveTossUntil=Math.max(M.serveTossUntil,Date.now()+(M.tapCount<=1?1200:800));
+setStatus('トス！チャージ'+M.tapCount+'回「'+(slot?slot.name:'')+'」✓選択中 '+M.tapCount+'番目 ― トス中にタップを重ねて変更可');
+setPose(P,'serve');
+}
+renderDock();
 }
 /* ---- 効果音・実況・図鑑・チュートリアル ---- */
 let audioCtx=null;
@@ -2244,7 +2257,19 @@ function animate(){
     if(fpsN>=150){ fpsChecked=true; if(fpsAcc/fpsN>1/34){ renderer.setPixelRatio(1); if(crowdMesh)crowdMesh.visible=false; } } }
   if(!M.paused){
     if(M.active){
-      if(M.phase==='serveWait'&&M.server===1){ M.cpuServeTimer-=dt;
+       if(M.phase==='serveWait'&&M.server===0&&M.serveTossUntil&&Date.now()>=M.serveTossUntil){
+M.serveTossUntil=0;
+if(M.queuedShot){ const slot=M.queuedShot; M.queuedShot=null; M.tapCount=0; M.commitReadyAt=0;
+const resolved=resolveSlot(slot);
+if(resolved){ M.pendingName='';
+M.lastExecuted={name:resolved.name, shotKey:resolved.shotKey, kind:resolved.kind||null, phase:'serveWait', context:'serve', at:Date.now()};
+if(resolved.kind) showCutin(resolved.name, resolved.kind==='super'?'SUPER SHOT':'SPECIAL SHOT');
+M.phase='rally'; hitBall(0,resolved); showToast(resolved.name); speakShot(resolved.name);
+setStatus(heroName()+'の'+resolved.name+'！'); buildDock('rally');
+} else { M.pendingName=''; updateChargeIndicator();}
+}
+}
+if(M.phase==='serveWait'&&M.server===1){ M.cpuServeTimer-=dt;
         if(M.cpuServeTimer<=0){ M.phase='rally';
           const key=M.serveCount===2?(Math.random()<0.7?'kickServe':'sliceServe'):
             ['flatServe','sliceServe','kickServe'][Math.floor(Math.random()*3)];
@@ -2407,7 +2432,7 @@ function bindEvents(){
   window.addEventListener('beforeunload',()=>{ if(M.active) autosaveLive(); if(owActive) persistOW(); });
 }
 /* 検証用デバッグフック */
-window.__game={ M, get version(){return APP_VERSION;}, registerComboTap, executeSlot, selectShot,
+window.__game={ M, get version(){return APP_VERSION;}, registerComboTap, chargeCap, executeSlot, selectShot,
   startMatchFlow, beginMatch, resumeLiveSession, buildDock, toggleStrongest,
   get strongest(){return strongestMode;}, enterOpenWorld, exitOpenWorld, owInteract, owState,
   openTutorial, loadSlots, get saveData(){return saveData;},
