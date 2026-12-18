@@ -3,7 +3,7 @@
 ワンハンド操作の3Dテニスゲーム（単一HTML、ビルド不要）。`index.html` をブラウザで開くだけで遊べます。
 Three.js（esm.sh importmap）／Tailwind CDN／canvas-confetti／Google Fonts を使用。トラッキングなし、`.glb`／`.hdr` 埋め込みなし。
 
-- 版：**v1.2.0**（ヘッダーコメント／`#app-version-badge`／`const APP_VERSION` の3か所）
+- 版：**v1.2.1**（ヘッダーコメント／`#app-version-badge`／`const APP_VERSION` の3か所）
 - 土台：VOLLEYBALL LEGENDS v2.1.2 の基本機能・品質（NEO-BROADCAST 濃紺＋金UI）を流用
 
 ## 遊び方（操作）
@@ -176,6 +176,17 @@ Three.js（esm.sh importmap）／Tailwind CDN／canvas-confetti／Google Fonts �
 
 ## バージョン履歴
 
+- v1.2.1（2026-12-19）：日次改善・3ゲーム共通基本機能の横並び是正。
+  生成アイコンをブラウザタブ用favicon（rel="icon"）としても登録
+  （manifest／apple-touch-iconと同じ512pxアイコン）。バドミントンには
+  無かったmanifest＋アイコン生成自体を追加し、バレーボールにも同じ
+  favicon登録を追加して3ゲーム共通化。機能・判定・セーブは不変更
+  （ID数111不変、セーブキー不変、新規保存項目なし）。検証：
+  node --check、Playwright 390×844／1280×800でタイトル→ハブ→
+  試合開始、コートタップのチャージ1→2回と選択マーカー、
+  favicon／manifest／apple-touch-icon存在、ページエラー0、
+  横スクロールなし。土台 v1.2.0 md5
+  `0d4fd5afe5a8c14eb052bfd48efbc8c4`。
 - v1.2.0（2026-12-18）：ビジュアル全体改善（機能・判定・セーブは不変更、セーブキー不変・新規保存項目なし）。
   dogfight zero 壱の手法を翻訳：Canvas生成PBRテクスチャ（ハードコートのアクリル質感＋ラフネスマップ、
   緑周辺の刈り込み縞、ウェア織り目、髪の毛束、ボールフェルト＋曲線シーム、座席、ネット菱形網目）、
