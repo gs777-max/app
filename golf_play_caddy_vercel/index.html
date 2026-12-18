@@ -1717,7 +1717,7 @@
   <!-- グリーンアンジュレーション専用コントロールパネル -->
   <div id="green-contour-panel">
     <div class="green-panel-header">
-      <div class="green-title">🎯 グリーンアンジュレーション・ビュー</div>
+      <div class="green-title">🎯 グリーンアンジュレーション・ビュー<div style="font-size:10px; font-weight:600; color:#a3a892;">模式図（標高10mメッシュ・実測ではありません）</div></div>
       <div class="green-legend">
         <span>低</span>
         <div class="legend-bar"></div>
@@ -2578,7 +2578,7 @@
         border: "#94a3b8",
         offsetMeters: 35, // 白ティーからピン逆方向へ +35m (約 +38y)
         yardDelta: 38,
-        desc: "Back / Champion (約7,000y〜 競技・シングル推奨)"
+        desc: "Back / Champion (競技・シングル推奨。総距離はコースにより異なります)"
       },
       blue: {
         id: "blue",
@@ -2589,7 +2589,7 @@
         border: "#60a5fa",
         offsetMeters: 18, // 白ティーからピン逆方向へ +18m (約 +20y)
         yardDelta: 20,
-        desc: "Tournament / Back (約6,600y〜 上級者向け)"
+        desc: "Tournament / Back (上級者向け。総距離はコースにより異なります)"
       },
       white: {
         id: "white",
@@ -2600,7 +2600,7 @@
         border: "#cbd5e1",
         offsetMeters: 0, // 基準
         yardDelta: 0,
-        desc: "Front / Regular (約6,200y〜 ★一般プレーヤー標準)"
+        desc: "Front / Regular (★一般プレーヤー標準。総距離はコースにより異なります)"
       },
       gold: {
         id: "gold",
@@ -2611,7 +2611,7 @@
         border: "#fbbf24",
         offsetMeters: -20, // 白ティーからピン方向へ +20m (短縮 -20m、約 -22y)
         yardDelta: -22,
-        desc: "Senior / Forward (約5,800y〜 シニア推奨)"
+        desc: "Senior / Forward (シニア推奨。総距離はコースにより異なります)"
       },
       red: {
         id: "red",
@@ -2622,7 +2622,7 @@
         border: "#f87171",
         offsetMeters: -52, // 白ティーからピン方向へ +52m (短縮 -52m、約 -57y)
         yardDelta: -57,
-        desc: "Ladies (約5,200y〜 女性・ビギナー推奨)"
+        desc: "Ladies (女性・ビギナー推奨。総距離はコースにより異なります)"
       }
     };
 
@@ -3652,7 +3652,9 @@
       }
     }
 
+    function updateFacilityStatus() { const el = document.getElementById('modal-facility-status'); if (el) el.innerText = isFacilityPinsOn ? ((currentCourseFacilities && currentCourseFacilities.length > 0) ? 'ON' : 'ON（データなし）') : 'OFF'; } // ★ v24.38: 初期表示・コース切替時も実データ有無で再計算
     function renderFacilityPins(lat, lon) {
+      updateFacilityStatus();
       if (!facilityLayerGroup) return;
       facilityLayerGroup.clearLayers();
       // ★ v24.34: 実施設データが無ければ描かない（固定オフセットの捏造ピンを廃止）
@@ -7216,7 +7218,7 @@
           //   復元点であるここにも同じ再実行を置く（エラー／フォールバック時は
           //   refreshHeaderParYard() 側が担う）。
           if (typeof studyMode !== 'undefined' && studyMode && typeof refreshStudyMode === 'function') refreshStudyMode();
-          if (typeof planMode !== 'undefined' && planMode && typeof renderPlanGraphics === 'function') renderPlanGraphics();
+          if (typeof planMode !== 'undefined' && planMode && typeof renderPlanGraphics === 'function') { planPoints = loadPlanPoints(currentCourse.id, hole.h, hole); renderPlanGraphics(); } // ★ v24.38: KV取込で物理ホールが確定したらプロットを読み替えてから描画（コンボ間残渣防止）
           drawYardArcs();
           updateHUDAndSimulation();
           if (typeof updateTeeMarkerVisual === 'function') updateTeeMarkerVisual();
@@ -10202,7 +10204,7 @@
           const { hazards } = analyzeStudyHazards(route, currentCoursePolygons);
           hazText = hazards.length
             ? `${hazards[0].type === 'water' ? '💧池' : '🟤バンカー'} ${hazards[0].nearYd}y〜${hazards.length > 1 ? ` 他${hazards.length - 1}件` : ''}`
-            : (!currentCoursePolygons || currentCoursePolygons.length === 0) ? 'ハザード未取得' : 'ハザードなし';
+            : (!currentCoursePolygons || currentCoursePolygons.length === 0) ? 'ハザード未取得' : 'OSM上ハザードなし'; // ★ v24.38: OSMポリゴンのみで判定するため限定文言（登録ハザードは含まない）
         }
         // ★ v24.28: 仮座標ホール・KV取込中・bend不明は形状を出さない
         //   （仮置き bend:'straight' の「直線的」や旧コースのプリセット
