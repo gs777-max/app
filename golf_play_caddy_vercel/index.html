@@ -1329,6 +1329,7 @@
       font-size: 12px;
       cursor: pointer;
     }
+    #quick-score-panel .btn-sub { background: rgba(226,232,240,0.14); border-color: rgba(226,232,240,0.45); color: #e2e8f0; }
     .btn-danger {
       background: #dc2626;
       color: #fff;
@@ -1737,7 +1738,7 @@
       <div class="toggle-chip active" id="chip-toggle-contours" onclick="toggleGreenFeature('contours')">〰️ 等高線</div>
       <div class="toggle-chip" id="chip-toggle-cup" onclick="resetCupPosition()">⛳ ピン位置リセット</div>
     </div>
-    <div id="green-contour-status" style="display:none; font-size:11px; font-weight:700; color:#ffb224; padding:2px 2px 0;"></div>
+    <div id="green-contour-status" style="display:none; font-size:11px; font-weight:700; color:#b45309; padding:2px 2px 0;"></div>
   </div>
 
   <!-- 右側フローティングアクションボタン群 -->
@@ -8174,7 +8175,9 @@
         // ★ v24.26: 仮座標ホールへ切り替えたら予習プロットを終了する。
         //   従来は前ホールのタイトル・一覧・マーカーが残り、地図タップが
         //   前ホールの点列をこのホールのキーで保存してしまった。
+        let planEndedByPlaceholder = false;
         if (typeof planMode !== 'undefined' && planMode) {
+          planEndedByPlaceholder = true;
           planMode = false;
           planPoints = [];
           const planBtnP = document.getElementById('btn-plan-plot');
@@ -8198,7 +8201,7 @@
         updateGuideHoleInfo();
         updateGreenOnComment(); // ★ v24.6: 仮座標ホールでもコメント（コース・ホール基準）は表示する
         if (map && currentCourse) { try { map.setView([currentCourse.lat, currentCourse.lon], 15, { animate: false }); } catch (e) {} }
-        if (!opts || !opts.silent) showCalibrationToast('📐 このホールは位置データ未取得です。実測の取得完了か、2タップ登録をお待ちください', 3200);
+        if (!opts || !opts.silent) showCalibrationToast('📐 このホールは位置データ未取得です。実測の取得完了か、2タップ登録をお待ちください' + (planEndedByPlaceholder ? '（予習プロットは終了しました。保存済みプロットは保持されています）' : ''), 3200);
         return;
       }
       holeDataUnbound = false;
@@ -9222,8 +9225,8 @@
         tr.innerHTML = `
           <td style="font-weight:800; color:#fff;">${hole.h}</td>
           <td style="color:var(--text-sub);">${parDisp}</td>
-          <td><input type="number" class="score-input-cell" placeholder="${parDisp}" value="${d.score}" onchange="updateScoreValue(${hole.h}, 'score', this.value)"></td>
-          <td><input type="number" class="score-input-cell" placeholder="2" value="${d.putt}" onchange="updateScoreValue(${hole.h}, 'putt', this.value)"></td>
+          <td><input type="number" class="score-input-cell" placeholder="–" value="${d.score}" onchange="updateScoreValue(${hole.h}, 'score', this.value)"></td>
+          <td><input type="number" class="score-input-cell" placeholder="–" value="${d.putt}" onchange="updateScoreValue(${hole.h}, 'putt', this.value)"></td>
           <td><input type="checkbox" ${d.fw ? 'checked' : ''} onchange="updateScoreValue(${hole.h}, 'fw', this.checked)"></td>
           <td><input type="checkbox" ${d.gir ? 'checked' : ''} onchange="updateScoreValue(${hole.h}, 'gir', this.checked)"></td>
         `;
@@ -10168,7 +10171,7 @@
       if (zoneEl) {
         // ★ v24.42: 経路長（ルート沿い）とIP区間バッジ合計（区間直線の合計）は
         //   定義が違うため数値が一致しないことを明示する。
-        zoneEl.innerHTML = `<span style="color:#a3a892; font-size:11px;">経路長はルート沿いの距離です。地図のIP区間バッジ合計（区間直線の合計）とは定義が違うため一致しません。</span><br>` +
+        zoneEl.innerHTML = `<span style="color:#5b6152; font-size:12px;">経路長はルート沿いの距離です。地図のIP区間バッジ合計（区間直線の合計）とは定義が違うため一致しません。</span><br>` +
           `${club ? escapeHtmlStr(club.name) : clubId} 想定: 平均 ${stats.mean}y（${stats.source}）<br>` +
           `着弾ゾーン ${zoneLo}–${zoneHi}y / 幅 ±${Math.round(1.645 * stats.sdLat)}y` +
           (hits.length ? `<br><span style="color:#ffb224; font-weight:800;">⚠️ ゾーンが${hits.map(h => h.type === 'water' ? '池' : 'バンカー').join('・')}にかかります</span>` : ((!currentCoursePolygons || currentCoursePolygons.length === 0) ? ' <span style="color:#a3a892;">ハザード未取得のためゾーン判定不可</span>' : ' <span style="color:#34d399;">OSMデータ上はゾーン内にハザードなし</span>'));
