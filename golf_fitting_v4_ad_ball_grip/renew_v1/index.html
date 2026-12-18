@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIT LAB v4.0.69 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
+<title>FIT LAB v4.0.70 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
 <meta name="description" content="絵を選ぶだけ。あなたの振りに合うドライバー（ヘッド63×シャフト213×グリップ41×ボール36）を物理アルゴリズムと2系統因果ロジックツリーで総合診断し、ベスト10でお渡しします。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -282,7 +282,10 @@ button:focus-visible,a:focus-visible,.selectable-card:focus-visible{outline:3px 
 .score-bar i{display:block;height:100%;background:var(--green)}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 #top10-container>article{animation:rise .5s ease both}
-@media (prefers-reduced-motion:reduce){#top10-container>article{animation:none}}
+/* v4.0.70: honour the OS "reduce motion" setting everywhere, not just the
+   card entrance — face/flight selection and season tabs lose their
+   transitions too (step scrolling is handled in JS below). */
+@media (prefers-reduced-motion:reduce){#top10-container>article{animation:none}.face-zone,.flight-path,.season-tab{transition:none}}
 .score-dial{display:flex;align-items:center;gap:12px}
 .score-dial .dial-num{font-family:'Fraunces','Noto Serif JP',serif;font-size:36px;font-weight:700;line-height:1;color:var(--green)}
 #top10-container .rank-card.top1 .score-dial .dial-num{color:#E9CE8E}
@@ -451,7 +454,7 @@ footer b{color:var(--ink2)}
 <header class="masthead">
   <div class="wrap masthead-in">
     <div class="brand">FIT LAB <span>— Driver Fitting</span></div>
-    <div class="masthead-note">2026.12 最新版 v4.0.69 ・ <b>ヘッド63 / シャフト213 / グリップ41 / ボール36</b>を収録</div>
+    <div class="masthead-note">2026.12 最新版 v4.0.70 ・ <b>ヘッド63 / シャフト213 / グリップ41 / ボール36</b>を収録</div>
     <span class="masthead-pill">診断は無料</span>
   </div>
 </header>
@@ -460,7 +463,7 @@ footer b{color:var(--ink2)}
 
   <!-- ================= HERO ================= -->
   <section class="hero">
-    <div class="kicker">Driver Total Fitting v4.0.69 · Head × Shaft × Grip × Ball Physics Engine</div>
+    <div class="kicker">Driver Total Fitting v4.0.70 · Head × Shaft × Grip × Ball Physics Engine</div>
     <h1>絵を選ぶだけ。<br>あなたの振りに合う<em>ドライバー</em>を、物理で選ぶ。</h1>
     <p class="lede">計測器の数値がなくても大丈夫です。普段の球の高さと球筋を絵で選ぶだけで、<b>ヘッド×シャフト×グリップ×ボール（コンプレッション・スピン・弾道窓）</b>まで4ギア一気通貫で物理演算し、トータル最適セッティングをベスト10でお渡しします。</p>
     <div class="hero-stats">
@@ -1177,7 +1180,7 @@ footer b{color:var(--ink2)}
 </section>
 
 <footer>
-<b>FIT LAB — Driver Total Fitting v4.0.69 (Head × Shaft × Grip × Ball)</b><br>
+<b>FIT LAB — Driver Total Fitting v4.0.70 (Head × Shaft × Grip × Ball)</b><br>
 診断結果は目安であり、購入を保証するものではありません。シャフト・ヘッドの仕様値はメーカー公表値および仕様書の範囲に基づきます。価格は表示していません。購入・試打の前に、必ず取扱店で実打確認をしてください。<br>
 データ：2026年11月時点の各メーカー公表モデル。追加シャフトの一部は仕様書の重量帯・トルク範囲からの代表値です。<br>
 © 2026 FIT LAB
@@ -4651,6 +4654,11 @@ footer b{color:var(--ink2)}
 (function(){
 'use strict';
 var STEP_NAMES = {1:'あなたについて', 2:'球の高さと飛距離', 3:'球筋と打点', 4:'診断結果'};
+/* v4.0.70: if the OS asks for reduced motion, step changes jump instantly
+   instead of smooth-scrolling (checked live, so toggling the OS setting
+   takes effect without a reload). */
+var REDUCED_MOTION = (window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null);
+function scrollBehavior(){ return (REDUCED_MOTION && REDUCED_MOTION.matches) ? 'auto' : 'smooth'; }
 
 function showStep(n){
 document.querySelectorAll('.wiz').forEach(function(s){ s.classList.toggle('on', +s.dataset.step === n);});
@@ -4671,8 +4679,8 @@ var sec = document.querySelector('.wiz[data-step="' + n + '"]');
    (tabindex=-1, not a tab stop) before scrolling. */
 var head = sec ? sec.querySelector('h2[tabindex="-1"]') : null;
 if (head) { try { head.focus({preventScroll:true}); } catch(e) { head.focus(); } }
-if (sec && sec.scrollIntoView) sec.scrollIntoView({behavior:'smooth', block:'start'});
-else window.scrollTo({top: document.getElementById('progress').offsetTop - 8, behavior:'smooth'});
+if (sec && sec.scrollIntoView) sec.scrollIntoView({behavior:scrollBehavior(), block:'start'});
+else window.scrollTo({top: document.getElementById('progress').offsetTop - 8, behavior:scrollBehavior()});
 if (n === 4) { try { runPhysicsEngine();} catch(e){ console.error(e);}}
 }
 document.querySelectorAll('[data-next]').forEach(function(b){
