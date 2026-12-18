@@ -21,6 +21,19 @@ plus the v4.1 add-on layer:
 
 ## Release history
 
+- **v2.1.6** (2026-12-19): daily improvement, 3-game shared core — PWA /
+  favicon parity. The generated icon is now also registered as the
+  browser-tab favicon (`rel="icon"`, same 512px canvas icon as the
+  manifest / apple-touch-icon); badminton gained the whole
+  manifest + icon generation it was missing, tennis got the same
+  favicon line. No gameplay / operation / physics / scoring / save
+  change; IDs unchanged (406), save keys unchanged, no new saved
+  fields. Verified `node --check` plus Playwright 390x844 / 1280x800:
+  title -> hub -> match, court taps, favicon + manifest +
+  apple-touch-icon present, shoma.glb HTTP 200, zero page errors, no
+  horizontal overflow. `index.html` md5
+  `7dee890e001b7a2d286ac57855564eb2` (base v2.1.5 md5
+  `b981b89091c2f2cc27f153db494987bf`).
 - **v2.1.5** (2026-12-18): visual-only arena overhaul (gold x navy),
   no gameplay / operation / physics / scoring / save change. Procedural
   PMREM arena environment (overhead light banks, gold LED fascia, navy
