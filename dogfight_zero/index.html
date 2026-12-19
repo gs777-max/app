@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>dogfight zero 壱 — v1.5.1 | 3D空中戦</title>
+  <title>dogfight zero 壱 — v1.6.0 | 3D空中戦</title>
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
   <link rel="manifest" href="manifest.json" />
@@ -209,6 +209,40 @@
       width: min(540px, 92vw); margin: 6px auto 0; padding: 7px 12px; border-radius: 12px;
       background: rgba(30, 6, 22, 0.8); border: 1px solid #f43f5e;
     }
+
+    /* v1.6.0 ボス戦カメラA〜D＋距離メーター */
+    .boss-cam-row { display:flex; align-items:center; gap:6px; margin-top:7px; }
+    .boss-cam-lbl { font-size:10px; font-weight:900; color:#fda4af; letter-spacing:0.08em; white-space:nowrap; }
+    .boss-cam-btn { min-width:40px; height:34px; padding:0 8px; border-radius:9px; cursor:pointer;
+      border:1.5px solid rgba(253,164,175,0.55); background:rgba(40,8,24,0.85); color:#fecdd3;
+      font-family:'Orbitron',sans-serif; font-size:14px; font-weight:900; }
+    .boss-cam-btn.active { background:linear-gradient(135deg,#e11d48,#f59e0b); color:#fff; border-color:#fde047;
+      box-shadow:0 0 14px rgba(244,63,94,0.85); }
+    .boss-dist { flex:1; min-width:86px; }
+    #boss-dist-txt { font-family:'Orbitron',sans-serif; font-size:11px; font-weight:900; color:#a5f3fc; text-align:right; }
+    .boss-dist-track { position:relative; height:7px; margin-top:2px; border-radius:999px;
+      background:rgba(255,255,255,0.16); overflow:hidden; }
+    #boss-dist-zone { position:absolute; top:0; bottom:0; background:rgba(52,211,153,0.55); }
+    #boss-dist-dot { position:absolute; top:-1px; width:9px; height:9px; margin-left:-4.5px; border-radius:50%;
+      background:#fff; border:2px solid #22d3ee; box-shadow:0 0 8px rgba(34,211,238,0.95); }
+    #boss-cam-frame { position:fixed; top:216px; right:10px; z-index:12; width:min(150px,38vw); aspect-ratio:4/3;
+      border:2px solid rgba(244,63,94,0.9); border-radius:12px; pointer-events:none;
+      box-shadow:0 8px 28px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(255,255,255,0.25); }
+    #boss-cam-frame span { position:absolute; top:4px; left:7px; font-family:'Orbitron',sans-serif;
+      font-size:10px; font-weight:900; letter-spacing:0.14em; color:#fff; text-shadow:0 1px 6px #000; }
+    #boss-cam-hp { left:auto !important; right:7px; color:#fda4af !important; }
+    #boss-radar { position:fixed; left:10px; bottom:96px; z-index:12; width:104px; height:104px;
+      border-radius:50%; pointer-events:none; background:rgba(2,18,28,0.72);
+      border:1.5px solid rgba(52,211,153,0.75); box-shadow:0 8px 24px rgba(0,0,0,0.5); }
+    @media (max-width:600px) {
+      /* 縦画面ではボスHPバー（A〜Dボタン・距離メーター）を小窓で覆わない位置へ下げる */
+      #boss-cam-frame { top:348px; width:min(132px,34vw); }
+    }
+    #battle-start { position:fixed; left:50%; top:38%; transform:translate(-50%,-50%) scale(1.25); z-index:41;
+      font-family:'Orbitron',sans-serif; font-size:clamp(30px,8vw,64px); font-weight:900; letter-spacing:0.16em;
+      color:#fff; text-shadow:0 0 26px rgba(244,63,94,0.95), 0 4px 18px #000; pointer-events:none; opacity:0;
+      transition:opacity 0.18s ease, transform 0.28s ease; white-space:nowrap; }
+    #battle-start.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
 
     /* 下部アクションバー（回避＋必殺技4スロット） */
     .hud-bottom { display: flex; flex-direction: column; gap: 8px; width: 100%; align-items: center; }
@@ -449,7 +483,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
       <div class="badge">ULTRA 3D AERIAL SHOOTER — 全60機 × 7勢力</div>
       <h1 class="title-main">dogfight zero <span class="title-ichi">壱</span></h1>
       <div class="title-sub">蒼穹戦線 — ドッグファイト・ゼロ</div>
-      <div class="version-badge">v1.5.1</div>
+      <div class="version-badge">v1.6.0</div>
       <div id="title-slot-summary" class="title-slot-info">SLOT 1 | 日本 vs アメリカ | F-22A ラプター</div>
     </div>
     <div class="title-menu">
@@ -572,6 +606,16 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
         <div style="height:8px;background:rgba(255,255,255,0.15);border-radius:999px;overflow:hidden;">
           <div id="boss-hp-bar" style="height:100%;width:100%;background:linear-gradient(90deg,#e11d48,#fb7185,#fde047);"></div>
         </div>
+        <div class="boss-cam-row pe">
+          <span class="boss-cam-lbl">ボス視点</span>
+          <button class="boss-cam-btn" data-bosscam="A" title="A 正面固定距離">A</button>
+          <button class="boss-cam-btn" data-bosscam="B" title="B 追撃＋ボス小窓・レーダー">B</button>
+          <button class="boss-cam-btn" data-bosscam="C" title="C 横向きアリーナ">C</button>
+          <button class="boss-cam-btn" data-bosscam="D" title="D 縦シューティング型">D</button>
+          <div class="boss-dist"><div id="boss-dist-txt">DIST --m</div>
+            <div class="boss-dist-track"><div id="boss-dist-zone"></div><div id="boss-dist-dot"></div></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -589,6 +633,10 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
     </div>
   </div>
 
+  <div id="boss-cam-frame" class="hidden"><span>BOSS CAM</span><span id="boss-cam-hp"></span></div>
+  <canvas id="boss-radar" width="120" height="120" class="hidden"></canvas>
+  <div id="battle-start">BATTLE START</div>
+
   <!-- 予告編オーバーレイ -->
   <div id="trailer-overlay" class="ui pe hidden">
     <div class="letterbox">
@@ -597,7 +645,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
     </div>
     <div id="trailer-caption">伝説の翼が、再び蒼穹へ。</div>
     <div class="letterbox">
-      <span>dogfight zero 壱 — v1.5.1</span>
+      <span>dogfight zero 壱 — v1.6.0</span>
       <span id="trailer-timer">00:00</span>
     </div>
   </div>
@@ -3147,6 +3195,8 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
         this.autoLevel = 0; this.autoCooldown = 0; this.particleScale = 1.0;
         this.baseFov = 64; this.currentFov = 64;
 this.viewMode = 'tps'; this.launchTimer = 0; this.gateStreak = 0;
+this.bossCamMode = 'A'; try { const _bc = localStorage.getItem('DZ_BOSS_CAM'); if (['A','B','C','D'].includes(_bc)) this.bossCamMode = _bc; } catch (e) {}
+this.bossIntroTimer = 0; this.bossBattleStarted = false; this.bossDist = 0; this.bossDistTarget = 80;
 this.rollVel = 0; this.prevPlayerX = 0; this.slowmoCam = 0; this.slowmoFocus = null;
 this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
 
@@ -4101,7 +4151,7 @@ list.querySelectorAll('[data-reset-slot]').forEach(b => b.onclick = () => {
         this.applyMissionTheme(m.id);
         this.clearBattleEntities();
 
-         this.state = 'launch'; this._victoryMoviesPlayed = false;
+         this.state = 'launch'; this._victoryMoviesPlayed = false; this.bossIntroTimer = 0; this.bossBattleStarted = false; this.baseFov = 64; this.refreshBossCamUi();
 this.launchTimer = 3.4;
 this.radioFlags = {}; this.gateStreak = 0;
 this.score = 0; this.kills = 0; this.squadCount = 1;
@@ -4208,6 +4258,169 @@ document.getElementById('cockpit-frame').classList.toggle('hidden', this.viewMod
 this.showGatePopup(labels[this.viewMode].replace('🎥 ', '視点：'));
 }
 
+ // ===== v1.6.0 ボス戦カメラA〜D／登場中は攻撃不可／距離制御 =====
+ bossAttackAllowed() { return !this.boss || this.bossBattleStarted; }
+ setBossCamMode(mode, announce = true) {
+   if (!['A','B','C','D'].includes(mode)) return;
+   this.bossCamMode = mode;
+   try { localStorage.setItem('DZ_BOSS_CAM', mode); } catch (e) {}
+   this.refreshBossCamUi();
+   if (announce) {
+     const names = { A:'ボス視点A：正面固定距離', B:'ボス視点B：追撃＋小窓・レーダー', C:'ボス視点C：横向きアリーナ', D:'ボス視点D：縦シューティング型' };
+     this.showGatePopup(names[mode]);
+   }
+ }
+ refreshBossCamUi() {
+   document.querySelectorAll('[data-bosscam]').forEach(b => b.classList.toggle('active', b.dataset.bosscam === this.bossCamMode));
+   const inBoss = !!(this.boss && this.state === 'playing');
+   const showB = inBoss && this.bossCamMode === 'B' && this.bossBattleStarted;
+   const fr = document.getElementById('boss-cam-frame'); if (fr) fr.classList.toggle('hidden', !showB);
+   const rd = document.getElementById('boss-radar'); if (rd) rd.classList.toggle('hidden', !showB);
+   if (this._arenaRing) this._arenaRing.visible = inBoss && this.bossCamMode === 'C';
+   if (this._safeLine) this._safeLine.visible = inBoss && this.bossCamMode === 'D';
+ }
+ startBossIntro() {
+   this.bossIntroTimer = 2.6; this.bossBattleStarted = false;
+   // 登場の全面表示中は既存の弾も含め攻撃・ダメージを止める
+   [this.bullets, this.enemyBullets].forEach(arr => { arr.forEach(o => this.scene.remove(o.mesh)); arr.length = 0; });
+   this.firingBoost = false;
+   this.refreshBossCamUi();
+ }
+ finishBossIntro() {
+   this.bossIntroTimer = 0; this.bossBattleStarted = true;
+   if (this.boss) { this.boss.shootTimer = Math.max(this.boss.shootTimer || 0, 0.9); if (this.boss.breathTimer !== undefined) this.boss.breathTimer = Math.max(this.boss.breathTimer, 2.6); }
+   this.fireTimer = Math.max(this.fireTimer || 0, 0.12);
+   const el = document.getElementById('battle-start');
+   if (el) { el.classList.add('show'); clearTimeout(this._battleStartTimer); this._battleStartTimer = setTimeout(() => el.classList.remove('show'), 1100); }
+   this.sound.playSe('gate');
+   this.refreshBossCamUi();
+ }
+ bossTargetDistance() {
+   if (!this.boss) return 80;
+   return this.boss.isFortress ? 96 : (this.boss.isDragon ? 80 : 72);
+ }
+ updateBossDistanceControl(eDt) {
+   const b = this.boss; if (!b) return;
+   this.bossDistTarget = this.bossTargetDistance();
+   const sway = Math.sin(b.phase * (b.isDragon ? 0.52 : 0.7)) * 13;
+   const anchor = new THREE.Vector3(
+     THREE.MathUtils.clamp(this.player.position.x * 0.35 + sway, -24, 24),
+     b.isDragon ? 13.5 + Math.sin(b.phase * 1.35) * 3.2 : 13.5,
+     this.player.position.z - this.bossDistTarget);
+   const cur = b.mesh.position.distanceTo(this.player.position);
+   const out = cur < this.bossDistTarget - 10 || cur > this.bossDistTarget + 10;
+   const rate = this.bossBattleStarted ? (out ? 2.4 : 1.15) : 1.7;
+   b.mesh.position.lerp(anchor, Math.min(1, Math.max(eDt, 0.0001) * rate));
+   b.mesh.position.x = THREE.MathUtils.clamp(b.mesh.position.x, -26, 26);
+   b.mesh.position.y = THREE.MathUtils.clamp(b.mesh.position.y, 7, 22);
+   if (b.isDragon) b.mesh.rotation.z = Math.cos(b.phase * 0.52) * 0.20;
+   this.bossDist = b.mesh.position.distanceTo(this.player.position);
+   const txt = document.getElementById('boss-dist-txt');
+   if (txt) txt.textContent = `DIST ${Math.round(this.bossDist)}m`;
+   const dot = document.getElementById('boss-dist-dot'), zone = document.getElementById('boss-dist-zone');
+   const pct = v => THREE.MathUtils.clamp((v - 40) / 80 * 100, 0, 100);
+   if (dot) dot.style.left = pct(this.bossDist) + '%';
+   if (zone) { zone.style.left = pct(this.bossDistTarget - 10) + '%'; zone.style.width = (pct(this.bossDistTarget + 10) - pct(this.bossDistTarget - 10)) + '%'; }
+   const hp = document.getElementById('boss-cam-hp');
+   if (hp) hp.textContent = Math.max(0, Math.ceil(b.hp / b.maxHp * 100)) + '%';
+ }
+ ensureBossCamFx() {
+   if (!this._arenaRing) {
+     this._arenaRing = new THREE.Mesh(new THREE.TorusGeometry(47, 0.4, 10, 72),
+       new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
+     this._arenaRing.rotation.y = Math.PI / 2; this._arenaRing.visible = false; this.scene.add(this._arenaRing);
+   }
+   if (!this._safeLine) {
+     this._safeLine = new THREE.Mesh(new THREE.BoxGeometry(64, 0.35, 0.35),
+       new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+     this._safeLine.visible = false; this.scene.add(this._safeLine);
+   }
+ }
+ applyBossCamera(rawDt, sx, sy) {
+   const b = this.boss; if (!b) return false;
+   this.ensureBossCamFx();
+   const pp = this.player.position, bp = b.mesh.position;
+   const mid = pp.clone().add(bp).multiplyScalar(0.5);
+   const portrait = this.camera.aspect < 1;
+   // 低FPSでも切替が実時間で追いつくよう、カメラ補間は実フレーム時間を使う
+   const camDt = Math.max(rawDt, Math.min(this._frameRealDt || rawDt, 0.25));
+   const k = Math.min(1, camDt * 4.5);
+   if (!this.bossBattleStarted) {
+     // 登場：ボス全面表示（近接カメラ）
+     const d = b.isFortress ? 48 : (b.isDragon ? 36 : 24);
+     const a = Math.sin(this.elapsed * 0.7) * 0.35;
+     this.camera.position.lerp(new THREE.Vector3(bp.x + Math.sin(a) * d * 0.45, bp.y + 4.5, bp.z + Math.cos(a) * d), Math.min(1, camDt * 5));
+     this.camera.lookAt(bp.x, bp.y, bp.z);
+     this.baseFov = 58;
+   } else if (this.bossCamMode === 'A') {
+     // A：正面固定距離。カメラは自機寄りに追従し、注視点は自機とボスの中間寄りに置いて両者を画面内に保つ
+     this.camera.position.lerp(new THREE.Vector3(pp.x * 0.78 + sx, pp.y * 0.28 + 11.0 + sy, 38), k);
+     this.camera.lookAt(pp.x * 0.55 + bp.x * 0.22, 8.8, -48);
+     this.baseFov = portrait ? 70 : 64;
+   } else if (this.bossCamMode === 'B') {
+     // B：追撃視点＋小窓・レーダー。メイン画面でも自機とボスの両方が入るよう注視点を中間寄りにする
+     this.camera.position.lerp(new THREE.Vector3(pp.x * 0.88 + sx, pp.y * 0.58 + 8.4 + sy, 28), k);
+     this.camera.lookAt(pp.x * 0.55 + bp.x * 0.35, 8.8 + (bp.y - 13.5) * 0.22, bp.z);
+     this.baseFov = portrait ? 68 : 64;
+   } else if (this.bossCamMode === 'C') {
+     // C：横向きアリーナ。縦画面は横画角が狭いため、両者の間隔と画面比から必要距離を自動計算する
+     this.baseFov = portrait ? 76 : 58;
+     const sep = Math.abs(pp.z - bp.z);
+     const dist = Math.max(112, (sep / 2 + (portrait ? 30 : 18)) / (Math.tan(THREE.MathUtils.degToRad(this.baseFov / 2)) * this.camera.aspect));
+     this.camera.position.lerp(new THREE.Vector3(mid.x + dist, mid.y + 8 + sy, mid.z), k);
+     this.camera.lookAt(mid.x, mid.y, mid.z);
+   } else { // D
+     // D：縦シューティング型。カメラと注視点のxを両者の中点寄りにそろえ、自機が横へ外れないようにする
+     const mx = mid.x * 0.78;
+     this.camera.position.lerp(new THREE.Vector3(mx + sx, 120, 66), k);
+     this.camera.lookAt(mx, 0, -70);
+     this.baseFov = portrait ? 74 : 64;
+   }
+   this._arenaRing.position.set(mid.x, mid.y, mid.z);
+   this._arenaRing.rotation.x += rawDt * 0.25;
+   this._safeLine.position.set(mid.x * 0.78, 2.2, bp.z + 34);
+   this.refreshBossCamUi();
+   if (this.bossCamMode === 'B' && this.bossBattleStarted) this.drawBossRadar();
+   return true;
+ }
+ drawBossRadar() {
+   const cv = document.getElementById('boss-radar'); if (!cv || !this.boss) return;
+   const x = cv.getContext('2d'); const W = cv.width, C = W / 2;
+   x.clearRect(0, 0, W, W);
+   x.strokeStyle = 'rgba(52,211,153,0.8)'; x.lineWidth = 1.5;
+   [18, 36, 54].forEach(r => { x.beginPath(); x.arc(C, C, r, 0, Math.PI * 2); x.stroke(); });
+   x.strokeStyle = 'rgba(52,211,153,0.4)';
+   x.beginPath(); x.moveTo(C, 4); x.lineTo(C, W - 4); x.moveTo(4, C); x.lineTo(W - 4, C); x.stroke();
+   const dx = this.boss.mesh.position.x - this.player.position.x;
+   const dz = this.boss.mesh.position.z - this.player.position.z;
+   let rx = dx * 0.55, ry = dz * 0.55;
+   const len = Math.hypot(rx, ry); if (len > 52) { rx *= 52 / len; ry *= 52 / len; }
+   x.fillStyle = '#ff1e1e'; x.beginPath(); x.arc(C + rx, C + ry, 6, 0, Math.PI * 2); x.fill();
+   x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.stroke();
+   x.fillStyle = '#22d3ee'; x.beginPath(); x.arc(C, C, 4, 0, Math.PI * 2); x.fill();
+ }
+ renderBossCamInset() {
+   if (this.state !== 'playing' || !this.boss || this.bossCamMode !== 'B' || !this.bossBattleStarted) return;
+   const fr = document.getElementById('boss-cam-frame'); if (!fr || fr.classList.contains('hidden')) return;
+   const r = fr.getBoundingClientRect(); if (r.width < 40) return;
+   if (!this._bossCam3d) this._bossCam3d = new THREE.PerspectiveCamera(46, r.width / r.height, 0.5, 900);
+   const bp = this.boss.mesh.position;
+   const d = this.boss.isFortress ? 58 : (this.boss.isDragon ? 44 : 28);
+   const a = Math.sin(this.elapsed * 0.55) * 0.5;
+   this._bossCam3d.aspect = r.width / r.height; this._bossCam3d.updateProjectionMatrix();
+   this._bossCam3d.position.set(bp.x + Math.sin(a) * d * 0.55, bp.y + 7, bp.z + Math.cos(a) * d);
+   this._bossCam3d.lookAt(bp.x, bp.y, bp.z);
+   const pr = this.renderer.getPixelRatio();
+   const vx = Math.floor(r.left * pr), vy = Math.floor((window.innerHeight - r.bottom) * pr);
+   const vw = Math.floor(r.width * pr), vh = Math.floor(r.height * pr);
+   this.renderer.setScissorTest(true);
+   this.renderer.setScissor(vx, vy, vw, vh);
+   this.renderer.setViewport(vx, vy, vw, vh);
+   this.renderer.render(this.scene, this._bossCam3d);
+   this.renderer.setScissorTest(false);
+   this.renderer.setViewport(0, 0, window.innerWidth * pr, window.innerHeight * pr);
+ }
+
  showRadio(speaker, text, isEnemy = false) {
 if (this.state === 'drama') return; // v1.4.1: ドラマ中は無線字幕を出さない
 this.sound.playSe('radio');
@@ -4234,7 +4447,7 @@ emb.textContent = nat.short.slice(0, 1);
       }
 
       triggerSkill(slotIdx) {
-        if (this.state !== 'playing' || this.spCds[slotIdx] > 0) return;
+        if (this.state !== 'playing' || this.spCds[slotIdx] > 0 || (this.boss && !this.bossBattleStarted)) return;
         const s = this.saves.current;
         const skId = s.loadout[slotIdx];
         const sk = SKILLS.find(k => k.id === skId);
@@ -4608,6 +4821,7 @@ setTimeout(() => this.showRadio(`${allyU.callsign} 2番機`, 'なんだ今の光
          this.boss = { mesh: grp, hp: maxHp, maxHp, radius: isFortress? 24: 9, shootTimer: 1.1, phase: 0, phase2: false, partBroken: false, isFortress};
         document.getElementById('boss-hp-wrap').classList.remove('hidden');
         this.updateBossHud();
+        this.startBossIntro();
       }
 
       spawnDragonBoss(dragonId) { this.sound.setMode('boss');
@@ -4639,6 +4853,7 @@ setTimeout(() => this.showRadio(`${allyU.callsign} 2番機`, 'なんだ今の光
         document.getElementById('boss-hp-wrap').classList.remove('hidden');
         this.updateBossHud();
         this.updateHud();
+        this.startBossIntro();
       }
 
 
@@ -4780,6 +4995,7 @@ setTimeout(() => this.showRadio(`${allyU.callsign} 2番機`, 'なんだ今の光
 this._bossLastPos = this.boss.mesh.position.clone();
 this.scene.remove(this.boss.mesh); this.boss = null;
          document.getElementById('boss-hp-wrap').classList.add('hidden');
+this.bossBattleStarted = false; this.bossIntroTimer = 0; this.baseFov = 64; this.refreshBossCamUi();
 this.timeScale = 0.22;
 this.slowmoCam = 1.6;
 this.slowmoFocus = this._bossLastPos || new THREE.Vector3(0, 10, -90);
@@ -5089,6 +5305,7 @@ if (isFinale) document.getElementById('res-title').textContent = '蒼穹の決�
           arr.forEach(o => this.scene.remove(o.mesh)); arr.length = 0;
         });
         if (this.boss) { this.scene.remove(this.boss.mesh); this.boss = null; }
+        this.bossBattleStarted = false; this.bossIntroTimer = 0; this.baseFov = 64; this.refreshBossCamUi();
         this.renderer.domElement.classList.remove('timestop-fx', 'domain-fx');
       }
 
@@ -5190,7 +5407,7 @@ else fl.scale.set(flick, flick, boost * (0.92 + Math.sin(this.elapsed * 31 + i) 
 
       animate() {
         requestAnimationFrame(() => this.animate());
-        const rawDt = Math.min(this.clock.getDelta(), 0.05);
+        const _realDt = this.clock.getDelta(); this._frameRealDt = _realDt; const rawDt = Math.min(_realDt, 0.05);
         if (rawDt > 0) {
           this.fpsEma = this.fpsEma * 0.94 + (1 / rawDt) * 0.06;
           this.updateAutoQuality(rawDt);
@@ -5254,6 +5471,7 @@ this.updateWingmen(dt);
         const _expTarget = this.state === 'hangar' ? 0.80 : 1.08;
         this.renderer.toneMappingExposure += (_expTarget - this.renderer.toneMappingExposure) * 0.12;
         this.renderer.render(this.scene, this.camera);
+        this.renderBossCamInset();
       }
 
       updateTrailer(dt) {
@@ -5299,6 +5517,11 @@ this.updateWingmen(dt);
       }
 
       updateGameplay(dt, rawDt) {
+        if (this.boss && !this.bossBattleStarted) {
+          this.bossIntroTimer -= Math.min(this._frameRealDt || rawDt, 0.5); // 登場全面表示は実時間2.6秒
+          if (this.bossIntroTimer <= 0) this.finishBossIntro();
+        }
+        if (!this.boss && this.baseFov !== 64) this.baseFov = 64;
         if (this.invuln > 0) this.invuln -= rawDt;
         if (this.boostCd > 0) this.boostCd = Math.max(0, this.boostCd - rawDt);
         if (this.boostActive > 0) this.boostActive = Math.max(0, this.boostActive - rawDt);
@@ -5340,7 +5563,9 @@ this.player.rotation.x = THREE.MathUtils.lerp(this.player.rotation.x, THREE.Math
          // カメラ追従（視点切替：映画的TPS／ダイナミック追従／コックピット）
 let sx = 0, sy = 0;
 if (this.shake > 0) { this.shake = Math.max(0, this.shake - rawDt * 2.5); sx = (Math.random() - 0.5) * this.shake * 2; sy = (Math.random() - 0.5) * this.shake * 2; }
-if (this.slowmoCam > 0 && this.slowmoFocus) {
+if (this.boss && !(this.slowmoCam > 0 && this.slowmoFocus && this.bossBattleStarted)) {
+this.applyBossCamera(rawDt, sx, sy);
+} else if (this.slowmoCam > 0 && this.slowmoFocus) {
 this.slowmoCam -= rawDt;
 const a = this.elapsed * 2.6;
 this.camera.position.set(
@@ -5378,7 +5603,7 @@ this.sound.setJet(0.30 + (this.boostActive > 0? 0.55: 0) + Math.min(0.15, Math.a
 
         // 速度感：FOVキック＋スピードライン＋翼端ベイパー
         const targetFov = this.baseFov + (this.boostActive > 0 ? 11 : 0) + Math.min(4, this.squadCount * 0.06);
-        this.currentFov += (targetFov - this.currentFov) * Math.min(1, rawDt * 5);
+        this.currentFov += (targetFov - this.currentFov) * Math.min(1, Math.max(rawDt, Math.min(this._frameRealDt || rawDt, 0.25)) * 5);
         if (Math.abs(this.camera.fov - this.currentFov) > 0.02) {
           this.camera.fov = this.currentFov;
           this.camera.updateProjectionMatrix();
@@ -5415,7 +5640,7 @@ this.sound.setJet(0.30 + (this.boostActive > 0? 0.55: 0) + Math.min(0.15, Math.a
 
         // オート射撃
         this.fireTimer -= rawDt;
-        if (this.fireTimer <= 0 && (lock || this.firingBoost)) {
+        if (this.fireTimer <= 0 && (lock || this.firingBoost) && this.bossAttackAllowed()) {
           this.fireTimer = this.firingBoost ? 0.08 : 0.13;
           if (specNow.dragon || specNow.hero || specNow.kaiju) {
             const mouth = this.player.localToWorld((this.player.userData.mouth || new THREE.Vector3(0, 0.5, -3.8)).clone());
@@ -5439,7 +5664,7 @@ this.sound.setJet(0.30 + (this.boostActive > 0? 0.55: 0) + Math.min(0.15, Math.a
           }
         }
         this.wingFireTimer -= rawDt;
-        if (this.wingFireTimer <= 0 && this.wingmen.length > 0 && (lock || this.overdriveTimer > 0)) {
+        if (this.wingFireTimer <= 0 && this.wingmen.length > 0 && (lock || this.overdriveTimer > 0) && this.bossAttackAllowed()) {
           this.wingFireTimer = this.overdriveTimer > 0 ? 0.08 : 0.26;
           const n = Math.min(this.wingmen.length, this.overdriveTimer > 0 ? 12 : 5);
           for (let i = 0; i < n; i++) {
@@ -5474,7 +5699,7 @@ this.sound.playSe('lockwarn');
         if (this.gateSpawnTimer <= 0) { this.gateSpawnTimer = 5.4; this.spawnGatePair(); }
 
         const m = MISSIONS[s.selectedMission];
-        if (!m.isAceBoss && !m.isFortressBoss && !this.boss) {
+        if (!m.isAceBoss && !m.isFortressBoss && !this.boss && this.bossAttackAllowed()) {
           this.enemySpawnTimer -= eDt;
           if (this.enemySpawnTimer <= 0) { this.enemySpawnTimer = 0.85 * this.difficulty.spawnInterval; this.spawnEnemy(); }
         }
@@ -5507,9 +5732,9 @@ this.showRadio('AWACS スカイアイ', `大編隊形成を確認！${this.squad
           e.mesh.position.z += e.speed * eDt;
           e.mesh.position.x += Math.sin(e.phase) * 9 * eDt;
           e.shootTimer -= eDt;
-          if (e.shootTimer < 0.38 && e.mesh.position.z < -25 && e.mesh.position.z > -165)
+          if (this.bossAttackAllowed() && e.shootTimer < 0.38 && e.mesh.position.z < -25 && e.mesh.position.z > -165)
             this.chargeGlow(e, e.mesh.position, Math.max(0, 1 - e.shootTimer / 0.38), 3.0);
-          if (e.shootTimer <= 0 && e.mesh.position.z < -25 && e.mesh.position.z > -165) {
+          if (this.bossAttackAllowed() && e.shootTimer <= 0 && e.mesh.position.z < -25 && e.mesh.position.z > -165) {
             this.chargeGlow(e, e.mesh.position, 0);
             e.shootTimer = 2.0 * this.difficulty.fireInterval;
             this.fireEnemyFlame(e.mesh.position.clone(),
@@ -5525,19 +5750,14 @@ this.showRadio('AWACS スカイアイ', `大編隊形成を確認！${this.squad
         if (this.boss) {
           const b = this.boss;
           b.phase += eDt;
-          b.mesh.position.z = THREE.MathUtils.lerp(b.mesh.position.z, b.isDragon ? -82 : -100, eDt * 1.4);
-          b.mesh.position.x = Math.sin(b.phase * (b.isDragon ? 0.52 : 0.7)) * 20;
-          if (b.isDragon) {
-            b.mesh.position.y = 14 + Math.sin(b.phase * 1.35) * 4.5;
-            b.mesh.rotation.z = Math.cos(b.phase * 0.52) * 0.20;
-          }
+          this.updateBossDistanceControl(Math.max(eDt, Math.min(this._frameRealDt || rawDt, 0.25)));
           if (b.mesh.userData.ring) b.mesh.userData.ring.rotation.z += eDt * 1.2;
-          b.shootTimer -= eDt;
-          if (b.shootTimer < 0.42) {
+          if (this.bossBattleStarted) b.shootTimer -= eDt;
+          if (this.bossBattleStarted && b.shootTimer < 0.42) {
             const mo = b.isDragon ? b.mesh.localToWorld((b.mesh.userData.mouth || new THREE.Vector3(0, 0.5, -3.8)).clone()) : b.mesh.position.clone();
             this.chargeGlow(b, mo, Math.max(0, 1 - b.shootTimer / 0.42), 6.5);
           }
-          if (b.shootTimer <= 0) {
+          if (this.bossBattleStarted && b.shootTimer <= 0) {
             this.chargeGlow(b, b.mesh.position, 0);
             b.shootTimer = (b.phase2 ? 0.72 : 1.0) * this.difficulty.fireInterval;
             const spread = b.isDragon ? [-1.5, -0.5, 0.5, 1.5] : [-1, 0, 1];
@@ -5556,7 +5776,7 @@ this.showRadio('AWACS スカイアイ', `大編隊形成を確認！${this.squad
             }
           }
           // ドラゴンの火炎ブレス（周期攻撃）
-          if (b.isDragon && eDt > 0) {
+          if (b.isDragon && eDt > 0 && this.bossBattleStarted) {
             b.breathTimer -= eDt;
             this.updateBreathWarning(b);
             if (b.breathTimer <= 0) {
@@ -5768,6 +5988,7 @@ t.mesh.material.color.setHex(b.flameColor || 0xff8a2a);
       }
 
       damagePlayer() {
+if (this.boss && !this.bossBattleStarted) return;
         if (this.invincible) { this.shake = Math.max(this.shake, 0.25); return; }
         if (this.invuln > 0) return;
         this.invuln = 0.85 * this.difficulty.invuln; this.shake = 0.95; this.sound.playSe('exp'); this.spawnExplosion(this.player.position.clone().add(new THREE.Vector3(0, 0, 1.5)), 0xfb7185, 8, 0.85);
@@ -5966,6 +6187,10 @@ e.target.value = '';
         document.getElementById('btn-brief-start').onclick = () => this.startMission();
 document.getElementById('launch-overlay').onclick = () => this.finishLaunch();
 document.getElementById('btn-view').onclick = (e) => { e.stopPropagation(); this.cycleView(); };
+        document.querySelectorAll('[data-bosscam]').forEach(b => {
+          b.addEventListener('pointerdown', e => { e.stopPropagation(); this.setBossCamMode(b.dataset.bosscam); });
+        });
+        this.refreshBossCamUi();
 
         document.getElementById('btn-hud-pause').onclick = () => { if (this.state === 'playing') { this.state = 'paused'; document.getElementById('pause-modal').classList.remove('hidden'); } };
         document.getElementById('btn-resume').onclick = () => { this.state = 'playing'; document.getElementById('pause-modal').classList.add('hidden'); };
@@ -6038,7 +6263,7 @@ this.showGatePopup('バレルロール＆フレア！');
     window.onload = () => {
       const app = new DogfightZeroGame();
       window.__dogfightZero = app;
-      window.__DZ_VERSION = '1.5.1';
+      window.__DZ_VERSION = '1.6.0';
       app.animate();
     };
   </script>
