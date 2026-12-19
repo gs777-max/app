@@ -3,7 +3,7 @@
 ワンハンド操作の3Dテニスゲーム（単一HTML、ビルド不要）。`index.html` をブラウザで開くだけで遊べます。
 Three.js（esm.sh importmap）／Tailwind CDN／canvas-confetti／Google Fonts を使用。トラッキングなし、`.glb`／`.hdr` 埋め込みなし。
 
-- 版：**v1.3.0**（ヘッダーコメント／`#app-version-badge`／`const APP_VERSION` の3か所）
+- 版：**v1.3.2**（ヘッダーコメント／`#app-version-badge`／`const APP_VERSION` の3か所）
 - 土台：VOLLEYBALL LEGENDS v2.1.2 の基本機能・品質（NEO-BROADCAST 濃紺＋金UI）を流用
 
 ## 遊び方（操作）
@@ -175,6 +175,15 @@ Three.js（esm.sh importmap）／Tailwind CDN／canvas-confetti／Google Fonts �
 - 検証は実プレイ経路（コートタップ）で行い、ドック直接タップだけで済ませない
 
 ## バージョン履歴
+
+- v1.3.2（2026-12-20）：日次改善・3ゲーム共通基本機能（セーブ／自動保存・再開）の
+  横並び是正。既存の `visibilitychange`（hidden）＋`beforeunload` に加え、
+  ページ破棄時に確実な `pagehide` でも試合（`autosaveLive`）と島探索
+  （`persistOW`）を即時保存する（iOS Safariでは `beforeunload` が発火しない
+  ことがあるため）。バドミントンにも同じ3経路（v1.3.3）、バレーボールは
+  既に3経路実装済みで不変更。操作・判定・スコア・セーブキー・保存項目は
+  不変更（ID追加なし）。土台 v1.3.1 md5
+  `9d6d6e44a04c371e6e108e24cfaba88b`。
 
 - v1.2.1（2026-12-19）：日次改善・3ゲーム共通基本機能の横並び是正。
   生成アイコンをブラウザタブ用favicon（rel="icon"）としても登録
