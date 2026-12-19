@@ -535,3 +535,10 @@
 - 検証：node --check（2スクリプト）OK。jsdom 229 checks ALL PASS（3プリセット問題点5/4/4・10カード・4ロック・デモ解除→再ロック・実エラー0、カタログ63/213/41/36、Section AK 18チェック：説明文12件すべてに id、idなし説明文0件、12組の関連付けが正しい相手を指す、全 `aria-describedby` の参照先が解決、id重複なし）。CDP 390px＋1280px（docW 390/1265、横スクロールなし、footer v4.0.72・旧版表示なし、説明文12件・関連付け12/12・参照解決を実DOMで両幅確認、10カード・4ロック、隠しselect 13個すべて幅1px、実エラーは favicon 404 と Google Fonts トンネル失敗のみ）。スクリーンショット目視確認済み（390px：マストヘッド・キッカーとも v4.0.72、右端切れなし）。
 - renew_v1 同期（ユーザー指示 2026-12-10）：renew_v1/index.html を main/index.html（v4.0.72）とバイト単位で同一にした（`cmp` で確認）。リリースには main と renew_v1 の両方を含める。
 - 次回候補：仕様書マスターテーブルの Diamana RB「先中」表記（DB との不一致は残るが、仕様書の変更は親の判断待ち）。
+
+## v4.0.73 (2026-12-20) — ステップ進捗バーに読み上げ用の進捗セマンティクス（progressbar）を付けた
+- 画面上部のステップ進捗バー（4分割の帯）は見た目だけの表示で、読み上げソフトでは「今どのステップか・全体のどこか」が帯からは伝わらなかった（ステップ名テキストと aria-current は既存）。帯に `role="progressbar"`・`aria-label="診断の進み具合"`・`aria-valuemin=1`・`aria-valuemax=4` を付け、ステップ切替（showStep）で `aria-valuenow` と `aria-valuetext`（例「ステップ 2 / 4 — 球の高さと飛距離」）を更新するようにした。4つの帯セグメント自体は装飾として `aria-hidden="true"`。
+- 見た目・エンジン・ギア・スコア・診断結果に変更なし。
+- 検証：node --check（2スクリプト）OK。jsdom 237 checks ALL PASS（Section AL 8チェック：progressbar 存在・valuemin/max・セグメント装飾化・次へで valuenow=2／valuetext 更新・戻るで valuenow=1、10カード・実エラー0）。CDP 390px＋1280px（docW 390、横スクロールなし、footer v4.0.73、実エラーは favicon 404 と Google Fonts トンネル失敗のみ）。
+- renew_v1 同期（ユーザー指示 2026-12-10）：renew_v1/index.html を main/index.html（v4.0.73）とバイト単位で同一にした（`cmp` で確認）。リリースには main と renew_v1 の両方を含める。
+- 次回候補：仕様書マスターテーブルの Diamana RB「先中」表記（DB との不一致は残るが、仕様書の変更は親の判断待ち）。
