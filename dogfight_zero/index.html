@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>dogfight zero 壱 — v1.4.1 | 3D空中戦</title>
+  <title>dogfight zero 壱 — v1.5.0 | 3D空中戦</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Orbitron:wght@600;800;900&display=swap');
@@ -390,6 +390,16 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
     #invincible-badge { position:absolute; left:50%; top:9%; transform:translateX(-50%); z-index:41; pointer-events:none; background:linear-gradient(135deg,#b45309,#f59e0b); border:2px solid #fde68a; color:#fff; font-weight:900; font-size:15px; letter-spacing:0.14em; padding:6px 18px; border-radius:999px; box-shadow:0 0 24px rgba(245,158,11,0.9); }
     #breath-warning { position:absolute; left:50%; top:15%; transform:translateX(-50%); z-index:41; pointer-events:none; background:rgba(120,5,35,0.85); border:2px solid #ffd60a; color:#fff; font-weight:900; font-size:18px; letter-spacing:0.1em; padding:8px 20px; border-radius:999px; box-shadow:0 0 24px rgba(255,214,10,0.8); }
     .diff-desc { font-size:11px; color:#a5f3fc; text-align:center; margin-top:5px; line-height:1.5; min-height:16px; }
+
+    /* v1.5.0 ムービー全画面オーバーレイ */
+    #movie-overlay { position:fixed; inset:0; z-index:200; background:#000; display:flex; align-items:center; justify-content:center; }
+    #movie-overlay.hidden { display:none; }
+    #movie-video { width:100%; height:100%; object-fit:contain; background:#000; }
+    #movie-skip { position:absolute; right:16px; bottom:22px; z-index:202; }
+    #movie-label { position:absolute; left:16px; top:16px; z-index:202; color:#e0f2fe; font-weight:900; letter-spacing:0.14em; font-size:13px; text-shadow:0 2px 10px rgba(0,0,0,0.9); pointer-events:none; }
+    #movie-tap { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:203; font-size:18px; padding:16px 28px; white-space:nowrap; max-width:92vw; }
+    #movie-tap.hidden { display:none; }
+    #movie-loading { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:201; color:#bae6fd; font-weight:900; letter-spacing:0.12em; text-shadow:0 2px 10px rgba(0,0,0,0.9); pointer-events:none; }
  </style>
 </head>
 <body>
@@ -400,6 +410,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
 <div id="ultra-flash"></div>
 <div id="cockpit-frame" class="hidden"><div class="cp-hud"><div class="cp-reticle"></div><div class="cp-line cp-l"></div><div class="cp-line cp-r"></div><div id="cp-speed">MACH 0.92</div></div></div>
 <div id="launch-overlay" class="hidden"><div id="launch-caption">カタパルト発艦 — スチーム圧力最大</div><button id="btn-skip-launch" class="btn btn-sub">タップでスキップ ▶▶</button></div>
+  <div id="movie-overlay" class="hidden"><video id="movie-video" playsinline preload="auto"></video><div id="movie-label"></div><div id="movie-loading" class="hidden">ムービー読み込み中…</div><button id="movie-tap" class="btn hidden">タップで予告編を再生 ▶</button><button id="movie-skip" class="btn btn-sub">タップでスキップ ≫</button></div>
   <div id="cine-grain"></div>
   <div id="chapter-cutin"><div class="ch-code" id="ch-code">MISSION 01</div><div class="ch-name" id="ch-name"></div><div class="ch-sub" id="ch-sub"></div></div>
   <div id="threat-indicators"></div>
@@ -431,7 +442,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
       <div class="badge">ULTRA 3D AERIAL SHOOTER — 全60機 × 7勢力</div>
       <h1 class="title-main">dogfight zero <span class="title-ichi">壱</span></h1>
       <div class="title-sub">蒼穹戦線 — ドッグファイト・ゼロ</div>
-      <div class="version-badge">v1.4.1</div>
+      <div class="version-badge">v1.5.0</div>
       <div id="title-slot-summary" class="title-slot-info">SLOT 1 | 日本 vs アメリカ | F-22A ラプター</div>
     </div>
     <div class="title-menu">
@@ -443,7 +454,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
         <div class="diff-desc" data-diff-desc></div>
       </div>
       <button id="btn-invincible" class="btn btn-sub">無敵モード：OFF（最強武器・スコア記録対象外）</button>
-      <button id="btn-trailer" class="btn btn-sub">予告編（トレーラー）を再生</button>
+      <button id="btn-trailer" class="btn btn-sub">予告編ムービーを再生</button>
       <div class="row">
         <button id="btn-open-saves" class="btn btn-sub">セーブ管理 (5枠)</button>
         <button id="btn-open-settings" class="btn btn-sub">設定 / 全解放</button>
@@ -579,7 +590,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
     </div>
     <div id="trailer-caption">伝説の翼が、再び蒼穹へ。</div>
     <div class="letterbox">
-      <span>dogfight zero 壱 — v1.4.1</span>
+      <span>dogfight zero 壱 — v1.5.0</span>
       <span id="trailer-timer">00:00</span>
     </div>
   </div>
@@ -940,6 +951,14 @@ const AIRCRAFT_CATS = [
       battle: ['heroic', 'volatile', 'exotic', 'fivearmies'],
       boss: ['clash', 'fivearmies']
     };
+    // v1.5.0 ムービー（movie/ に同梱・外部URL依存なし）
+    const DZ_MOVIES = {
+      trailer: { src: 'movie/trailer.mp4', label: '予告編' },
+      mission_start: { src: 'movie/mission_start.mp4', label: 'MISSION START' },
+      mission_clear: { src: 'movie/mission_clear.mp4', label: 'MISSION CLEAR' },
+      chapter_clear: { src: 'movie/chapter_clear.mp4', label: 'CHAPTER CLEAR' },
+      endroll: { src: 'movie/endroll.mp4', label: 'ENDROLL' }
+    };
     class SoundEngine {
       constructor() {
         this.ctx = null; this.enabled = true; this.mode = 'title'; this.step = 0; this.initDone = false;
@@ -1024,7 +1043,7 @@ sub.connect(this.subGain); this.subGain.connect(this.master); sub.start();
       }
       // 実音源ミックス再生（場面別プレイリスト＋クロスフェード。失敗時はプロシージャルへ）
       applyTrack(force) {
-        if (!this.enabled || !this.initDone) return;
+        if (!this.enabled || !this.initDone || this.movieSuspended) return;
         const list = DZ_BGM_PLAYLISTS[this.bgmScene] || DZ_BGM_PLAYLISTS.title;
         const track = DZ_BGM_TRACKS.find(t => t.id === list[this.bgmIndex % list.length]);
         if (!track) { this.trackActive = false; return; }
@@ -1069,6 +1088,7 @@ this.jetGain.gain.setTargetAtTime(this.enabled? level * 0.5: 0, t, 0.18);
 if (this.subGain) this.subGain.gain.setTargetAtTime(this.enabled? level * 0.22: 0, t, 0.18);
 }
       tickBgm() {
+        if (this.movieSuspended) return;
         // 静かなアコースティック系BGM（電子音・ドラムなし）。style: piano / guitar / ambient
         if (!this.initDone || !this.enabled || !this.ctx || this.ctx.state !== 'running') return;
         if (this.trackActive) return; // 実音源再生中はプロシージャルを止める
@@ -3137,6 +3157,7 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
         this.renderDifficultyPickers();
         this.refreshTitleSummary();
         this.applyQuality('balanced');
+        this.maybePlayFirstTrailer();
       }
 
       initThree() {
@@ -3953,14 +3974,127 @@ list.querySelectorAll('[data-reset-slot]').forEach(b => b.onclick = () => {
       // =======================================================================
       // 7. 戦闘開始・無線通信・必殺技（戦術5種＋ウルトラ12種）
       // =======================================================================
+      // ===== v1.5.0 ムービー再生 =====
+      playMovie(key, onDone, opts) {
+        opts = opts || {};
+        const mv = DZ_MOVIES[key];
+        if (!mv || this._movie) { if (onDone) onDone(); return; }
+        const overlay = document.getElementById('movie-overlay');
+        const video = document.getElementById('movie-video');
+        const loading = document.getElementById('movie-loading');
+        document.getElementById('movie-label').textContent = mv.label;
+        this._movie = { key, onDone, startedAt: performance.now(), finished: false, tapToPlay: !!opts.tapToPlay, waitingTap: false };
+        this.state = 'movie';
+        // BGM・ジェット音・ナビ音声を抑制
+        this.sound.movieSuspended = true;
+        (this.sound._bgmEls || []).forEach(a => { try { a.pause(); } catch (e) {} });
+        if (this.sound.setJet) this.sound.setJet(0);
+        if (this.navigator) { this.navigator.subtitleSuppressed = true; this.navigator.hideSubtitle(); }
+        try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+        document.getElementById('radio-box').classList.remove('show');
+        overlay.classList.remove('hidden');
+        loading.classList.remove('hidden');
+        video.muted = false;
+        video.src = mv.src;
+        video.oncanplay = () => loading.classList.add('hidden');
+        video.onended = () => this.finishMovie();
+        video.onerror = () => this.finishMovie();
+        const tryPlay = video.play();
+        if (tryPlay && tryPlay.catch) tryPlay.catch(() => {
+          if (!this._movie || this._movie.finished) return;
+          if (this._movie.tapToPlay) {
+            // 初回予告編：音声付き自動再生がブロックされたらタップ再生画面（スキップも可）
+            this._movie.waitingTap = true;
+            loading.classList.add('hidden');
+            document.getElementById('movie-tap').classList.remove('hidden');
+            return;
+          }
+          // 音声付き自動再生が拒否されたら無音で再生、それも不可なら通常フローへ
+          video.muted = true;
+          const p2 = video.play();
+          if (p2 && p2.catch) p2.catch(() => this.finishMovie());
+        });
+        // 読み込みが長引く場合もスキップ可能。致命的に進まなければフォールバック
+        this._movieLoadTimer = setTimeout(() => {
+          if (this._movie && this._movie.key === key && !this._movie.waitingTap && video.readyState < 2) this.finishMovie();
+        }, 15000);
+      }
+      finishMovie() {
+        const m = this._movie; if (!m || m.finished) return;
+        m.finished = true; this._movie = null;
+        clearTimeout(this._movieLoadTimer);
+        const video = document.getElementById('movie-video');
+        try { video.pause(); video.removeAttribute('src'); video.load(); } catch (e) {}
+        document.getElementById('movie-overlay').classList.add('hidden');
+        document.getElementById('movie-loading').classList.add('hidden');
+        document.getElementById('movie-tap').classList.add('hidden');
+        // BGM・ナビ復帰
+        this.sound.movieSuspended = false;
+        if (this.navigator) this.navigator.subtitleSuppressed = false;
+        if (this.sound.enabled && this.sound.initDone) {
+          if (this.sound.trackAudio && this.sound.trackAudio.src) {
+            const pr = this.sound.trackAudio.play();
+            if (pr && pr.catch) pr.catch(() => this.sound.applyTrack(true));
+          } else this.sound.applyTrack(true);
+        }
+        if (m.onDone) m.onDone();
+      }
+      skipMovie() {
+        if (!this._movie) return;
+        if (performance.now() - this._movie.startedAt < 300) return; // 誤タップ防止
+        this.finishMovie();
+      }
+      resumeMovieFromTap() {
+        if (!this._movie || !this._movie.waitingTap) return;
+        this._movie.waitingTap = false;
+        this._movie.startedAt = performance.now();
+        document.getElementById('movie-tap').classList.add('hidden');
+        const video = document.getElementById('movie-video');
+        video.muted = false;
+        const p = video.play();
+        if (p && p.catch) p.catch(() => {
+          video.muted = true;
+          const p2 = video.play();
+          if (p2 && p2.catch) p2.catch(() => this.finishMovie());
+        });
+      }
+      maybePlayFirstTrailer() {
+        let seen = false;
+        try { seen = localStorage.getItem('DZ_TRAILER_SEEN') === '1'; } catch (e) {}
+        if (seen) return false;
+        document.getElementById('title-screen').classList.add('hidden');
+        this.playMovie('trailer', () => {
+          try { localStorage.setItem('DZ_TRAILER_SEEN', '1'); } catch (e) {}
+          this.state = 'title'; this.sound.setMode('title');
+          document.getElementById('title-screen').classList.remove('hidden');
+          this.syncWingmen(10);
+        }, { tapToPlay: true });
+        return true;
+      }
+      playMovieSequence(keys, onDone) {
+        const next = (i) => {
+          if (i >= keys.length) { if (onDone) onDone(); return; }
+          this.playMovie(keys[i], () => next(i + 1));
+        };
+        next(0);
+      }
       startMission() {
+        // 出撃ボタン後・飛行開始直前にスタートムービー
+        this.sound.init();
+        document.getElementById('title-screen').classList.add('hidden');
+        document.getElementById('hangar-screen').classList.add('hidden');
+        document.getElementById('briefing-modal').classList.add('hidden');
+        document.getElementById('result-modal').classList.add('hidden');
+        this.playMovie('mission_start', () => this.beginMission());
+      }
+      beginMission() {
         this.sound.init();
         const s = this.saves.current;
         const m = MISSIONS[s.selectedMission];
         this.applyMissionTheme(m.id);
         this.clearBattleEntities();
 
-         this.state = 'launch';
+         this.state = 'launch'; this._victoryMoviesPlayed = false;
 this.launchTimer = 3.4;
 this.radioFlags = {}; this.gateStreak = 0;
 this.score = 0; this.kills = 0; this.squadCount = 1;
@@ -4521,6 +4655,16 @@ this.showRadio('AWACS スカイアイ', this.kills === 5? `${allyK.callsign}、�
       }
 
       finishMission(victory) {
+        if (victory && !this._victoryMoviesPlayed) {
+          // ボス撃破後ドラマ → ミッションクリア → 章クリア →（最終章のみ）エンドロール → 戦果
+          this._victoryMoviesPlayed = true;
+          const keys = ['mission_clear', 'chapter_clear'];
+          if (this.saves.current.selectedMission === 4) keys.push('endroll');
+          document.getElementById('hud').classList.add('hidden');
+          document.getElementById('reticle').classList.add('hidden');
+          this.playMovieSequence(keys, () => this.finishMission(true));
+          return;
+        }
         this.state = 'result';
         this.sound.setMode('title');
         document.getElementById('hud').classList.add('hidden');
@@ -5554,11 +5698,19 @@ this.autoLevel--; this.applyAutoLevel(); this.autoCooldown = 4.0;
         document.getElementById('btn-to-hangar').onclick = () => this.openHangar();
         document.getElementById('btn-quick-sortie').onclick = () => this.startMission();
         document.getElementById('btn-trailer').onclick = () => {
-          this.sound.init(); this.sound.setMode('battle'); this.state = 'trailer'; this.trailerTime = 0;
-          this.syncWingmen(20);
+          this.sound.init();
           document.getElementById('title-screen').classList.add('hidden');
-          document.getElementById('trailer-overlay').classList.remove('hidden');
+          this.playMovie('trailer', () => {
+            this.state = 'title'; this.sound.setMode('title');
+            document.getElementById('title-screen').classList.remove('hidden');
+            this.syncWingmen(10);
+          });
         };
+        document.getElementById('movie-overlay').onclick = () => {
+          if (this._movie && this._movie.waitingTap) this.resumeMovieFromTap(); else this.skipMovie();
+        };
+        document.getElementById('movie-tap').onclick = (e) => { e.stopPropagation(); this.resumeMovieFromTap(); };
+        document.getElementById('movie-skip').onclick = (e) => { e.stopPropagation(); this.skipMovie(); };
         document.getElementById('trailer-overlay').onclick = () => this.stopTrailer();
 
         document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => { this.hangarTab = b.dataset.tab; this.renderHangar(); });
@@ -5701,7 +5853,7 @@ this.showGatePopup('バレルロール＆フレア！');
     window.onload = () => {
       const app = new DogfightZeroGame();
       window.__dogfightZero = app;
-      window.__DZ_VERSION = '1.4.1';
+      window.__DZ_VERSION = '1.5.0';
       app.animate();
     };
   </script>
