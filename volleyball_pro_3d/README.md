@@ -864,3 +864,11 @@ assets/
   specific to this game's files. This note is again the rebuild
   trigger. Pattern so far: instant-failure builds cluster, then a
   later build succeeds; cause still unidentified.
+
+## ホーム画面アイコン（v2.1.8）
+iPhoneホーム画面で一目で分かるよう、紺地に白・青・黄の曲線パネルの
+バレーボールを大きく描いたアイコンへ差し替え。JS生成データURI
+（iOSが拾いにくい）を廃止し、`icons/` の実PNG（180/192/512/32）と
+静的 `manifest.json` を `<head>` から直接リンク。ホーム画面名は
+「バレーボール」。ゲーム機能・セーブ不変。既存のホーム画面アイコンは
+iOSがキャッシュするため、反映には削除して再追加が必要。
