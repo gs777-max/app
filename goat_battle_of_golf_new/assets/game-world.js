@@ -31,7 +31,7 @@
   (function(){
     var TL = new THREE.TextureLoader();
     /* v4.9: アセット版数（boot 層の __GOAT_AV__ と連動）。テクスチャ/GLB の URL に付与する */
-    var AVQ = '?v=' + (window.__GOAT_AV__ || 'N34');
+    var AVQ = '?v=' + (window.__GOAT_AV__ || 'N35');
     function loadTex(name, srgb, rx, ry){
     var t = TL.load('assets/textures/' + name + '.png' + AVQ, function(){
       window.HQW._ready[name] = 1;
@@ -464,21 +464,37 @@ if(isFinite(px) && isFinite(pz) && Math.abs(px) <= 600 && Math.abs(pz) <= 600){ 
         var pmrem = new THREE.PMREMGenerator(renderer);
         pmrem.compileEquirectangularShader();
         var envScene = new THREE.Scene();
-        var skyGeo = new THREE.SphereGeometry(40, 24, 16);
-        var cTop = new THREE.Color(THEME.skyPureTop[0], THEME.skyPureTop[1], THEME.skyPureTop[2]);
-        var cHor = new THREE.Color(THEME.skyPureHor[0], THEME.skyPureHor[1], THEME.skyPureHor[2]);
-        var cols = [];
-        var pos = skyGeo.attributes.position;
-        for (var i = 0; i < pos.count; i++) {
-          var t = Math.max(0, Math.min(1, (pos.getY(i) + 40) / 80));
-          var c = cHor.clone().lerp(cTop, Math.pow(t, 0.7));
-          cols.push(c.r, c.g, c.b);
-        }
-        skyGeo.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
-        envScene.add(new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
-        var sunBall = new THREE.Mesh(new THREE.SphereGeometry(4, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfff4cc }));
-        sunBall.position.set(18, 22, -20);
-        envScene.add(sunBall);
+        /* IBL-PROTO: 空シェーダ（浄化後の昼空）そのものをPMREM化。太陽円盤は増光してグリッターを出す。 */
+        envScene.add(new THREE.Mesh(new THREE.SphereGeometry(40, 32, 20),
+          window.__GOAT_SHADER__('worldSkyEnv', {
+            side: THREE.BackSide, depthWrite: false,
+            uniforms: {
+              uZenith: { value: new THREE.Vector3().fromArray(THEME.skyPureTop) },
+              uHorizon: { value: new THREE.Vector3().fromArray(THEME.skyPureHor) },
+              uHaze: { value: new THREE.Vector3().fromArray(THEME.skyPureHor).multiplyScalar(1.05) },
+              uGround: { value: new THREE.Vector3(0.30, 0.38, 0.28) },
+              uSunColor: { value: new THREE.Vector3(1.0, 0.92, 0.78) },
+              uSunDir: { value: new THREE.Vector3(0.449, 0.573, -0.658).normalize() },
+              uMie: { value: 1.0 }, uSunDisc: { value: 7.5 }
+            },
+            vertexShader: "varying vec3 vDir; void main(){ vDir = position; vec4 wp = modelMatrix * vec4(position,1.0); gl_Position = projectionMatrix * viewMatrix * wp; }",
+            fragmentShader: [
+            "uniform vec3 uZenith, uHorizon, uHaze, uGround, uSunColor, uSunDir;",
+            "uniform float uMie, uSunDisc;",
+            "varying vec3 vDir;",
+            "void main(){",
+            "  vec3 d = normalize(vDir);",
+            "  float h = d.y;",
+            "  float mu = max(dot(d, uSunDir), 0.0);",
+            "  vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.42));",
+            "  col = mix(col, uHaze, exp(-abs(h) * 9.0) * 0.5);",
+            "  col += uSunColor * (pow(mu, 8.0) * 0.16 + pow(mu, 64.0) * 0.55) * uMie;",
+            "  col += uSunColor * smoothstep(0.9993, 0.9997, mu) * uSunDisc;",
+            "  col = mix(uGround, col, smoothstep(-0.08, 0.005, h));",
+            "  gl_FragColor = vec4(col, 1.0);",
+            "}"
+          ].join("\n")
+          })));
         var rt = pmrem.fromScene(envScene, 0.04);
         scene.environment = rt.texture;
         pmrem.dispose();
@@ -567,7 +583,7 @@ if(isFinite(px) && isFinite(pz) && Math.abs(px) <= 600 && Math.abs(pz) <= 600){ 
       uHorDark: { value: new THREE.Vector3().fromArray(THEME.skyHor) },
       uTopPure: { value: new THREE.Vector3().fromArray(THEME.skyPureTop) },
       uHorPure: { value: new THREE.Vector3().fromArray(THEME.skyPureHor) },
-      uSunDir: { value: new THREE.Vector3(0.45, 0.48, -0.75).normalize() },
+      uSunDir: { value: new THREE.Vector3(0.449, 0.573, -0.658).normalize() }, /* IBL-PROTO: sunLight位置と整合 */
       uPure: { value: (AREA_IDX === 5 || IS_GOAT) ? 1.0 : 0.15 },
       uStorm: { value: 0.0 },
       uFlash: { value: 0.0 },
@@ -588,21 +604,24 @@ if(isFinite(px) && isFinite(pz) && Math.abs(px) <= 600 && Math.abs(pz) <= 600){ 
           "}"
         ].join("\n"),
         fragmentShader: [
+          /* IBL-PROTO: Rayleigh/Mie近似（暗転/浄化・嵐・夜・月の演出ロジックは従来通り） */
           "uniform vec3 uTopDark, uHorDark, uTopPure, uHorPure, uSunDir;",
           "uniform float uPure, uStorm, uFlash, uNight;",
           "varying vec3 vWorldPos;",
           "void main(){",
           "  vec3 d = normalize(vWorldPos);",
-          "  float h = clamp(d.y * 1.15 + 0.08, 0.0, 1.0);",
+          "  float h = d.y;",
           "  vec3 topC = mix(uTopDark, uTopPure, uPure);",
           "  vec3 horC = mix(uHorDark, uHorPure, uPure);",
-          "  vec3 col = mix(horC, topC, pow(h, 0.62));",
-          "  float sunAmt = max(dot(d, uSunDir), 0.0);",
-          "  col += vec3(1.0, 0.88, 0.62) * pow(sunAmt, 24.0) * (0.35 + 0.65 * uPure);",
-          "  col += vec3(1.0, 0.96, 0.84) * smoothstep(0.996, 0.9995, sunAmt) * 1.6;",
+          "  vec3 col = mix(horC, topC, pow(clamp(h, 0.0, 1.0), 0.42));",
+          "  col = mix(col, horC * 1.06, exp(-abs(h) * 9.0) * 0.45);",
+          "  float mu = max(dot(d, uSunDir), 0.0);",
+          "  col += vec3(1.0, 0.88, 0.62) * (pow(mu, 8.0) * 0.16 + pow(mu, 64.0) * 0.55) * (0.35 + 0.65 * uPure);",
+          "  col += vec3(1.0, 0.96, 0.84) * smoothstep(0.9993, 0.9997, mu) * 1.6 * (0.4 + 0.6 * uPure);",
+          "  col = mix(horC * 0.5, col, smoothstep(-0.08, 0.005, h));",
           "  col *= (1.0 - uStorm * 0.58);",
-          "  col *= (1.0 - uNight * 0.62);", /* v4.65: 夜は空全体を暗くする */
-          "  col += vec3(0.85, 0.90, 1.0) * pow(max(dot(d, normalize(vec3(-0.42, 0.55, 0.62))), 0.0), 160.0) * uNight * 1.1;", /* v4.65: 夜は月明かり */
+          "  col *= (1.0 - uNight * 0.62);",
+          "  col += vec3(0.85, 0.90, 1.0) * pow(max(dot(d, normalize(vec3(-0.42, 0.55, 0.62))), 0.0), 160.0) * uNight * 1.1;",
           "  col += vec3(0.75, 0.84, 1.0) * uFlash;",
           "  gl_FragColor = vec4(col, 1.0);",
           "}"
@@ -744,7 +763,11 @@ if(isFinite(px) && isFinite(pz) && Math.abs(px) <= 600 && Math.abs(pz) <= 600){ 
     /* GLSLフレネル波紋シェーダーによる池・堀水面 + バンカー砂面 */
     var waterUniforms = {
       uTime: { value: 0 },
-      uBaseColor: { value: new THREE.Color(THEME.waterColor) }
+      uBaseColor: { value: new THREE.Color(THEME.waterColor) },
+      /* IBL-PROTO: フレネル反射＋太陽グリッター用 */
+      uSunDir: { value: new THREE.Vector3(0.449, 0.573, -0.658).normalize() },
+      uSkyTop: { value: new THREE.Vector3().fromArray(THEME.skyPureTop) },
+      uSkyHor: { value: new THREE.Vector3().fromArray(THEME.skyPureHor) }
     };
     var waterMat = window.__GOAT_SHADER__('worldWater', {
       transparent: true,
@@ -765,17 +788,33 @@ if(isFinite(px) && isFinite(pz) && Math.abs(px) <= 600 && Math.abs(pz) <= 600){ 
         "}"
       ].join("\n"),
       fragmentShader: [
+        /* IBL-PROTO: 手続き波紋法線＋Schlickフレネル＋空反射＋太陽グリッター */
         "uniform float uTime;",
-        "uniform vec3 uBaseColor;",
+        "uniform vec3 uBaseColor, uSunDir, uSkyTop, uSkyHor;",
         "varying vec2 vUv;",
         "varying vec3 vWorld;",
+        "float waveH(vec2 p, float t){",
+        "  return sin(p.x*1.35 + t*1.9)*0.045",
+        "       + sin(p.y*1.75 - t*1.5 + p.x*0.6)*0.038",
+        "       + sin((p.x+p.y)*3.1 + t*2.6)*0.020",
+        "       + sin(length(p)*2.2 - t*2.1)*0.016;",
+        "}",
         "void main(){",
-        "  float w1 = sin(vWorld.x * 1.6 + uTime * 2.4) * cos(vWorld.z * 1.5 - uTime * 1.9);",
-        "  float spec = smoothstep(0.68, 0.98, w1);",
+        "  vec2 p = vWorld.xz;",
+        "  float e = 0.22;",
+        "  float hC = waveH(p, uTime);",
+        "  float hX = waveH(p + vec2(e, 0.0), uTime);",
+        "  float hZ = waveH(p + vec2(0.0, e), uTime);",
+        "  vec3 n = normalize(vec3(-(hX-hC)/e * 0.55, 1.0, -(hZ-hC)/e * 0.55));",
         "  vec3 viewD = normalize(cameraPosition - vWorld);",
-        "  float fres = pow(1.0 - max(dot(viewD, vec3(0.0,1.0,0.0)), 0.0), 2.6);",
-        "  vec3 col = mix(uBaseColor, vec3(0.72, 0.88, 1.0), fres * 0.55) + vec3(1.0, 0.95, 0.8) * spec * 0.45;",
-        "  gl_FragColor = vec4(col, 0.86);",
+        "  float fres = 0.02 + 0.98 * pow(1.0 - max(dot(viewD, n), 0.0), 5.0);",
+        "  vec3 refl = reflect(-viewD, n);",
+        "  vec3 skyCol = mix(uSkyHor, uSkyTop, pow(clamp(refl.y, 0.0, 1.0), 0.5));",
+        "  float sr = max(dot(refl, uSunDir), 0.0);",
+        "  float spec = pow(sr, 240.0) * 1.7 + pow(sr, 36.0) * 0.22;",
+        "  vec3 col = mix(uBaseColor, skyCol, clamp(fres * 1.7, 0.0, 0.92));",
+        "  col += vec3(1.0, 0.95, 0.82) * spec;",
+        "  gl_FragColor = vec4(col, 0.88);",
         "}"
       ].join("\n")
     });
@@ -5419,7 +5458,7 @@ scene.remove(m.mesh);
       if (!key) { npc.failed = true; return; }
       initRivalLoader(function (loader) {
         if (!loader) { if (rivalNpc === npc) npc.failed = true; return; }
-        loader.loadAsync("assets/chars/" + key + ".glb?v=N34").then(function (gltf) {
+        loader.loadAsync("assets/chars/" + key + ".glb?v=N35").then(function (gltf) {
           if (rivalNpc !== npc) { /* 読み込み中に状態が変わった場合は破棄して捨てる */
             gltf.scene.traverse(function (o) { if (o.geometry) { try { o.geometry.dispose(); } catch (e) {} } });
             return;
@@ -5817,7 +5856,7 @@ scene.remove(m.mesh);
       if (!key) { rec.failed = true; return; }
       initRivalLoader(function (loader) {
         if (!loader) { rec.failed = true; townLog("role loader unavailable:", def.role); return; }
-        loader.loadAsync("assets/chars/" + key + ".glb?v=N34").then(function (gltf) {
+        loader.loadAsync("assets/chars/" + key + ".glb?v=N35").then(function (gltf) {
           if (townDisposed) { gltf.scene.traverse(function (o) { if (o.geometry) { try { o.geometry.dispose(); } catch (e) {} } }); return; }
           var model = gltf.scene;
           /* N2/N3 で実証済みの透け対処＋別人化の色差し替え（ポロとキャップは無地マテリアルのため色替えがそのまま効く） */

@@ -21,7 +21,7 @@ window.__goatDiagLoopOk = function(slot){ try{ var D = window.__GOAT_DIAG__; if(
   var TL = new THREE.TextureLoader();
   /* v4.9: アセット版数（boot 層の __GOAT_AV__ と連動）。テクスチャ/GLB の URL に付与し、
      30日キャッシュ下でも版上げで確実に差し替わるようにする */
-  var AVQ = '?v=' + (window.__GOAT_AV__ || 'N34');
+  var AVQ = '?v=' + (window.__GOAT_AV__ || 'N35');
   var __WARM = /[?&]warmup=1/.test(location.search); /* v4.5: 先読み時はテクスチャを読み込まない */
   function loadTex(name, srgb, rx, ry){
     if(__WARM) return null;
@@ -2712,7 +2712,7 @@ class GolfGame{
     }
     else if(this.weather.type==="rain")this.scene.fog=new THREE.Fog(0x2a3a45,60,420);
     else if(this.weather.type==="strongWind")this.scene.fog=new THREE.Fog(0x8aaabb,200,700);
-    else this.scene.fog=new THREE.Fog(0xc78f56,300,900); /* preview v2 p1: warm haze */
+    else this.scene.fog=new THREE.Fog(course.skyVariant?0xc78f56:0xc7d8e4,300,900); /* IBL-PROTO: 昼は淡い青霞、夕景バリアントは従来の暖色霞 */
     if(course.id==="cities18"&&this.weather.type!=="rain"&&this.weather.type!=="fog"&&this.weather.type!=="strongWind"){
       const _cs=CITY_DATA[hole.city||"tokyo"]||CITY_DATA.tokyo;
       this.scene.fog=new THREE.Fog(_cs.fog,260,850);
@@ -2764,20 +2764,21 @@ class GolfGame{
     this._allLights.push({light:amb,base:ambBase});
 
     // ② 天空ヘミスフェアライト（青空と芝生の上品な陰影）
-    const hSky=isRain?0x4a5a7a:isFog?0x8a9aa0:isSunny?0x5a6fc0:0x60a0d8; /* preview v2 p1: dusk sky light */
-    const hGnd=isRain?0x1a2a0a:0x2a2a18; /* preview v2 p1 */
+    const _protoDay=!this._protoSkyVariant&&!isRain&&!isFog; /* IBL-PROTO: 昼基準（夕景バリアント・雨・霧は従来） */
+    const hSky=isRain?0x4a5a7a:isFog?0x8a9aa0:_protoDay?0x7fb2e8:isSunny?0x5a6fc0:0x60a0d8; /* IBL-PROTO */
+    const hGnd=isRain?0x1a2a0a:_protoDay?0x3a4a2a:0x2a2a18; /* IBL-PROTO */
     const hBase=(isRain?0.35:isFog?0.40:0.28)*Math.PI; /* preview v2 p1 */
     const hemi=new THREE.HemisphereLight(hSky,hGnd,hBase*bm);
     this.scene.add(hemi);
     this._allLights.push({light:hemi,base:hBase});
 
     // ③ メイン太陽光（自然でクッキリした美しい陰影）
-    const sunCol=isSunny?0xffd9a0:isWind?0xfff4e0:isRain?0x9aa8bb:isFog?0xbbaacc:0xfff6e4; /* preview v2 p1: golden */
+    const sunCol=_protoDay&&isSunny?0xfff2dd:isSunny?0xffd9a0:isWind?0xfff4e0:isRain?0x9aa8bb:isFog?0xbbaacc:0xfff6e4; /* IBL-PROTO: 昼は白い太陽 */
     const sunBase=(isSunny?1.55:isWind?1.05:isRain?0.65:isFog?0.70:0.95)*Math.PI; /* preview v2 p1 */
     const sun=new THREE.DirectionalLight(sunCol,sunBase*bm);
     const holeLen = this.terrainH || 400;
     const midZ = -holeLen * 0.5;
-    sun.position.set(300, 82, midZ + 120); /* preview v2 p1: low sun */
+    sun.position.set(_protoDay?249:300, _protoDay?209:82, midZ + (_protoDay?99:120)); /* IBL-PROTO: 昼は高度約38度、夕景は従来の低い太陽 */
     sun.target.position.set(0, 0, midZ);
     this.scene.add(sun.target);
     { /* v4.20 パターン1: モバイルでも影カメラを設定する */
@@ -5151,6 +5152,28 @@ put('earL', J.head, true); put('earR', J.head, true); put('nose', J.head, true);
       this.scene.traverse((o) => {
         if(!o.isMesh) return;
         const m = o.material;
+        /* IBL-PROTO: Phong/Basic の水面平面を Standard 化（フレネル反射＋太陽グリッター＋法線さざ波）。
+           空ドーム等の巨大メッシュ（最大辺>700）と平面以外は対象外。当たり判定・OBには触らない。 */
+        if(m && (m.type === 'MeshPhongMaterial' || m.type === 'MeshBasicMaterial') && m.color && m.color.b > m.color.r && m.color.b > m.color.g && m.color.b > 0.12 && o.geometry && (o.geometry.type === 'PlaneGeometry' || o.geometry.type === 'CircleGeometry')){
+          if(m.userData._protoWaterMat){ o.material = m.userData._protoWaterMat; return; }
+          if(!m.userData.hqUp){
+            const _g = o.geometry; _g.computeBoundingBox(); const _bb = _g.boundingBox;
+            const _dims = [_bb.max.x-_bb.min.x, _bb.max.y-_bb.min.y, _bb.max.z-_bb.min.z].sort((a,b)=>b-a);
+            if(_dims[0] <= 700){
+              m.userData.hqUp = true;
+              const _rx = Math.max(1, Math.min(48, Math.round(_dims[0]/6)));
+              const _ry = Math.max(1, Math.min(48, Math.round(_dims[1]/6)));
+              const _nm = new THREE.MeshStandardMaterial({ color: m.color.getHex(), roughness: m.type === 'MeshBasicMaterial' ? 0.3 : 0.07, metalness: 0.0, transparent: !!m.transparent, opacity: m.opacity != null ? m.opacity : 1 });
+              _nm.depthWrite = m.depthWrite;
+              _nm.normalMap = mkTex(T.water_nrm, _rx, _ry);
+              if(_nm.normalMap){ _nm.normalMap.wrapS = _nm.normalMap.wrapT = THREE.RepeatWrapping; _nm.normalScale = new THREE.Vector2(0.55, 0.55); (H.waterMats = H.waterMats || []).push(_nm); }
+              _nm.envMapIntensity = 1.0;
+              m.userData._protoWaterMat = _nm;
+              _oldMats.add(m); o.material = _nm;
+              return;
+            }
+          }
+        }
         if(!m || m.type !== 'MeshLambertMaterial' || m.transparent || m.userData.hqUp) return;
         m.userData.hqUp = true;
         const c = m.color; if(!c) return;
@@ -5163,11 +5186,11 @@ put('earL', J.head, true); put('earR', J.head, true); put('nose', J.head, true);
         let rx = 6, ry = 6;
         const geo = o.geometry;
         if(geo){ geo.computeBoundingBox(); const bb = geo.boundingBox; const dims = [bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z].sort((a, b) => b - a); rx = Math.max(1, Math.min(48, Math.round(dims[0] / 6))); ry = Math.max(1, Math.min(48, Math.round(dims[1] / 6))); }
-        const nm = new THREE.MeshStandardMaterial({ color: c.getHex(), roughness: kind === 'water' ? 0.12 : 0.94, metalness: kind === 'water' ? 0.05 : 0.0 });
+        const nm = new THREE.MeshStandardMaterial({ color: c.getHex(), roughness: kind === 'water' ? 0.08 : 0.94 /* IBL-PROTO */, metalness: kind === 'water' ? 0.05 : 0.0 });
         if (geo && geo.type === 'IcosahedronGeometry') nm.flatShading = true; /* v4.25 D-1: 樹冠だけ面の陰影を出す。地面（BufferGeometry/PlaneGeometry）は対象外＝空撮パターンの地面・階調には触らない */
         if(kind === 'grass'){ nm.map = mkTex(T.grass_detail, rx, ry); nm.normalMap = mkTex(T.grass_nrm, rx, ry); nm.envMapIntensity = 0.35; /* v4.15: 芝は反射しないため空の映り込みを抑え、色の濃さを戻す。 */ }
         else if(kind === 'sand'){ nm.map = mkTex(T.sand_detail, rx, ry); nm.normalMap = mkTex(T.sand_nrm, rx, ry); nm.envMapIntensity = 0.35; /* v4.15: 同上。 */ }
-        else { nm.normalMap = mkTex(T.water_nrm, rx, ry); nm.envMapIntensity = 0.6; /* v4.15: 池の飽和青を戻す（従来1.3では空の反射で白く抜けていた）。 */ if(nm.normalMap){ nm.normalMap.wrapS = nm.normalMap.wrapT = THREE.RepeatWrapping; (H.waterMats = H.waterMats || []).push(nm); } }
+        else { nm.normalMap = mkTex(T.water_nrm, rx, ry); nm.envMapIntensity = 1.0; /* IBL-PROTO: 空そのもののPMREM反射（旧envでは1.3で白く抜けたため0.6だった） */ if(nm.normalMap){ nm.normalMap.wrapS = nm.normalMap.wrapT = THREE.RepeatWrapping; (H.waterMats = H.waterMats || []).push(nm); } }
         if(nm.map || nm.normalMap){ _oldMats.add(m); o.material = nm; }
       });
       /* v4.14: 差し替えで外れた旧Lambertマテリアルを解放（従来は参照を失うだけでホール毎に蓄積）。他のメッシュがまだ使っているものは残す */
@@ -7754,57 +7777,107 @@ document.addEventListener('DOMContentLoaded', function () {
     try {
       var c = courseArg || this.currentCourse || {};
       var sv = c.skyVariant || "";
-      var topCol = [0.15, 0.28, 0.55], horCol = [0.90, 0.56, 0.30], sunCol = [1.0, 0.72, 0.42]; /* preview v2 p1: dusk dome */
+      this._protoSkyVariant = sv; /* IBL-PROTO: ライティング側の昼/夕判定用 */
+      /* IBL-PROTO: Rayleigh/Mie近似スカイドーム＋空そのものからのPMREM IBL。
+         既定は昼（太陽高度約38度）。特殊バリアント（黄泉・天岩戸・神域）と
+         cities18 は従来の色の個性を維持し、シェーダだけ高品質化する。 */
+      var DAY_DIR = [0.731, 0.616, 0.292], LOW_DIR = [0.885, 0.242, 0.354];
+      var P = { zen:[0.18,0.44,0.86], hor:[0.82,0.90,0.96], haze:[0.90,0.93,0.97],
+                gnd:[0.42,0.50,0.46], sun:[1.0,0.95,0.86], dir:DAY_DIR, mie:1.0, disc:1.5 };
       if(sv === "yomi_dusk"){
-        topCol = [0.06, 0.04, 0.16]; horCol = [0.36, 0.16, 0.42]; sunCol = [0.95, 0.55, 0.85];
+        P = { zen:[0.06,0.04,0.16], hor:[0.36,0.16,0.42], haze:[0.30,0.14,0.34],
+              gnd:[0.08,0.05,0.10], sun:[0.95,0.55,0.85], dir:LOW_DIR, mie:1.2, disc:1.2 };
       } else if(sv === "amaterasu_eclipse"){
-        topCol = [0.05, 0.03, 0.12]; horCol = [0.46, 0.18, 0.24]; sunCol = [1.0, 0.78, 0.35];
+        P = { zen:[0.05,0.03,0.12], hor:[0.46,0.18,0.24], haze:[0.38,0.16,0.20],
+              gnd:[0.08,0.05,0.08], sun:[1.0,0.78,0.35], dir:LOW_DIR, mie:1.3, disc:1.4 };
       } else if(sv === "olympus_divine"){
-        topCol = [0.14, 0.42, 0.88]; horCol = [0.98, 0.90, 0.68]; sunCol = [1.0, 0.97, 0.82];
+        P = { zen:[0.14,0.42,0.88], hor:[0.98,0.90,0.68], haze:[0.95,0.90,0.76],
+              gnd:[0.55,0.58,0.50], sun:[1.0,0.97,0.82], dir:DAY_DIR, mie:0.9, disc:1.6 };
+      } else if(sv === "links_morning"){
+        P = { zen:[0.25,0.45,0.78], hor:[0.95,0.80,0.60], haze:[0.92,0.82,0.68],
+              gnd:[0.45,0.50,0.42], sun:[1.0,0.85,0.60], dir:LOW_DIR, mie:1.1, disc:1.3 };
+      } else if(c.id === "cities18"){
+        var cs = CITY_DATA[(this._cityHole && this._cityHole.city) || "tokyo"] || CITY_DATA.tokyo;
+        var hx = function(h){ return [((h>>16)&255)/255, ((h>>8)&255)/255, (h&255)/255]; };
+        P.zen = hx(cs.skyTop); P.hor = hx(cs.skyHor); P.haze = hx(cs.skyHor); P.gnd = hx(cs.skyGnd);
+        P.sun = [1.0,0.80,0.55]; P.dir = LOW_DIR; P.mie = 1.1; P.disc = 1.3;
       } else if(this.weather && this.weather.type === "rain"){
-        topCol = [0.10, 0.13, 0.20]; horCol = [0.24, 0.28, 0.35]; sunCol = [0.5, 0.55, 0.65];
+        P = { zen:[0.10,0.13,0.20], hor:[0.24,0.28,0.35], haze:[0.26,0.30,0.37],
+              gnd:[0.10,0.12,0.10], sun:[0.5,0.55,0.65], dir:LOW_DIR, mie:0.25, disc:0.0 };
+      } else if(this.weather && this.weather.type === "fog"){
+        P = { zen:[0.52,0.60,0.58], hor:[0.66,0.72,0.68], haze:[0.68,0.74,0.70],
+              gnd:[0.35,0.42,0.34], sun:[0.9,0.9,0.85], dir:DAY_DIR, mie:0.3, disc:0.12 };
       }
-
-      /* GLSL大気瑞光ドームを重ねてPS5級の滑らかな空と太陽コロナを描画 */
+      /* IBL-PROTO: 旧・単色ドーム/地平線帯/霞シリンダと太陽球は新ドームと二重になるため隠す。
+         （新ドームは depthWrite:false のため、旧単色ドームを残すと後描画で上書きされてしまう） */
+      this.scene.traverse(function(o){
+        if(!o.isMesh) return;
+        if(o.geometry && o.geometry.type === "CylinderGeometry" && o.material && o.material.transparent) o.visible = false;
+        if(o.geometry && o.geometry.type === "SphereGeometry" && o.geometry.parameters && o.geometry.parameters.radius >= 800 && o.material && o.material.type === "MeshBasicMaterial") o.visible = false;
+        if(o.position && o.position.x === 180 && o.position.y === 320 && o.position.z === -500) o.visible = false;
+      });
+      var skyVert = "varying vec3 vDir; void main(){ vDir = position; vec4 wp = modelMatrix * vec4(position,1.0); gl_Position = projectionMatrix * viewMatrix * wp; }";
+      var skyFrag = [
+            "uniform vec3 uZenith, uHorizon, uHaze, uGround, uSunColor, uSunDir;",
+            "uniform float uMie, uSunDisc;",
+            "varying vec3 vDir;",
+            "void main(){",
+            "  vec3 d = normalize(vDir);",
+            "  float h = d.y;",
+            "  float mu = max(dot(d, uSunDir), 0.0);",
+            "  vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.62));",
+            "  col = mix(col, uHaze, exp(-abs(h) * 9.0) * 0.5);",
+            "  col += uSunColor * (pow(mu, 8.0) * 0.16 + pow(mu, 64.0) * 0.55) * uMie;",
+            "  col += uSunColor * smoothstep(0.9993, 0.9997, mu) * uSunDisc;",
+            "  col = mix(uGround, col, smoothstep(-0.08, 0.005, h));",
+            "  gl_FragColor = vec4(col, 1.0);",
+            "}"
+          ].join("\n");
+      var mkUniforms = function(discScale){
+        return {
+          uZenith:{value:new THREE.Vector3().fromArray(P.zen)},
+          uHorizon:{value:new THREE.Vector3().fromArray(P.hor)},
+          uHaze:{value:new THREE.Vector3().fromArray(P.haze)},
+          uGround:{value:new THREE.Vector3().fromArray(P.gnd)},
+          uSunColor:{value:new THREE.Vector3().fromArray(P.sun)},
+          uSunDir:{value:new THREE.Vector3().fromArray(P.dir).normalize()},
+          uMie:{value:P.mie}, uSunDisc:{value:P.disc * discScale}
+        };
+      };
       var dome = new THREE.Mesh(
         new THREE.SphereGeometry(880, 36, 24),
         window.__GOAT_SHADER__('golfSky', {
-          side: THREE.BackSide,
-          depthWrite: false,
-          uniforms: {
-            uTop: { value: new THREE.Vector3().fromArray(topCol) },
-            uHor: { value: new THREE.Vector3().fromArray(horCol) },
-            uSun: { value: new THREE.Vector3().fromArray(sunCol) },
-            uSunDir: { value: new THREE.Vector3(0.885, 0.242, 0.354).normalize() } /* preview v2 p1: match low sun */
-          },
-          vertexShader: "varying vec3 vW; void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }",
-          fragmentShader: [
-            "uniform vec3 uTop, uHor, uSun, uSunDir; varying vec3 vW;",
-            "void main(){",
-            "  vec3 d = normalize(vW);",
-            "  float h = clamp(d.y * 1.15 + 0.08, 0.0, 1.0);",
-            "  vec3 col = mix(uHor, uTop, pow(h, 0.4));", /* preview v2 p1: faster to zenith blue */
-            "  float s = max(dot(d, uSunDir), 0.0);",
-            "  col += uSun * pow(s, 18.0) * 0.55 + uSun * smoothstep(0.996, 0.9996, s) * 1.4;",
-            "  gl_FragColor = vec4(col, 1.0);",
-            "}"
-          ].join("\n")
+          side: THREE.BackSide, depthWrite: false,
+          uniforms: mkUniforms(1),
+          vertexShader: skyVert, fragmentShader: skyFrag
         })
       );
+      dome.renderOrder = -10;
       this.scene.add(dome);
+      window.__IBL_PROTO__ = { params: P, dome: dome }; /* IBL-PROTO: 撮影・調整用フック */
 
-      /* PMREMGenerator によるIBL金属・水面反射環境マップ（初回生成キャッシュ） */
-      if(this.renderer && THREE.PMREMGenerator && !this._cachedEnvMap){
-        var pmrem = new THREE.PMREMGenerator(this.renderer);
-        pmrem.compileEquirectangularShader();
-        var es = new THREE.Scene();
-        es.add(new THREE.Mesh(new THREE.SphereGeometry(30, 16, 12), new THREE.MeshBasicMaterial({ color:0x8093cc, side:THREE.BackSide }) /* preview v2 p1: dusk IBL */));
-        var sb = new THREE.Mesh(new THREE.SphereGeometry(4, 10, 10), new THREE.MeshBasicMaterial({ color:0xffc98a }) /* preview v2 p1: dusk IBL sun */);
-        sb.position.set(12, 18, -16); es.add(sb);
-        this._cachedEnvMap = pmrem.fromScene(es, 0.04).texture;
-        pmrem.dispose();
+      /* IBL-PROTO: 空そのものをPMREM化して環境反射にする（外部HDRI不使用）。
+         太陽円盤は env 用に増光し、水面・金属のグリッター/スペキュラを出す。
+         バリアント×天候でキャッシュ（上限6件、超過分は破棄）。 */
+      if(this.renderer && THREE.PMREMGenerator){
+        var envKey = sv + "|" + (this.weather ? this.weather.type : "") + "|" + (c.id === "cities18" ? ((this._cityHole && this._cityHole.city) || "tokyo") : "");
+        this._envCache = this._envCache || {};
+        if(!this._envCache[envKey]){
+          var pmrem = new THREE.PMREMGenerator(this.renderer);
+          var es = new THREE.Scene();
+          es.add(new THREE.Mesh(new THREE.SphereGeometry(30, 32, 20),
+            window.__GOAT_SHADER__('golfSkyEnv', {
+              side: THREE.BackSide, depthWrite: false,
+              uniforms: mkUniforms(5),
+              vertexShader: skyVert, fragmentShader: skyFrag
+            })));
+          this._envCache[envKey] = pmrem.fromScene(es, 0.04).texture;
+          pmrem.dispose();
+          var keys = Object.keys(this._envCache);
+          if(keys.length > 6){ var oldK = keys[0]; if(oldK !== envKey){ try{ this._envCache[oldK].dispose(); }catch(e){} delete this._envCache[oldK]; } }
+        }
+        this.scene.environment = this._envCache[envKey];
       }
-      if(this._cachedEnvMap) this.scene.environment = this._cachedEnvMap;
     } catch(e){ window.__goatDiagFail("sky", "_buildSky", e); }
   };
 })();
@@ -9133,7 +9206,7 @@ this.yaw = 0;
 }
 Actor.prototype.load = function(loader){
 var self = this;
-loader.loadAsync("assets/chars/" + this.file + "?v=N34").then(function(gltf){
+loader.loadAsync("assets/chars/" + this.file + "?v=N35").then(function(gltf){
 var model = gltf.scene;
 /* MPFB 由来マテリアルは BLEND 指定だと同一メッシュ内の描画順が崩れて透けるため、
 テストページで実証した対処（不透明化＋alphaTest）を適用する。
