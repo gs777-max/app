@@ -397,6 +397,8 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
     #movie-video { width:100%; height:100%; object-fit:contain; background:#000; }
     #movie-skip { position:absolute; right:16px; bottom:22px; z-index:202; }
     #movie-label { position:absolute; left:16px; top:16px; z-index:202; color:#e0f2fe; font-weight:900; letter-spacing:0.14em; font-size:13px; text-shadow:0 2px 10px rgba(0,0,0,0.9); pointer-events:none; }
+    #movie-tap { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:203; font-size:18px; padding:16px 28px; white-space:nowrap; max-width:92vw; }
+    #movie-tap.hidden { display:none; }
     #movie-loading { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:201; color:#bae6fd; font-weight:900; letter-spacing:0.12em; text-shadow:0 2px 10px rgba(0,0,0,0.9); pointer-events:none; }
  </style>
 </head>
@@ -408,7 +410,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
 <div id="ultra-flash"></div>
 <div id="cockpit-frame" class="hidden"><div class="cp-hud"><div class="cp-reticle"></div><div class="cp-line cp-l"></div><div class="cp-line cp-r"></div><div id="cp-speed">MACH 0.92</div></div></div>
 <div id="launch-overlay" class="hidden"><div id="launch-caption">カタパルト発艦 — スチーム圧力最大</div><button id="btn-skip-launch" class="btn btn-sub">タップでスキップ ▶▶</button></div>
-  <div id="movie-overlay" class="hidden"><video id="movie-video" playsinline preload="auto"></video><div id="movie-label"></div><div id="movie-loading" class="hidden">ムービー読み込み中…</div><button id="movie-skip" class="btn btn-sub">タップでスキップ ≫</button></div>
+  <div id="movie-overlay" class="hidden"><video id="movie-video" playsinline preload="auto"></video><div id="movie-label"></div><div id="movie-loading" class="hidden">ムービー読み込み中…</div><button id="movie-tap" class="btn hidden">タップで予告編を再生 ▶</button><button id="movie-skip" class="btn btn-sub">タップでスキップ ≫</button></div>
   <div id="cine-grain"></div>
   <div id="chapter-cutin"><div class="ch-code" id="ch-code">MISSION 01</div><div class="ch-name" id="ch-name"></div><div class="ch-sub" id="ch-sub"></div></div>
   <div id="threat-indicators"></div>
@@ -3155,6 +3157,7 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
         this.renderDifficultyPickers();
         this.refreshTitleSummary();
         this.applyQuality('balanced');
+        this.maybePlayFirstTrailer();
       }
 
       initThree() {
@@ -3972,14 +3975,15 @@ list.querySelectorAll('[data-reset-slot]').forEach(b => b.onclick = () => {
       // 7. 戦闘開始・無線通信・必殺技（戦術5種＋ウルトラ12種）
       // =======================================================================
       // ===== v1.5.0 ムービー再生 =====
-      playMovie(key, onDone) {
+      playMovie(key, onDone, opts) {
+        opts = opts || {};
         const mv = DZ_MOVIES[key];
         if (!mv || this._movie) { if (onDone) onDone(); return; }
         const overlay = document.getElementById('movie-overlay');
         const video = document.getElementById('movie-video');
         const loading = document.getElementById('movie-loading');
         document.getElementById('movie-label').textContent = mv.label;
-        this._movie = { key, onDone, startedAt: performance.now(), finished: false };
+        this._movie = { key, onDone, startedAt: performance.now(), finished: false, tapToPlay: !!opts.tapToPlay, waitingTap: false };
         this.state = 'movie';
         // BGM・ジェット音・ナビ音声を抑制
         this.sound.movieSuspended = true;
@@ -3997,6 +4001,14 @@ list.querySelectorAll('[data-reset-slot]').forEach(b => b.onclick = () => {
         video.onerror = () => this.finishMovie();
         const tryPlay = video.play();
         if (tryPlay && tryPlay.catch) tryPlay.catch(() => {
+          if (!this._movie || this._movie.finished) return;
+          if (this._movie.tapToPlay) {
+            // 初回予告編：音声付き自動再生がブロックされたらタップ再生画面（スキップも可）
+            this._movie.waitingTap = true;
+            loading.classList.add('hidden');
+            document.getElementById('movie-tap').classList.remove('hidden');
+            return;
+          }
           // 音声付き自動再生が拒否されたら無音で再生、それも不可なら通常フローへ
           video.muted = true;
           const p2 = video.play();
@@ -4004,7 +4016,7 @@ list.querySelectorAll('[data-reset-slot]').forEach(b => b.onclick = () => {
         });
         // 読み込みが長引く場合もスキップ可能。致命的に進まなければフォールバック
         this._movieLoadTimer = setTimeout(() => {
-          if (this._movie && this._movie.key === key && video.readyState < 2) this.finishMovie();
+          if (this._movie && this._movie.key === key && !this._movie.waitingTap && video.readyState < 2) this.finishMovie();
         }, 15000);
       }
       finishMovie() {
@@ -4015,6 +4027,7 @@ list.querySelectorAll('[data-reset-slot]').forEach(b => b.onclick = () => {
         try { video.pause(); video.removeAttribute('src'); video.load(); } catch (e) {}
         document.getElementById('movie-overlay').classList.add('hidden');
         document.getElementById('movie-loading').classList.add('hidden');
+        document.getElementById('movie-tap').classList.add('hidden');
         // BGM・ナビ復帰
         this.sound.movieSuspended = false;
         if (this.navigator) this.navigator.subtitleSuppressed = false;
@@ -4030,6 +4043,33 @@ list.querySelectorAll('[data-reset-slot]').forEach(b => b.onclick = () => {
         if (!this._movie) return;
         if (performance.now() - this._movie.startedAt < 300) return; // 誤タップ防止
         this.finishMovie();
+      }
+      resumeMovieFromTap() {
+        if (!this._movie || !this._movie.waitingTap) return;
+        this._movie.waitingTap = false;
+        this._movie.startedAt = performance.now();
+        document.getElementById('movie-tap').classList.add('hidden');
+        const video = document.getElementById('movie-video');
+        video.muted = false;
+        const p = video.play();
+        if (p && p.catch) p.catch(() => {
+          video.muted = true;
+          const p2 = video.play();
+          if (p2 && p2.catch) p2.catch(() => this.finishMovie());
+        });
+      }
+      maybePlayFirstTrailer() {
+        let seen = false;
+        try { seen = localStorage.getItem('DZ_TRAILER_SEEN') === '1'; } catch (e) {}
+        if (seen) return false;
+        document.getElementById('title-screen').classList.add('hidden');
+        this.playMovie('trailer', () => {
+          try { localStorage.setItem('DZ_TRAILER_SEEN', '1'); } catch (e) {}
+          this.state = 'title'; this.sound.setMode('title');
+          document.getElementById('title-screen').classList.remove('hidden');
+          this.syncWingmen(10);
+        }, { tapToPlay: true });
+        return true;
       }
       playMovieSequence(keys, onDone) {
         const next = (i) => {
@@ -5666,7 +5706,10 @@ this.autoLevel--; this.applyAutoLevel(); this.autoCooldown = 4.0;
             this.syncWingmen(10);
           });
         };
-        document.getElementById('movie-overlay').onclick = () => this.skipMovie();
+        document.getElementById('movie-overlay').onclick = () => {
+          if (this._movie && this._movie.waitingTap) this.resumeMovieFromTap(); else this.skipMovie();
+        };
+        document.getElementById('movie-tap').onclick = (e) => { e.stopPropagation(); this.resumeMovieFromTap(); };
         document.getElementById('movie-skip').onclick = (e) => { e.stopPropagation(); this.skipMovie(); };
         document.getElementById('trailer-overlay').onclick = () => this.stopTrailer();
 
