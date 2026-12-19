@@ -2019,6 +2019,7 @@
         <div style="font-size:12px; font-weight:700; color:var(--text-sub); margin-top:10px;">オーバーレイ機能:</div>
         <button class="btn-sub" id="btn-modal-radar-toggle" style="text-align:left;" onclick="toggleRainRadar()">🌧️ 雨雲レーダー重ね合わせ: <strong id="modal-radar-status">OFF</strong></button>
         <button class="btn-sub" id="btn-modal-facility-toggle" style="text-align:left;" onclick="toggleFacilityPins()">🚻 コース設備ピン (トイレ・茶屋・売店): <strong id="modal-facility-status">ON</strong></button>
+        <button class="btn-sub" id="btn-modal-course-outline-toggle" style="text-align:left;" onclick="toggleCourseOutlines()">🧭 各コース外形 (OUT/IN等): <strong id="modal-course-outline-status">ON</strong></button>
       </div>
     </div>
   </div>
@@ -2734,6 +2735,7 @@
     let isRainRadarOn = false;
     let facilityLayerGroup = null;
     let isFacilityPinsOn = true;
+    let isCourseOutlinesOn = true; // ★ v24.67: 各コース外形 (courseOutlines) 表示
 
     // 可動オブジェクト
     let teeMarker = null;
@@ -3702,6 +3704,19 @@
     }
 
     function updateFacilityStatus() { const el = document.getElementById('modal-facility-status'); if (el) el.innerText = isFacilityPinsOn ? ((currentCourseFacilities && currentCourseFacilities.length > 0) ? 'ON' : 'ON（データなし）') : 'OFF'; } // ★ v24.38: 初期表示・コース切替時も実データ有無で再計算
+    // ★ v24.67: 各コース外形 (courseOutlines) の表示切替。設備ピンと同じ流儀。
+    function updateCourseOutlineStatus() {
+      const el = document.getElementById('modal-course-outline-status');
+      if (!el) return;
+      const cid = (typeof currentCourse !== 'undefined' && currentCourse && currentCourse.id) ? currentCourse.id : null;
+      const has = !!(cid && typeof lastCloudCourseOutlinesByCourse !== 'undefined' && lastCloudCourseOutlinesByCourse[cid]);
+      el.innerText = isCourseOutlinesOn ? (has ? 'ON' : 'ON（データなし）') : 'OFF';
+    }
+    function toggleCourseOutlines() {
+      isCourseOutlinesOn = !isCourseOutlinesOn;
+      updateCourseOutlineStatus();
+      renderCourseOutlines();
+    }
     function renderFacilityPins(lat, lon) {
       updateFacilityStatus();
       if (!facilityLayerGroup) return;
@@ -4168,11 +4183,56 @@
       } catch (e) { /* 外枠描画の失敗で本機能を止めない */ }
     }
 
+    // ★ v24.67: 各コース外形 (トップレベル courseOutlines、例: 潮来 OUT/IN/SOUTH) を薄く描画する。
+    //   選択中コンボに対応するコースだけを、コース別色・細線・淡い塗りで描き、配線より目立たせない。
+    //   courseOutlines が無いコースでは何も描かず既存表示も変えない (残像だけ除去)。
+    //   表示専用で保存対象外 (boundary と同じ扱い)。
+    let courseOutlineLayerGroup = null;
+    const COURSE_OUTLINE_COLORS = { OUT: '#f59e0b', IN: '#06b6d4', SOUTH: '#ec4899', EAST: '#f59e0b', WEST: '#06b6d4', NORTH: '#84cc16', CENTER: '#a78bfa' };
+    const COURSE_OUTLINE_PALETTE = ['#f59e0b', '#06b6d4', '#ec4899', '#84cc16', '#a78bfa', '#fb7185'];
+    function courseOutlinePolygons(entry) {
+      if (!entry) return [];
+      const polys = Array.isArray(entry) ? entry : entry.polygons;
+      if (!Array.isArray(polys) || !polys.length) return [];
+      // 単一ポリゴン [[lat,lon],...] 形式にも対応する
+      if (Array.isArray(polys[0]) && typeof polys[0][0] === 'number') return [polys];
+      return polys;
+    }
+    function renderCourseOutlines() {
+      try {
+        if (!window.L || !map) return;
+        if (!courseOutlineLayerGroup) courseOutlineLayerGroup = L.layerGroup().addTo(map);
+        courseOutlineLayerGroup.clearLayers();
+        updateCourseOutlineStatus();
+        if (!isCourseOutlinesOn) return;
+        const cid = (typeof currentCourse !== 'undefined' && currentCourse && currentCourse.id) ? currentCourse.id : null;
+        const outlines = cid ? lastCloudCourseOutlinesByCourse[cid] : null;
+        if (!outlines || typeof outlines !== 'object') return;
+        const keys = Object.keys(outlines);
+        if (!keys.length) return;
+        // 選択中コンボ (例: OUT→IN) に対応するキーだけ描く。一致が無ければ全コース分を薄く描く。
+        const combo = (typeof currentComboKey === 'function') ? currentComboKey() : '';
+        const parts = combo.split(/[→⇔・/]/).map(x => x.trim()).filter(Boolean);
+        // 完全一致を優先する (SOUTH が OUT を含むため部分一致だけだと誤判定する)
+        let targets = keys.filter(k => parts.includes(k));
+        if (!targets.length) targets = keys.filter(k => parts.some(part => part.includes(k)));
+        if (!targets.length) targets = keys;
+        targets.forEach((key, ti) => {
+          const color = COURSE_OUTLINE_COLORS[key] || COURSE_OUTLINE_PALETTE[keys.indexOf(key) % COURSE_OUTLINE_PALETTE.length];
+          courseOutlinePolygons(outlines[key]).forEach(poly => {
+            if (!isValidBoundaryPoints(poly)) return;
+            L.polygon(poly, { color, weight: 1.5, opacity: 0.75, dashArray: '5 4', fillColor: color, fillOpacity: 0.06, interactive: false }).addTo(courseOutlineLayerGroup);
+          });
+        });
+      } catch (e) { /* 外形描画の失敗で本機能を止めない */ }
+    }
+
     function calculateAndRenderIpRoute() {
       const hole = holeList[currentHoleIndex];
       if (!hole) return;
       renderHoleBoundaries(hole);
       renderCourseBoundary();
+      renderCourseOutlines(); // ★ v24.67
       if (hole.placeholder) { currentIpCoords = []; return; } // 仮座標では線を引かない
 
       // ★ v24.18: まず現在のParで新規計算し、保存済みIPと比較する。
@@ -7319,6 +7379,8 @@
     // ★ コース全体の外枠 (トップレベル boundary キー) をコースID別に保持する。
     //   boundary は検証済みコースのみが持つ（v24.32で習志野修正＋宍戸・石岡・御殿場・霞ヶ関・川奈登録）。表示は renderCourseBoundary() が行う。
     let lastCloudBoundaryByCourse = {};
+    // ★ v24.67: 各コース外形 (トップレベル courseOutlines) をコースID別に保持する。表示は renderCourseOutlines()。
+    let lastCloudCourseOutlinesByCourse = {};
 
     // ★ 正準ホール照合 (v20): 校正キー・手動キーはデフォルト（トップ holes[]／主組合せ）のホール h に対して作られたもの。
     //   ローテーション（combos）では同じ h が別の物理ホールを指す（例：霞台 h=12 はトップでは霞IN H3、霞⇔筑波では筑波IN H3）。
@@ -7375,6 +7437,8 @@
       if (Array.isArray(cloudData.holes)) lastCloudTopHolesByCourse[courseId] = cloudData.holes;
       if (cloudData.boundary && isValidBoundary(cloudData.boundary)) lastCloudBoundaryByCourse[courseId] = cloudData.boundary;
       else delete lastCloudBoundaryByCourse[courseId]; // ★ v24.39: 外枠なし/無効なら旧キャッシュを残さない
+      if (cloudData.courseOutlines && typeof cloudData.courseOutlines === 'object' && Object.keys(cloudData.courseOutlines).length) lastCloudCourseOutlinesByCourse[courseId] = cloudData.courseOutlines;
+      else delete lastCloudCourseOutlinesByCourse[courseId]; // ★ v24.67
       isApplyingCloudData = true;
       try {
         // 0. ★ 削除マークを先に適用する: 他端末での削除をこの端末にも反映し、
@@ -7649,6 +7713,8 @@
         if (cloudData && Array.isArray(cloudData.holes)) lastCloudTopHolesByCourse[courseId] = cloudData.holes;
         if (cloudData && cloudData.boundary && isValidBoundary(cloudData.boundary)) lastCloudBoundaryByCourse[courseId] = cloudData.boundary;
         else if (cloudData) delete lastCloudBoundaryByCourse[courseId]; // ★ v24.39
+        if (cloudData && cloudData.courseOutlines && typeof cloudData.courseOutlines === 'object' && Object.keys(cloudData.courseOutlines).length) lastCloudCourseOutlinesByCourse[courseId] = cloudData.courseOutlines;
+        else if (cloudData) delete lastCloudCourseOutlinesByCourse[courseId]; // ★ v24.67
         decision = decideVercelKvSync(courseId, cloudData, !!opts.force);
 
         // ★ 組合せ別コースで、選択中ローテーションの節がまだ端末に無く
@@ -7726,6 +7792,7 @@
         //   boundary は表示専用で保存対象外のため、描画だけしてよい。
         if (currentCourse && currentCourse.id === courseId) {
           renderCourseBoundary(); // ★ v24.39: 外枠なし/無効でも再描画して残像を消す
+          renderCourseOutlines(); // ★ v24.67: 各コース外形も同期判定に関わらず描画/残像消去
         }
       } catch (err) {
         console.warn('Vercel KV fetch fallback (offline/local mode):', err);
