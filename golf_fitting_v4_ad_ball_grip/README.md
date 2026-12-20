@@ -542,3 +542,10 @@
 - 検証：node --check（2スクリプト）OK。jsdom 237 checks ALL PASS（Section AL 8チェック：progressbar 存在・valuemin/max・セグメント装飾化・次へで valuenow=2／valuetext 更新・戻るで valuenow=1、10カード・実エラー0）。CDP 390px＋1280px（docW 390、横スクロールなし、footer v4.0.73、実エラーは favicon 404 と Google Fonts トンネル失敗のみ）。
 - renew_v1 同期（ユーザー指示 2026-12-10）：renew_v1/index.html を main/index.html（v4.0.73）とバイト単位で同一にした（`cmp` で確認）。リリースには main と renew_v1 の両方を含める。
 - 次回候補：仕様書マスターテーブルの Diamana RB「先中」表記（DB との不一致は残るが、仕様書の変更は親の判断待ち）。
+
+## v4.0.74 (2026-12-20) — カタログ表の横スクロール領域をキーボードで操作できるようにした
+- 収録ギア一覧の4表（ヘッド／シャフト／グリップ／ボール）は幅が広く、枠（`.cat-table-wrap`、overflow-x:auto）の中で横スクロールする作りだが、枠自体はキーボードで到達できず、キーボードだけの利用者は表の右側の列（トルク・口径・適正HSなど）へ進めなかった。4つの枠すべてに `tabindex="0"`・`role="region"` を付け、見出し（`cat-heads-h` 等）で名前付け（`aria-labelledby`）した。これで Tab で枠に入って矢印キーで横スクロールでき、読み上げでも「ヘッド」「シャフト」などどの表に入ったか分かる。フォーカス時は既存の focus-visible（真鍮色3px）で枠線表示。
+- 見た目・エンジン・ギア・スコア・診断結果に変更なし。
+- 検証：node --check（2スクリプト）OK。jsdom 246 checks ALL PASS（Section AM 9チェック：枠4件・tabindex 0・role region・見出しへの関連付け解決・名前の重複なし・結果ステップでフォーカス可能・focus-visible CSS、10カード・実エラー0）。CDP 390px＋1280px（docW 390/1265、横スクロールなし、footer v4.0.74・旧版表示なし、枠4件とも tabindex 0／role region／見出し名／overflow-x auto を実DOMで両幅確認、390pxではヘッド表が実際に横スクロール可能（scrollWidth 560 > clientWidth 356）でフォーカス成功、3プリセットとも10カード／4ロック／最適ボール・スコア不変、隠しselect 13個すべて幅1px、実エラーは favicon 404 と Google Fonts トンネル失敗のみ）。
+- renew_v1 同期（ユーザー指示 2026-12-10）：renew_v1/index.html を main/index.html（v4.0.74）とバイト単位で同一にした（`cmp` で確認）。リリースには main と renew_v1 の両方を含める。
+- 次回候補：仕様書マスターテーブルの Diamana RB「先中」表記（DB との不一致は残るが、仕様書の変更は親の判断待ち）。
