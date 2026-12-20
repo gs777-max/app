@@ -3,7 +3,7 @@
 ワンハンド操作の3Dテニスゲーム（単一HTML、ビルド不要）。`index.html` をブラウザで開くだけで遊べます。
 Three.js（esm.sh importmap）／Tailwind CDN／canvas-confetti／Google Fonts を使用。トラッキングなし、`.glb`／`.hdr` 埋め込みなし。
 
-- 版：**v1.3.2**（ヘッダーコメント／`#app-version-badge`／`const APP_VERSION` の3か所）
+- 版：**v1.3.3**（ヘッダーコメント／`#app-version-badge`／`const APP_VERSION` の3か所）
 - 土台：VOLLEYBALL LEGENDS v2.1.2 の基本機能・品質（NEO-BROADCAST 濃紺＋金UI）を流用
 
 ## 遊び方（操作）
@@ -175,6 +175,18 @@ Three.js（esm.sh importmap）／Tailwind CDN／canvas-confetti／Google Fonts �
 - 検証は実プレイ経路（コートタップ）で行い、ドック直接タップだけで済ませない
 
 ## バージョン履歴
+
+- v1.3.3（2026-12-21）：日次改善・3ゲーム共通基本機能（スマホ操作）の
+  横並び是正。バレーボールにあってテニスに無かった触覚フィードバックと
+  長押しメニュー抑止を追加：自打球・サーブ（通常12ms／強打[22,14,38]ms）・
+  必殺[30,40,60]ms／超必殺[40,50,90]ms・得点[18,40,18]ms／失点30msで
+  `navigator.vibrate`（対応端末のみ、reduced-motion時は無効、iOS Safariは
+  非対応のため無反応。効果音OFFでも触覚は独立に働く）。長押しの
+  コンテキストメニューは試合操作の妨げになるため抑止するが、主人公名などの
+  入力欄では従来どおり使える。バドミントンにも同じ是正（v1.3.4）、
+  バレーボールは既に実装済みで不変更。操作・判定・スコア・セーブキー・
+  保存項目は不変更（ID追加なし）。土台 v1.3.2 md5
+  `36cf1c6da12cb431a1c41be702447081`。
 
 - v1.3.2（2026-12-20）：日次改善・3ゲーム共通基本機能（セーブ／自動保存・再開）の
   横並び是正。既存の `visibilitychange`（hidden）＋`beforeunload` に加え、
