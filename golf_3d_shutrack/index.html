@@ -234,7 +234,7 @@
       #left-analysis-column [class*="text-[9.5px]"] { font-size: 11px; }
       #left-analysis-column [class*="text-[11px]"] { font-size: 12.5px; }
       /* 3D上の操作UI：44pxタップ領域、横向きはモバイルで隠す、弾道タグはヒーローへ統合 */
-      .cam-mode-btn, #btn-replay-flight, #btn-copy-result, #btn-theme-day, #btn-theme-night { min-height: 44px; padding-left: 10px; padding-right: 10px; font-size: 12px !important; }
+      .cam-mode-btn, #btn-replay-flight, #btn-copy-result, #btn-share-result, #btn-theme-day, #btn-theme-night { min-height: 44px; padding-left: 10px; padding-right: 10px; font-size: 12px !important; }
       .cam-mode-btn[data-cam="side"] { display: none; }
       #range-legend-card { max-width: 168px; }
       #range-shot-shape-tag { display: none; }
@@ -368,16 +368,16 @@
 
       <!-- Quick Calibration Presets -->
       <div class="hidden xl:flex items-center gap-1 ml-1">
-        <button data-preset="screen1" class="preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-gray-200 border border-[#383b43] transition">
+        <button data-preset="screen1" aria-pressed="false" class="preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-gray-200 border border-[#383b43] transition">
           画像1再現 (ヒール下)
         </button>
-        <button data-preset="screen2" class="preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-gray-200 border border-[#383b43] transition">
+        <button data-preset="screen2" aria-pressed="false" class="preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-gray-200 border border-[#383b43] transition">
           画像2再現
         </button>
-        <button data-preset="tour_pure" class="preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-gray-200 border border-[#383b43] transition">
+        <button data-preset="tour_pure" aria-pressed="false" class="preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-gray-200 border border-[#383b43] transition">
           芯・ストレート
         </button>
-        <button data-preset="high_toe_draw" class="preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-amber-300 border border-[#383b43] transition">
+        <button data-preset="high_toe_draw" aria-pressed="false" class="preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-amber-300 border border-[#383b43] transition">
           ハイトゥ・強ドロー
         </button>
       </div>
@@ -940,6 +940,7 @@
             </div>
 
             <button id="btn-copy-result" class="px-2 py-0.5 rounded text-[10.5px] font-bold bg-[#2a2d34] hover:bg-[#3a3e47] text-gray-100 border border-[#3d424f] transition" title="ショット結果をテキストでコピー (C)">📋 結果をコピー</button>
+            <button id="btn-share-result" class="hidden px-2 py-0.5 rounded text-[10.5px] font-bold bg-[#2a2d34] hover:bg-[#3a3e47] text-gray-100 border border-[#3d424f] transition" title="ショット結果を共有">↗ 結果を共有</button>
 
             <!-- Compact Collapsible Legend Explaining Every Trajectory Line in 3D Viewport -->
             <div id="range-legend-card" class="bg-[#16171a]/88 backdrop-blur border border-[#32353d] rounded-md px-2.5 py-1.5 text-[10.5px] shadow-lg max-w-[260px]">
@@ -3900,6 +3901,7 @@
         if (chkPill) chkPill.checked = !!state.autoCoupleLoft;
 
         document.querySelectorAll('.preset-pill').forEach(p => {
+          p.setAttribute('aria-pressed', String(p.dataset.preset === btn.dataset.preset));
           p.className = p.dataset.preset === btn.dataset.preset
             ? 'preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#f26522] text-white shadow transition'
             : 'preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-gray-200 border border-[#383b43] transition';
@@ -3920,6 +3922,7 @@
       const chk = document.getElementById('chk-auto-loft');
       if (chk) chk.checked = !!state.autoCoupleLoft;
       document.querySelectorAll('.preset-pill').forEach(p => {
+        p.setAttribute('aria-pressed', 'false');
         p.className = 'preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-gray-200 border border-[#383b43] transition';
       });
       recalculateAndRefreshUI(false);
@@ -4129,6 +4132,10 @@
     // 確定 (blur 経由で change)、Esc で入力前の値に戻す (2026-12-20。従来は
     // 既存値を消す手間があり、Enter/Esc の挙動もブラウザ任せだった)
     document.querySelectorAll('.inline-num-input').forEach((el) => {
+      // スマホで小数点付き数値キーボードと確定キーを出す (2026-12-21。
+      // 風向だけ整数なので numeric。他は負値・小数を入れるため decimal)
+      el.setAttribute('inputmode', el.id === 'num-wind-dir' ? 'numeric' : 'decimal');
+      el.setAttribute('enterkeyhint', 'done');
       el.addEventListener('focus', () => { el.dataset.focusValue = el.value; el.select(); });
       el.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); el.blur(); }
@@ -4357,6 +4364,23 @@
     }
     document.getElementById('btn-copy-result').addEventListener('click', copyShotResult);
 
+    // 結果の共有 (2026-12-21): Web Share API 対応端末 (主にスマホ) だけ
+    // 共有ボタンを出し、LINE 等へそのまま送れるようにする。共有シートを
+    // 閉じただけ (AbortError) のときはコピーへ落とさない。それ以外の
+    // 失敗時のみ従来のコピーにフォールバックする
+    const shareBtn = document.getElementById('btn-share-result');
+    if (shareBtn && navigator.share) {
+      shareBtn.classList.remove('hidden');
+      shareBtn.addEventListener('click', async () => {
+        const shot = state.currentShot || calculateShotPhysics(state);
+        try {
+          await navigator.share({ title: 'GOLF MIRROR RANGE', text: buildShotResultText(shot) });
+        } catch (err) {
+          if (!err || err.name !== 'AbortError') copyShotResult();
+        }
+      });
+    }
+
     document.getElementById('btn-compare-mode').addEventListener('click', (e) => {
       state.compareAllShots = !state.compareAllShots;
       document.getElementById('chk-legend-compare').checked = state.compareAllShots;
@@ -4571,6 +4595,14 @@
         return;
       }
       if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+      // ボタン等にフォーカスがあるときの Space は、そのボタンの押下として
+      // ブラウザに任せる (2026-12-21。従来は preventDefault で潰して弾道再生に
+      // なり、Tab で「打つ」へ移動して Space を押しても計測できなかった)
+      if (e.code === 'Space' && ['BUTTON', 'A'].includes(document.activeElement?.tagName)) return;
+      // キー長押しのリピートで計測・コピー・最大化等を連発させない
+      // (2026-12-21。R 長押しで履歴が上限100件まで埋まり古いショットが
+      // 押し出されていた。打点の矢印キーだけは長押し移動を残す)
+      if (e.repeat && !e.key.startsWith('Arrow')) return;
 
       if (e.code === 'Space') {
         e.preventDefault();
