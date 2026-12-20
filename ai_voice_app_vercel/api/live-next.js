@@ -1,5 +1,5 @@
 /**
- * Vercel Serverless Function: Live Duplex 1 セッション発行（v4.0.0-next）
+ * Vercel Serverless Function: Live Duplex 1 セッション発行（v4.0.3-next）
  *
  * エンドポイント: POST /api/live-next
  *
@@ -137,6 +137,7 @@ async function handler(req, res) {
       res.status(502).json({
         success: false,
         error: `Duplex セッション作成に失敗しました（HTTP ${createRes.status}）。${detail ? ` 詳細: ${detail}` : ''}`,
+        upstreamCode: gErr.code || null,
         upstreamStatus: gErr.status || null,
         upstreamMessage: gErr.message || null
       });
@@ -162,6 +163,7 @@ async function handler(req, res) {
       res.status(502).json({
         success: false,
         error: `Duplex トークン発行に失敗しました（HTTP ${tokenRes.status}）。${detail ? ` 詳細: ${detail}` : ''}`,
+        upstreamCode: gErr.code || null,
         upstreamStatus: gErr.status || null,
         upstreamMessage: gErr.message || null
       });
