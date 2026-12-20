@@ -1893,9 +1893,11 @@
         <!-- STEP 1: ゴルフ場 検索・選択 -->
         <div class="wizard-step-panel active" id="wizard-panel-1">
           <div style="display:flex; gap:6px;">
-            <input type="text" id="course-search-input" placeholder="コース名・地域名（例: 宍戸, 太平台, 石岡, 川奈...）" 
-                   style="flex:1; background:#ffffff; border:1px solid var(--border-subtle); color:#17180f; border-radius:8px; padding:9px 10px; font-size:12.5px;"
-                   oninput="onCourseSearchInput(this.value)">
+            <!-- v24.69 type=search化（端末標準のクリア×・検索キー表示）＋EnterでWeb検索・Escで検索語のみ解除 -->
+            <input type="search" id="course-search-input" placeholder="コース名・地域名（例: 宍戸, 太平台, 石岡, 川奈...）"
+                   aria-label="コース名・地域名で検索" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"
+                   style="flex:1; min-width:0; box-sizing:border-box; background:#ffffff; border:1px solid var(--border-subtle); color:#17180f; border-radius:8px; padding:9px 10px; font-size:12.5px;"
+                   oninput="onCourseSearchInput(this.value)" onkeydown="onCourseSearchKeydown(event)">
             <button class="btn-main" onclick="executeExternalCourseSearch()">Web検索</button>
           </div>
 
@@ -6083,6 +6085,22 @@
         renderCourseCandidates(merged);
       } else if (merged.length === 0) {
         renderCourseCandidates([]);
+      }
+    }
+
+    // v24.69 コース検索欄のキー操作: Enter=Web検索ボタンと同じ外部検索、
+    // Esc=検索語がある間は検索語だけ解除してウィザードは閉じない（空なら従来どおり
+    // v24.36のモーダルEscで閉じる）。IME変換中のEnter/Escは変換確定・取消なので触らない。
+    function onCourseSearchKeydown(event) {
+      if (!event || event.isComposing) return;
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        executeExternalCourseSearch();
+      } else if (event.key === 'Escape' && event.target && event.target.value) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.target.value = '';
+        onCourseSearchInput('');
       }
     }
 
