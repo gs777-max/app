@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  BADMINTON 3D LEGENDS v1.3.4
+  BADMINTON 3D LEGENDS v1.3.5
   単一HTMLファイル。VOLLEYBALL LEGENDS の基本機能（コートタップ・チャージ／技ドック／
   選択マーカー／ゲージ必殺技／イレギュラー／セーブ・自動保存／safe-area／Wake Lock）を
   共用し、バドミントン独自のシャトル物理・コート・キャラ・ストーリーで構築。
@@ -153,7 +153,7 @@
   <div class="max-w-3xl mx-auto flex flex-col gap-3 min-h-full justify-center py-2">
     <div class="flex items-center justify-between gap-2">
       <span class="chip">NEO-BROADCAST 3D</span>
-      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.3.4</span>
+      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.3.5</span>
     </div>
     <div class="text-center">
       <p class="font-sport text-emerald-300 tracking-[.35em] text-xs sm:text-sm">SKY ARENA · WIND SHRINE CUP</p>
@@ -369,7 +369,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-const APP_VERSION = 'v1.3.4';
+const APP_VERSION = 'v1.3.5';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const rand = (a,b)=>a+Math.random()*(b-a);
@@ -3259,6 +3259,53 @@ window.__game={ game, saveData:()=>saveData, startMatch, selectShot, registerCom
       setTimeout(function(){fx.remove();if(cc)cc.classList.remove('fx-shake','fx-shake-super');},light?950:1550);
     }catch(e){}
   };
+})();
+</script>
+
+<!-- daily1222: Esc/Pキーでポーズ開閉＋スコアaria-live（3ゲーム共通・v1.3.5） -->
+<script>
+(function(){
+  var PAUSE_ID='pause-modal', RESUME_ID='btn-pause-resume', SCORE_IDS=['hud-score-player', 'hud-score-cpu'];
+  SCORE_IDS.forEach(function(id){ var el=document.getElementById(id);
+    if(el){ el.setAttribute('aria-live','polite'); el.setAttribute('aria-atomic','true'); } });
+  var pauseBtn=document.getElementById('btn-pause');
+  if(pauseBtn){
+    pauseBtn.title='ポーズ（Esc / Pキー）';
+    var label=pauseBtn.getAttribute('aria-label')||'ポーズ';
+    if(label.indexOf('Esc')<0) pauseBtn.setAttribute('aria-label',label+'（Esc / Pキー）');
+  }
+  function isShown(el){
+    if(!el || el.classList.contains('hidden')) return false;
+    var cs=getComputedStyle(el);
+    if(cs.display==='none' || cs.visibility==='hidden') return false;
+    return el.offsetParent!==null || cs.position==='fixed';
+  }
+  function pauseOpen(){ var el=document.getElementById(PAUSE_ID);
+    return !!el && (el.classList.contains('show') || isShown(el)); }
+  function otherDialogOpen(){
+    var els=document.querySelectorAll('[id$="-modal"],[id$="-menu"]');
+    for(var i=0;i<els.length;i++){ if(els[i].id!==PAUSE_ID && isShown(els[i])) return true; }
+    return false;
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if(e.key!=='Escape' && e.key!=='p' && e.key!=='P') return;
+    var t=e.target;
+    if(t && (t.tagName==='INPUT' || t.tagName==='TEXTAREA' || t.tagName==='SELECT' || t.isContentEditable)) return;
+    if(pauseOpen()){
+      var r=document.getElementById(RESUME_ID);
+      if(r){ e.preventDefault(); r.click();
+        setTimeout(function(){ if(pauseBtn) pauseBtn.focus({preventScroll:true}); },60); }
+      return;
+    }
+    if(!pauseBtn || !isShown(pauseBtn) || otherDialogOpen()) return;
+    e.preventDefault(); pauseBtn.click();
+    setTimeout(function(){ var r=document.getElementById(RESUME_ID);
+      if(r && pauseOpen()) r.focus({preventScroll:true}); },60);
+  });
+  window.__pauseKeyState=function(){ return {open:pauseOpen(),
+    scoreLive:SCORE_IDS.map(function(id){ var el=document.getElementById(id);
+      return el?el.getAttribute('aria-live'):null; })}; };
 })();
 </script>
 </body>
