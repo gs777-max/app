@@ -3719,7 +3719,12 @@
         const isBest = idx === bestIdx;
         const sideLabel = s.carrySideYards < 0 ? `${Math.abs(s.carrySideYards).toFixed(1)}左` : `${s.carrySideYards.toFixed(1)}右`;
         const row = document.createElement('div');
-        row.className = 'px-3 py-2.5 hover:bg-[#252830] flex items-center justify-between cursor-pointer transition';
+        row.className = 'px-3 py-2.5 hover:bg-[#252830] focus:bg-[#252830] focus:outline-none focus:ring-1 focus:ring-inset focus:ring-[#f26522] flex items-center justify-between cursor-pointer transition';
+        // 履歴行はクリックだけでなく Tab + Enter/Space でも復元できるように
+        // する (2026-12-22。従来は div クリックのみでキーボードでは選べなかった)
+        row.tabIndex = 0;
+        row.setAttribute('role', 'button');
+        row.setAttribute('aria-label', `${item.label || '保存ショット'} キャリー ${s.carryYards.toFixed(1)}yds を復元`);
         row.innerHTML = `
           <div class="flex items-center gap-2.5">
             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${item.color}"></span>
@@ -3733,6 +3738,15 @@
             <button type="button" class="shot-delete-btn px-2 py-1 rounded text-gray-400 hover:text-rose-300 hover:bg-rose-950/60 text-sm font-bold" aria-label="このショットを削除" title="このショットを削除">✕</button>
           </div>
         `;
+
+        row.addEventListener('keydown', (e) => {
+          if (e.target !== row) return; // チェックボックス・削除ボタン上のキーは素通し
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation(); // Space の弾道再生 (全体ショートカット) と二重発火させない
+            row.click();
+          }
+        });
 
         row.addEventListener('click', (e) => {
           if (e.target.classList.contains('shot-vis-toggle') || e.target.closest('.shot-delete-btn')) return;
@@ -3751,6 +3765,8 @@
           }
         });
 
+        row.querySelector('.shot-vis-toggle').setAttribute('aria-label', `${item.label || '保存ショット'} の3D比較表示`);
+        row.querySelector('.shot-delete-btn').setAttribute('aria-label', `${item.label || '保存ショット'} を削除`);
         row.querySelector('.shot-vis-toggle').addEventListener('change', (e) => {
           item.visible = e.target.checked;
           saveShotHistory();
@@ -3786,6 +3802,7 @@
             </span>
             <input type="checkbox" ${item.visible ? 'checked' : ''} class="rounded bg-[#18191c] border-gray-500 text-[#f26522] w-3 h-3 shrink-0" />
           `;
+          lItem.querySelector('input').setAttribute('aria-label', `${item.label || '保存ショット'} の3D比較表示`);
           lItem.querySelector('input').addEventListener('change', (e) => {
             item.visible = e.target.checked;
             saveShotHistory();
@@ -4229,25 +4246,33 @@
       const delta = parseFloat(deltaStr);
       // Long-press repeat: face steps 0.5 deg per repeat, others repeat their own delta.
       const repeatDelta = key === 'faceAngle' ? Math.sign(delta) * 0.5 : delta;
-      let holdTimer = null, holdInterval = null, held = false;
+      let holdTimer = null, holdInterval = null, suppressClickUntil = 0;
       const stopHold = () => {
         if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
         if (holdInterval) { clearInterval(holdInterval); holdInterval = null; }
       };
       btn.addEventListener('pointerdown', (e) => {
         if (e.button !== undefined && e.button !== 0) return;
-        held = false;
+        suppressClickUntil = 0;
         stopHold();
         holdTimer = setTimeout(() => {
-          held = true;
           holdInterval = setInterval(() => applyStep(key, repeatDelta), 80);
         }, 400);
       });
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => btn.addEventListener(ev, stopHold));
+      // 長押し後の click だけを短時間だけ無効化する (2026-12-22。従来は
+      // held フラグが click でしか戻らず、ボタン外で指を離すと click が
+      // 来ないため、次の通常タップが1回消えていた。新しい pointerdown
+      // で無効化は解除されるので、素早い再タップも効く)
+      const endHold = () => {
+        const wasRepeating = !!holdInterval;
+        stopHold();
+        if (wasRepeating) suppressClickUntil = Date.now() + 350;
+      };
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => btn.addEventListener(ev, endHold));
       btn.addEventListener('contextmenu', (e) => e.preventDefault());
       btn.addEventListener('click', () => {
         stopHold();
-        if (held) { held = false; return; }
+        if (Date.now() < suppressClickUntil) { suppressClickUntil = 0; return; }
         applyStep(key, delta);
       });
     });
@@ -4617,9 +4642,20 @@
         e.preventDefault();
         openHelpModal();
       } else if (e.key === 'Escape') {
-        state.impactOffset = 0.0;
-        state.impactHeight = 0.0;
-        recalculateAndRefreshUI(true);
+        // Esc はまず開いている画面を閉じる (2026-12-22。従来は弾道最大化中や
+        // モバイルドロワー表示中でも打点がセンターに戻るだけで、画面を
+        // 閉じられなかった。どちらも開いていないときは従来どおり打点リセット)
+        if (document.body.classList.contains('range-max')) {
+          setRangeMax(false);
+        } else if (document.getElementById('left-sidebar')?.classList.contains('mobile-open')) {
+          document.getElementById('left-sidebar').classList.remove('mobile-open');
+          document.getElementById('sidebar-scrim')?.classList.add('hidden');
+          setTimeout(handleResize, 30);
+        } else {
+          state.impactOffset = 0.0;
+          state.impactHeight = 0.0;
+          recalculateAndRefreshUI(true);
+        }
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         state.impactOffset = Math.min(24, +(state.impactOffset + 0.5).toFixed(1));
