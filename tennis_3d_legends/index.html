@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  TENNIS 3D LEGENDS v1.3.4 — ワンハンド操作の3Dテニスゲーム（単一HTML）
+  TENNIS 3D LEGENDS v1.3.5 — ワンハンド操作の3Dテニスゲーム（単一HTML）
   VOLLEYBALL LEGENDS v2.1.2 の基本機能・品質（NEO-BROADCAST UI／技ドック／選択マーカー／
   ゲージ必殺／イレギュラー／セーブ・自動保存／safe-area／Wake Lock）を流用。
   キャラクターは実在の名プレーヤーへのオマージュ（実名・肖像は不使用、独自名＋
@@ -102,43 +102,59 @@
   #gauge-fill { height: 100%; width: 0%; background: linear-gradient(90deg,#f59e0b,#f5d76e,#fff7d6); transition: width .25s ease; }
   #gauge-wrap::after { content:''; position:absolute; left:50%; top:0; bottom:0; width:2px; background:rgba(255,255,255,.65); }
   /* ---- Dock ---- */
-  #dock { display: flex; gap: 6px; overflow-x: auto; overflow-y: visible; padding: 20px 2px 6px; margin-top:-14px; scrollbar-width: none; pointer-events: auto; }
+  #dock { display: flex; gap: 6px; overflow-x: auto; overflow-y: visible; padding: 46px 2px 6px; margin-top:-40px; scrollbar-width: none; pointer-events: auto; }
   #dock::-webkit-scrollbar { display: none; }
+  /* fix1222: 技ドックをバレーボール仕様へ（濃い背景・金枠2px・太字・強い選択表示） */
   .dock-slot {
     flex: 1 0 62px; min-width: 62px; max-width: 118px; position: relative;
-    background: linear-gradient(165deg, rgba(30,41,59,.94), rgba(10,15,28,.96));
-    border: 1.5px solid rgba(148,163,184,.5); border-radius: 12px; color: #f1f5f9;
-    padding: 9px 3px 7px; cursor: pointer; text-align: center; transition: transform .08s ease;
-    pointer-events: auto !important; touch-action: manipulation; min-height: 66px;
+    background: linear-gradient(180deg, rgba(30,41,59,.97), rgba(8,13,24,.98));
+    border: 2px solid rgba(250,204,21,.55); border-radius: 12px; color: #fff;
+    padding: 9px 3px 7px; cursor: pointer; text-align: center; transition: transform .08s ease, background .1s ease;
+    pointer-events: auto !important; touch-action: manipulation; min-height: 86px;
+    text-shadow: 0 1px 3px rgba(0,0,0,.8);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -14px 22px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.55);
   }
-  .dock-slot .slot-ribbon { display:none; position:absolute; top:-13px; left:50%; transform:translateX(-50%);
-    background:linear-gradient(180deg,#ffe9a3,#f5c542); color:#231a02; font-size:10px; font-weight:900;
-    border-radius:999px; padding:2px 8px; white-space:nowrap; box-shadow:0 3px 10px rgba(0,0,0,.55); z-index:3; }
+  .dock-slot .slot-ribbon { display:none; position:absolute; top:-15px; left:-6px;
+    background:#dc2626; color:#fff; font-size:12px; font-weight:900; line-height:1; letter-spacing:.08em;
+    padding:4px 9px; white-space:nowrap; box-shadow:0 4px 12px rgba(0,0,0,.6); z-index:8; pointer-events:none; }
   .dock-slot.selected-a .slot-ribbon, .dock-slot.selected-b .slot-ribbon, .dock-slot.selected-c .slot-ribbon { display:block; }
-  .dock-slot .slot-check { display:none; position:absolute; top:2px; right:5px; color:#f5c542; font-weight:900; font-size:13px; }
+  .dock-slot .slot-check { display:none; position:absolute; top:-18px; right:-9px; width:38px; height:38px;
+    border-radius:999px; background:#dc2626; color:#fff; font-weight:900; font-size:24px; line-height:32px;
+    border:3px solid #fff; box-shadow:0 4px 14px rgba(0,0,0,.65); z-index:8; pointer-events:none; }
   .dock-slot.selected-a .slot-check, .dock-slot.selected-b .slot-check, .dock-slot.selected-c .slot-check { display:block; }
   #ow-screen { z-index: 15; pointer-events:none; }
-  #ow-screen.active { display:block; }
+  #ow-screen.active { display:flex; } /* fix1222: flex-1スペーサーを効かせ操作部を画面下へ */
   #ow-screen button, #ow-dialog, #ow-hud { pointer-events:auto; }
-  .ow-dpad { display:grid; grid-template-columns:repeat(3,52px); grid-template-rows:repeat(3,52px); gap:4px; }
-  .ow-dpad button { background:rgba(15,23,42,.78); border:1.5px solid rgba(245,197,66,.65); color:#fde68a;
-    border-radius:14px; font-size:20px; font-weight:900; touch-action:none; cursor:pointer; }
-  .ow-dpad button:active { background:rgba(245,197,66,.85); color:#231a02; }
+  /* fix1222: OW移動は十字パッド廃止、バレーボールと同じ地面タップ／ドラッグ移動 */
+  .ow-touch-hint { pointer-events:none; }
+  /* fix1222: BGMクレジット/ボタンが技ドックに重ならないようドック上へ */
+  #bgm-credit { bottom: calc(env(safe-area-inset-bottom,0px) + 196px) !important; }
+  #btn-bgm-mix { bottom: calc(env(safe-area-inset-bottom,0px) + 168px) !important; }
   .dock-slot:active { transform: scale(.95); }
-  .dock-slot .slot-num { position:absolute; top:2px; left:5px; font-size:10px; font-weight:900; color:#94a3b8; }
-  .dock-slot .slot-icon { font-size: 17px; line-height: 1.15; display:block; }
-  .dock-slot .slot-name { font-size: 11px; font-weight: 900; line-height: 1.25; display:block; word-break: keep-all; }
-  .dock-slot .slot-sub { font-size: 9px; color:#94a3b8; font-weight:700; display:block; }
-  .dock-slot.special { border-color: #f5c542; background: linear-gradient(165deg, rgba(92,64,4,.95), rgba(40,28,2,.97)); }
-  .dock-slot.super { border-color: #fff2c4; background: linear-gradient(165deg, #b8860b, #5c4004); box-shadow: 0 0 14px rgba(245,197,66,.65); }
+  .dock-slot .slot-num { position:absolute; top:3px; left:6px; font-size:13px; font-weight:900; color:#facc15; }
+  .dock-slot .slot-icon { font-size: 18px; line-height: 1.15; display:block; }
+  .dock-slot .slot-name { font-size: 12.5px; font-weight: 900; color:#fff; line-height: 1.3; display:block; word-break: keep-all; }
+  .dock-slot .slot-sub { font-size: 9.5px; color:#cbd5e1; font-weight:800; line-height:1.3; display:block; margin-top:2px; }
+  .dock-slot.special { border-color: #f59e0b; background: linear-gradient(180deg, rgba(120,53,15,.97), rgba(40,20,2,.98));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 0 14px rgba(245,158,11,.55), 0 4px 14px rgba(0,0,0,.55); }
+  .dock-slot.super { border-color: #fff2c4; background: linear-gradient(180deg, #b8860b, #5c4004);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 0 18px rgba(245,197,66,.8), 0 4px 14px rgba(0,0,0,.55); }
   .dock-slot.locked { opacity: .45; filter: grayscale(.6); }
   /* selection marker styles A / B / C (shared-core pattern with VOLLEYBALL LEGENDS) */
-  .dock-slot.selected-a { border-color:#f5c542; box-shadow: 0 0 0 2px #f5c542, 0 0 16px rgba(245,197,66,.8); }
-  .dock-slot.selected-a::before { content:'▼'; position:absolute; top:-26px; left:50%; transform:translateX(-50%); color:#f5c542; font-size:13px; text-shadow:0 2px 4px #000; }
-  .dock-slot.selected-b { border-color:#fff7d6; background: radial-gradient(circle at 50% 30%, rgba(255,247,214,.95), rgba(245,197,66,.55) 60%, rgba(92,64,4,.9)); color:#231a02; box-shadow: 0 0 26px rgba(255,231,150,.95); }
-  .dock-slot.selected-b .slot-sub, .dock-slot.selected-b .slot-num { color:#5c4004; }
-  .dock-slot.selected-c { background:#f8fafc; color:#0f172a; border-color:#f5c542; transform: translateY(-7px) scale(1.06); box-shadow: 0 10px 20px rgba(0,0,0,.55); }
-  .dock-slot.selected-c .slot-sub, .dock-slot.selected-c .slot-num { color:#475569; }
+  .dock-slot.selected-a { background:linear-gradient(180deg,#fef08a,#f59e0b); color:#090d16; text-shadow:none;
+    outline:4px solid #fff; outline-offset:-4px; border-color:#dc2626; z-index:3;
+    box-shadow: 0 0 0 3px #dc2626, 0 0 38px rgba(250,204,21,1), 0 10px 22px rgba(0,0,0,.6); }
+  .dock-slot.selected-a .slot-name, .dock-slot.selected-a .slot-sub, .dock-slot.selected-a .slot-num { color:#090d16; }
+  .dock-slot.selected-a::before { content:'▼'; position:absolute; top:-38px; left:50%; transform:translateX(-50%);
+    color:#ef4444; font-size:32px; line-height:1; text-shadow:0 2px 0 #fff, 0 5px 12px rgba(0,0,0,.85); z-index:8; pointer-events:none; }
+  .dock-slot.selected-b { border-color:#dc2626; background:linear-gradient(180deg,#fef08a,#f59e0b); color:#090d16; text-shadow:none;
+    transform:scale(1.09); z-index:3; box-shadow: 0 0 0 3px #dc2626, 0 0 34px rgba(250,204,21,1), 0 10px 22px rgba(0,0,0,.6); }
+  .dock-slot.selected-b .slot-name, .dock-slot.selected-b .slot-sub, .dock-slot.selected-b .slot-num { color:#090d16; }
+  .dock-slot.selected-c { background:#fff; color:#14100c; text-shadow:none; border-color:#facc15;
+    outline:4px solid #dc2626; outline-offset:-4px; transform: translateY(-12px) scale(1.08); z-index:3;
+    box-shadow: 0 20px 34px rgba(0,0,0,.75), 0 0 34px rgba(255,255,255,.85); }
+  .dock-slot.selected-c .slot-name { color:#14100c; }
+  .dock-slot.selected-c .slot-sub, .dock-slot.selected-c .slot-num { color:#7c2d12; }
   /* ---- banners ---- */
   #cutin-banner { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; pointer-events: none; overflow: hidden; }
   #cutin-banner.show { display: flex; }
@@ -176,7 +192,7 @@
       <div class="font-sport font-bold tracking-widest text-[11px] text-amber-200/90">SOUTEN CIRCUIT&nbsp;・&nbsp;3D ARENA LIVE</div>
       <div class="text-[11px] text-slate-300/90 truncate">ワンハンド操作の本格3Dテニス</div>
     </div>
-    <span id="app-version-badge" class="flex-none text-[11px] font-black bg-amber-400 text-amber-950 rounded-full px-2.5 py-1">v1.3.4</span>
+    <span id="app-version-badge" class="flex-none text-[11px] font-black bg-amber-400 text-amber-950 rounded-full px-2.5 py-1">v1.3.5</span>
   </div>
   <div class="flex-1 flex flex-col items-center justify-center text-center px-2 min-h-0">
     <div class="font-sport text-amber-200 font-bold tracking-[.35em] text-xs sm:text-sm mb-1">🎾 TENNIS</div>
@@ -330,10 +346,9 @@
     </div>
   </div>
   <div class="flex items-end justify-between gap-2 mt-2">
-    <div class="ow-dpad" aria-label="移動パッド">
-      <span></span><button data-ow-move="up" aria-label="上へ移動">▲</button><span></span>
-      <button data-ow-move="left" aria-label="左へ移動">◀</button><span></span><button data-ow-move="right" aria-label="右へ移動">▶</button>
-      <span></span><button data-ow-move="down" aria-label="下へ移動">▼</button><span></span>
+    <div class="ow-touch-hint broadcast-panel px-3 py-2.5 max-w-[62vw]" role="note" aria-label="移動方法">
+      <div class="text-[12px] font-black text-slate-100">🏃 地面タップ／ドラッグ移動</div>
+      <div class="text-[10px] font-bold text-slate-300 mt-0.5">行きたい場所をタップ。押し続けてドラッグでも歩けます（PC: WASD・矢印キー）</div>
     </div>
     <div class="flex flex-col gap-2 items-end">
       <button id="btn-ow-chronicle" class="btn-ghost text-[12px]" aria-label="伝承録を開く">📜 伝承録</button>
@@ -404,7 +419,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-const APP_VERSION = 'v1.3.4';
+const APP_VERSION = 'v1.3.5';
 /* ================= データ =================
    キャラクターは実在の名プレーヤーへのオマージュ。実名・肖像は使わず、
    独自名＋プレースタイル／得意ショット／シルエット／ギア色／決めポーズで表現する。 */
@@ -2713,6 +2728,7 @@ const OW_COLLECTIBLES=[[-20,-4],[20,-4],[-6,-18],[6,-18],[-20,6],[20,6],[0,18],[
   .map((pt,i)=>({id:'orb'+i,x:pt[0],z:pt[1]}));
 let owActive=false, owGroup=null, owAvatar=null, owCompanion=null, owNpcMeshes=[], owOrbMeshes=[];
 let owKeys={}, owDialog=null, owSaveTimer=0, owMiniTimer=0;
+let owMoveTarget=null, owPointerDragging=false, owTargetRing=null; /* fix1222: 地面タップ／ドラッグ移動（バレーボール方式） */
 function owState(){ const o=saveData.openWorld;
   return {active:owActive,x:o.x,z:o.z,collected:[...o.collected],talked:[...o.talked],visited:o.visited}; }
 function persistOW(){
@@ -2784,6 +2800,11 @@ function buildOpenWorld(){
       new THREE.MeshStandardMaterial({color:0xf5c542,roughness:0.3,metalness:0.7,emissive:0x7c5a00,emissiveIntensity:0.5}));
     monument.position.set(0,2.6,0); monument.castShadow=true; owGroup.add(monument);
     owGroup.userData.monument=monument;
+    /* fix1222: タップ移動の目標リング（バレーボールのowTargetRing相当） */
+    owTargetRing=new THREE.Mesh(new THREE.RingGeometry(0.55,0.78,36),
+      new THREE.MeshBasicMaterial({color:0xfde047,transparent:true,opacity:0.95,side:THREE.DoubleSide,depthWrite:false}));
+    owTargetRing.rotation.x=-Math.PI/2; owTargetRing.position.y=0.07; owTargetRing.visible=false;
+    owGroup.add(owTargetRing);
     /* NPC */
     owNpcMeshes=OW_NPCS.map(n=>{
       const ch=CHARACTERS.find(c=>c.id===n.id); const mesh=makePlayerMesh(ch);
@@ -2822,15 +2843,40 @@ function refreshOwOrbs(){
     ?'🏆 伝説達成！ 島の全てを制した蒼天の王者だ'
     :`クエスト：秘宝ボール集め＆4会場ボス戦（制覇 ${cleared}/4）。金色の点＝秘宝、コートで「調べる」＝ボス戦`;
 }
+/* fix1222: 画面タッチ→地面レイキャスト→目標地点（バレーボール raycastOwGround 相当） */
+function raycastOwGround(clientX,clientY){
+  if(!renderer||!camera) return null;
+  const rect=renderer.domElement.getBoundingClientRect();
+  const ndc=new THREE.Vector2(
+    ((clientX-rect.left)/Math.max(1,rect.width))*2-1,
+    -((clientY-rect.top)/Math.max(1,rect.height))*2+1);
+  const raycaster=new THREE.Raycaster();
+  raycaster.setFromCamera(ndc,camera);
+  const dy=raycaster.ray.direction.y;
+  if(Math.abs(dy)<0.001) return null;
+  const tt=-raycaster.ray.origin.y/dy;
+  if(tt<=0) return null;
+  let x=raycaster.ray.origin.x+raycaster.ray.direction.x*tt-OW_CENTER.x;
+  let z=raycaster.ray.origin.z+raycaster.ray.direction.z*tt-OW_CENTER.z;
+  const r=Math.hypot(x,z); if(r>24){ x*=24/r; z*=24/r; }
+  return {x,z};
+}
+function setOwMoveTarget(pt){
+  owMoveTarget=pt;
+  if(owTargetRing){ owTargetRing.visible=!!pt;
+    if(pt) owTargetRing.position.set(pt.x,0.07,pt.z); }
+}
+function clearOwMoveTarget(){ owMoveTarget=null; owPointerDragging=false;
+  if(owTargetRing) owTargetRing.visible=false; }
 function enterOpenWorld(){
   buildOpenWorld();
-  owActive=true; M.active=false;
+  owActive=true; M.active=false; clearOwMoveTarget();
   closeTutorial(); $('story-modal').classList.remove('show'); $('pause-menu').classList.remove('show');
   showScreen('ow'); acquireWakeLock(); refreshOwOrbs(); drawOwMinimap();
   if(!saveData.openWorld.visited){
     saveData.openWorld.visited=true; persistSave();
     openOwDialog('蒼天サーキット島',
-      [`${heroName()}は蒼天サーキット島に降り立った。十字パッド／WASDで歩き、選手に近づいて「調べる」で会話しよう。`,
+      [`${heroName()}は蒼天サーキット島に降り立った。地面をタップ／ドラッグして歩き（PCはWASD・矢印キー）、選手に近づいて「調べる」で会話しよう。`,
        '金色に光る秘宝ボールを8つ集め、4つの会場コートでボス戦に挑め。冒険は自動保存され、いつでも続きから再開できる。'],null);
   } else if(saveData.cleared.ch4&&saveData.openWorld.collected.length>=8&&!saveData.openWorld.endingSeen){
     saveData.openWorld.endingSeen=true; persistSave();
@@ -2840,11 +2886,12 @@ function enterOpenWorld(){
   }
 }
 function exitOpenWorld(){
-  persistOW(); owActive=false; owDialog=null; owKeys={};
+  persistOW(); owActive=false; owDialog=null; owKeys={}; clearOwMoveTarget();
   $('ow-dialog').classList.add('hidden');
   showScreen('hub');
 }
 function openOwDialog(name,lines,onDone){
+  clearOwMoveTarget();
   owDialog={lines,idx:0,onDone};
   $('ow-dialog-name').textContent=name;
   $('ow-dialog-text').textContent=lines[0];
@@ -2866,7 +2913,7 @@ function owInteract(){
       openOwDialog(v.label,
         [`${ch.title}の会場だ。ボスは${opp.name}（${opp.role}）。${saveData.cleared[v.chapter]?'✔ 制覇済み。再戦もできる。':''}`,
          'コートに入ってボス戦を始める？（次へで試合前セッティングへ／スキップで島に残る）'],
-        ()=>{ selectedChapterId=v.chapter; persistOW(); owActive=false; owKeys={};
+        ()=>{ selectedChapterId=v.chapter; persistOW(); owActive=false; owKeys={}; clearOwMoveTarget();
           $('ow-dialog').classList.add('hidden'); renderPrematch(); showScreen('prematch'); });
       return;
     }
@@ -2893,13 +2940,31 @@ function updateOpenWorld(dt,time){
   if(!owActive||!owAvatar) return;
   let dx=0,dz=0;
   if(owKeys.up)dz-=1; if(owKeys.down)dz+=1; if(owKeys.left)dx-=1; if(owKeys.right)dx+=1;
-  const moving=(dx||dz)&&!owDialog;
   const o=saveData.openWorld;
-  if(moving){
+  /* fix1222: キーボード入力があればタップ目標を解除。なければタップ地点へ歩く */
+  if((dx||dz)&&owMoveTarget) clearOwMoveTarget();
+  let moving=false;
+  if(!owDialog&&(dx||dz)){
+    moving=true;
     const len=Math.hypot(dx,dz); const sp=7.2*dt;
     o.x+=dx/len*sp; o.z+=dz/len*sp;
     const r=Math.hypot(o.x,o.z); if(r>24){ o.x*=24/r; o.z*=24/r; }
     owAvatar.root.rotation.y=Math.atan2(dx,dz);
+  } else if(!owDialog&&owMoveTarget){
+    const tx=owMoveTarget.x-o.x, tz=owMoveTarget.z-o.z;
+    const dist=Math.hypot(tx,tz);
+    if(dist>0.35){
+      moving=true;
+      const step=Math.min(dist,7.2*dt);
+      o.x+=tx/dist*step; o.z+=tz/dist*step;
+      const r=Math.hypot(o.x,o.z); if(r>24){ o.x*=24/r; o.z*=24/r; }
+      owAvatar.root.rotation.y=Math.atan2(tx,tz);
+      if(owTargetRing){ owTargetRing.visible=true;
+        owTargetRing.position.set(owMoveTarget.x,0.07,owMoveTarget.z);
+        const sc=1+Math.sin(time*8)*0.14; owTargetRing.scale.set(sc,sc,1); }
+    } else { clearOwMoveTarget(); persistOW(); }
+  }
+  if(moving){
     owAvatar.speed=7.2; setPose(owAvatar,'ready');
     owSaveTimer+=dt; if(owSaveTimer>0.5){ owSaveTimer=0; persistSave(); }
   } else owAvatar.speed=0;
@@ -3118,12 +3183,6 @@ function bindEvents(){
   $('btn-ow-dialog-voice').addEventListener('click',()=>{
     if(window.speechSynthesis){ const u=new SpeechSynthesisUtterance($('ow-dialog-text').textContent);
       u.lang='ja-JP'; speechSynthesis.cancel(); speechSynthesis.speak(u); } });
-  document.querySelectorAll('[data-ow-move]').forEach(b=>{
-    const dir=b.dataset.owMove;
-    const on=e=>{ e.preventDefault(); owKeys[dir]=true; };
-    const off=e=>{ e.preventDefault(); owKeys[dir]=false; persistOW(); };
-    b.addEventListener('pointerdown',on); b.addEventListener('pointerup',off);
-    b.addEventListener('pointerleave',off); b.addEventListener('pointercancel',off); });
   $('btn-tutorial-next').addEventListener('click',()=>{
     if(tutorialCustom){ closeTutorial(); return; }
     tutorialIdx++;
@@ -3168,10 +3227,26 @@ function bindEvents(){
   $('btn-pause-quit').addEventListener('click',()=>{ closePause(); M.active=false; saveData.liveSession=null; persistSave(); showScreen('hub'); });
   $('btn-result-rematch').addEventListener('click',()=>{ if(M.chapter) beginMatch(M.chapter,null); });
   $('btn-result-hub').addEventListener('click',()=>showScreen('hub'));
+  /* fix1222: OWは地面タップ／ドラッグ移動（バレーボール方式）。試合中は従来のコートタップ */
   $('canvas-container').addEventListener('pointerdown',e=>{
+    if(owActive){
+      if(owDialog) return;
+      owPointerDragging=true;
+      const pt=raycastOwGround(e.clientX,e.clientY);
+      if(pt) setOwMoveTarget(pt);
+      return;
+    }
     if(currentScreen!=='match') return;
     registerComboTap();
   });
+  $('canvas-container').addEventListener('pointermove',e=>{
+    if(!owActive||!owPointerDragging||owDialog) return;
+    const pt=raycastOwGround(e.clientX,e.clientY);
+    if(pt) setOwMoveTarget(pt);
+  });
+  window.addEventListener('pointerup',()=>{
+    if(owPointerDragging){ owPointerDragging=false; if(owActive) persistOW(); } });
+  window.addEventListener('pointercancel',()=>{ owPointerDragging=false; });
   document.addEventListener('keydown',e=>{
     if(owActive){
       const map={ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',
@@ -3201,7 +3276,7 @@ function bindEvents(){
 /* 検証用デバッグフック */
 window.__game={ M, get version(){return APP_VERSION;}, registerComboTap, chargeCap, executeSlot, selectShot,
   startMatchFlow, beginMatch, resumeLiveSession, buildDock, toggleStrongest,
-  get strongest(){return strongestMode;}, enterOpenWorld, exitOpenWorld, owInteract, owState,
+  get strongest(){return strongestMode;}, enterOpenWorld, exitOpenWorld, owInteract, owState, raycastOwGround, setOwMoveTarget, get owMoveTarget(){return owMoveTarget;},
   openTutorial, loadSlots, audioState, playSE, unlockAudio, buildDock, contextSpecials, specialsCount:()=>CONTEXT_SPECIALS.length, get saveData(){return saveData;},
   state:()=>({screen:currentScreen, phase:M.phase, games:[...M.games], points:[...M.points],
     tiebreak:M.tiebreak, server:M.server, serveCount:M.serveCount, gauge:M.gauge, rally:M.rally,
