@@ -565,3 +565,10 @@
 - 検証：node --check（2スクリプト）OK。jsdom 287 checks ALL PASS（Section AO 24チェック：10入力の step/min/max、既定値が範囲内、BS=120 の手入力が切り詰められず10カード維持、実エラー0）。CDP 390px＋1280px（docW 390/1265、横スクロールなし、footer v4.0.76・旧版表示なし、10入力の step/min/max を実DOMで両幅確認、BS=120 で validity.rangeOverflow=true・値は保持、3プリセットとも10カード／4ロック、隠しselect 13個すべて幅1px、実エラーは favicon 404 と Google Fonts トンネル失敗のみ）。
 - renew_v1 同期（ユーザー指示 2026-12-10）：renew_v1/index.html を main/index.html（v4.0.76）とバイト単位で同一にした（`cmp` で確認）。リリースには main と renew_v1 の両方を含める。
 - 次回候補：仕様書マスターテーブルの Diamana RB「先中」表記（DB との不一致は残るが、仕様書の変更は親の判断待ち）。
+
+## v4.0.77 (2026-12-22) — 数値入力とパスワードにモバイルキーボードの確定キー表示（enterkeyhint）を付けた
+- 数値入力10件とパスワード欄には `enterkeyhint` がなく、スマホのキーボードで確定キーが汎用表示のままだった（カタログ検索だけ `search` 済み）。入力の流れに合わせて、身長・体重・グローブ・HS・7番アイアン飛距離・BS・平均キャリー・総飛距離・FWキープ数の9件に `enterkeyhint="next"`、最後のOB数とパスワード欄に `enterkeyhint="done"` を付けた。カタログ検索の `search` は維持。
+- 見た目・エンジン・ギア・スコア・診断結果に変更なし（3プリセットの第1位・スコア・最適ボールは不変：ハード96点 TOUR B X、平均94点 Pro V1、軽90点 TOUR B RXS）。
+- 検証：node --check（2スクリプト）OK。jsdom 301 checks ALL PASS（Section AP 14チェック：next 9件・done 2件・search 維持、10カード・実エラー0）。CDP 390px＋1280px（docW 390/1265、横スクロールなし、footer v4.0.77・旧版表示なし、enterkeyhint を実DOMで両幅確認、3プリセットとも10カード／4ロック、隠しselect 13個すべて幅1px、実エラーは favicon 404 と Google Fonts トンネル失敗のみ）。実機キーボード表示は未実施。
+- renew_v1 同期（ユーザー指示 2026-12-10）：renew_v1/index.html を main/index.html（v4.0.77）とバイト単位で同一にした（`cmp` で確認）。リリースには main と renew_v1 の両方を含める。
+- 次回候補：仕様書マスターテーブルの Diamana RB「先中」表記（DB との不一致は残るが、仕様書の変更は親の判断待ち）。
