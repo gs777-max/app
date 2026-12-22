@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   SEAT WARS ― 満員電車椅子取合戦 (単一ファイル版)
-  Version: 1.5.9
+  Version: 1.5.10
   Created: 20261107
   Three.js (CDN) によるブラウザ3D FPS。音楽は Internet Archive API から情景に合うクラシックをランダム再生。
   v1.1.0 (20261107): 路線・乗車駅セレクト、十字キー/Enter操作、スマホのタッチ操作（ジョイスティック/視点ドラッグ/ボタン）を復活。
@@ -25,6 +25,7 @@
   v1.5.7 (20261215): 酔い軽減（prefers-reduced-motion対応） — OSの「動きを減らす」設定が有効な端末では、カメラの揺れ（疲労スウェイ・歩行ボブ・車両スウェイ・レール継ぎ目の衝撃）と加速時のFOVキックを通常の3割に抑え、画面遷移のトランジションも止める。状態を揺れで伝える設計は方向・相対変化を残して維持し、設定OFF時は従来と完全同一。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.8 (20261215): おみくじ結果の空白修正 — スタート画面でおみくじを引くと「？」の枠が空白のままになり、運勢の結果（大吉など）と効果文が出勤前に読めなかった（結果はプレイ中HUDにだけ表示されていた）。引いた直後に枠へ運勢の大字と効果文を表示するようにした。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.9 (20261219): ノッチ端末のsafe-area対応 — viewport-fit=cover を付け、HUD（現在駅・目的・実況・スキルバー・天気/おみくじチップ）・タッチボタン・スタート/結果画面の余白を safe-area-inset 分だけ内側へ寄せた。ノッチやホームインジケータのある端末で表示やボタンが欠けたり重なったりしない。safe-areaのない端末では従来と完全同一。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
+  v1.5.10 (20261223): 横向きスマホのHUD重なり解消 — 高さ500px以下の画面（スマホ横向き）では、目的ストリップと実況がタッチボタン群の裏に隠れて読めなかった。低高さ専用にHUDを再配置（目的は上部中央へ、実況・スキルバーは左下へ幅を絞り、ボタン群は右下へ詰めて高さを圧縮。タップ領域は44px以上を維持）し、駅名・天気・おみくじも小型化した。縦向き・デスクトップでは従来と完全同一。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
 -->
 <html lang="ja">
 <head>
@@ -174,6 +175,31 @@
     #btnStart{font-size:18px;}
     .fortune{font-size:36px;}
   }
+  /* v1.5.10: 低高さ画面（スマホ横向き等）専用のコンパクトHUD。
+     従来は目的ストリップ（top124px・中央）と実況（bottom72px・中央）が
+     右下のタッチボタン群（高さ168px）の裏に隠れて読めなかった。
+     目的を上部中央へ、実況・スキルバーを左下へ寄せて幅を絞り、
+     ボタン群は右下へ詰めて圧縮する（タップ領域44px以上は維持）。
+     高さ500px超（縦向き・デスクトップ）では従来と完全同一。 */
+  @media (max-height:500px){
+    #station{top:calc(8px + var(--sat));left:calc(8px + var(--sal));padding:5px 9px 6px;min-width:0;max-width:30vw;}
+    #station::before{font-size:8px;margin-bottom:2px;}
+    #station .name{font-size:16px;margin-top:2px;}
+    #station .next{font-size:10px;}
+    #weather{top:calc(8px + var(--sat));right:calc(8px + var(--sar));font-size:10px;padding:5px 8px;max-width:30vw;}
+    #omikuji{top:calc(44px + var(--sat));right:calc(8px + var(--sar));font-size:10px;padding:5px 8px;max-width:230px;}
+    #objective{top:calc(8px + var(--sat));width:min(460px,calc(100vw - 400px - var(--sal) - var(--sar)));font-size:12px;line-height:1.45;padding:7px 10px;}
+    #prompt{top:30%;font-size:16px;padding:8px 16px;}
+    #announce{bottom:calc(72px + var(--sab));left:calc(8px + var(--sal));transform:none;text-align:left;font-size:12px;padding:6px 10px;max-width:calc(100vw - 340px - var(--sal) - var(--sar));}
+    #skillbar{bottom:calc(6px + var(--sab));left:calc(8px + var(--sal));width:calc(100vw - 316px - var(--sal) - var(--sar));font-size:11px;line-height:1.45;padding:6px 10px;}
+    #touchBtns{right:calc(8px + var(--sar));bottom:calc(8px + var(--sab));gap:6px;width:min(280px,42vw);}
+    #touchBtns button{min-height:44px;padding:8px 4px;font-size:13.5px;}
+    #touchBtns #tbWake,#touchBtns #tbYield{min-height:44px;}
+    #touchBtns #tbL,#touchBtns #tbR{min-height:48px;}
+    #touchBtns #tbAction{min-height:48px;font-size:16px;padding:10px 8px;}
+    .mast{padding-top:16px;}
+    .screen h1{font-size:40px;}
+  }
   /* v1.5.7: OSの「動きを減らす」設定では画面遷移の動きを止める（カメラの揺れはJS側で3割に抑制） */
   @media (prefers-reduced-motion: reduce){
     #vignette,#fadeblack,#halo{transition:none;}
@@ -205,7 +231,7 @@
     <header class="mast">
       <div class="eyebrow">TOKYO COMMUTER BATTLE<span class="eyebrow-ja">通勤サバイバル</span></div>
       <h1>SEAT WARS</h1>
-      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.9</span></div>
+      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.10</span></div>
       <p class="lede">朝の首都圏。座席は、戦場だ。一人称視点でホームの陣取りから乗車ダッシュ、下車予測の心理戦、そして着席防衛戦を戦い抜き、目的地まで生き延びろ。画面にゲージはない。視界の揺れ・心音・赤い視界が、あなたの状態を物語る。</p>
     </header>
     <section class="howto">
