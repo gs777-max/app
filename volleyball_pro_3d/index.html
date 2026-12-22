@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  VOLLEYBALL LEGENDS — 構成マップ（v2.1.9 時点。商業級キャラクター造形＆慣性・しなりモーション刷新＋0.2秒視認性＋390px最適化＋濃密神話シネマ強化＋全モードリアルタイム自動保存＆アプリ再起動後即再開対応＋陰陽道×気功道×波紋道 三道伝承オープンワールドRPG完全統合版（立体3D地形・パーティ追従・6感情シネマ劇場・全18章開幕＆決戦前＆撃破エピローグ・仲間会話24本・人物相関図・物語回想・統合終章「史上最強の三道伝承者」全12END）＋72必殺超演出＋v1.7.1即時ロールバック対応）
+  VOLLEYBALL LEGENDS — 構成マップ（v2.1.10 時点。商業級キャラクター造形＆慣性・しなりモーション刷新＋0.2秒視認性＋390px最適化＋濃密神話シネマ強化＋全モードリアルタイム自動保存＆アプリ再起動後即再開対応＋陰陽道×気功道×波紋道 三道伝承オープンワールドRPG完全統合版（立体3D地形・パーティ追従・6感情シネマ劇場・全18章開幕＆決戦前＆撃破エピローグ・仲間会話24本・人物相関図・物語回想・統合終章「史上最強の三道伝承者」全12END）＋72必殺超演出＋v1.7.1即時ロールバック対応）
   単一HTMLファイル。機能・コンテンツの改善はこの1ファイルを直す。
   詳細は HANDOFF.md、他AIへの依頼文は HANDOFF_TO_OTHER_AI.md を参照。
 
@@ -1245,7 +1245,7 @@ body.v215-light #v215-vignette { display: none; }
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="text-[10px] font-black tracking-[0.18em] text-[#ff8570] text-outline-dark">ROAD TO OLYMPIC</span>
-            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v2.1.9</span>
+            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v2.1.10</span>
           </div>
           <div class="font-sport text-[11px] sm:text-xs font-bold text-[#f6efe0] truncate text-outline-dark">3Dアリーナ中継<span class="hidden sm:inline"> ／ スローリプレイ ／ AI実況</span></div>
         </div>
@@ -3507,7 +3507,7 @@ body.v215-light #v215-vignette { display: none; }
     }
 
 
-    const APP_VERSION = 'v2.1.9';
+    const APP_VERSION = 'v2.1.10';
     const SAVE_KEY = 'vb_legends_commercial_master_v3';
     const SAVE_SLOTS_KEY = 'vb_legends_slots_v1';
     const ACTIVE_SLOT_KEY = 'vb_legends_active_slot_v1';
@@ -19291,6 +19291,31 @@ updateComboDockUI();
   window.__pauseKeyState=function(){ return {open:pauseOpen(),
     scoreLive:SCORE_IDS.map(function(id){ var el=document.getElementById(id);
       return el?el.getAttribute('aria-live'):null; })}; };
+})();
+</script>
+
+<!-- daily1223: オフライン対応 Service Worker 登録（3ゲーム共通・v2.1.10） -->
+<script>
+(function(){
+  if(!('serviceWorker' in navigator)) return;
+  if(location.protocol!=='https:' && location.hostname!=='localhost' && location.hostname!=='127.0.0.1') return;
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js').then(function(){
+      // Warm the cache with resources this visit already loaded (CDN
+      // libraries/fonts) so even the first visit works offline next time.
+      setTimeout(function(){
+        if(!('caches' in window)) return;
+        caches.open('vb-legends-v2.1.10').then(function(c){
+          performance.getEntriesByType('resource').forEach(function(r){
+            if(!/^https?:/.test(r.name) || /\.mp3($|\?)/.test(r.name)) return;
+            c.match(r.name).then(function(hit){
+              if(!hit) c.add(new Request(r.name,{mode:'cors'})).catch(function(){});
+            }).catch(function(){});
+          });
+        }).catch(function(){});
+      },3000);
+    }).catch(function(){});
+  });
 })();
 </script>
 </body>
