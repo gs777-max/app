@@ -578,4 +578,9 @@
 - 検証：node --check（2スクリプト）OK。jsdom 313 checks ALL PASS（Section AQ 12チェック：図3点の aria-hidden/focusable、フォーカス可能子孫0、カード6/10/5件維持、弾道パス・フェースゾーン・高さカードのクリック選択、10カード・実エラー0）。CDP 390px＋1280px（docW 390/1265、横スクロールなし、footer v4.0.78・旧版表示なし、図3点の属性とクリック選択を実DOMで両幅確認、3プリセットとも10カード／4ロック、隠しselect 13個すべて幅1px、実エラーは favicon 404 と Google Fonts トンネル失敗のみ）。実機スクリーンリーダー読み上げは未実施。
 - renew_v1 同期（ユーザー指示 2026-12-10）：renew_v1/index.html を main/index.html（v4.0.78）とバイト単位で同一にした（`cmp` で確認）。リリースには main と renew_v1 の両方を含める。
 - 次回候補：仕様書マスターテーブルの Diamana RB「先中」表記（DB との不一致は残るが、仕様書の変更は親の判断待ち）。
-
+## v4.0.79 (2026-12-23) — インラインSVGファビコンと theme-color を追加（毎回の favicon 404 を解消）
+- ファビコンが未指定で、ブラウザが毎回 `/favicon.ico` を要求して404になっていた（CDP検証でも毎回既知ノイズとして記録）。ブランド色（深緑 `#0B352A` の角丸地に生成り色のボールと真鍮色のディンプル）のSVGを data URI で `<link rel="icon">` に埋め込み、外部ファイルなしでタブ／ホーム画面アイコンがブランドと揃うようにした。あわせて `theme-color` に深緑 `#0B352A` を指定し、スマホブラウザのUI色も揃えた。
+- 見た目（ページ本体）・エンジン・ギア・スコア・診断結果に変更なし（3プリセットの第1位・スコア・最適ボールは不変：ハード96点 TOUR B X、平均94点 Pro V1、軽90点 TOUR B RXS）。
+- 検証：node --check（2スクリプト）OK。jsdom 324 checks ALL PASS（Section AR 11チェック：icon link 1件・SVG data URI・ブランド3色・head内配置・theme-color、10カード・実エラー0）。CDP 390px＋1280px（docW 390/1265、横スクロールなし、footer v4.0.79・旧版表示なし、favicon/theme-color を実DOMで両幅確認、3プリセットとも10カード／4ロック、隠しselect 13個すべて幅1px、実エラーは Google Fonts トンネル失敗のみで favicon 404 は消滅）。実機タブ／ホーム画面アイコンの表示は未実施。
+- renew_v1 同期（ユーザー指示 2026-12-10）：renew_v1/index.html を main/index.html（v4.0.79）とバイト単位で同一にした（`cmp` で確認）。リリースには main と renew_v1 の両方を含める。
+- 次回候補：仕様書マスターテーブルの Diamana RB「先中」表記（DB との不一致は残るが、仕様書の変更は親の判断待ち）。
