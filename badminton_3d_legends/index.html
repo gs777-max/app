@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  BADMINTON 3D LEGENDS v1.3.6
+  BADMINTON 3D LEGENDS v1.3.7
   単一HTMLファイル。VOLLEYBALL LEGENDS の基本機能（コートタップ・チャージ／技ドック／
   選択マーカー／ゲージ必殺技／イレギュラー／セーブ・自動保存／safe-area／Wake Lock）を
   共用し、バドミントン独自のシャトル物理・コート・キャラ・ストーリーで構築。
@@ -183,7 +183,7 @@
   <div class="max-w-3xl mx-auto flex flex-col gap-3 min-h-full justify-center py-2">
     <div class="flex items-center justify-between gap-2">
       <span class="chip">NEO-BROADCAST 3D</span>
-      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.3.6</span>
+      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.3.7</span>
     </div>
     <div class="text-center">
       <p class="font-sport text-emerald-300 tracking-[.35em] text-xs sm:text-sm">SKY ARENA · WIND SHRINE CUP</p>
@@ -399,7 +399,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-const APP_VERSION = 'v1.3.6';
+const APP_VERSION = 'v1.3.7';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const rand = (a,b)=>a+Math.random()*(b-a);
@@ -3341,6 +3341,31 @@ window.__game={ game, saveData:()=>saveData, startMatch, selectShot, registerCom
   window.__pauseKeyState=function(){ return {open:pauseOpen(),
     scoreLive:SCORE_IDS.map(function(id){ var el=document.getElementById(id);
       return el?el.getAttribute('aria-live'):null; })}; };
+})();
+</script>
+
+<!-- daily1223: オフライン対応 Service Worker 登録（3ゲーム共通・v1.3.7） -->
+<script>
+(function(){
+  if(!('serviceWorker' in navigator)) return;
+  if(location.protocol!=='https:' && location.hostname!=='localhost' && location.hostname!=='127.0.0.1') return;
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('./sw.js').then(function(){
+      // Warm the cache with resources this visit already loaded (CDN
+      // libraries/fonts) so even the first visit works offline next time.
+      setTimeout(function(){
+        if(!('caches' in window)) return;
+        caches.open('bd-legends-v1.3.7').then(function(c){
+          performance.getEntriesByType('resource').forEach(function(r){
+            if(!/^https?:/.test(r.name) || /\.mp3($|\?)/.test(r.name)) return;
+            c.match(r.name).then(function(hit){
+              if(!hit) c.add(new Request(r.name,{mode:'cors'})).catch(function(){});
+            }).catch(function(){});
+          });
+        }).catch(function(){});
+      },3000);
+    }).catch(function(){});
+  });
 })();
 </script>
 </body>
