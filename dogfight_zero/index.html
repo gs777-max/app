@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>dogfight zero 壱 — v1.6.1 | 3D空中戦</title>
+  <title>dogfight zero 壱 — v1.6.2 | 3D空中戦</title>
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png" />
   <link rel="manifest" href="manifest.json" />
@@ -489,7 +489,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
       <div class="badge">ULTRA 3D AERIAL SHOOTER — 全60機 × 7勢力</div>
       <h1 class="title-main">dogfight zero <span class="title-ichi">壱</span></h1>
       <div class="title-sub">蒼穹戦線 — ドッグファイト・ゼロ</div>
-      <div class="version-badge">v1.6.1</div>
+      <div class="version-badge">v1.6.2</div>
       <div id="title-slot-summary" class="title-slot-info">SLOT 1 | 日本 vs アメリカ | F-22A ラプター</div>
     </div>
     <div class="title-menu">
@@ -652,7 +652,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
     </div>
     <div id="trailer-caption">伝説の翼が、再び蒼穹へ。</div>
     <div class="letterbox">
-      <span>dogfight zero 壱 — v1.6.1</span>
+      <span>dogfight zero 壱 — v1.6.2</span>
       <span id="trailer-timer">00:00</span>
     </div>
   </div>
@@ -1493,7 +1493,7 @@ else if (type === 'catapult') { noiseBurst(1.1, 0.34, 700); tone(58, 132, 1.05, 
         navR: new THREE.MeshBasicMaterial({ color: 0xff2a2a }),
         navG: new THREE.MeshBasicMaterial({ color: 0x2aff66 }),
         navW: new THREE.MeshBasicMaterial({ color: 0xffffff }),
-        hud: new THREE.MeshBasicMaterial({ color: 0x4dff9d, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+        hud: new THREE.MeshBasicMaterial({ color: 0x4dff9d, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
       };
       DZ_MAT[key] = M;
       return M;
@@ -3263,22 +3263,47 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
       }
       // 多層パフ雲テクスチャ
       makeCloudTexture(seed) {
+        // v1.6.2: 太陽に照らされた暖色の上面と青く沈む下面を持つ立体的な雲
         const rnd = dzRand(seed);
-        const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+        const c = document.createElement('canvas'); c.width = 512; c.height = 256;
         const x = c.getContext('2d');
-        for (let i = 0; i < 42; i++) {
-          const cx = 34 + rnd() * 188, cy = 44 + rnd() * 44, r = 16 + rnd() * 38;
-          const g = x.createRadialGradient(cx, cy - r * 0.25, 2, cx, cy, r);
-          g.addColorStop(0, 'rgba(255,252,246,0.30)');
-          g.addColorStop(0.55, 'rgba(226,242,252,0.16)');
-          g.addColorStop(1, 'rgba(180,220,245,0)');
+        const puff = (cx, cy, r, warm, alpha) => {
+          const g = x.createRadialGradient(cx - r * 0.28, cy - r * 0.42, 2, cx, cy, r);
+          g.addColorStop(0, `rgba(255,${232 + warm},${196 + warm},${alpha})`);
+          g.addColorStop(0.38, `rgba(250,244,238,${alpha * 0.82})`);
+          g.addColorStop(0.72, `rgba(196,216,238,${alpha * 0.42})`);
+          g.addColorStop(1, 'rgba(150,180,220,0)');
           x.fillStyle = g;
-          x.beginPath(); x.ellipse(cx, cy, r * 1.5, r * 0.72, 0, 0, Math.PI * 2); x.fill();
+          x.beginPath(); x.ellipse(cx, cy, r * 1.55, r * 0.74, 0, 0, Math.PI * 2); x.fill();
+        };
+        // 影の土台（下面を先に描いて塊感を出す）
+        for (let i = 0; i < 26; i++) {
+          const cx = 60 + rnd() * 392, cy = 128 + rnd() * 52, r = 34 + rnd() * 62;
+          const g = x.createRadialGradient(cx, cy, 2, cx, cy, r);
+          g.addColorStop(0, 'rgba(92,118,160,0.30)');
+          g.addColorStop(0.65, 'rgba(110,138,178,0.16)');
+          g.addColorStop(1, 'rgba(120,150,190,0)');
+          x.fillStyle = g;
+          x.beginPath(); x.ellipse(cx, cy, r * 1.6, r * 0.62, 0, 0, Math.PI * 2); x.fill();
         }
-        // 下面の影
-        const sh = x.createLinearGradient(0, 62, 0, 128);
-        sh.addColorStop(0, 'rgba(70,100,140,0)'); sh.addColorStop(1, 'rgba(70,100,140,0.20)');
-        x.fillStyle = sh; x.fillRect(0, 62, 256, 66);
+        // 主パフ（中央ほど高く盛る）
+        for (let i = 0; i < 54; i++) {
+          const cx = 52 + rnd() * 408;
+          const dome = 1 - Math.abs(cx - 256) / 256;
+          const cy = 148 - dome * 58 - rnd() * 34, r = 26 + rnd() * 58;
+          puff(cx, cy, r, Math.floor(rnd() * 20), 0.34);
+        }
+        // 細部のちぎれ雲（輪郭のエロージョン）
+        for (let i = 0; i < 90; i++) {
+          const cx = 30 + rnd() * 452, cy = 62 + rnd() * 128, r = 7 + rnd() * 20;
+          puff(cx, cy, r, 10, 0.20);
+        }
+        // 下面の影グラデーション
+        const sh = x.createLinearGradient(0, 120, 0, 256);
+        sh.addColorStop(0, 'rgba(64,92,138,0)'); sh.addColorStop(1, 'rgba(64,92,138,0.26)');
+        x.globalCompositeOperation = 'source-atop';
+        x.fillStyle = sh; x.fillRect(0, 120, 512, 136);
+        x.globalCompositeOperation = 'source-over';
         const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
         return t;
       }
@@ -3463,12 +3488,12 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
         this.cloudLayers = [];
         const cloudTexes = [this.makeCloudTexture(11), this.makeCloudTexture(23), this.makeCloudTexture(37)];
         const layers = [
-          { n: 10, yMin: -56, yMax: -38, sMin: 130, sMax: 220, op: 0.42, spd: 0.30, zMax: 900 },
-          { n: 12, yMin: -36, yMax: -12, sMin: 70, sMax: 125, op: 0.55, spd: 0.52, zMax: 760 },
-          { n: 8, yMin: 20, yMax: 58, sMin: 38, sMax: 74, op: 0.42, spd: 0.78, zMax: 640 }
+          { n: 10, yMin: -56, yMax: -38, sMin: 130, sMax: 220, op: 0.62, spd: 0.30, zMax: 900, tint: 0xffd9b8 },
+          { n: 12, yMin: -36, yMax: -12, sMin: 70, sMax: 125, op: 0.78, spd: 0.52, zMax: 760, tint: 0xfff1e2 },
+          { n: 8, yMin: 20, yMax: 58, sMin: 38, sMax: 74, op: 0.55, spd: 0.78, zMax: 640, tint: 0xeaf2ff }
         ];
         layers.forEach((L, li) => {
-          const mat = new THREE.SpriteMaterial({ map: cloudTexes[li], transparent: true, opacity: L.op, depthWrite: false, fog: false });
+          const mat = new THREE.SpriteMaterial({ map: cloudTexes[li], color: L.tint, transparent: true, opacity: L.op, depthWrite: false, fog: false });
           for (let i = 0; i < L.n; i++) {
             const sp = new THREE.Sprite(mat);
             sp.position.set((Math.random() - 0.5) * 720, L.yMin + Math.random() * (L.yMax - L.yMin), 40 - Math.random() * L.zMax);
@@ -3513,16 +3538,86 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
           g.userData.baseY = g.position.y;
           this.scene.add(g); this.landmarks.push(g);
         }
-        // 遠景の山並みシルエット
-        const mtnMat = new THREE.MeshStandardMaterial({ color: 0x3d6a86, roughness: 1, flatShading: true });
-        for (let i = 0; i < 10; i++) {
-          const hgt = 90 + Math.random() * 130;
-          const mtn = new THREE.Mesh(new THREE.ConeGeometry(120 + Math.random() * 110, hgt, 6), mtnMat);
-          const ang = (i / 10) * Math.PI * 2 + 0.4;
-          mtn.position.set(Math.sin(ang) * 980, -72 + hgt / 2 - 6, -Math.abs(Math.cos(ang)) * 980 - 120);
-          mtn.rotation.y = Math.random() * 3;
-          this.scene.add(mtn);
-        }
+        // v1.6.2: 雲海（fbmノイズのシェーダープレーン。海面の上に浮かび地平へ溶ける）
+        this.cloudSeaUniforms = {
+          uTime: { value: 0 },
+          uLit: { value: new THREE.Vector3(1.0, 0.93, 0.85) },
+          uShade: { value: new THREE.Vector3(0.38, 0.52, 0.76) },
+          uHaze: { value: new THREE.Vector3(0.98, 0.68, 0.48) }
+        };
+        const cloudSeaMat = new THREE.ShaderMaterial({
+          uniforms: this.cloudSeaUniforms, transparent: true, depthWrite: false, fog: false,
+          vertexShader: 'varying vec3 vWorld; void main(){ vec4 w = modelMatrix * vec4(position,1.0); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+          fragmentShader: `
+            uniform float uTime; uniform vec3 uLit; uniform vec3 uShade; uniform vec3 uHaze;
+            varying vec3 vWorld;
+            float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+            float noise(vec2 p){
+              vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+              return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y);
+            }
+            float fbm(vec2 p){
+              float v = 0.0, a = 0.55;
+              for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + vec2(17.3, 9.1); a *= 0.52; }
+              return v;
+            }
+            void main(){
+              vec2 q = vWorld.xz * 0.0062 + vec2(uTime * 0.006, uTime * 0.016);
+              float base = fbm(q);
+              float detail = fbm(q * 3.1 - vec2(uTime * 0.010, 0.0));
+              float h = base * 0.78 + detail * 0.34;
+              // 雲の起伏を疑似ライティング（太陽側の斜面を暖かく照らす）
+              float hx = fbm(q + vec2(0.055, 0.035)) - base;
+              float lit = clamp(0.58 - hx * 6.0, 0.0, 1.12);
+              vec3 col = mix(uShade, uLit, lit);
+              col += uLit * smoothstep(0.72, 0.98, h) * 0.22;
+              float dist = length(cameraPosition - vWorld);
+              float alpha = smoothstep(0.40, 0.70, h) * 0.80;
+              alpha *= smoothstep(24.0, 130.0, dist);
+              float hazeF = 1.0 - exp(-dist * 0.00115);
+              col = mix(col, uHaze, hazeF * 0.55);
+              alpha = mix(alpha, 0.92, hazeF * 0.45);
+              gl_FragColor = vec4(col, alpha);
+            }`
+        });
+        const cloudSea = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), cloudSeaMat);
+        cloudSea.rotation.x = -Math.PI / 2; cloudSea.position.y = -54;
+        cloudSea.renderOrder = 1;
+        this.scene.add(cloudSea);
+        this.cloudSea = cloudSea;
+        // v1.6.2: 遠景稜線（ノイズ稜線＋頂点カラーの雪線＋大気遠近。円錐の山を置換）
+        this.ridges = [];
+        const makeRidge = (radius, hBase, hVar, seed, colLow, colHigh, colSnow) => {
+          const rnd = dzRand(seed);
+          const SEG = 180, pos = [], col = [], idx = [];
+          const cLow = new THREE.Color(colLow), cHigh = new THREE.Color(colHigh), cSnow = new THREE.Color(colSnow);
+          const peaks = [];
+          for (let i = 0; i <= SEG; i++) {
+            const a = (i / SEG) * Math.PI * 2;
+            const n = Math.sin(a * 3 + seed) * 0.42 + Math.sin(a * 7 + seed * 1.7) * 0.30
+                    + Math.sin(a * 13 + seed * 0.6) * 0.18 + Math.sin(a * 29 + seed * 2.3) * 0.10;
+            peaks.push(hBase + Math.max(0, n + 0.55) * hVar);
+          }
+          for (let i = 0; i <= SEG; i++) {
+            const a = (i / SEG) * Math.PI * 2;
+            const x = Math.sin(a) * radius, z = Math.cos(a) * radius - 140;
+            const h = peaks[i];
+            pos.push(x, -78, z, x, -78 + h, z);
+            const t = Math.min(1, h / (hBase + hVar));
+            const cTop = cHigh.clone().lerp(cSnow, Math.max(0, t - 0.62) / 0.38);
+            col.push(cLow.r, cLow.g, cLow.b, cTop.r, cTop.g, cTop.b);
+            if (i < SEG) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+          geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+          geo.setIndex(idx);
+          const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: true, side: THREE.DoubleSide }));
+          this.scene.add(mesh); this.ridges.push(mesh);
+          return mesh;
+        };
+        makeRidge(1180, 60, 300, 7, 0x51779b, 0x8fb4d4, 0xf4f9ff);
+        makeRidge(940, 26, 190, 23, 0x2e5474, 0x5d87ab, 0xe8f2fc);
 
         // 古代環状アーチ（ランドマークとして流れる）
         const archMat = new THREE.MeshStandardMaterial({ color: 0x8a7a63, roughness: 0.9, metalness: 0.1, flatShading: true, envMapIntensity: 0.5 });
@@ -3547,10 +3642,10 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
           const flareTex = this.makeCircleTex('rgba(255,244,214,0.95)', 'rgba(255,180,90,0)');
           const sunPos = new THREE.Vector3(0.32, 0.20, -0.92).normalize().multiplyScalar(1050);
           const main = new THREE.Sprite(new THREE.SpriteMaterial({ map: flareTex, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false }));
-          main.position.copy(sunPos); main.scale.setScalar(250); main.renderOrder = 2;
+          main.position.copy(sunPos); main.scale.setScalar(205); main.renderOrder = 2;
           this.scene.add(main);
           [0.55, 0.34, 0.18].forEach((k, i) => {
-            const ghost = new THREE.Sprite(new THREE.SpriteMaterial({ map: flareTex, color: [0x7dd3fc, 0xf0abfc, 0xfde68a][i], transparent: true, opacity: 0.20, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false }));
+            const ghost = new THREE.Sprite(new THREE.SpriteMaterial({ map: flareTex, color: [0x7dd3fc, 0xf0abfc, 0xfde68a][i], transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false }));
             ghost.position.copy(sunPos).multiplyScalar(k).add(new THREE.Vector3(0, 6, 60));
             ghost.scale.setScalar(120 - i * 28); ghost.renderOrder = 2;
             this.scene.add(ghost);
@@ -3636,6 +3731,11 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
         this.skyUniforms.uHigh.value.set(...th.high);
         this.seaUniforms.uDeep.value.set(...th.seaDeep);
         this.seaUniforms.uBright.value.set(...th.seaBright);
+        if (this.cloudSeaUniforms) {
+          this.cloudSeaUniforms.uHaze.value.set(...th.horizon);
+          this.cloudSeaUniforms.uLit.value.set(Math.min(1, th.horizon[0] * 0.34 + 0.66), Math.min(1, th.horizon[1] * 0.34 + 0.66), Math.min(1, th.horizon[2] * 0.34 + 0.68));
+          this.cloudSeaUniforms.uShade.value.set(th.mid[0] * 0.75 + 0.14, th.mid[1] * 0.75 + 0.16, th.mid[2] * 0.8 + 0.18);
+        }
         this.sceneIdx = mIdx % 8; this.sceneTimer = 0; this.sceneName = this.dzScenes()[this.sceneIdx].name;
       }
 
@@ -4901,6 +5001,11 @@ setTimeout(() => this.showRadio(`${allyU.callsign} 2番機`, 'なんだ今の光
         this.skyUniforms.uHigh.value.set(...sc.high);
         this.seaUniforms.uDeep.value.set(...sc.seaDeep);
         this.seaUniforms.uBright.value.set(...sc.seaBright);
+        if (this.cloudSeaUniforms) {
+          this.cloudSeaUniforms.uHaze.value.set(...sc.horizon);
+          this.cloudSeaUniforms.uLit.value.set(Math.min(1, sc.horizon[0] * 0.34 + 0.66), Math.min(1, sc.horizon[1] * 0.34 + 0.66), Math.min(1, sc.horizon[2] * 0.34 + 0.68));
+          this.cloudSeaUniforms.uShade.value.set(sc.mid[0] * 0.75 + 0.14, sc.mid[1] * 0.75 + 0.16, sc.mid[2] * 0.8 + 0.18);
+        }
         this.sceneName = sc.name;
         if (announce) {
           const el = document.getElementById('scene-banner');
@@ -5442,6 +5547,7 @@ else fl.scale.set(flick, flick, boost * (0.92 + Math.sin(this.elapsed * 31 + i) 
         this.elapsed += dt;
         this.skyUniforms.uTime.value = this.elapsed;
         this.seaUniforms.uTime.value = this.elapsed;
+        if (this.cloudSeaUniforms) this.cloudSeaUniforms.uTime.value = this.elapsed;
 
         const wSpd = this.boostActive > 0 ? 168 : 92;
         this.clouds.forEach(c => {
@@ -6106,6 +6212,7 @@ pScale = [0.9, 0.75, 0.6, 0.45][lv];
 this.renderer.setPixelRatio(dpr);
 this.particleScale = pScale;
 if (this.clouds) this.clouds.forEach((c, i) => { c.visible = (i / Math.max(1, this.clouds.length)) < cloudKeep; });
+if (this.cloudSea) this.cloudSea.visible = cloudKeep > 0.45;
 this.currentDpr = dpr;
 }
 updateAutoQuality(rawDt) {
@@ -6288,7 +6395,7 @@ this.showGatePopup('バレルロール＆フレア！');
     window.onload = () => {
       const app = new DogfightZeroGame();
       window.__dogfightZero = app;
-      window.__DZ_VERSION = '1.6.1';
+      window.__DZ_VERSION = '1.6.2';
       app.animate();
     };
   </script>
