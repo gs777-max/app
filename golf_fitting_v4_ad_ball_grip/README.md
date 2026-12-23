@@ -590,3 +590,9 @@
 - 検証：node --check（2スクリプト）OK。jsdom 339 checks ALL PASS（Section AS 15チェック：canonical・og 6件・twitter 3件・og:image なし・全メタ head 内、10カード・実エラー0）。CDP 390px＋1280px（docW 390/1265、横スクロールなし、footer v4.0.80・旧版表示なし、共有メタを実DOMで両幅確認、3プリセットとも10カード／4ロック、隠しselect 13個すべて幅1px、実エラーは Google Fonts トンネル失敗のみ）。スクリーンショット目視確認済み（390px：マストヘッド・キッカーとも v4.0.80、右端切れなし）。実際の LINE／X 共有プレビュー表示は未実施。
 - renew_v1 同期（ユーザー指示 2026-12-10）：renew_v1/index.html を main/index.html（v4.0.80）とバイト単位で同一にした（`cmp` で確認）。リリースには main と renew_v1 の両方を含める。
 - 次回候補：仕様書マスターテーブルの Diamana RB「先中」表記（DB との不一致は残るが、仕様書の変更は親の判断待ち）。共有画像（og:image）の用意も候補。
+## v4.0.81 (2026-12-24) — ライト配色（color-scheme）を明示し自動ダーク化を防ぐ
+- 本アプリは生成り×深緑のライト配色で設計されているが、配色スキームの宣言がなかったため、自動ダーク化やダークなフォーム部品を使うブラウザでは背景・入力欄・スクロールバー等が意図せず反転し、設計した配色とコントラストが崩れる恐れがあった。`<meta name="color-scheme" content="light">` と CSS `:root { color-scheme: light; }` を追加し、ライト配色であることをブラウザへ明示した。
+- 見た目（通常のライト表示）・エンジン・ギア・スコア・診断結果に変更なし（3プリセットの第1位・スコア・最適ボールは不変：ハード96点 TOUR B X、平均94点 Pro V1、軽90点 TOUR B RXS）。
+- 検証：node --check（2スクリプト）OK。jsdom 346 checks ALL PASS（Section AT 7チェック：color-scheme meta・light値・head内配置・CSS宣言・theme-color不変、10カード・実エラー0）。CDP 390px＋1280px（docW 390/1265、横スクロールなし、footer v4.0.81・旧版表示なし、meta／computed color-scheme とも light を実DOMで両幅確認、3プリセットとも10カード／4ロック、隠しselect 13個すべて幅1px、実エラーは Google Fonts トンネル失敗のみ）。スクリーンショット目視確認済み（390px：マストヘッド・キッカーとも v4.0.81、右端切れなし）。実機の自動ダーク化ブラウザでの表示は未実施。
+- renew_v1 同期（ユーザー指示 2026-12-10）：renew_v1/index.html を main/index.html（v4.0.81）とバイト単位で同一にした（`cmp` で確認）。リリースには main と renew_v1 の両方を含める。
+- 次回候補：仕様書マスターテーブルの Diamana RB「先中」表記（DB との不一致は残るが、仕様書の変更は親の判断待ち）。共有画像（og:image）の用意も候補。
