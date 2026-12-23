@@ -3154,27 +3154,40 @@
       const cv = document.getElementById('face-dial');
       if (!cv) return;
       let dragging = false;
+      let dragPointerId = null;
       const angleFromEvent = (e) => {
         const r = cv.getBoundingClientRect();
         const dx = e.clientX - (r.left + r.width / 2);
         const dy = e.clientY - (r.top + r.height / 2);
         return Math.atan2(dx, -dy) * 180 / Math.PI;
       };
+      // 開始した指 (pointerId) だけを追う (2026-12-24)。従来は2本目の指の
+      // pointerdown/move で角度が飛び、どちらの指を離してもドラッグが
+      // 終わっていた。打点2D (2026-12-23) と同じ対策で、blur でも終了する
       cv.addEventListener('pointerdown', (e) => {
         if (e.button !== undefined && e.button !== 0) return;
+        if (dragging) return; // 2本目の指で角度を飛ばさない
         e.preventDefault();
         dragging = true;
+        dragPointerId = e.pointerId;
         try { cv.setPointerCapture(e.pointerId); } catch (_) {}
         cv.focus({ preventScroll: true });
         setFaceAngle(dialAngleToFace(angleFromEvent(e)), { light: true });
       });
       cv.addEventListener('pointermove', (e) => {
-        if (!dragging) return;
+        if (!dragging || e.pointerId !== dragPointerId) return;
         setFaceAngle(dialAngleToFace(angleFromEvent(e)), { light: true });
       });
-      const endDrag = () => { if (!dragging) return; dragging = false; commitRefresh(); };
+      const endDrag = (e) => {
+        if (!dragging) return;
+        if (e && e.pointerId !== undefined && e.pointerId !== dragPointerId) return;
+        dragging = false;
+        dragPointerId = null;
+        commitRefresh();
+      };
       cv.addEventListener('pointerup', endDrag);
       cv.addEventListener('pointercancel', endDrag);
+      window.addEventListener('blur', () => endDrag(null));
       cv.addEventListener('dblclick', () => setFaceAngle(0, {}));
       // Arrow keys on the dial and on the face / face-to-path inputs adjust
       // the face angle (Shift = +/-2 deg). stopPropagation keeps the global
@@ -4285,13 +4298,17 @@
       const delta = parseFloat(deltaStr);
       // Long-press repeat: face steps 0.5 deg per repeat, others repeat their own delta.
       const repeatDelta = key === 'faceAngle' ? Math.sign(delta) * 0.5 : delta;
-      let holdTimer = null, holdInterval = null, suppressClickUntil = 0;
+      let holdTimer = null, holdInterval = null, suppressClickUntil = 0, holdPointerId = null;
       const stopHold = () => {
         if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
         if (holdInterval) { clearInterval(holdInterval); holdInterval = null; }
       };
       btn.addEventListener('pointerdown', (e) => {
         if (e.button !== undefined && e.button !== 0) return;
+        // 長押し中は開始した指だけを追う (2026-12-24)。従来は2本目の指で
+        // タイマーが張り直され、1本目を離すと2本目が残っていても止まった
+        if (holdPointerId !== null) return;
+        holdPointerId = e.pointerId;
         suppressClickUntil = 0;
         stopHold();
         holdTimer = setTimeout(() => {
@@ -4302,12 +4319,17 @@
       // held フラグが click でしか戻らず、ボタン外で指を離すと click が
       // 来ないため、次の通常タップが1回消えていた。新しい pointerdown
       // で無効化は解除されるので、素早い再タップも効く)
-      const endHold = () => {
+      const endHold = (e) => {
+        if (e && e.pointerId !== undefined && holdPointerId !== null && e.pointerId !== holdPointerId) return;
+        holdPointerId = null;
         const wasRepeating = !!holdInterval;
         stopHold();
         if (wasRepeating) suppressClickUntil = Date.now() + 350;
       };
       ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => btn.addEventListener(ev, endHold));
+      // 着信・アプリ切替で pointercancel が来ないまま blur すると、長押し
+      // リピートが上限まで回り続けていた (2026-12-24)
+      window.addEventListener('blur', () => endHold(null));
       btn.addEventListener('contextmenu', (e) => e.preventDefault());
       btn.addEventListener('click', () => {
         stopHold();
@@ -4643,6 +4665,18 @@
       if (helpReturnFocus && typeof helpReturnFocus.focus === 'function') helpReturnFocus.focus();
       helpReturnFocus = null;
     }
+    // ガイド表示中は Tab のフォーカスをモーダル内に閉じ込める (2026-12-24。
+    // 従来は aria-modal でも Tab で背面のボタンへ抜け、見えない背面を
+    // 操作できていた)
+    helpModal.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const focusables = [...helpModal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+        .filter((el) => !el.disabled && el.offsetParent !== null);
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
     document.getElementById('btn-help-modal').addEventListener('click', openHelpModal);
     document.getElementById('btn-close-help').addEventListener('click', closeHelpModal);
     helpModal.addEventListener('click', (e) => { if (e.target === helpModal) closeHelpModal(); });
