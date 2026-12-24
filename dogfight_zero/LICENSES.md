@@ -1,8 +1,11 @@
-# 出典・ライセンス一覧 — dogfight zero 壱 v1.3.0
+# 出典・ライセンス一覧 — dogfight zero 壱 V1 v1.7.0／V2 v2.1.0
 
 ## 外部3Dアセット
 
-**不使用。** 戦闘機・ヘリ・スターファイター・空母・浮遊島・雲・惑星等の3Dモデル、テクスチャ、HDRIはすべて本プロジェクト内でプロシージャル生成（Three.jsジオメトリ／Canvasテクスチャ／カスタムシェーダー）しています。Poly Pizza／Sketchfab／Quaternius／Poly Haven 等の外部アセットは同梱していません。環境マップはプロシージャル生成した空グラデーション画像を PMREM で変換したもので、外部HDRIではありません。
+3Dモデル・HDRIは外部アセット不使用（プロシージャル生成）。テクスチャは以下のCC0素材を同梱しています。
+
+- Poly Haven「metal_plate」PBRテクスチャ（Diffuse／Normal GL／Roughness、1k版を512pxへ縮小・再圧縮して `textures/` に同梱、格納庫床に使用）。ライセンス：CC0 1.0（パブリックドメイン）。出典：https://polyhaven.com/a/metal_plate （API経由で取得、元ファイルmd5照合済み）
+- 環境マップはプロシージャル生成した空グラデーション画像を PMREM で変換したもので、外部HDRIではありません。
 
 ## BGM音源（同梱 `bgm/*.mp3`）
 
