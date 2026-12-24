@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>dogfight zero 壱 V2 — v2.1.0 ULTRA 3D EDITION</title>
+  <title>dogfight zero 壱 V2 — v2.1.1 ULTRA 3D EDITION</title>
   <link rel="icon" type="image/png" sizes="64x64" href="../favicon.png" />
   <link rel="manifest" href="../manifest.json" />
   <link rel="apple-touch-icon" href="../icon-180.png" />
@@ -818,7 +818,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
       <h1 class="title-main">dogfight zero <span class="title-ichi">壱</span></h1>
       <div class="title-sub">蒼穹戦線クロニクル — 次元亀裂ゼロ・ポイント</div>
       <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:6px;">
-        <div class="version-badge" style="margin-top:0;">V2 v2.1.0</div>
+        <div class="version-badge" style="margin-top:0;">V2 v2.1.1</div>
         <div id="title-currency-bar" class="currency-bar"></div>
       </div>
       <div id="title-slot-summary" class="title-slot-info">SLOT 1 | 日本 vs アメリカ | F-22A ラプター</div>
@@ -1023,7 +1023,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
     </div>
     <div id="trailer-caption">伝説の翼が、再び蒼穹へ。</div>
     <div class="letterbox">
-      <span>dogfight zero 壱 V2 — v2.1.0</span>
+      <span>dogfight zero 壱 V2 — v2.1.1</span>
       <span id="trailer-timer">00:00</span>
     </div>
   </div>
@@ -4571,39 +4571,75 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
         cloudSea.renderOrder = 1;
         this.scene.add(cloudSea);
         this.cloudSea = cloudSea;
-        // v1.6.2: 遠景稜線（ノイズ稜線＋頂点カラーの雪線＋大気遠近。円錐の山を置換）
-        this.ridges = [];
-        const makeRidge = (radius, hBase, hVar, seed, colLow, colHigh, colSnow) => {
-          const rnd = dzRand(seed);
-          const SEG = 180, pos = [], col = [], idx = [];
-          const cLow = new THREE.Color(colLow), cHigh = new THREE.Color(colHigh), cSnow = new THREE.Color(colSnow);
-          const peaks = [];
-          for (let i = 0; i <= SEG; i++) {
-            const a = (i / SEG) * Math.PI * 2;
+        // v1.7.1/v2.1.1: 遠景山脈を立体地形リングへ（裾野→尾根→裏斜面の断面プロファイル＋
+        // 支尾根・ガリーのノイズ変位＋高度/斜面/斑による頂点カラー＋雪線の崩し＋層ごとの大気遠近）。
+        // 旧版は縦リボン1枚の平らなシルエットで、フォグに潰れて単色の帯に見えていた。
+        // 地形は fog:false とし、大気遠近は頂点カラーへ焼き込む（層の遠近で混ぜ率を変える）。
+        this.ridges = []; this.ridgeMats = [];
+        const makeRidge = (radius, hBase, hVar, seed, pal, hazeMix) => {
+          const SEG = 360;
+          // 断面: [半径オフセット, 高さ係数]（内側の裾野→稜線→外側へ下る）
+          const prof = [[-330, 0], [-275, 0.07], [-220, 0.17], [-168, 0.29], [-122, 0.43],
+                        [-82, 0.58], [-46, 0.74], [-18, 0.89], [0, 1], [34, 0.86], [78, 0.66],
+                        [132, 0.45], [198, 0.26], [272, 0.11], [350, 0]];
+          const ROWS = prof.length;
+          const cLow = new THREE.Color(pal[0]), cMid = new THREE.Color(pal[1]);
+          const cHigh = new THREE.Color(pal[2]), cSnow = new THREE.Color(pal[3]);
+          const cHaze = new THREE.Color(0x9db8d4);
+          const peakAt = (a) => {
             const n = Math.sin(a * 3 + seed) * 0.42 + Math.sin(a * 7 + seed * 1.7) * 0.30
                     + Math.sin(a * 13 + seed * 0.6) * 0.18 + Math.sin(a * 29 + seed * 2.3) * 0.10;
-            peaks.push(hBase + Math.max(0, n + 0.55) * hVar);
-          }
+            return hBase + Math.max(0, n + 0.55) * hVar;
+          };
+          // 支尾根・ガリー用の決定論的ノイズ（角度×行）
+          const spur = (a, r) => 0.5 + 0.5 * Math.sin(a * 41 + seed * 3.1 + r * 1.37)
+                                        * Math.sin(a * 17 - seed + r * 0.71)
+                                  + 0.22 * Math.sin(a * 83 + r * 2.9 + seed);
+          const pos = [], col = [], idx = [];
           for (let i = 0; i <= SEG; i++) {
             const a = (i / SEG) * Math.PI * 2;
-            const x = Math.sin(a) * radius, z = Math.cos(a) * radius - 140;
-            const h = peaks[i];
-            pos.push(x, -78, z, x, -78 + h, z);
-            const t = Math.min(1, h / (hBase + hVar));
-            const cTop = cHigh.clone().lerp(cSnow, Math.max(0, t - 0.62) / 0.38);
-            col.push(cLow.r, cLow.g, cLow.b, cTop.r, cTop.g, cTop.b);
-            if (i < SEG) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+            const peak = peakAt(a);
+            for (let r = 0; r < ROWS; r++) {
+              const [dr, k] = prof[r];
+              const bell = Math.sin(Math.min(1, Math.max(0, k)) * Math.PI); // 中腹で最大
+              const sp = spur(a, r);
+              const kEff = Math.max(0, Math.min(1.06, k + (sp - 0.5) * 0.23 * bell));
+              const rr = radius + dr + (sp - 0.5) * 34 * bell;
+              const y = -86 + peak * kEff;
+              pos.push(Math.sin(a) * rr, y, Math.cos(a) * rr - 140);
+              // 頂点カラー: 高度グラデーション＋岩の斑＋崩した雪線＋大気遠近
+              const t = Math.max(0, Math.min(1, (y + 86) / (hBase + hVar)));
+              const c = t < 0.45 ? cLow.clone().lerp(cMid, t / 0.45)
+                                 : cMid.clone().lerp(cHigh, (t - 0.45) / 0.55);
+              const patch = 0.86 + sp * 0.26; // 支尾根は明るく、ガリーは沈む
+              c.multiplyScalar(patch);
+              const snowLine = 0.75 + (spur(a, r + 9) - 0.5) * 0.13;
+              if (t > snowLine) c.lerp(cSnow, Math.min(1, (t - snowLine) / 0.16) * 0.92);
+              c.lerp(cHaze, hazeMix * (1 - t * 0.55));
+              col.push(c.r, c.g, c.b);
+              if (i < SEG && r < ROWS - 1) {
+                const b = i * ROWS + r;
+                idx.push(b, b + ROWS, b + 1, b + 1, b + ROWS, b + ROWS + 1);
+              }
+            }
           }
           const geo = new THREE.BufferGeometry();
           geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
           geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
           geo.setIndex(idx);
-          const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: true, side: THREE.DoubleSide }));
-          this.scene.add(mesh); this.ridges.push(mesh);
+          geo.computeVertexNormals();
+          const mat = new THREE.MeshStandardMaterial({
+            vertexColors: true, roughness: 0.97, metalness: 0.0,
+            flatShading: true, fog: false, envMapIntensity: 0.10
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          this.scene.add(mesh); this.ridges.push(mesh); this.ridgeMats.push(mat);
           return mesh;
         };
-        makeRidge(1180, 60, 300, 7, 0x51779b, 0x8fb4d4, 0xf4f9ff);
-        makeRidge(940, 26, 190, 23, 0x2e5474, 0x5d87ab, 0xe8f2fc);
+        // 遠層は大気遠近を強く（淡く）、近層は濃く立体感を出す
+        makeRidge(1240, 64, 300, 7, [0x1a3044, 0x2c4c68, 0x4f7396, 0xdce9f5], 0.36);
+        makeRidge(980, 26, 192, 23, [0x0f242e, 0x1d3e46, 0x3a5f7a, 0xe0ecf7], 0.15);
+        this.tintAtmosphere([0.98, 0.68, 0.48], [0.12, 0.65, 0.74]);
 
         // 古代環状アーチ（ランドマークとして流れる）
         const archMat = new THREE.MeshStandardMaterial({ color: 0x54432f, roughness: 0.9, metalness: 0.1, flatShading: true, envMapIntensity: 0.5 });
@@ -4717,6 +4753,7 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
         this.skyUniforms.uHigh.value.set(...th.high);
         this.seaUniforms.uDeep.value.set(...th.seaDeep);
         this.seaUniforms.uBright.value.set(...th.seaBright);
+        this.tintAtmosphere(th.horizon, th.mid);
         if (this.cloudSeaUniforms) {
           this.cloudSeaUniforms.uHaze.value.set(...th.horizon);
           this.cloudSeaUniforms.uLit.value.set(Math.min(1, th.horizon[0] * 0.55 + 0.52), Math.min(1, th.horizon[1] * 0.5 + 0.55), Math.min(1, th.horizon[2] * 0.5 + 0.58));
@@ -4725,6 +4762,19 @@ this.radioFlags = {}; this.cloudFogTimer = 0; this.lockWarnTimer = 0;
         this.sceneIdx = mIdx % 8; this.sceneTimer = 0; this.sceneName = this.dzScenes()[this.sceneIdx].name;
       }
 
+      // 山脈の色調とフォグ色をシーン（夕焼け/夜/火山等）の空色へ追従させる
+      tintAtmosphere(horizon, mid) {
+        const tr = Math.min(1.08, 0.52 + horizon[0] * 0.48);
+        const tg = Math.min(1.02, 0.52 + horizon[1] * 0.45);
+        const tb = Math.min(1.02, 0.56 + horizon[2] * 0.44);
+        (this.ridgeMats || []).forEach(m => m.color.setRGB(tr, tg, tb));
+        if (this.scene && this.scene.fog) {
+          this.scene.fog.color.setRGB(
+            mid[0] * 0.55 + horizon[0] * 0.30,
+            mid[1] * 0.55 + horizon[1] * 0.30,
+            mid[2] * 0.55 + horizon[2] * 0.30);
+        }
+      }
       makeCircleTex(c1, c2) {
         const c = document.createElement('canvas'); c.width = 128; c.height = 128;
         const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 62);
@@ -7100,6 +7150,7 @@ setTimeout(() => this.showRadio(`${allyU.callsign} 2番機`, 'なんだ今の光
         this.skyUniforms.uHigh.value.set(...sc.high);
         this.seaUniforms.uDeep.value.set(...sc.seaDeep);
         this.seaUniforms.uBright.value.set(...sc.seaBright);
+        this.tintAtmosphere(sc.horizon, sc.mid);
         if (this.cloudSeaUniforms) {
           this.cloudSeaUniforms.uHaze.value.set(...sc.horizon);
           this.cloudSeaUniforms.uLit.value.set(Math.min(1, sc.horizon[0] * 0.55 + 0.52), Math.min(1, sc.horizon[1] * 0.5 + 0.55), Math.min(1, sc.horizon[2] * 0.5 + 0.58));
@@ -8600,7 +8651,7 @@ this.showGatePopup('バレルロール＆フレア！');
     window.onload = () => {
       const app = new DogfightZeroGame();
       window.__dogfightZero = app;
-      window.__DZ_VERSION = '2.1.0';
+      window.__DZ_VERSION = '2.1.1';
       app.animate();
     };
   </script>

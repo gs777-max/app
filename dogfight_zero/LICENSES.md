@@ -1,4 +1,4 @@
-# 出典・ライセンス一覧 — dogfight zero 壱 V1 v1.7.0／V2 v2.1.0
+# 出典・ライセンス一覧 — dogfight zero 壱 V1 v1.7.1／V2 v2.1.1
 
 ## 外部3Dアセット
 
