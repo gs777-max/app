@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>HYPERION APEX GP V4 — Babylon Edition</title>
+<meta name="theme-color" content="#020617" />
+<link rel="icon" href="../v3/assets/icons/icon-192.png" />
+<link href="../v3/assets/fonts/fonts.css" rel="stylesheet" />
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#020617;color:#f8fafc;font-family:'Inter','Yu Gothic UI','Hiragino Kaku Gothic ProN',sans-serif}
+#renderCanvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}
+.font-tech{font-family:'Orbitron','Inter',sans-serif}
+#topbar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:10px 14px;z-index:20;background:linear-gradient(180deg,rgba(2,6,23,.88),rgba(2,6,23,0));pointer-events:none}
+#topbar>*{pointer-events:auto}
+#logo{white-space:nowrap;font-size:clamp(15px,3.4vw,28px);font-weight:900;letter-spacing:.06em;text-shadow:0 0 24px rgba(34,211,238,.6)}
+#logo .v4{background:linear-gradient(90deg,#22d3ee,#e879f9,#facc15);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,.85);border:1px solid rgba(125,211,252,.4);font-size:13px;font-weight:700}
+#menu{position:fixed;left:12px;top:76px;z-index:20;display:flex;flex-direction:column;gap:8px;max-height:calc(100% - 170px);overflow-y:auto;padding-right:2px}
+.mbtn{min-width:148px;text-align:left;padding:11px 14px;border-radius:14px;border:1px solid rgba(148,163,184,.35);background:linear-gradient(155deg,rgba(15,23,42,.92),rgba(2,6,23,.94));color:#e2e8f0;font-size:14px;font-weight:800;cursor:pointer}
+.mbtn:hover,.mbtn.on{border-color:#22d3ee;box-shadow:0 0 18px rgba(34,211,238,.35)}
+.mbtn small{display:block;font-size:10px;color:#94a3b8;font-weight:600;margin-top:2px}
+#panel{position:fixed;right:12px;top:76px;width:min(430px,calc(100vw - 190px));max-height:calc(100% - 170px);overflow-y:auto;z-index:20;border-radius:18px;border:1px solid rgba(125,211,252,.35);background:linear-gradient(160deg,rgba(15,23,42,.94),rgba(2,6,23,.96));padding:16px;box-shadow:0 18px 44px rgba(0,0,0,.55)}
+#panel h2{margin:0 0 8px;font-size:19px}
+#panel h3{margin:14px 0 6px;font-size:14px;color:#7dd3fc}
+#panel p{font-size:12.5px;line-height:1.7;color:#cbd5e1;margin:6px 0}
+.card{border:1px solid rgba(148,163,184,.3);border-radius:14px;padding:11px 12px;margin:8px 0;background:rgba(30,41,59,.55)}
+.card b{font-size:14px}.card .sub{font-size:11.5px;color:#94a3b8;line-height:1.6}
+.btn{display:inline-block;padding:10px 16px;border-radius:12px;border:0;font-weight:900;font-size:13.5px;color:#fff;background:linear-gradient(135deg,#06b6d4,#2563eb);cursor:pointer;margin:4px 4px 4px 0;box-shadow:0 0 16px rgba(6,182,212,.35)}
+.btn.mag{background:linear-gradient(135deg,#d946ef,#2563eb)}.btn.gold{background:linear-gradient(135deg,#f59e0b,#ec4899)}
+.btn.ghost{background:rgba(30,41,59,.9);border:1px solid rgba(148,163,184,.45);box-shadow:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.stat{display:flex;align-items:center;gap:8px;font-size:12px;margin:4px 0}
+.stat .lb{width:64px;color:#94a3b8}.bar{flex:1;height:8px;border-radius:99px;background:#1e293b;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#e879f9)}
+.delta{color:#4ade80;font-weight:900}
+select,input[type=range]{accent-color:#22d3ee}
+select{background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:10px;padding:8px;font-weight:700}
+.swatch{width:34px;height:34px;border-radius:10px;border:2px solid rgba(255,255,255,.35);cursor:pointer}
+.swatch.on{border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.7)}
+#hud{position:fixed;inset:0;z-index:15;pointer-events:none;display:none}
+#hudPos{position:absolute;top:12px;left:12px;font-size:36px;font-weight:900;padding:4px 14px 2px;border-radius:14px;background:rgba(2,6,23,.55);border:1px solid rgba(125,211,252,.35);backdrop-filter:blur(4px)}
+#hudPos small{font-size:16px;color:#bae6fd}
+#hudLap{position:absolute;top:66px;left:12px;font-size:13.5px;font-weight:800;padding:3px 12px;border-radius:10px;background:rgba(2,6,23,.5);border:1px solid rgba(125,211,252,.25)}
+#hudSpeed{position:absolute;right:12px;bottom:92px;text-align:right;font-size:38px;font-weight:900;padding:2px 14px;border-radius:14px;background:rgba(2,6,23,.55);border:1px solid rgba(125,211,252,.35);backdrop-filter:blur(4px)}
+#hudSpeed small{font-size:14px;color:#bae6fd}
+#hudBoost{position:absolute;right:12px;bottom:76px;width:170px;height:12px;border-radius:99px;background:rgba(15,23,42,.8);border:1px solid rgba(125,211,252,.5);overflow:hidden}
+#hudBoost i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#ec4899)}
+#hudInfo{position:absolute;top:12px;right:12px;text-align:right;font-size:12.5px;font-weight:800;line-height:1.65;padding:6px 12px;border-radius:14px;background:rgba(2,6,23,.55);border:1px solid rgba(125,211,252,.35);backdrop-filter:blur(4px)}
+#countdown{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:110px;font-weight:900;text-shadow:0 0 44px rgba(34,211,238,.8)}
+#radio{position:fixed;left:14px;bottom:14px;z-index:18;display:none;align-items:center;gap:10px;max-width:min(520px,86vw);padding:9px 14px 9px 9px;border-radius:16px;background:rgba(2,6,23,.88);border:1px solid rgba(232,121,249,.55)}
+#radio img{width:54px;height:54px;border-radius:12px;object-fit:cover;object-position:center 14%}
+#radio .who{font-size:11px;color:#f0abfc;font-weight:900}#radio .txt{font-size:14px;font-weight:700;line-height:1.5}
+#toast{position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:30;padding:12px 22px;border-radius:16px;background:rgba(2,6,23,.92);border:1px solid #22d3ee;font-weight:900;font-size:17px;display:none;text-align:center;box-shadow:0 0 30px rgba(34,211,238,.45)}
+#touch{position:fixed;inset:auto 0 0 0;z-index:16;display:none;justify-content:space-between;padding:0 14px 16px;pointer-events:none}
+#touch .grp{display:flex;gap:10px;pointer-events:auto}
+.tbtn{width:68px;height:68px;border-radius:50%;border:1px solid rgba(125,211,252,.6);background:rgba(15,23,42,.72);color:#fff;font-size:22px;font-weight:900;touch-action:none;user-select:none}
+.tbtn:active{background:rgba(8,145,178,.85)}
+#modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,.72);padding:16px}
+#modalBox{width:min(620px,96vw);max-height:92vh;overflow-y:auto;border-radius:20px;border:1px solid rgba(125,211,252,.45);background:linear-gradient(160deg,#0f172a,#020617);padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.7)}
+#modalBox h2{margin:0 0 10px;font-size:22px}
+.brief{display:flex;gap:14px;align-items:flex-start;margin:12px 0}
+.brief img{width:118px;height:118px;border-radius:16px;object-fit:cover;object-position:center 12%;border:1px solid rgba(232,121,249,.5)}
+.brief .who{color:#f0abfc;font-weight:900;font-size:12px}.brief .txt{font-size:16px;line-height:1.75;font-weight:700}
+.rank{font-size:74px;font-weight:900;line-height:1;background:linear-gradient(90deg,#facc15,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;border-bottom:1px solid rgba(148,163,184,.25);text-align:left}
+#loading{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:#020617;font-weight:900}
+.spin{width:52px;height:52px;border-radius:50%;border:5px solid #1e293b;border-top-color:#22d3ee;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#garageBar{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:19;display:flex;gap:8px;align-items:center}
+@media(max-width:700px){
+ #enginePill{display:none}.pill{padding:5px 9px;font-size:12px}
+ #menu{top:auto;bottom:64px;left:8px;flex-direction:row;max-width:calc(100vw - 16px);overflow-x:auto;overflow-y:hidden;padding-bottom:4px}
+ .mbtn{min-width:104px;padding:9px 10px;font-size:12.5px}.mbtn small{display:none}
+ #panel{top:64px;right:8px;left:8px;width:auto;max-height:39vh;padding:13px}
+ #hudPos{font-size:29px;top:10px;left:10px}#hudLap{top:58px;left:10px;font-size:12px}#hudInfo{top:10px;right:10px;font-size:11px;line-height:1.55;padding:5px 9px}#hudSpeed{font-size:30px;bottom:148px;right:10px}#hudBoost{bottom:132px;right:10px;width:132px}
+ #radio{bottom:150px}.brief img{width:84px;height:84px}
+ #garageBar{bottom:128px}
+}
+</style>
+</head>
+<body>
+<canvas id="renderCanvas"></canvas>
+<div id="loading"><div class="spin"></div><div id="loadTxt">V4 起動中… Babylon.js / Havok 初期化</div></div>
+<div id="topbar">
+  <div id="logo" class="font-tech">HYPERION APEX GP <span class="v4">V4</span></div>
+  <span class="pill" id="coinPill">🪙 0</span>
+  <span class="pill" id="ticketPill">🎫 0</span>
+  <span class="pill" id="enginePill">…</span>
+  <span style="flex:1"></span>
+  <a class="pill" href="../" style="color:#7dd3fc;text-decoration:none">← バージョン選択</a>
+</div>
+<nav id="menu"></nav>
+<aside id="panel"></aside>
+<div id="garageBar">
+  <button class="btn ghost" id="carPrev">◀ 車</button>
+  <button class="btn gold" id="quickRace">🏁 レース開始</button>
+  <button class="btn ghost" id="carNext">車 ▶</button>
+</div>
+<div id="hud">
+  <div id="hudPos">4<small> / 8</small></div>
+  <div id="hudLap">LAP 1/2</div>
+  <div id="hudInfo"></div>
+  <div id="hudSpeed">0<small> km/h</small></div>
+  <div id="hudBoost"><i style="width:50%"></i></div>
+  <div id="countdown"></div>
+</div>
+<div id="radio"><img id="radioImg" alt="" /><div><div class="who" id="radioWho"></div><div class="txt" id="radioTxt"></div></div></div>
+<div id="toast"></div>
+<div id="touch">
+  <div class="grp"><button class="tbtn" data-k="left">◀</button><button class="tbtn" data-k="right">▶</button></div>
+  <div class="grp"><button class="tbtn" data-k="brake">▼</button><button class="tbtn" data-k="boost">🔥</button><button class="tbtn" data-k="gas">▲</button></div>
+</div>
+<div id="modal"><div id="modalBox"></div></div>
+<script src="main.js"></script>
+</body>
+</html>
