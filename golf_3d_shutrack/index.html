@@ -413,6 +413,7 @@
           <option value="19.420,-99.230,2350">Mexico City (標高2350m・飛距離増)</option>
           <option value="gps">現在地 (GPS取得)</option>
           <option value="saved" hidden>保存時の気象（履歴）</option>
+          <option value="manual" hidden>手動調整 (風)</option>
         </select>
       </div>
       <div class="hidden lg:flex items-center gap-2 bg-[#202227] border border-[#32353d] rounded px-2.5 py-0.5 font-num">
@@ -524,6 +525,7 @@
             <option value="19.420,-99.230,2350">Mexico City (標高2350m・飛距離増)</option>
             <option value="gps">現在地 (GPS取得)</option>
           <option value="saved" hidden>保存時の気象（履歴）</option>
+          <option value="manual" hidden>手動調整 (風)</option>
           </select>
           <p class="input-hint">コースを選ぶと気温・気圧・風をリアルタイム取得して飛距離に反映します。</p>
         </div>
@@ -2731,7 +2733,12 @@
       document.getElementById('btn-theme-day').setAttribute('aria-pressed', String(isDay));
       document.getElementById('btn-theme-night').setAttribute('aria-pressed', String(!isDay));
       const themeMobileBtn = document.getElementById('btn-theme-toggle-mobile');
-      if (themeMobileBtn) themeMobileBtn.textContent = isDay ? '☀️ 昼' : '🌙 夜';
+      if (themeMobileBtn) {
+        themeMobileBtn.textContent = isDay ? '☀️ 昼' : '🌙 夜';
+        // 現在のテーマを読み上げにも伝える (2026-12-26。従来は
+        // aria-label が「昼夜切替」固定で、昼か夜か分からなかった)
+        themeMobileBtn.setAttribute('aria-label', `昼夜切替（現在：${isDay ? '昼' : '夜'}）`);
+      }
     }
 
     build3DRangeEnvironment();
@@ -2895,8 +2902,19 @@
     // ない応答 (成功・失敗・GPSコールバック) は一切反映しない。
     let weatherRequestSeq = 0;
 
+    // 風を手動で変えたら表示を「手動調整」にし、取得中の気象応答を無効化
+    // する (2026-12-26)。従来はコース名のまま手動の風が表示され、コピー
+    // 結果にもコースの風のように入っていた。取得中に風を変えると、後から
+    // 届いた応答が手動値を上書きしていた。気温・気圧は直前の値のまま
+    // なので、取得失敗表示 (weatherFailed) は消さない
+    function markManualWind() {
+      weatherRequestSeq++;
+      state.weatherLoading = false;
+      setWeatherSelectValue('manual');
+    }
+
     async function syncOpenMeteoWeather(val) {
-      if (val === 'saved') return; // 履歴復元時の表示専用 (2026-12-25)
+      if (val === 'saved' || val === 'manual') return; // 表示専用 (2026-12-25/26)
       const req = ++weatherRequestSeq;
       if (val === 'std') {
         // 既定条件は初期 state と同一（20.0°C・25m・ρ1.204）。ラベル・初期表示と一致させ、
@@ -3736,6 +3754,9 @@
       if (!lastDeletedShot) return;
       const { item, index } = lastDeletedShot;
       state.shotHistory.splice(Math.min(index, state.shotHistory.length), 0, item);
+      // 上限100件を守る (2026-12-26。削除後に記録して上限まで埋まった
+      // 状態で undo すると101件になり、保存側の slice と表示が食い違った)
+      state.shotHistory = state.shotHistory.slice(0, SHOT_HISTORY_MAX_ITEMS);
       hideHistoryUndo();
       saveShotHistory();
       renderShotHistorySidebar();
@@ -3788,7 +3809,8 @@
       state.shotHistory.forEach((item, idx) => {
         const s = item.shot;
         const isBest = idx === bestIdx;
-        const sideLabel = s.carrySideYards < 0 ? `${Math.abs(s.carrySideYards).toFixed(1)}左` : `${s.carrySideYards.toFixed(1)}右`;
+        const sideLabel = s.carrySideYards < -0.05 ? `${Math.abs(s.carrySideYards).toFixed(1)}左`
+          : s.carrySideYards > 0.05 ? `${s.carrySideYards.toFixed(1)}右` : '0.0直進';
         const row = document.createElement('div');
         row.className = 'px-3 py-2.5 hover:bg-[#252830] focus:bg-[#252830] focus:outline-none focus:ring-1 focus:ring-inset focus:ring-[#f26522] flex items-center justify-between cursor-pointer transition';
         // 履歴行はクリックだけでなく Tab + Enter/Space でも復元できるように
@@ -4281,6 +4303,7 @@
       const key = idx === 0 ? 'windSpeedMs' : 'windDirDeg';
       document.getElementById(id).addEventListener('input', (e) => {
         state[key] = parseFloat(e.target.value);
+        markManualWind();
         updateWeatherBadges();
         scheduleLightRefresh();
       });
@@ -4294,6 +4317,7 @@
       const v = parseFloat(e.target.value);
       if (!isNaN(v)) {
         state.windSpeedMs = Math.max(0, Math.min(20, +v.toFixed(1)));
+        markManualWind();
         updateWeatherBadges();
         recalculateAndRefreshUI(true);
       } else {
@@ -4306,6 +4330,7 @@
         v = Math.max(0, Math.min(360, Math.round(v)));
         if (v >= 360) v = 0; // 360° は 0°（追い風）と同じ向き
         state.windDirDeg = v;
+        markManualWind();
         updateWeatherBadges();
         recalculateAndRefreshUI(true);
       } else {
@@ -4417,6 +4442,10 @@
       });
       saveShotCounter(nextNum + 1);
       state.shotHistory = state.shotHistory.slice(0, SHOT_HISTORY_MAX_ITEMS);
+      // 削除undoの復元位置を新しい記録の分だけずらす (2026-12-26。
+      // 従来は削除後に記録すると、undo したショットが元の位置より
+      // 1つ下に戻っていた)
+      if (lastDeletedShot) lastDeletedShot.index++;
       saveShotHistory();
       renderShotHistorySidebar();
       update3DTrajectoryInRange(shot, true);
