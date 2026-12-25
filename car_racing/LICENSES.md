@@ -1,4 +1,4 @@
-# LICENSES / 素材・ツール出典 — HYPERION APEX GP car_racing V3
+# LICENSES / 素材・ツール出典 — HYPERION APEX GP car_racing V3 / V4
 
 ## 自作素材（オリジナル）
 
@@ -51,3 +51,10 @@
   素のthree.js構成とは互換性がないため不採用）。
 - Kenney Car Kit / Racing Kit、Khronos glTF Sample Assets、ambientCG:
   候補として検討。商用化前提で意匠の独自性を優先し、素材は採用していません。
+
+## V4追加分
+
+- Babylon.js (@babylonjs/core, @babylonjs/loaders): Apache License 2.0
+- Havok Physics for Web (@babylonjs/havok): MIT License（配布パッケージ同梱LICENSE）
+- V4は車体GLB・キャラ画像・VOICEVOXボイス・HDRIを `v3/assets/` から相対参照で再利用（複製なし）。
+  上記V3のクレジットがそのまま適用されます。詳細は `v4/LICENSES.md`。
