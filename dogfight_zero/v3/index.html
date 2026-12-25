@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>dogfight zero 壱 V3 — v3.0.0 | 3D空中戦</title>
-<meta name="description" content="dogfight zero 壱 V3 商用レベル最大3D高品質版">
+<title>dogfight zero 壱 V3 — v3.1.0 | 3D空中戦</title>
+<meta name="description" content="dogfight zero 壱 V3 最大3D高品質版 v3.1.0">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="manifest" href="../manifest.json">
@@ -11,52 +11,95 @@
 </head><body>
 <canvas id="gl"></canvas>
 <div id="vignette"></div>
+<div id="damage-flash"></div>
 <header id="hud" class="hidden">
-  <div class="hud-left"><div id="hud-hp-label">HULL</div><div class="bar"><i id="hud-hp"></i></div>
-  <div id="hud-diff">NORMAL ×1.1</div></div>
-  <div class="hud-center"><div id="hud-mission">第1章「境界線の邂逅」</div><div id="hud-score">SCORE 0</div></div>
-  <div class="hud-right"><button id="btn-pause" aria-label="一時停止">II</button></div>
+  <div class="hud-box hud-left">
+    <div class="hud-row"><span>HULL</span><b id="hud-hp-num">100</b></div>
+    <div class="bar"><i id="hud-hp"></i></div>
+    <div class="hud-row small"><span id="hud-wing">編隊 1</span><span id="hud-diff">NORMAL ×1.1</span></div>
+    <div class="bar thin"><i id="hud-energy"></i></div>
+  </div>
+  <div class="hud-box hud-center">
+    <div id="hud-mission">第1章「境界線の邂逅」</div>
+    <div id="hud-score">SCORE 0</div>
+    <div id="hud-chain" class="hidden">CHAIN ×2</div>
+  </div>
+  <div class="hud-right">
+    <button id="btn-camera" aria-label="視点切替">TPS</button>
+    <button id="btn-pause" aria-label="一時停止">II</button>
+  </div>
 </header>
-<div id="boss-hud" class="hidden"><div id="boss-name">BOSS</div><div class="bar boss"><i id="boss-hp"></i></div><div id="boss-dist">DIST 175m</div></div>
+<div id="boss-hud" class="hidden">
+  <div id="boss-name">BOSS</div>
+  <div class="bar boss"><i id="boss-hp"></i></div>
+  <div class="boss-meta"><span id="boss-dist">DIST 175m</span><span id="boss-phase"></span></div>
+</div>
 <div id="radio" class="hidden"><b id="radio-who">AWACS</b><span id="radio-text"></span></div>
 <div id="banner" class="hidden"></div>
+<div id="warn" class="hidden">⚠ 接近弾</div>
 <div id="skills" class="hidden">
-  <button data-skill="0">回避ブースト</button><button data-skill="1">QAAM斉射</button>
-  <button data-skill="2">かめはめ波</button><button data-skill="3">元気玉</button>
+  <button data-skill="0"><b>回避ブースト</b><small>無敵ダッシュ</small><i></i></button>
+  <button data-skill="1"><b>QAAM斉射</b><small>追尾炎弾×12</small><i></i></button>
+  <button data-skill="2"><b>蒼天ビーム</b><small>極太直進</small><i></i></button>
+  <button data-skill="3"><b>元気玉</b><small>全画面殲滅</small><i></i></button>
 </div>
 <section id="title">
-  <div class="title-inner">
+  <div class="title-scroll">
     <div class="kicker">3D AERIAL COMBAT — MAX QUALITY</div>
     <h1>DOGFIGHT ZERO <span>壱</span></h1>
-    <div class="v3badge">V3 v3.0.0</div>
-    <p class="lead">夕焼けの雲海、伝説の怪物、そして空の決着。<br>Blender製GLBモデル × HDRI × ブルームの最大3D高品質版。</p>
-    <div class="crafts" id="crafts"></div>
-    <div class="diffs" id="diffs"></div>
+    <div class="v3badge">V3 v3.1.0 — 2000倍レベルアップ版</div>
+    <p class="lead">夕焼けの雲海、立体山脈、伝説の怪物たち。<br>全5章・24機体・5大ボス。敵と赤い敵弾は常に見える戦闘設計。</p>
+    <div class="panel-card">
+      <div class="card-head"><h2>🛩 ハンガー</h2><span id="cr-display"></span></div>
+      <div id="craft-name"></div>
+      <div id="craft-desc"></div>
+      <div id="craft-stats"></div>
+      <div class="crafts" id="crafts"></div>
+    </div>
+    <div class="panel-card">
+      <div class="card-head"><h2>🎯 作戦</h2></div>
+      <div class="chips" id="modes"></div>
+      <div class="chips" id="chapters"></div>
+      <div class="chips" id="diffs"></div>
+      <div class="chips" id="quality"></div>
+    </div>
     <button id="btn-sortie" class="primary">出撃 ▶</button>
     <div class="row">
       <button id="btn-gacha">🎰 ガチャ</button>
-      <button id="btn-trailer">予告編ムービー</button>
-      <button id="btn-bgm">BGM: 自然音源</button>
+      <button id="btn-collection">📖 図鑑・実績</button>
+      <button id="btn-trailer">🎬 予告編</button>
+      <button id="btn-bgm">🎵 BGM: 自然音源</button>
+      <button id="btn-voice">📻 ナビ音声: ON</button>
     </div>
     <a id="back" href="../">V3 ｜ 系統選択へ戻る</a>
-    <p class="note">タッチ／マウスで移動、自動射撃。敵弾は赤く太く、敵・ボスは輪郭表示で常に見えます。</p>
+    <p class="note">タッチ／マウスで移動、自動射撃。必殺技は下のボタン。敵弾は赤く太く最前面、敵・ボスは小さな照準枠で常に見えます。</p>
   </div>
 </section>
-<section id="gacha" class="hidden"><div class="panel">
+<section id="gacha" class="hidden"><div class="panel wide">
   <h2>🎰 蒼穹ガチャ</h2>
-  <p id="gacha-info">提供割合 LR 0.7% / UR 2.3% / SSR 7% / SR 30% / R 60%（個別表示）<br>
-  天井50連でUR/LR確定・10連SSR以上確定。無料通貨CRのみ、課金なし、コンプガチャなし。</p>
+  <div class="chips" id="gacha-banners"></div>
+  <p id="gacha-info"></p>
   <div id="gacha-cr"></div>
   <div class="reels"><div class="reel" id="reel0">✈</div><div class="reel" id="reel1">🐉</div><div class="reel" id="reel2">★</div></div>
   <div id="gacha-result">装備すると何が上がるか、結果に差分表示します。</div>
-  <div class="row"><button id="btn-pull1" class="primary">1回引く 800CR</button><button id="btn-pull10">10連 7200CR</button><button id="btn-gacha-close">閉じる</button></div>
+  <div class="row"><button id="btn-pull1" class="primary">1回引く</button><button id="btn-pull10">10連</button><button id="btn-gacha-close">閉じる</button></div>
 </div></section>
-<section id="result" class="hidden"><div class="panel">
-  <h2 id="result-title">MISSION CLEAR</h2><p id="result-text"></p>
+<section id="collection" class="hidden"><div class="panel wide">
+  <h2>📖 図鑑・ミッション・実績</h2>
+  <div id="collection-body"></div>
+  <div class="row"><button id="btn-collection-close" class="primary">閉じる</button></div>
+</div></section>
+<section id="pause" class="hidden"><div class="panel">
+  <h2>一時停止</h2><p id="pause-info"></p>
+  <div class="row"><button id="btn-resume" class="primary">再開</button><button id="btn-quit">タイトルへ</button></div>
+</div></section>
+<section id="result" class="hidden"><div class="panel wide">
+  <h2 id="result-title">MISSION CLEAR</h2>
+  <div id="result-text"></div>
   <div class="row"><button id="btn-again" class="primary">もう一度出撃</button><button id="btn-home">タイトルへ</button></div>
 </div></section>
 <video id="movie" class="hidden" playsinline></video>
 <button id="movie-skip" class="hidden">タップでスキップ ≫</button>
-<div id="loading">LOADING…</div>
+<div id="loading"><div>DOGFIGHT ZERO 壱 V3</div><small>LOADING…</small></div>
 <script type="module" src="js/main.js"></script>
 </body></html>
