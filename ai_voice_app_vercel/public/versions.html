@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="AIボイス バージョン選択 — v0通常版からv5最新版まで選べます。">
+<meta name="theme-color" content="#141311">
+<link rel="apple-touch-icon" href="./assets/icon-180.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141311'/%3E%3Ccircle cx='32' cy='32' r='13' fill='none' stroke='%23c9a86a' stroke-width='4'/%3E%3C/svg%3E">
+<title>バージョン選択 — AIボイス (v5.0.0)</title>
+<style>
+  :root{ --bg:#141311; --panel:#1e1c19; --cream:#f3ead9; --muted:#b8ab93; --gold:#c9a86a; --line:#3a352c; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:radial-gradient(ellipse 90% 60% at 50% 0%,#2b2620,#141311 70%); color:var(--cream);
+    font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; min-height:100dvh; }
+  main{ max-width:760px; margin:0 auto; padding:28px 18px 44px; }
+  h1{ font-size:1.5rem; margin:0 0 6px; letter-spacing:.03em; }
+  .sub{ color:var(--muted); margin:0 0 22px; line-height:1.7; }
+  .card{ background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:22px; }
+  label{ display:block; font-weight:700; margin:0 0 8px; }
+  input[type="password"]{ width:100%; min-height:48px; border-radius:12px; border:1px solid var(--line);
+    background:#141311; color:var(--cream); font-size:1rem; padding:12px 14px; }
+  .age-check{ display:flex; gap:10px; align-items:center; min-height:48px; font-weight:700; cursor:pointer; margin-top:8px; }
+  .age-check input{ width:22px; height:22px; accent-color:var(--gold); flex:none; }
+  button.big{ width:100%; min-height:50px; border:0; border-radius:999px; background:var(--gold); color:#171512;
+    font-size:1rem; font-weight:800; cursor:pointer; margin-top:14px; }
+  button.big:disabled{ opacity:.38; cursor:not-allowed; }
+  .err{ color:#ffb4b4; min-height:1.4em; margin:10px 0 0; }
+  .grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-top:6px; }
+  a.ver{ display:block; text-decoration:none; color:var(--cream); background:var(--panel);
+    border:1px solid var(--line); border-radius:16px; padding:18px; min-height:112px; }
+  a.ver:hover,a.ver:focus-visible{ border-color:var(--gold); outline:none; }
+  a.ver .tag{ color:var(--gold); font-weight:800; letter-spacing:.08em; font-size:.82rem; }
+  a.ver .name{ font-size:1.12rem; font-weight:800; margin:5px 0 6px; }
+  a.ver .desc{ color:var(--muted); font-size:.88rem; line-height:1.65; }
+  a.ver.latest{ border-color:var(--gold); background:linear-gradient(160deg,#2a2416,#1e1c19 62%); }
+  a.ver.last{ box-shadow:0 0 0 2px var(--gold) inset; }
+  .last-badge{ display:none; color:#171512; background:var(--gold); border-radius:999px;
+    font-size:.72rem; font-weight:800; padding:3px 8px; margin-left:8px; vertical-align:2px; }
+  a.ver.last .last-badge{ display:inline-block; }
+  h2{ font-size:1rem; margin:28px 0 10px; letter-spacing:.06em; }
+  .others{ display:flex; flex-wrap:wrap; gap:8px; }
+  .others a,.others span{ color:var(--muted); border:1px solid var(--line); border-radius:999px;
+    padding:10px 14px; min-height:44px; display:inline-flex; align-items:center; text-decoration:none; font-size:.9rem; }
+  .others a:hover{ color:var(--gold); border-color:var(--gold); }
+  .fine{ color:var(--muted); font-size:.84rem; line-height:1.8; margin-top:26px; }
+  [hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AIボイス バージョン選択</h1>
+  <p class="sub">パスワードを入力すると、v0通常版からv5最新版まで選べます。既存の各版はそのまま使えます。</p>
+
+  <section class="card" id="loginCard" aria-label="ログイン">
+    <form id="loginForm">
+      <label for="password">パスワード</label>
+      <input type="password" id="password" autocomplete="current-password" required>
+      <label class="age-check"><input type="checkbox" id="ageCheck"> 18歳以上です（v5最新版は大人の会話を含みます）</label>
+      <button class="big" id="btnLogin" type="submit" disabled>確認して選ぶ</button>
+      <p class="err" id="loginErr" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="selector" hidden aria-label="バージョンを選ぶ">
+    <div class="grid">
+      <a class="ver" data-ver="v0" href="./index.html">
+        <span class="tag">v0</span><span class="last-badge">前回</span>
+        <div class="name">通常版</div>
+        <div class="desc">18人のキャラクターとライブ会話</div>
+      </a>
+      <a class="ver" data-ver="v1" href="https://muse.ai/s/patan8-12gan-qing-boisu-fxr6xcxmxdxq4xlxbxp/yZAqgKV4NhxX9dJYUSJX1mTix101J2GV_OQZSSqd3Ow" target="_blank" rel="noopener">
+        <span class="tag">v1</span><span class="last-badge">前回</span>
+        <div class="name">ベータ版</div>
+        <div class="desc">12感情ボイスの試聴ページ（事前録音・ライブ会話ではありません）</div>
+      </a>
+      <a class="ver" data-ver="v2" href="./metan.html">
+        <span class="tag">v2</span><span class="last-badge">前回</span>
+        <div class="name">めたんと会話</div>
+        <div class="desc">めたんとライブ会話（旧API）</div>
+      </a>
+      <a class="ver" data-ver="v3" href="./sakura.html">
+        <span class="tag">v3</span><span class="last-badge">前回</span>
+        <div class="name">サクラと会話</div>
+        <div class="desc">サクラ＋21キャラ＋ミオとライブ会話（旧API）</div>
+      </a>
+      <a class="ver" data-ver="v4" href="./sakura-next.html?api=duplex">
+        <span class="tag">v4</span><span class="last-badge">前回</span>
+        <div class="name">Live Duplex 1で会話</div>
+        <div class="desc">サクラ系全キャラ・聞きながら同時に話せる全二重</div>
+      </a>
+      <a class="ver" data-ver="v4m" href="./metan-next.html?api=duplex">
+        <span class="tag">v4</span><span class="last-badge">前回</span>
+        <div class="name">Live Duplex 1・めたん</div>
+        <div class="desc">めたんと全二重でライブ会話</div>
+      </a>
+      <a class="ver latest" data-ver="v5" href="./v5.html">
+        <span class="tag">v5</span><span class="last-badge">前回</span>
+        <div class="name">最新版</div>
+        <div class="desc">没入型・顔と体の動きを最高品質化。色っぽさ段階設定つき（18歳以上）</div>
+      </a>
+    </div>
+
+    <h2>その他／関連</h2>
+    <div class="others">
+      <a href="./sakura-next.html">Live 1 GAで会話（サクラ）</a>
+      <a href="./metan-next.html">Live 1 GAで会話（めたん）</a>
+      <span>トーキングアバター試作（内部用）</span>
+      <span>実機チェック60秒（内部用）</span>
+    </div>
+    <p class="fine">AIボイス v5.0.0 — 既存の各版（v0〜v4）は変更していません。この画面から各版へ移動します。</p>
+  </section>
+</main>
+<script>
+(function(){
+  "use strict";
+  var loginCard = document.getElementById('loginCard');
+  var selector = document.getElementById('selector');
+  var form = document.getElementById('loginForm');
+  var password = document.getElementById('password');
+  var ageCheck = document.getElementById('ageCheck');
+  var btn = document.getElementById('btnLogin');
+  var err = document.getElementById('loginErr');
+  var ageConfirmed = false;
+  try{ ageConfirmed = localStorage.getItem('v5AgeConfirmed') === '1'; }catch(e){}
+  if(ageConfirmed) ageCheck.checked = true;
+
+  function syncBtn(){
+    btn.disabled = !(ageCheck.checked && password.value.length > 0);
+  }
+  ageCheck.addEventListener('change', syncBtn);
+  password.addEventListener('input', syncBtn);
+
+  function markLast(){
+    var last = null;
+    try{ last = localStorage.getItem('aiVoiceLastVersion'); }catch(e){}
+    document.querySelectorAll('a.ver').forEach(function(a){
+      a.classList.toggle('last', a.getAttribute('data-ver') === last);
+      a.addEventListener('click', function(){
+        try{ localStorage.setItem('aiVoiceLastVersion', a.getAttribute('data-ver')); }catch(e){}
+      });
+    });
+  }
+  function showSelector(){
+    loginCard.hidden = true;
+    selector.hidden = false;
+    markLast();
+  }
+  function confirmAge(){
+    try{ localStorage.setItem('v5AgeConfirmed', '1'); }catch(e){}
+  }
+
+  // 既にログイン済みで年齢確認も済んでいれば、そのまま選択画面を出す
+  fetch('/api/login', { method:'GET', credentials:'same-origin' })
+    .then(function(r){ return r.json().catch(function(){ return {}; }); })
+    .then(function(d){ if(d && d.authenticated && ageConfirmed) showSelector(); })
+    .catch(function(){});
+
+  form.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    if(!ageCheck.checked){ err.textContent = '18歳以上であることを確認してください。'; return; }
+    btn.disabled = true;
+    err.textContent = '';
+    fetch('/api/login', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      credentials:'same-origin',
+      body: JSON.stringify({ password: password.value })
+    }).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(d){ return { ok:r.ok, d:d }; });
+    }).then(function(x){
+      if(x.ok && x.d && x.d.success){
+        confirmAge();
+        password.value = '';
+        showSelector();
+      }else{
+        err.textContent = (x.d && x.d.error) || 'ログインできませんでした。';
+        syncBtn();
+      }
+    }).catch(function(){
+      err.textContent = '通信エラーです。もう一度お試しください。';
+      syncBtn();
+    });
+  });
+})();
+</script>
+</body>
+</html>
