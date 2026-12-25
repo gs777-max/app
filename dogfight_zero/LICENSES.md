@@ -1,8 +1,8 @@
-# 出典・ライセンス一覧 — dogfight zero 壱 V1 v1.7.2／V2 v2.1.2／V3 v3.0.0
+# 出典・ライセンス一覧 — dogfight zero 壱 V1 v1.7.2／V2 v2.1.2／V3 v3.2.0
 
 ## 外部3Dアセット
 
-V1/V2の3Dモデルはプロシージャル生成。V3のGLBモデル（fighter/dragon/kaiju）はBlenderで自作生成したものです。以下のCC0素材を同梱しています。
+V1/V2の3Dモデルはプロシージャル生成。V3のGLBモデル（fighter/dragon/kaiju）はBlenderで自作生成したものです。V3 v3.2.0の機体外板テクスチャ（パネルライン・リベット・ウェザリング）はCanvasで自作生成したもので、外部素材ではありません。以下のCC0素材を同梱しています。
 
 - Poly Haven「qwantani_sunset_puresky」HDRI 1k HDR（`v3/assets/hdri/`、V3の空・環境光に使用）。ライセンス：CC0 1.0。出典：https://polyhaven.com/a/qwantani_sunset_puresky （公式API経由で取得、md5 fe79b1b213166a70871eaddf7fce8c4e 照合済み）
 - Three.js 0.187.0（`v3/vendor/three/`、MIT License、LICENSE同梱）。出典：npm公式パッケージ three@0.187.0（https://www.npmjs.com/package/three ）
