@@ -1,8 +1,8 @@
-// Offline support (v2.1.11, 2026-12-23): network-first HTML so updates
+// Offline support (v2.1.12, 2026-12-26): network-first HTML so updates
 // always win online; cache-first static assets; stale-while-revalidate
 // for CDN/fonts. Old caches with this game's prefix are deleted on
 // activate. Range requests (audio streaming) bypass the cache.
-const CACHE = 'vb-legends-v2.1.11';
+const CACHE = 'vb-legends-v2.1.12';
 const PREFIX = 'vb-legends-';
 const PRECACHE = ['./', './index.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png',

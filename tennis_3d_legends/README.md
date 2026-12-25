@@ -3,7 +3,7 @@
 ワンハンド操作の3Dテニスゲーム（単一HTML、ビルド不要）。`index.html` をブラウザで開くだけで遊べます。
 Three.js（esm.sh importmap）／Tailwind CDN／canvas-confetti／Google Fonts を使用。トラッキングなし、`.glb`／`.hdr` 埋め込みなし。
 
-- 版：**v1.3.3**（ヘッダーコメント／`#app-version-badge`／`const APP_VERSION` の3か所）
+- 版：**v1.3.9**（ヘッダーコメント／`#app-version-badge`／`const APP_VERSION` の3か所）
 - 土台：VOLLEYBALL LEGENDS v2.1.2 の基本機能・品質（NEO-BROADCAST 濃紺＋金UI）を流用
 
 ## 遊び方（操作）
@@ -320,3 +320,9 @@ BGMクレジットとBGMボタンは、試合中（技ドック表示中）だ�
 重なりがないため変更なし。セーブキー・既存ID・ゲーム判定は不変
 （ID追加なし）。あわせて Service Worker のキャッシュ名を新バージョンに
 更新した。
+
+## タイトル下部のBGM表示余白（v1.3.9、2026-12-26）
+タイトル画面の下部に、左下固定のBGMクレジット／BGMボタン分の余白を確保し、
+フッター・説明文と重ならないようにした（3ゲーム共通、390pxで実測した重なりを解消）。
+セーブキー・既存ID・ゲーム判定は不変（ID追加なし）。あわせて Service Worker の
+キャッシュ名を新バージョンに更新した。
