@@ -1,4 +1,4 @@
-import{t as e}from"./rolldown-runtime-P3Pd_6ND.js";import{B as t,L as n,Pt as i,R as r,V as a,at as o,cn as s,ct as c,dn as l,dt as u,ft as d,it as f,kn as p,lt as m,ot as h,pn as g,sn,st,un,ut as _,yn as re,z as ie}from"./babylon-B0Df_5J6.js";var ae=e({clearQuadVertexShaderWGSL:()=>ce}),oe=`clearQuadVertexShader`,se=`uniform depthValue: f32;const pos=array(
+import{t as e}from"./rolldown-runtime-P3Pd_6ND.js";import{An as i,B as t,Ft as a,L as n,R as r,V as o,at as s,bn as c,cn as l,ct as u,dn as d,dt as f,fn as p,ft as m,it as h,ln,lt,mn as g,ot,st,ut as _,z as ie}from"./babylon-CL18Tblj.js";var ae=e({clearQuadVertexShaderWGSL:()=>ce}),oe=`clearQuadVertexShader`,se=`uniform depthValue: f32;const pos=array(
 vec2f(-1.0,1.0),
 vec2f(1.0,1.0),
 vec2f(-1.0,-1.0),
@@ -52,7 +52,7 @@ VATInfluence=VATInfluence+readMatrixFromRawSamplerVAT(bakedVertexAnimationTextur
 #endif
 finalWorld=finalWorld*VATInfluence;}
 #endif
-`;g.IncludesShadersStoreWGSL[he]||(g.IncludesShadersStoreWGSL[he]=ge);var y={name:he,shader:ge},_e=`instancesDeclaration`,et=`#ifdef INSTANCES
+`;g.IncludesShadersStoreWGSL[he]||(g.IncludesShadersStoreWGSL[he]=ge);var y={name:he,shader:ge},_e=`instancesDeclaration`,ve=`#ifdef INSTANCES
 attribute world0 : vec4<f32>;attribute world1 : vec4<f32>;attribute world2 : vec4<f32>;attribute world3 : vec4<f32>;
 #ifdef INSTANCESCOLOR
 attribute instanceColor : vec4<f32>;
@@ -74,7 +74,7 @@ uniform world : mat4x4<f32>;
 uniform previousWorld : mat4x4<f32>;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[_e]||(g.IncludesShadersStoreWGSL[_e]=et);var b={name:_e,shader:et},tt=`instancesVertex`,nt=`#ifdef INSTANCES
+`;g.IncludesShadersStoreWGSL[_e]||(g.IncludesShadersStoreWGSL[_e]=ve);var b={name:_e,shader:ve},ye=`instancesVertex`,be=`#ifdef INSTANCES
 var finalWorld=mat4x4<f32>(vertexInputs.world0,vertexInputs.world1,vertexInputs.world2,vertexInputs.world3);
 #if defined(PREPASS_VELOCITY) || defined(VELOCITY) || defined(PREPASS_VELOCITY_LINEAR) || defined(VELOCITY_LINEAR)
 var finalPreviousWorld=mat4x4<f32>(
@@ -101,7 +101,7 @@ var finalWorld=mesh.world;
 var finalPreviousWorld=uniforms.previousWorld;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[tt]||(g.IncludesShadersStoreWGSL[tt]=nt);var x={name:tt,shader:nt},rt=`helperFunctions`,it=`const PI: f32=3.1415926535897932384626433832795;const TWO_PI: f32=6.283185307179586;const HALF_PI: f32=1.5707963267948966;const RECIPROCAL_PI: f32=0.3183098861837907;const RECIPROCAL_PI2: f32=0.15915494309189535;const RECIPROCAL_PI4: f32=0.07957747154594767;const HALF_MIN: f32=5.96046448e-08; 
+`;g.IncludesShadersStoreWGSL[ye]||(g.IncludesShadersStoreWGSL[ye]=be);var x={name:ye,shader:be},xe=`helperFunctions`,Se=`const PI: f32=3.1415926535897932384626433832795;const TWO_PI: f32=6.283185307179586;const HALF_PI: f32=1.5707963267948966;const RECIPROCAL_PI: f32=0.3183098861837907;const RECIPROCAL_PI2: f32=0.15915494309189535;const RECIPROCAL_PI4: f32=0.07957747154594767;const HALF_MIN: f32=5.96046448e-08; 
 const LinearEncodePowerApprox: f32=2.2;const GammaEncodePowerApprox: f32=1.0/LinearEncodePowerApprox;const LuminanceEncodeApprox: vec3f=vec3f(0.2126,0.7152,0.0722);const Epsilon:f32=0.0000001;fn square(x: f32)->f32 {return x*x;}
 fn saturate(x: f32)->f32 {return clamp(x,0.0,1.0);}
 fn saturateVec3(x: vec3f)->vec3f {return clamp(x,vec3f(),vec3f(1.0));}
@@ -187,11 +187,11 @@ fn max3(v: vec3f)->f32 {return max(v.x,max(v.y,v.z));}
 fn uint2float(i: u32)->f32 {return bitcast<f32>(0x3F800000u | (i>>9u))-1.0;}
 fn plasticSequence(rstate: u32)->vec2f {return vec2f(uint2float(rstate*3242174889u),
 uint2float(rstate*2447445414u));}
-`;g.IncludesShadersStoreWGSL[rt]||(g.IncludesShadersStoreWGSL[rt]=it);var S={name:rt,shader:it},at=`fresnelFunction`,ot=`#ifdef FRESNEL
+`;g.IncludesShadersStoreWGSL[xe]||(g.IncludesShadersStoreWGSL[xe]=Se);var S={name:xe,shader:Se},C=`fresnelFunction`,Ce=`#ifdef FRESNEL
 fn computeFresnelTerm(viewDirection: vec3f,worldNormal: vec3f,bias: f32,power: f32)->f32
 {let fresnelTerm: f32=pow(bias+abs(dot(viewDirection,worldNormal)),power);return clamp(fresnelTerm,0.,1.);}
 #endif
-`;g.IncludesShadersStoreWGSL[at]||(g.IncludesShadersStoreWGSL[at]=ot);var te={name:at,shader:ot},C=`decalFragment`,ct=`#ifdef DECAL
+`;g.IncludesShadersStoreWGSL[C]||(g.IncludesShadersStoreWGSL[C]=Ce);var we={name:C,shader:Ce},Te=`decalFragment`,Ee=`#ifdef DECAL
 var decalTempColor=decalColor.rgb;var decalTempAlpha=decalColor.a;
 #ifdef GAMMADECAL
 decalTempColor=toLinearSpaceVec3(decalColor.rgb);
@@ -201,19 +201,19 @@ decalTempAlpha=decalColor.a*decalColor.a;
 #endif
 surfaceAlbedo=mix(surfaceAlbedo.rgb,decalTempColor,decalTempAlpha);
 #endif
-`;g.IncludesShadersStoreWGSL[C]||(g.IncludesShadersStoreWGSL[C]=ct);var lt={name:C,shader:ct},ut=!1;ut||(ut=!0,_.prototype.setAlphaMode=function(e,t=!1,n=0){let r=this._alphaState._alphaBlend[n];if(this._alphaMode[n]===e&&(e===0&&!r||e!==0&&r)){if(!t){let t=e===0;this.depthCullingState.depthMask!==t&&(this.setDepthWrite(t),this._cacheRenderPipeline.setDepthWriteEnabled(t))}return}let i=e===0;this._alphaState.setAlphaBlend(!i,n),this._alphaState.setAlphaMode(e,n),t||(this.setDepthWrite(i),this._cacheRenderPipeline.setDepthWriteEnabled(i)),this._alphaMode[n]=e,this._cacheRenderPipeline.setAlphaBlendEnabled(this._alphaState._alphaBlend,this._alphaState._numTargetEnabled),this._cacheRenderPipeline.setAlphaBlendFactors(this._alphaState._blendFunctionParameters,this._alphaState._blendEquationParameters)},_.prototype.setAlphaEquation=function(e,t=0){un.prototype.setAlphaEquation.call(this,e,t),this._cacheRenderPipeline.setAlphaBlendFactors(this._alphaState._blendFunctionParameters,this._alphaState._blendEquationParameters)});var dt=!1;(function(){if(dt)return;dt=!0;let e=new WeakMap;_.prototype.getAlphaToCoverage=function(){return e.get(this)??!1},_.prototype.setAlphaToCoverage=function(t){let n=this._cacheRenderPipeline;((e.get(this)??!1)!==t||n._alphaToCoverageEnabled!==t)&&(e.set(this,t),this._cacheRenderPipeline.setAlphaToCoverage(t))};let t=m.prototype,n=t._buildRenderPipelineDescriptor;t._buildRenderPipelineDescriptor=function(e,t,r){let i=n.call(this,e,t,r);return i.multisample.alphaToCoverageEnabled=this._alphaToCoverageEnabled&&r>1,i}})();var ft=!1;(function(){if(ft)return;function e(e,t,n,r){let i,a=1;r===1?i=new Float32Array(t*n*4):r===2?(i=new Uint16Array(t*n*4),a=15360):i=r===7?new Uint32Array(t*n*4):new Uint8Array(t*n*4);for(let r=0;r<t;r++)for(let o=0;o<n;o++){let n=(o*t+r)*3,s=(o*t+r)*4;i[s+0]=e[n+0],i[s+1]=e[n+1],i[s+2]=e[n+2],i[s+3]=a}return i}ft=!0,_.prototype.createRawTexture=function(e,t,n,r,i,a,o,s=null,c=0,u=0,d=!1,f){let p=new l(this,3);return p.baseWidth=t,p.baseHeight=n,p.width=t,p.height=n,p.format=r,p.generateMipMaps=i,p.samplingMode=o,p.invertY=a,p._compression=s,p.type=c,p._creationFlags=u,p._useSRGBBuffer=d,this._doNotHandleContextLost||(p._bufferView=e),this._textureHelper.updateMipLevelCountForInternalTexture(p,f),this._textureHelper.createGPUTextureForInternalTexture(p,t,n,void 0,u),this.updateRawTexture(p,e,r,a,s,c,d),this._internalTexturesCache.push(p),p},_.prototype.updateRawTexture=function(t,n,r,i,a=null,o=0,s=!1,c){if(t){if(this._doNotHandleContextLost||(t._bufferView=n,t.invertY=i,t._compression=a,t._useSRGBBuffer=s,c!==void 0&&n&&(t._bufferViewArray||=Array(t.mipLevelCount),t._bufferViewArray[c]=n)),n){let a=t._hardwareTexture;r===4&&(n=e(n,t.width,t.height,o));let s=new Uint8Array(n.buffer,n.byteOffset,n.byteLength),l=Math.max(1,t.width>>(c??0)),u=Math.max(1,t.height>>(c??0));this._textureHelper.updateTexture(s,t,l,u,t.depth,a.format,0,c??0,i,!1,0,0),t.generateMipMaps&&!c&&this._generateMipmaps(t,this._uploadEncoder)}t.isReady=!0}},_.prototype.createRawCubeTexture=function(e,t,n,r,i,a,o,s=null){let c=new l(this,8);if(r===1&&!this._caps.textureFloatLinearFiltering?(i=!1,o=1,p.Warn(`Float texture filtering is not supported. Mipmap generation and sampling mode are forced to false and TEXTURE_NEAREST_SAMPLINGMODE, respectively.`)):r===2&&!this._caps.textureHalfFloatLinearFiltering?(i=!1,o=1,p.Warn(`Half float texture filtering is not supported. Mipmap generation and sampling mode are forced to false and TEXTURE_NEAREST_SAMPLINGMODE, respectively.`)):r===1&&!this._caps.textureFloatRender?(i=!1,p.Warn(`Render to float textures is not supported. Mipmap generation forced to false.`)):r===2&&!this._caps.colorBufferFloat&&(i=!1,p.Warn(`Render to half float textures is not supported. Mipmap generation forced to false.`)),c.isCube=!0,c._originalFormat=n,c.format=n===4?5:n,c.type=r,c.generateMipMaps=i,c.width=t,c.height=t,c.samplingMode=o,this._doNotHandleContextLost||(c._bufferViewArray=e),c.invertY=a,c._compression=s,c._cachedWrapU=0,c._cachedWrapV=0,this._textureHelper.createGPUTextureForInternalTexture(c),n===4){let e=c._hardwareTexture;e._originalFormatIsRGB=!0}return e&&this.updateRawCubeTexture(c,e,n,r,a,s),c.isReady=!0,c},_.prototype.updateRawCubeTexture=function(t,n,r,i,a,o=null){t._bufferViewArray=n,t.invertY=a,t._compression=o;let s=t._hardwareTexture,c=s._originalFormatIsRGB,l=[0,2,4,1,3,5],u=[];for(let r=0;r<n.length;++r){let a=n[l[r]];c&&(a=e(a,t.width,t.height,i)),u.push(new Uint8Array(a.buffer,a.byteOffset,a.byteLength))}this._textureHelper.updateCubeTextures(u,t,t.width,t.height,s.format,a,!1,0,0),t.generateMipMaps&&this._generateMipmaps(t,this._uploadEncoder),t.isReady=!0},_.prototype.createRawCubeTextureFromUrl=function(t,n,r,i,a,o,s,c,l=null,u=null,d=3,f=!1){let p=this.createRawCubeTexture(null,r,i,a,!o,f,d,null);n?.addPendingData(p),p.url=t,p.isReady=!1,this._internalTexturesCache.push(p);let m=(e,t)=>{n?.removePendingData(p),u&&e&&u(e.status+` `+e.statusText,t)},h=async t=>{let r=s(t);if(!r)return;let o=r instanceof Promise?await r:r,u=p.width;if(c){let t=i===4,n=c(o),r=p._hardwareTexture,s=[0,1,2,3,4,5];for(let i=0;i<n.length;i++){let o=u>>i,c=[];for(let r=0;r<6;r++){let l=n[i][s[r]];t&&(l=e(l,o,o,a)),c.push(new Uint8Array(l.buffer,l.byteOffset,l.byteLength))}this._textureHelper.updateCubeTextures(c,p,o,o,r.format,f,!1,0,0)}}else this.updateRawCubeTexture(p,o,i,a,f);p.isReady=!0,n?.removePendingData(p),l&&l()};return this._loadFile(t,e=>{h(e).catch(e=>{m(void 0,e)})},void 0,n?.offlineProvider,!0,m),p},_.prototype.createRawTexture3D=function(e,t,n,r,i,a,o,s,c=null,u=0,d=0){let f=new l(this,10);return f.baseWidth=t,f.baseHeight=n,f.baseDepth=r,f.width=t,f.height=n,f.depth=r,f.format=i,f.type=u,f.generateMipMaps=a,f.samplingMode=s,f.is3D=!0,f._creationFlags=d,this._doNotHandleContextLost||(f._bufferView=e),this._textureHelper.createGPUTextureForInternalTexture(f,t,n,void 0,d),this.updateRawTexture3D(f,e,i,o,c,u),this._internalTexturesCache.push(f),f},_.prototype.updateRawTexture3D=function(t,n,r,i,a=null,o=0){if(this._doNotHandleContextLost||(t._bufferView=n,t.format=r,t.invertY=i,t._compression=a),n){let a=t._hardwareTexture;r===4&&(n=e(n,t.width,t.height,o));let s=new Uint8Array(n.buffer,n.byteOffset,n.byteLength);this._textureHelper.updateTexture(s,t,t.width,t.height,t.depth,a.format,0,0,i,!1,0,0),t.generateMipMaps&&this._generateMipmaps(t,this._uploadEncoder)}t.isReady=!0},_.prototype.createRawTexture2DArray=function(e,t,n,r,i,a,o,s,c=null,u=0,d=0,f){let p=new l(this,11);return p.baseWidth=t,p.baseHeight=n,p.baseDepth=r,p.width=t,p.height=n,p.depth=r,p.format=i,p.type=u,p.generateMipMaps=a,p.samplingMode=s,p.is2DArray=!0,p._creationFlags=d,this._doNotHandleContextLost||(p._bufferView=e),this._textureHelper.updateMipLevelCountForInternalTexture(p,f),this._textureHelper.createGPUTextureForInternalTexture(p,t,n,r,d),this.updateRawTexture2DArray(p,e,i,o,c,u),this._internalTexturesCache.push(p),p},_.prototype.updateRawTexture2DArray=function(t,n,r,i,a=null,o=0,s){if(this._doNotHandleContextLost||(t._bufferView=n,t.format=r,t.invertY=i,t._compression=a,s!==void 0&&n&&(t._bufferViewArray||=Array(t.mipLevelCount),t._bufferViewArray[s]=n)),n){let a=t._hardwareTexture;r===4&&(n=e(n,t.width,t.height,o));let c=new Uint8Array(n.buffer,n.byteOffset,n.byteLength),l=Math.max(1,t.width>>(s??0)),u=Math.max(1,t.height>>(s??0));this._textureHelper.updateTexture(c,t,l,u,t.depth,a.format,0,s??0,i,!1,0,0),t.generateMipMaps&&!s&&this._generateMipmaps(t,this._uploadEncoder)}t.isReady=!0}})();var pt=!1;pt||(pt=!0,_.prototype._readTexturePixels=function(e,t,n,r=-1,i=0,a=null,o=!0,s=!1,c=0,l=0){let u=e._hardwareTexture;return this._lazyClearTarget&&this._flushLazyClearOfTexture(e),o&&this.flushFramebuffer(),this._textureHelper.readPixels(u.underlyingResource,c,l,t,n,u.format,r,i,a,s)},_.prototype._readTexturePixelsSync=function(){throw`_readTexturePixelsSync is unsupported in WebGPU!`});var mt=!1;mt||(mt=!0,_.prototype._createDepthStencilCubeTexture=function(e,t){let n=new l(this,t.generateStencil?12:14);n.isCube=!0,n.label=t.label;let r={bilinearFiltering:!1,comparisonFunction:0,generateStencil:!1,samples:1,depthTextureFormat:t.generateStencil?13:14,...t};n.format=r.depthTextureFormat,this._setupDepthStencilTexture(n,e,r.bilinearFiltering,r.comparisonFunction,r.samples),this._textureHelper.createGPUTextureForInternalTexture(n);let i=n._hardwareTexture;return n.type=d.GetTextureTypeFromFormat(i.format),this._internalTexturesCache.push(n),n},_.prototype.createCubeTexture=function(e,t,n,r,i=null,a=null,o,s=null,c=!1,l=0,u=0,d=null,f,p=!1,m=null){return this.createCubeTextureBase(e,t,n,!!r,i,a,o,s,c,l,u,d,null,(e,t)=>{let n=t[0].width;this._setCubeMapTextureParams(e,!r),e.format=o??-1;let a=this._textureHelper.createGPUTextureForInternalTexture(e,n,n);this._textureHelper.updateCubeTextures(t,e,n,n,a.format,!1,!1,0,0),r||this._generateMipmaps(e,this._uploadEncoder),e.isReady=!0,e.onLoadedObservable.notifyObservers(e),e.onLoadedObservable.clear(),i&&i()},!!p,m)},_.prototype._setCubeMapTextureParams=function(e,t,n){e.samplingMode=t?3:2,e._cachedWrapU=0,e._cachedWrapV=0,n&&(e._maxLodLevel=n)},_.prototype.generateMipMapsForCubemap=function(e){e.generateMipMaps&&(e._hardwareTexture?.underlyingResource||this._textureHelper.createGPUTextureForInternalTexture(e),this._generateMipmaps(e))});var ht=class extends i{constructor(e,t,n,r,i){super(e,t,n,r,i),this._disableEngineYFlip=!1,r.enableGPUTimingMeasurements&&(this.gpuTimeInFrame=new u)}},gt=!1;gt||(gt=!0,_.prototype._createHardwareRenderTargetWrapper=function(e,t,n){let r=new ht(e,t,n,this);return this._renderTargetWrapperCache.push(r),r},_.prototype.createRenderTargetTexture=function(e,t){let n=this._createHardwareRenderTargetWrapper(!1,!1,e),r={};t!==void 0&&typeof t==`object`?(r.generateMipMaps=t.generateMipMaps,r.generateDepthBuffer=t.generateDepthBuffer===void 0||t.generateDepthBuffer,r.generateStencilBuffer=r.generateDepthBuffer&&t.generateStencilBuffer,r.samplingMode=t.samplingMode===void 0?3:t.samplingMode,r.creationFlags=t.creationFlags??0,r.noColorAttachment=!!t.noColorAttachment,r.colorAttachment=t.colorAttachment,r.samples=t.samples,r.label=t.label,r.format=t.format,r.type=t.type,r.useSRGBBuffer=t.useSRGBBuffer):(r.generateMipMaps=t,r.generateDepthBuffer=!0,r.generateStencilBuffer=!1,r.samplingMode=3,r.creationFlags=0,r.noColorAttachment=!1);let i=r.colorAttachment||(r.noColorAttachment?null:this._createInternalTexture(e,r,!0,5));return n.label=r.label??`RenderTargetWrapper`,n._samples=r.colorAttachment?.samples??r.samples??1,n._generateDepthBuffer=r.generateDepthBuffer,n._generateStencilBuffer=!!r.generateStencilBuffer,n.setTextures(i),(n._generateDepthBuffer||n._generateStencilBuffer)&&n.createDepthStencilTexture(0,!1,n._generateStencilBuffer,n.samples,r.generateStencilBuffer?13:14,r.label?r.label+`-DepthStencil`:void 0),i&&!r.colorAttachment&&(t!==void 0&&typeof t==`object`&&t.createMipMaps&&!r.generateMipMaps&&(i.generateMipMaps=!0),this._textureHelper.createGPUTextureForInternalTexture(i,void 0,void 0,void 0,r.creationFlags),t!==void 0&&typeof t==`object`&&t.createMipMaps&&!r.generateMipMaps&&(i.generateMipMaps=!1)),n},_.prototype._createDepthStencilTexture=function(e,t,n){this._lazyClearPending&&this._flushLazyClearOfRenderTarget(n);let r={bilinearFiltering:!1,comparisonFunction:0,generateStencil:!1,samples:1,depthTextureFormat:t.generateStencil?13:14,...t},i=s(r.depthTextureFormat);n._depthStencilTextureWithStencil=i;let a=new l(this,i?12:14);return a.label=t.label,a.format=r.depthTextureFormat,a.type=sn(a.format),this._setupDepthStencilTexture(a,e,r.bilinearFiltering,r.comparisonFunction,r.samples),this._textureHelper.createGPUTextureForInternalTexture(a),this._internalTexturesCache.push(a),a},_.prototype._setupDepthStencilTexture=function(e,t,n,r,i=1){let a=t.width??t,o=t.height??t,s=t.layers||0,c=t.depth||0;e.baseWidth=a,e.baseHeight=o,e.width=a,e.height=o,e.is2DArray=s>0,e.is3D=c>0,e.depth=s||c,e.isReady=!0,e.samples=i,e.generateMipMaps=!1,e.samplingMode=n?2:1,e.type=1,e._comparisonFunction=r,e._cachedWrapU=0,e._cachedWrapV=0},_.prototype.updateRenderTargetTextureSampleCount=function(e,t){return!e||!e.texture||e.samples===t||(this._lazyClearPending&&this._flushLazyClearOfRenderTarget(e),t=Math.min(t,this.getCaps().maxMSAASamples),e.texture._hardwareTexture?.releaseMSAATextures(),e._depthStencilTexture&&(e._depthStencilTexture._hardwareTexture?.releaseMSAATextures(),e._depthStencilTexture.samples=t),e._samples=t,e.texture.samples=t),t});var _t=!1;_t||(_t=!0,_.prototype.setDepthStencilTexture=function(e,t,n,r){!n||!n.depthStencilTexture?this._setTexture(e,null,void 0,void 0,r):this._setTexture(e,n,!1,!0,r)});var en=!1;en||(en=!0,_.prototype.createRenderTargetCubeTexture=function(e,t){let n=this._createHardwareRenderTargetWrapper(!1,!0,e),r={generateMipMaps:!0,generateDepthBuffer:!0,generateStencilBuffer:!1,type:0,samplingMode:3,format:5,samples:1,...t};r.generateStencilBuffer=r.generateDepthBuffer&&r.generateStencilBuffer,n.label=r.label??`RenderTargetWrapper`,n._generateDepthBuffer=r.generateDepthBuffer,n._generateStencilBuffer=r.generateStencilBuffer;let i=new l(this,5);return i.width=e,i.height=e,i.depth=0,i.isReady=!0,i.isCube=!0,i.samples=r.samples,i.generateMipMaps=r.generateMipMaps,i.samplingMode=r.samplingMode,i.type=r.type,i.format=r.format,this._internalTexturesCache.push(i),n.setTextures(i),(n._generateDepthBuffer||n._generateStencilBuffer)&&n.createDepthStencilTexture(0,r.samplingMode===void 0||r.samplingMode===2||r.samplingMode===2||r.samplingMode===3||r.samplingMode===3||r.samplingMode===5||r.samplingMode===6||r.samplingMode===7||r.samplingMode===11,n._generateStencilBuffer,n.samples),t&&t.createMipMaps&&!r.generateMipMaps&&(i.generateMipMaps=!0),this._textureHelper.createGPUTextureForInternalTexture(i),t&&t.createMipMaps&&!r.generateMipMaps&&(i.generateMipMaps=!1),n});var tn=!1;tn||(tn=!0,_.prototype.getGPUFrameTimeCounter=function(){return this._timestampQuery.gpuFrameTimeCounter},_.prototype.captureGPUFrameTime=function(e){this._timestampQuery.enable=e&&!!this._caps.timerQuery},_.prototype.createQuery=function(){return this._occlusionQuery.createQuery()},_.prototype.deleteQuery=function(e){return this._occlusionQuery.deleteQuery(e),this},_.prototype.isQueryResultAvailable=function(e){return this._occlusionQuery.isQueryResultAvailable(e)},_.prototype.getQueryResult=function(e){return this._occlusionQuery.getQueryResult(e)},_.prototype.beginOcclusionQuery=function(e,t){if(this._lazyClearPending&&this._flushLazyClear(),this.compatibilityMode){if(this._occlusionQueryActive)return!1;let e=this._getCurrentRenderPass();if(e&&this._occlusionQuery.canBeginQuery(t))return this._flushRenderPassCommands(),e.beginOcclusionQuery(t),this._occlusionQueryActive=!0,this._lazyClearQueryOpen=!0,!0}else return this._bundleList.addItem(new st(t)),this._lazyClearQueryOpen=!0,!0;return!1},_.prototype.endOcclusionQuery=function(){return this._lazyClearQueryOpen=!1,this.compatibilityMode?this._occlusionQueryActive&&=(this._flushRenderPassCommands(),this._currentRenderPass?.endOcclusionQuery(),!1):this._bundleList.addItem(new c),this});var nn=!1;nn||(nn=!0,h.prototype.createDynamicTexture=function(e,t,n,r){let i=new l(this,4);return i.baseWidth=e,i.baseHeight=t,n&&(e=this.needPOTTextures?re(e,this._caps.maxTextureSize):e,t=this.needPOTTextures?re(t,this._caps.maxTextureSize):t),i.width=e,i.height=t,i.isReady=!1,i.generateMipMaps=n,i.samplingMode=r,this.updateTextureSamplingMode(r,i),this._internalTexturesCache.push(i),e&&t&&this._textureHelper.createGPUTextureForInternalTexture(i,e,t),i},h.prototype.updateDynamicTexture=function(e,t,n,r=!1,i,a,o){if(!e)return;let s=t.width,c=t.height,l=e._hardwareTexture;e._hardwareTexture?.underlyingResource||(l=this._textureHelper.createGPUTextureForInternalTexture(e,s,c)),this._textureHelper.updateTexture(t,e,s,c,e.depth,l.format,0,0,n,r,0,0,o),e.generateMipMaps&&this._generateMipmaps(e),e._dynamicTextureSource=t,e._premulAlpha=r,e.invertY=n||!1,e.isReady=!0});var rn=e({WebGPUEngine:()=>h}),an=e({shadowMapFragmentSoftTransparentShadowWGSL:()=>ee}),w=`shadowMapFragmentSoftTransparentShadow`,on=`#if SM_SOFTTRANSPARENTSHADOW==1
+`;g.IncludesShadersStoreWGSL[Te]||(g.IncludesShadersStoreWGSL[Te]=Ee);var et={name:Te,shader:Ee},tt=!1;tt||(tt=!0,_.prototype.setAlphaMode=function(e,t=!1,n=0){let r=this._alphaState._alphaBlend[n];if(this._alphaMode[n]===e&&(e===0&&!r||e!==0&&r)){if(!t){let t=e===0;this.depthCullingState.depthMask!==t&&(this.setDepthWrite(t),this._cacheRenderPipeline.setDepthWriteEnabled(t))}return}let i=e===0;this._alphaState.setAlphaBlend(!i,n),this._alphaState.setAlphaMode(e,n),t||(this.setDepthWrite(i),this._cacheRenderPipeline.setDepthWriteEnabled(i)),this._alphaMode[n]=e,this._cacheRenderPipeline.setAlphaBlendEnabled(this._alphaState._alphaBlend,this._alphaState._numTargetEnabled),this._cacheRenderPipeline.setAlphaBlendFactors(this._alphaState._blendFunctionParameters,this._alphaState._blendEquationParameters)},_.prototype.setAlphaEquation=function(e,t=0){d.prototype.setAlphaEquation.call(this,e,t),this._cacheRenderPipeline.setAlphaBlendFactors(this._alphaState._blendFunctionParameters,this._alphaState._blendEquationParameters)});var nt=!1;(function(){if(nt)return;nt=!0;let e=new WeakMap;_.prototype.getAlphaToCoverage=function(){return e.get(this)??!1},_.prototype.setAlphaToCoverage=function(t){let n=this._cacheRenderPipeline;((e.get(this)??!1)!==t||n._alphaToCoverageEnabled!==t)&&(e.set(this,t),this._cacheRenderPipeline.setAlphaToCoverage(t))};let t=lt.prototype,n=t._buildRenderPipelineDescriptor;t._buildRenderPipelineDescriptor=function(e,t,r){let i=n.call(this,e,t,r);return i.multisample.alphaToCoverageEnabled=this._alphaToCoverageEnabled&&r>1,i}})();var rt=!1;(function(){if(rt)return;function e(e,t,n,r){let i,a=1;r===1?i=new Float32Array(t*n*4):r===2?(i=new Uint16Array(t*n*4),a=15360):i=r===7?new Uint32Array(t*n*4):new Uint8Array(t*n*4);for(let r=0;r<t;r++)for(let o=0;o<n;o++){let n=(o*t+r)*3,s=(o*t+r)*4;i[s+0]=e[n+0],i[s+1]=e[n+1],i[s+2]=e[n+2],i[s+3]=a}return i}rt=!0,_.prototype.createRawTexture=function(e,t,n,r,i,a,o,s=null,c=0,l=0,u=!1,d){let f=new p(this,3);return f.baseWidth=t,f.baseHeight=n,f.width=t,f.height=n,f.format=r,f.generateMipMaps=i,f.samplingMode=o,f.invertY=a,f._compression=s,f.type=c,f._creationFlags=l,f._useSRGBBuffer=u,this._doNotHandleContextLost||(f._bufferView=e),this._textureHelper.updateMipLevelCountForInternalTexture(f,d),this._textureHelper.createGPUTextureForInternalTexture(f,t,n,void 0,l),this.updateRawTexture(f,e,r,a,s,c,u),this._internalTexturesCache.push(f),f},_.prototype.updateRawTexture=function(t,n,r,i,a=null,o=0,s=!1,c){if(t){if(this._doNotHandleContextLost||(t._bufferView=n,t.invertY=i,t._compression=a,t._useSRGBBuffer=s,c!==void 0&&n&&(t._bufferViewArray||=Array(t.mipLevelCount),t._bufferViewArray[c]=n)),n){let a=t._hardwareTexture;r===4&&(n=e(n,t.width,t.height,o));let s=new Uint8Array(n.buffer,n.byteOffset,n.byteLength),l=Math.max(1,t.width>>(c??0)),u=Math.max(1,t.height>>(c??0));this._textureHelper.updateTexture(s,t,l,u,t.depth,a.format,0,c??0,i,!1,0,0),t.generateMipMaps&&!c&&this._generateMipmaps(t,this._uploadEncoder)}t.isReady=!0}},_.prototype.createRawCubeTexture=function(e,t,n,r,a,o,s,c=null){let l=new p(this,8);if(r===1&&!this._caps.textureFloatLinearFiltering?(a=!1,s=1,i.Warn(`Float texture filtering is not supported. Mipmap generation and sampling mode are forced to false and TEXTURE_NEAREST_SAMPLINGMODE, respectively.`)):r===2&&!this._caps.textureHalfFloatLinearFiltering?(a=!1,s=1,i.Warn(`Half float texture filtering is not supported. Mipmap generation and sampling mode are forced to false and TEXTURE_NEAREST_SAMPLINGMODE, respectively.`)):r===1&&!this._caps.textureFloatRender?(a=!1,i.Warn(`Render to float textures is not supported. Mipmap generation forced to false.`)):r===2&&!this._caps.colorBufferFloat&&(a=!1,i.Warn(`Render to half float textures is not supported. Mipmap generation forced to false.`)),l.isCube=!0,l._originalFormat=n,l.format=n===4?5:n,l.type=r,l.generateMipMaps=a,l.width=t,l.height=t,l.samplingMode=s,this._doNotHandleContextLost||(l._bufferViewArray=e),l.invertY=o,l._compression=c,l._cachedWrapU=0,l._cachedWrapV=0,this._textureHelper.createGPUTextureForInternalTexture(l),n===4){let e=l._hardwareTexture;e._originalFormatIsRGB=!0}return e&&this.updateRawCubeTexture(l,e,n,r,o,c),l.isReady=!0,l},_.prototype.updateRawCubeTexture=function(t,n,r,i,a,o=null){t._bufferViewArray=n,t.invertY=a,t._compression=o;let s=t._hardwareTexture,c=s._originalFormatIsRGB,l=[0,2,4,1,3,5],u=[];for(let r=0;r<n.length;++r){let a=n[l[r]];c&&(a=e(a,t.width,t.height,i)),u.push(new Uint8Array(a.buffer,a.byteOffset,a.byteLength))}this._textureHelper.updateCubeTextures(u,t,t.width,t.height,s.format,a,!1,0,0),t.generateMipMaps&&this._generateMipmaps(t,this._uploadEncoder),t.isReady=!0},_.prototype.createRawCubeTextureFromUrl=function(t,n,r,i,a,o,s,c,l=null,u=null,d=3,f=!1){let p=this.createRawCubeTexture(null,r,i,a,!o,f,d,null);n?.addPendingData(p),p.url=t,p.isReady=!1,this._internalTexturesCache.push(p);let m=(e,t)=>{n?.removePendingData(p),u&&e&&u(e.status+` `+e.statusText,t)},h=async t=>{let r=s(t);if(!r)return;let o=r instanceof Promise?await r:r,u=p.width;if(c){let t=i===4,n=c(o),r=p._hardwareTexture,s=[0,1,2,3,4,5];for(let i=0;i<n.length;i++){let o=u>>i,c=[];for(let r=0;r<6;r++){let l=n[i][s[r]];t&&(l=e(l,o,o,a)),c.push(new Uint8Array(l.buffer,l.byteOffset,l.byteLength))}this._textureHelper.updateCubeTextures(c,p,o,o,r.format,f,!1,0,0)}}else this.updateRawCubeTexture(p,o,i,a,f);p.isReady=!0,n?.removePendingData(p),l&&l()};return this._loadFile(t,e=>{h(e).catch(e=>{m(void 0,e)})},void 0,n?.offlineProvider,!0,m),p},_.prototype.createRawTexture3D=function(e,t,n,r,i,a,o,s,c=null,l=0,u=0){let d=new p(this,10);return d.baseWidth=t,d.baseHeight=n,d.baseDepth=r,d.width=t,d.height=n,d.depth=r,d.format=i,d.type=l,d.generateMipMaps=a,d.samplingMode=s,d.is3D=!0,d._creationFlags=u,this._doNotHandleContextLost||(d._bufferView=e),this._textureHelper.createGPUTextureForInternalTexture(d,t,n,void 0,u),this.updateRawTexture3D(d,e,i,o,c,l),this._internalTexturesCache.push(d),d},_.prototype.updateRawTexture3D=function(t,n,r,i,a=null,o=0){if(this._doNotHandleContextLost||(t._bufferView=n,t.format=r,t.invertY=i,t._compression=a),n){let a=t._hardwareTexture;r===4&&(n=e(n,t.width,t.height,o));let s=new Uint8Array(n.buffer,n.byteOffset,n.byteLength);this._textureHelper.updateTexture(s,t,t.width,t.height,t.depth,a.format,0,0,i,!1,0,0),t.generateMipMaps&&this._generateMipmaps(t,this._uploadEncoder)}t.isReady=!0},_.prototype.createRawTexture2DArray=function(e,t,n,r,i,a,o,s,c=null,l=0,u=0,d){let f=new p(this,11);return f.baseWidth=t,f.baseHeight=n,f.baseDepth=r,f.width=t,f.height=n,f.depth=r,f.format=i,f.type=l,f.generateMipMaps=a,f.samplingMode=s,f.is2DArray=!0,f._creationFlags=u,this._doNotHandleContextLost||(f._bufferView=e),this._textureHelper.updateMipLevelCountForInternalTexture(f,d),this._textureHelper.createGPUTextureForInternalTexture(f,t,n,r,u),this.updateRawTexture2DArray(f,e,i,o,c,l),this._internalTexturesCache.push(f),f},_.prototype.updateRawTexture2DArray=function(t,n,r,i,a=null,o=0,s){if(this._doNotHandleContextLost||(t._bufferView=n,t.format=r,t.invertY=i,t._compression=a,s!==void 0&&n&&(t._bufferViewArray||=Array(t.mipLevelCount),t._bufferViewArray[s]=n)),n){let a=t._hardwareTexture;r===4&&(n=e(n,t.width,t.height,o));let c=new Uint8Array(n.buffer,n.byteOffset,n.byteLength),l=Math.max(1,t.width>>(s??0)),u=Math.max(1,t.height>>(s??0));this._textureHelper.updateTexture(c,t,l,u,t.depth,a.format,0,s??0,i,!1,0,0),t.generateMipMaps&&!s&&this._generateMipmaps(t,this._uploadEncoder)}t.isReady=!0}})();var it=!1;it||(it=!0,_.prototype._readTexturePixels=function(e,t,n,r=-1,i=0,a=null,o=!0,s=!1,c=0,l=0){let u=e._hardwareTexture;return this._lazyClearTarget&&this._flushLazyClearOfTexture(e),o&&this.flushFramebuffer(),this._textureHelper.readPixels(u.underlyingResource,c,l,t,n,u.format,r,i,a,s)},_.prototype._readTexturePixelsSync=function(){throw`_readTexturePixelsSync is unsupported in WebGPU!`});var at=!1;at||(at=!0,_.prototype._createDepthStencilCubeTexture=function(e,t){let n=new p(this,t.generateStencil?12:14);n.isCube=!0,n.label=t.label;let r={bilinearFiltering:!1,comparisonFunction:0,generateStencil:!1,samples:1,depthTextureFormat:t.generateStencil?13:14,...t};n.format=r.depthTextureFormat,this._setupDepthStencilTexture(n,e,r.bilinearFiltering,r.comparisonFunction,r.samples),this._textureHelper.createGPUTextureForInternalTexture(n);let i=n._hardwareTexture;return n.type=m.GetTextureTypeFromFormat(i.format),this._internalTexturesCache.push(n),n},_.prototype.createCubeTexture=function(e,t,n,r,i=null,a=null,o,s=null,c=!1,l=0,u=0,d=null,f,p=!1,m=null){return this.createCubeTextureBase(e,t,n,!!r,i,a,o,s,c,l,u,d,null,(e,t)=>{let n=t[0].width;this._setCubeMapTextureParams(e,!r),e.format=o??-1;let a=this._textureHelper.createGPUTextureForInternalTexture(e,n,n);this._textureHelper.updateCubeTextures(t,e,n,n,a.format,!1,!1,0,0),r||this._generateMipmaps(e,this._uploadEncoder),e.isReady=!0,e.onLoadedObservable.notifyObservers(e),e.onLoadedObservable.clear(),i&&i()},!!p,m)},_.prototype._setCubeMapTextureParams=function(e,t,n){e.samplingMode=t?3:2,e._cachedWrapU=0,e._cachedWrapV=0,n&&(e._maxLodLevel=n)},_.prototype.generateMipMapsForCubemap=function(e){e.generateMipMaps&&(e._hardwareTexture?.underlyingResource||this._textureHelper.createGPUTextureForInternalTexture(e),this._generateMipmaps(e))});var ne=class extends a{constructor(e,t,n,r,i){super(e,t,n,r,i),this._disableEngineYFlip=!1,r.enableGPUTimingMeasurements&&(this.gpuTimeInFrame=new f)}},re=!1;re||(re=!0,_.prototype._createHardwareRenderTargetWrapper=function(e,t,n){let r=new ne(e,t,n,this);return this._renderTargetWrapperCache.push(r),r},_.prototype.createRenderTargetTexture=function(e,t){let n=this._createHardwareRenderTargetWrapper(!1,!1,e),r={};t!==void 0&&typeof t==`object`?(r.generateMipMaps=t.generateMipMaps,r.generateDepthBuffer=t.generateDepthBuffer===void 0||t.generateDepthBuffer,r.generateStencilBuffer=r.generateDepthBuffer&&t.generateStencilBuffer,r.samplingMode=t.samplingMode===void 0?3:t.samplingMode,r.creationFlags=t.creationFlags??0,r.noColorAttachment=!!t.noColorAttachment,r.colorAttachment=t.colorAttachment,r.samples=t.samples,r.label=t.label,r.format=t.format,r.type=t.type,r.useSRGBBuffer=t.useSRGBBuffer):(r.generateMipMaps=t,r.generateDepthBuffer=!0,r.generateStencilBuffer=!1,r.samplingMode=3,r.creationFlags=0,r.noColorAttachment=!1);let i=r.colorAttachment||(r.noColorAttachment?null:this._createInternalTexture(e,r,!0,5));return n.label=r.label??`RenderTargetWrapper`,n._samples=r.colorAttachment?.samples??r.samples??1,n._generateDepthBuffer=r.generateDepthBuffer,n._generateStencilBuffer=!!r.generateStencilBuffer,n.setTextures(i),(n._generateDepthBuffer||n._generateStencilBuffer)&&n.createDepthStencilTexture(0,!1,n._generateStencilBuffer,n.samples,r.generateStencilBuffer?13:14,r.label?r.label+`-DepthStencil`:void 0),i&&!r.colorAttachment&&(t!==void 0&&typeof t==`object`&&t.createMipMaps&&!r.generateMipMaps&&(i.generateMipMaps=!0),this._textureHelper.createGPUTextureForInternalTexture(i,void 0,void 0,void 0,r.creationFlags),t!==void 0&&typeof t==`object`&&t.createMipMaps&&!r.generateMipMaps&&(i.generateMipMaps=!1)),n},_.prototype._createDepthStencilTexture=function(e,t,n){this._lazyClearPending&&this._flushLazyClearOfRenderTarget(n);let r={bilinearFiltering:!1,comparisonFunction:0,generateStencil:!1,samples:1,depthTextureFormat:t.generateStencil?13:14,...t},i=ln(r.depthTextureFormat);n._depthStencilTextureWithStencil=i;let a=new p(this,i?12:14);return a.label=t.label,a.format=r.depthTextureFormat,a.type=l(a.format),this._setupDepthStencilTexture(a,e,r.bilinearFiltering,r.comparisonFunction,r.samples),this._textureHelper.createGPUTextureForInternalTexture(a),this._internalTexturesCache.push(a),a},_.prototype._setupDepthStencilTexture=function(e,t,n,r,i=1){let a=t.width??t,o=t.height??t,s=t.layers||0,c=t.depth||0;e.baseWidth=a,e.baseHeight=o,e.width=a,e.height=o,e.is2DArray=s>0,e.is3D=c>0,e.depth=s||c,e.isReady=!0,e.samples=i,e.generateMipMaps=!1,e.samplingMode=n?2:1,e.type=1,e._comparisonFunction=r,e._cachedWrapU=0,e._cachedWrapV=0},_.prototype.updateRenderTargetTextureSampleCount=function(e,t){return!e||!e.texture||e.samples===t||(this._lazyClearPending&&this._flushLazyClearOfRenderTarget(e),t=Math.min(t,this.getCaps().maxMSAASamples),e.texture._hardwareTexture?.releaseMSAATextures(),e._depthStencilTexture&&(e._depthStencilTexture._hardwareTexture?.releaseMSAATextures(),e._depthStencilTexture.samples=t),e._samples=t,e.texture.samples=t),t});var ct=!1;ct||(ct=!0,_.prototype.setDepthStencilTexture=function(e,t,n,r){!n||!n.depthStencilTexture?this._setTexture(e,null,void 0,void 0,r):this._setTexture(e,n,!1,!0,r)});var te=!1;te||(te=!0,_.prototype.createRenderTargetCubeTexture=function(e,t){let n=this._createHardwareRenderTargetWrapper(!1,!0,e),r={generateMipMaps:!0,generateDepthBuffer:!0,generateStencilBuffer:!1,type:0,samplingMode:3,format:5,samples:1,...t};r.generateStencilBuffer=r.generateDepthBuffer&&r.generateStencilBuffer,n.label=r.label??`RenderTargetWrapper`,n._generateDepthBuffer=r.generateDepthBuffer,n._generateStencilBuffer=r.generateStencilBuffer;let i=new p(this,5);return i.width=e,i.height=e,i.depth=0,i.isReady=!0,i.isCube=!0,i.samples=r.samples,i.generateMipMaps=r.generateMipMaps,i.samplingMode=r.samplingMode,i.type=r.type,i.format=r.format,this._internalTexturesCache.push(i),n.setTextures(i),(n._generateDepthBuffer||n._generateStencilBuffer)&&n.createDepthStencilTexture(0,r.samplingMode===void 0||r.samplingMode===2||r.samplingMode===2||r.samplingMode===3||r.samplingMode===3||r.samplingMode===5||r.samplingMode===6||r.samplingMode===7||r.samplingMode===11,n._generateStencilBuffer,n.samples),t&&t.createMipMaps&&!r.generateMipMaps&&(i.generateMipMaps=!0),this._textureHelper.createGPUTextureForInternalTexture(i),t&&t.createMipMaps&&!r.generateMipMaps&&(i.generateMipMaps=!1),n});var ut=!1;ut||(ut=!0,_.prototype.getGPUFrameTimeCounter=function(){return this._timestampQuery.gpuFrameTimeCounter},_.prototype.captureGPUFrameTime=function(e){this._timestampQuery.enable=e&&!!this._caps.timerQuery},_.prototype.createQuery=function(){return this._occlusionQuery.createQuery()},_.prototype.deleteQuery=function(e){return this._occlusionQuery.deleteQuery(e),this},_.prototype.isQueryResultAvailable=function(e){return this._occlusionQuery.isQueryResultAvailable(e)},_.prototype.getQueryResult=function(e){return this._occlusionQuery.getQueryResult(e)},_.prototype.beginOcclusionQuery=function(e,t){if(this._lazyClearPending&&this._flushLazyClear(),this.compatibilityMode){if(this._occlusionQueryActive)return!1;let e=this._getCurrentRenderPass();if(e&&this._occlusionQuery.canBeginQuery(t))return this._flushRenderPassCommands(),e.beginOcclusionQuery(t),this._occlusionQueryActive=!0,this._lazyClearQueryOpen=!0,!0}else return this._bundleList.addItem(new st(t)),this._lazyClearQueryOpen=!0,!0;return!1},_.prototype.endOcclusionQuery=function(){return this._lazyClearQueryOpen=!1,this.compatibilityMode?this._occlusionQueryActive&&=(this._flushRenderPassCommands(),this._currentRenderPass?.endOcclusionQuery(),!1):this._bundleList.addItem(new u),this});var dt=!1;dt||(dt=!0,ot.prototype.createDynamicTexture=function(e,t,n,r){let i=new p(this,4);return i.baseWidth=e,i.baseHeight=t,n&&(e=this.needPOTTextures?c(e,this._caps.maxTextureSize):e,t=this.needPOTTextures?c(t,this._caps.maxTextureSize):t),i.width=e,i.height=t,i.isReady=!1,i.generateMipMaps=n,i.samplingMode=r,this.updateTextureSamplingMode(r,i),this._internalTexturesCache.push(i),e&&t&&this._textureHelper.createGPUTextureForInternalTexture(i,e,t),i},ot.prototype.updateDynamicTexture=function(e,t,n,r=!1,i,a,o){if(!e)return;let s=t.width,c=t.height,l=e._hardwareTexture;e._hardwareTexture?.underlyingResource||(l=this._textureHelper.createGPUTextureForInternalTexture(e,s,c)),this._textureHelper.updateTexture(t,e,s,c,e.depth,l.format,0,0,n,r,0,0,o),e.generateMipMaps&&this._generateMipmaps(e),e._dynamicTextureSource=t,e._premulAlpha=r,e.invertY=n||!1,e.isReady=!0});var ft=e({WebGPUEngine:()=>ot}),pt=e({shadowMapFragmentSoftTransparentShadowWGSL:()=>gt}),mt=`shadowMapFragmentSoftTransparentShadow`,ht=`#if SM_SOFTTRANSPARENTSHADOW==1
 if ((bayerDither8(floor(((fragmentInputs.position.xy)%(8.0)))))/64.0>=uniforms.softTransparentShadowSM.x*alpha) {discard;}
 #endif
-`;g.IncludesShadersStoreWGSL[w]||(g.IncludesShadersStoreWGSL[w]=on);var ee={name:w,shader:on},cn=e({bloomMergePixelShaderWGSL:()=>dn}),ln=`bloomMergePixelShader`,ne=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;var bloomBlurSampler: sampler;var bloomBlur: texture_2d<f32>;uniform bloomWeight: f32;
+`;g.IncludesShadersStoreWGSL[mt]||(g.IncludesShadersStoreWGSL[mt]=ht);var gt={name:mt,shader:ht},_t=e({bloomMergePixelShaderWGSL:()=>bt}),vt=`bloomMergePixelShader`,yt=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;var bloomBlurSampler: sampler;var bloomBlur: texture_2d<f32>;uniform bloomWeight: f32;
 #define CUSTOM_FRAGMENT_DEFINITIONS
 @fragment
 fn main(input: FragmentInputs)->FragmentOutputs {fragmentOutputs.color=textureSample(textureSampler,textureSamplerSampler,input.vUV);var blurred: vec3f=textureSample(bloomBlur,bloomBlurSampler,input.vUV).rgb;fragmentOutputs.color=vec4f(fragmentOutputs.color.rgb+(blurred.rgb*uniforms.bloomWeight),fragmentOutputs.color.a);}
-`;g.ShadersStoreWGSL[ln]||(g.ShadersStoreWGSL[ln]=ne);var dn={name:ln,shader:ne},fn=e({chromaticAberrationPixelShaderWGSL:()=>hn}),pn=`chromaticAberrationPixelShader`,mn=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;uniform chromatic_aberration: f32;uniform radialIntensity: f32;uniform direction: vec2f;uniform centerPosition: vec2f;uniform screen_width: f32;uniform screen_height: f32;
+`;g.ShadersStoreWGSL[vt]||(g.ShadersStoreWGSL[vt]=yt);var bt={name:vt,shader:yt},xt=e({chromaticAberrationPixelShaderWGSL:()=>wt}),St=`chromaticAberrationPixelShader`,Ct=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;uniform chromatic_aberration: f32;uniform radialIntensity: f32;uniform direction: vec2f;uniform centerPosition: vec2f;uniform screen_width: f32;uniform screen_height: f32;
 #define CUSTOM_FRAGMENT_DEFINITIONS
 @fragment
 fn main(input: FragmentInputs)->FragmentOutputs {var centered_screen_pos: vec2f= vec2f(input.vUV.x-uniforms.centerPosition.x,input.vUV.y-uniforms.centerPosition.y);var directionOfEffect: vec2f=uniforms.direction;if(directionOfEffect.x==0. && directionOfEffect.y==0.){directionOfEffect=normalize(centered_screen_pos);}
 var radius2: f32=centered_screen_pos.x*centered_screen_pos.x
-+ centered_screen_pos.y*centered_screen_pos.y;var radius: f32=sqrt(radius2);var ref_indices: vec3f= vec3f(-0.3,0.0,0.3);var ref_shiftX: f32=uniforms.chromatic_aberration*pow(radius,uniforms.radialIntensity)*directionOfEffect.x/uniforms.screen_width;var ref_shiftY: f32=uniforms.chromatic_aberration*pow(radius,uniforms.radialIntensity)*directionOfEffect.y/uniforms.screen_height;var ref_coords_r: vec2f=vec2f(input.vUV.x+ref_indices.r*ref_shiftX,input.vUV.y+ref_indices.r*ref_shiftY*0.5);var ref_coords_g: vec2f=vec2f(input.vUV.x+ref_indices.g*ref_shiftX,input.vUV.y+ref_indices.g*ref_shiftY*0.5);var ref_coords_b: vec2f=vec2f(input.vUV.x+ref_indices.b*ref_shiftX,input.vUV.y+ref_indices.b*ref_shiftY*0.5);var r=textureSample(textureSampler,textureSamplerSampler,ref_coords_r);var g=textureSample(textureSampler,textureSamplerSampler,ref_coords_g);var b=textureSample(textureSampler,textureSamplerSampler,ref_coords_b);var a=clamp(r.a+g.a+b.a,0.,1.);fragmentOutputs.color=vec4f(r.r,g.g,b.b,a);}`;g.ShadersStoreWGSL[pn]||(g.ShadersStoreWGSL[pn]=mn);var hn={name:pn,shader:mn},gn=e({circleOfConfusionPixelShaderWGSL:()=>tr}),_n=`circleOfConfusionPixelShader`,er=`varying vUV: vec2f;var depthSamplerSampler: sampler;var depthSampler: texture_2d<f32>;
++ centered_screen_pos.y*centered_screen_pos.y;var radius: f32=sqrt(radius2);var ref_indices: vec3f= vec3f(-0.3,0.0,0.3);var ref_shiftX: f32=uniforms.chromatic_aberration*pow(radius,uniforms.radialIntensity)*directionOfEffect.x/uniforms.screen_width;var ref_shiftY: f32=uniforms.chromatic_aberration*pow(radius,uniforms.radialIntensity)*directionOfEffect.y/uniforms.screen_height;var ref_coords_r: vec2f=vec2f(input.vUV.x+ref_indices.r*ref_shiftX,input.vUV.y+ref_indices.r*ref_shiftY*0.5);var ref_coords_g: vec2f=vec2f(input.vUV.x+ref_indices.g*ref_shiftX,input.vUV.y+ref_indices.g*ref_shiftY*0.5);var ref_coords_b: vec2f=vec2f(input.vUV.x+ref_indices.b*ref_shiftX,input.vUV.y+ref_indices.b*ref_shiftY*0.5);var r=textureSample(textureSampler,textureSamplerSampler,ref_coords_r);var g=textureSample(textureSampler,textureSamplerSampler,ref_coords_g);var b=textureSample(textureSampler,textureSamplerSampler,ref_coords_b);var a=clamp(r.a+g.a+b.a,0.,1.);fragmentOutputs.color=vec4f(r.r,g.g,b.b,a);}`;g.ShadersStoreWGSL[St]||(g.ShadersStoreWGSL[St]=Ct);var wt={name:St,shader:Ct},Tt=e({circleOfConfusionPixelShaderWGSL:()=>tn}),Et=`circleOfConfusionPixelShader`,en=`varying vUV: vec2f;var depthSamplerSampler: sampler;var depthSampler: texture_2d<f32>;
 #ifndef COC_DEPTH_NOT_NORMALIZED
 uniform cameraMinMaxZ: vec2f;
 #endif
@@ -229,7 +229,7 @@ let pixelDistance: f32=(uniforms.cameraMinMaxZ.x+uniforms.cameraMinMaxZ.y*depth)
 #endif
 #define CUSTOM_COC_PIXELDISTANCE
 var coc: f32=abs(uniforms.cocPrecalculation*((uniforms.focusDistance-pixelDistance)/pixelDistance));coc=clamp(coc,0.0,1.0);fragmentOutputs.color= vec4f(coc,coc,coc,1.0);}
-`;g.ShadersStoreWGSL[_n]||(g.ShadersStoreWGSL[_n]=er);var tr={name:_n,shader:er},nr=`clipPlaneFragmentDeclaration`,rr=`#ifdef CLIPPLANE
+`;g.ShadersStoreWGSL[Et]||(g.ShadersStoreWGSL[Et]=en);var tn={name:Et,shader:en},nn=`clipPlaneFragmentDeclaration`,rn=`#ifdef CLIPPLANE
 varying fClipDistance: f32;
 #endif
 #ifdef CLIPPLANE2
@@ -247,7 +247,7 @@ varying fClipDistance5: f32;
 #ifdef CLIPPLANE6
 varying fClipDistance6: f32;
 #endif
-`;g.IncludesShadersStoreWGSL[nr]||(g.IncludesShadersStoreWGSL[nr]=rr);var T={name:nr,shader:rr},ir=`fogFragmentDeclaration`,ar=`#ifdef FOG
+`;g.IncludesShadersStoreWGSL[nn]||(g.IncludesShadersStoreWGSL[nn]=rn);var w={name:nn,shader:rn},an=`fogFragmentDeclaration`,on=`#ifdef FOG
 #define FOGMODE_NONE 0.
 #define FOGMODE_EXP 1.
 #define FOGMODE_EXP2 2.
@@ -261,7 +261,7 @@ else if (FOGMODE_EXP2==uniforms.vFogInfos.x)
 {fogCoeff=1.0/pow(E,fogDistance*fogDistance*fogDensity*fogDensity);}
 return clamp(fogCoeff,0.0,1.0);}
 #endif
-`;g.IncludesShadersStoreWGSL[ir]||(g.IncludesShadersStoreWGSL[ir]=ar);var E={name:ir,shader:ar},or=`clipPlaneFragment`,sr=`#if defined(CLIPPLANE) || defined(CLIPPLANE2) || defined(CLIPPLANE3) || defined(CLIPPLANE4) || defined(CLIPPLANE5) || defined(CLIPPLANE6)
+`;g.IncludesShadersStoreWGSL[an]||(g.IncludesShadersStoreWGSL[an]=on);var T={name:an,shader:on},sn=`clipPlaneFragment`,cn=`#if defined(CLIPPLANE) || defined(CLIPPLANE2) || defined(CLIPPLANE3) || defined(CLIPPLANE4) || defined(CLIPPLANE5) || defined(CLIPPLANE6)
 if (false) {}
 #endif
 #ifdef CLIPPLANE
@@ -288,7 +288,7 @@ else if (fragmentInputs.fClipDistance5>0.0)
 else if (fragmentInputs.fClipDistance6>0.0)
 {discard;}
 #endif
-`;g.IncludesShadersStoreWGSL[or]||(g.IncludesShadersStoreWGSL[or]=sr);var D={name:or,shader:sr},cr=e({colorPixelShaderWGSL:()=>fr}),lr=`colorPixelShader`,ur=`#if defined(VERTEXCOLOR) || defined(INSTANCESCOLOR) && defined(INSTANCES)
+`;g.IncludesShadersStoreWGSL[sn]||(g.IncludesShadersStoreWGSL[sn]=cn);var E={name:sn,shader:cn},ee=e({colorPixelShaderWGSL:()=>pn}),un=`colorPixelShader`,dn=`#if defined(VERTEXCOLOR) || defined(INSTANCESCOLOR) && defined(INSTANCES)
 #define VERTEXCOLOR
 varying vColor: vec4f;
 #else
@@ -308,7 +308,7 @@ fragmentOutputs.color=uniforms.color;
 #endif
 #include<fogFragment>(color,fragmentOutputs.color)
 #define CUSTOM_FRAGMENT_MAIN_END
-}`;g.ShadersStoreWGSL[lr]||(g.ShadersStoreWGSL[lr]=ur);var dr=[T,E,D,a];for(let e of dr)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var fr={name:lr,shader:ur},pr=`bonesDeclaration`,mr=`#if NUM_BONE_INFLUENCERS>0
+}`;g.ShadersStoreWGSL[un]||(g.ShadersStoreWGSL[un]=dn);var fn=[w,T,E,o];for(let e of fn)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var pn={name:un,shader:dn},mn=`bonesDeclaration`,hn=`#if NUM_BONE_INFLUENCERS>0
 #ifndef USE_VERTEX_PULLING
 attribute matricesIndices : vec4f;attribute matricesWeights : vec4f;
 #if NUM_BONE_INFLUENCERS>4
@@ -331,7 +331,7 @@ let textureWidth=i32(uniforms.boneTextureInfo.x);let y=offset/textureWidth;let x
 #endif
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[pr]||(g.IncludesShadersStoreWGSL[pr]=mr);var O={name:pr,shader:mr},hr=`clipPlaneVertexDeclaration`,gr=`#ifdef CLIPPLANE
+`;g.IncludesShadersStoreWGSL[mn]||(g.IncludesShadersStoreWGSL[mn]=hn);var D={name:mn,shader:hn},gn=`clipPlaneVertexDeclaration`,_n=`#ifdef CLIPPLANE
 uniform vClipPlane: vec4<f32>;varying fClipDistance: f32;
 #endif
 #ifdef CLIPPLANE2
@@ -349,10 +349,10 @@ uniform vClipPlane5: vec4<f32>;varying fClipDistance5: f32;
 #ifdef CLIPPLANE6
 uniform vClipPlane6: vec4<f32>;varying fClipDistance6: f32;
 #endif
-`;g.IncludesShadersStoreWGSL[hr]||(g.IncludesShadersStoreWGSL[hr]=gr);var k={name:hr,shader:gr},_r=`fogVertexDeclaration`,ei=`#ifdef FOG
+`;g.IncludesShadersStoreWGSL[gn]||(g.IncludesShadersStoreWGSL[gn]=_n);var O={name:gn,shader:_n},vn=`fogVertexDeclaration`,yn=`#ifdef FOG
 varying vFogDistance: vec3f;
 #endif
-`;g.IncludesShadersStoreWGSL[_r]||(g.IncludesShadersStoreWGSL[_r]=ei);var A={name:_r,shader:ei},ti=`bonesVertex`,ni=`#ifndef BAKED_VERTEX_ANIMATION_TEXTURE
+`;g.IncludesShadersStoreWGSL[vn]||(g.IncludesShadersStoreWGSL[vn]=yn);var k={name:vn,shader:yn},bn=`bonesVertex`,xn=`#ifndef BAKED_VERTEX_ANIMATION_TEXTURE
 #if NUM_BONE_INFLUENCERS>0
 var influence : mat4x4<f32>;
 #ifdef BONETEXTURE
@@ -405,7 +405,7 @@ influence=influence+uniforms.mBones[i32(vertexInputs.matricesIndicesExtra[3])]*v
 finalWorld=finalWorld*influence;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[ti]||(g.IncludesShadersStoreWGSL[ti]=ni);var j={name:ti,shader:ni},ri=`clipPlaneVertex`,ii=`#ifdef CLIPPLANE
+`;g.IncludesShadersStoreWGSL[bn]||(g.IncludesShadersStoreWGSL[bn]=xn);var A={name:bn,shader:xn},Sn=`clipPlaneVertex`,Cn=`#ifdef CLIPPLANE
 vertexOutputs.fClipDistance=dot(worldPos,uniforms.vClipPlane);
 #endif
 #ifdef CLIPPLANE2
@@ -423,14 +423,14 @@ vertexOutputs.fClipDistance5=dot(worldPos,uniforms.vClipPlane5);
 #ifdef CLIPPLANE6
 vertexOutputs.fClipDistance6=dot(worldPos,uniforms.vClipPlane6);
 #endif
-`;g.IncludesShadersStoreWGSL[ri]||(g.IncludesShadersStoreWGSL[ri]=ii);var M={name:ri,shader:ii},N=`fogVertex`,ai=`#ifdef FOG
+`;g.IncludesShadersStoreWGSL[Sn]||(g.IncludesShadersStoreWGSL[Sn]=Cn);var j={name:Sn,shader:Cn},wn=`fogVertex`,Tn=`#ifdef FOG
 #ifdef SCENE_UBO
 vertexOutputs.vFogDistance=(scene.view*worldPos).xyz;
 #else
 vertexOutputs.vFogDistance=(uniforms.view*worldPos).xyz;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[N]||(g.IncludesShadersStoreWGSL[N]=ai);var P={name:N,shader:ai},oi=`vertexColorMixing`,si=`#if defined(VERTEXCOLOR) || defined(INSTANCESCOLOR) && defined(INSTANCES)
+`;g.IncludesShadersStoreWGSL[wn]||(g.IncludesShadersStoreWGSL[wn]=Tn);var M={name:wn,shader:Tn},En=`vertexColorMixing`,er=`#if defined(VERTEXCOLOR) || defined(INSTANCESCOLOR) && defined(INSTANCES)
 vertexOutputs.vColor=vec4f(1.0);
 #ifdef VERTEXCOLOR
 #ifdef VERTEXALPHA
@@ -443,7 +443,7 @@ vertexOutputs.vColor=vec4f(vertexOutputs.vColor.rgb*colorUpdated.rgb,vertexOutpu
 vertexOutputs.vColor*=vertexInputs.instanceColor;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[oi]||(g.IncludesShadersStoreWGSL[oi]=si);var F={name:oi,shader:si},ci=e({colorVertexShaderWGSL:()=>fi}),li=`colorVertexShader`,ui=`attribute position: vec3f;
+`;g.IncludesShadersStoreWGSL[En]||(g.IncludesShadersStoreWGSL[En]=er);var N={name:En,shader:er},tr=e({colorVertexShaderWGSL:()=>ar}),nr=`colorVertexShader`,rr=`attribute position: vec3f;
 #ifdef VERTEXCOLOR
 attribute color: vec4f;
 #endif
@@ -474,11 +474,11 @@ var worldPos: vec4f=finalWorld* vec4f(vertexInputs.position,1.0);vertexOutputs.p
 #include<fogVertex>
 #include<vertexColorMixing>
 #define CUSTOM_VERTEX_MAIN_END
-}`;g.ShadersStoreWGSL[li]||(g.ShadersStoreWGSL[li]=ui);var di=[O,v,k,A,b,x,j,y,M,P,F];for(let e of di)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var fi={name:li,shader:ui},pi=`defaultUboDeclaration`,mi=`uniform diffuseLeftColor: vec4f;uniform diffuseRightColor: vec4f;uniform opacityParts: vec4f;uniform reflectionLeftColor: vec4f;uniform reflectionRightColor: vec4f;uniform refractionLeftColor: vec4f;uniform refractionRightColor: vec4f;uniform emissiveLeftColor: vec4f;uniform emissiveRightColor: vec4f;uniform vDiffuseInfos: vec2f;uniform vAmbientInfos: vec2f;uniform vOpacityInfos: vec2f;uniform vEmissiveInfos: vec2f;uniform vLightmapInfos: vec2f;uniform vSpecularInfos: vec2f;uniform vBumpInfos: vec3f;uniform diffuseMatrix: mat4x4f;uniform ambientMatrix: mat4x4f;uniform opacityMatrix: mat4x4f;uniform emissiveMatrix: mat4x4f;uniform lightmapMatrix: mat4x4f;uniform specularMatrix: mat4x4f;uniform bumpMatrix: mat4x4f;uniform vTangentSpaceParams: vec2f;uniform pointSize: f32;uniform alphaCutOff: f32;uniform refractionMatrix: mat4x4f;uniform vRefractionInfos: vec4f;uniform vRefractionPosition: vec3f;uniform vRefractionSize: vec3f;uniform vSpecularColor: vec4f;uniform vEmissiveColor: vec3f;uniform vDiffuseColor: vec4f;uniform vAmbientColor: vec3f;uniform cameraInfo: vec4f;uniform vTextureRepetitionHexTilingParams: vec4f;uniform vReflectionInfos: vec2f;uniform reflectionMatrix: mat4x4f;uniform vReflectionPosition: vec3f;uniform vReflectionSize: vec3f;
+}`;g.ShadersStoreWGSL[nr]||(g.ShadersStoreWGSL[nr]=rr);var ir=[D,v,O,k,b,x,A,y,j,M,N];for(let e of ir)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var ar={name:nr,shader:rr},or=`defaultUboDeclaration`,sr=`uniform diffuseLeftColor: vec4f;uniform diffuseRightColor: vec4f;uniform opacityParts: vec4f;uniform reflectionLeftColor: vec4f;uniform reflectionRightColor: vec4f;uniform refractionLeftColor: vec4f;uniform refractionRightColor: vec4f;uniform emissiveLeftColor: vec4f;uniform emissiveRightColor: vec4f;uniform vDiffuseInfos: vec2f;uniform vAmbientInfos: vec2f;uniform vOpacityInfos: vec2f;uniform vEmissiveInfos: vec2f;uniform vLightmapInfos: vec2f;uniform vSpecularInfos: vec2f;uniform vBumpInfos: vec3f;uniform diffuseMatrix: mat4x4f;uniform ambientMatrix: mat4x4f;uniform opacityMatrix: mat4x4f;uniform emissiveMatrix: mat4x4f;uniform lightmapMatrix: mat4x4f;uniform specularMatrix: mat4x4f;uniform bumpMatrix: mat4x4f;uniform vTangentSpaceParams: vec2f;uniform pointSize: f32;uniform alphaCutOff: f32;uniform refractionMatrix: mat4x4f;uniform vRefractionInfos: vec4f;uniform vRefractionPosition: vec3f;uniform vRefractionSize: vec3f;uniform vSpecularColor: vec4f;uniform vEmissiveColor: vec3f;uniform vDiffuseColor: vec4f;uniform vAmbientColor: vec3f;uniform cameraInfo: vec4f;uniform vTextureRepetitionHexTilingParams: vec4f;uniform vReflectionInfos: vec2f;uniform reflectionMatrix: mat4x4f;uniform vReflectionPosition: vec3f;uniform vReflectionSize: vec3f;
 #define ADDITIONAL_UBO_DECLARATION
 #include<sceneUboDeclaration>
 #include<meshUboDeclaration>
-`;g.IncludesShadersStoreWGSL[pi]||(g.IncludesShadersStoreWGSL[pi]=mi);var hi={name:pi,shader:mi},gi=`objectIdFunctions`,_i=`fn encodeObjectId(objectId: f32)->vec4f {
+`;g.IncludesShadersStoreWGSL[or]||(g.IncludesShadersStoreWGSL[or]=sr);var cr={name:or,shader:sr},lr=`objectIdFunctions`,ur=`fn encodeObjectId(objectId: f32)->vec4f {
 #ifdef PREPASS_OBJECT_ID_R8
 return vec4f(objectId/255.0,0.0,0.0,1.0);
 #else
@@ -489,7 +489,7 @@ f32(id & 0xFF)
 )/255.0;return vec4f(encodedId,select(0.0,1.0,id>0));
 #endif
 }
-`;g.IncludesShadersStoreWGSL[gi]||(g.IncludesShadersStoreWGSL[gi]=_i);var I={name:gi,shader:_i},ea=`prePassDeclaration`,ta=`#ifdef PREPASS
+`;g.IncludesShadersStoreWGSL[lr]||(g.IncludesShadersStoreWGSL[lr]=ur);var P={name:lr,shader:ur},dr=`prePassDeclaration`,fr=`#ifdef PREPASS
 #ifndef PREPASS_CUSTOM_VARYINGS
 #ifdef PREPASS_LOCAL_POSITION
 varying vPosition : vec3f;
@@ -512,14 +512,14 @@ uniform objectId: f32;
 uniform meshBlendTag: i32;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[ea]||(g.IncludesShadersStoreWGSL[ea]=ta);var L={name:ea,shader:ta},na=`oitDeclaration`,ra=`#ifdef ORDER_INDEPENDENT_TRANSPARENCY
+`;g.IncludesShadersStoreWGSL[dr]||(g.IncludesShadersStoreWGSL[dr]=fr);var F={name:dr,shader:fr},pr=`oitDeclaration`,mr=`#ifdef ORDER_INDEPENDENT_TRANSPARENCY
 #define MAX_DEPTH 99999.0
 var oitDepthSamplerSampler: sampler;var oitDepthSampler: texture_2d<f32>;var oitFrontColorSamplerSampler: sampler;var oitFrontColorSampler: texture_2d<f32>;
 #endif
-`;g.IncludesShadersStoreWGSL[na]||(g.IncludesShadersStoreWGSL[na]=ra);var ia={name:na,shader:ra},aa=`mainUVVaryingDeclaration`,oa=`#ifdef MAINUV{X}
+`;g.IncludesShadersStoreWGSL[pr]||(g.IncludesShadersStoreWGSL[pr]=mr);var hr={name:pr,shader:mr},gr=`mainUVVaryingDeclaration`,_r=`#ifdef MAINUV{X}
 varying vMainUV{X}: vec2f;
 #endif
-`;g.IncludesShadersStoreWGSL[aa]||(g.IncludesShadersStoreWGSL[aa]=oa);var R={name:aa,shader:oa},sa=`lightUboDeclaration`,ca=`#ifdef LIGHT{X}
+`;g.IncludesShadersStoreWGSL[gr]||(g.IncludesShadersStoreWGSL[gr]=_r);var I={name:gr,shader:_r},vr=`lightUboDeclaration`,yr=`#ifdef LIGHT{X}
 struct Light{X}
 {vLightData: vec4f,
 vLightDiffuse: vec4f,
@@ -610,7 +610,7 @@ uniform lightMatrix{X}: mat4x4f;
 #endif
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[sa]||(g.IncludesShadersStoreWGSL[sa]=ca);var la={name:sa,shader:ca},ua=`ltcHelperFunctions`,da=`fn LTCUv(N: vec3f,V: vec3f,roughness: f32)->vec2f {var LUTSIZE: f32=64.0;var LUTSCALE: f32=( LUTSIZE-1.0 )/LUTSIZE;var LUTBIAS:f32=0.5/LUTSIZE;var dotNV:f32=saturate( dot( N,V ) );var uv:vec2f=vec2f( roughness,sqrt( 1.0-dotNV ) );uv=uv*LUTSCALE+LUTBIAS;return uv;}
+`;g.IncludesShadersStoreWGSL[vr]||(g.IncludesShadersStoreWGSL[vr]=yr);var br={name:vr,shader:yr},xr=`ltcHelperFunctions`,Sr=`fn LTCUv(N: vec3f,V: vec3f,roughness: f32)->vec2f {var LUTSIZE: f32=64.0;var LUTSCALE: f32=( LUTSIZE-1.0 )/LUTSIZE;var LUTBIAS:f32=0.5/LUTSIZE;var dotNV:f32=saturate( dot( N,V ) );var uv:vec2f=vec2f( roughness,sqrt( 1.0-dotNV ) );uv=uv*LUTSCALE+LUTBIAS;return uv;}
 fn LTCClippedSphereFormFactor( f:vec3f )->f32 {var l: f32=length( f );return max( ( l*l+f.z )/( l+1.0 ),0.0 );}
 fn LTCEdgeVectorFormFactor( v1:vec3f,v2:vec3f )->vec3f {var x:f32=dot( v1,v2 );var y:f32=abs( x );var a:f32=0.8543985+( 0.4965155+0.0145206*y )*y;var b:f32=3.4175940+( 4.1616724+y )*y;var v:f32=a/b;var thetaSintheta:f32=0.0;if( x>0.0 )
 {thetaSintheta=v;}
@@ -654,7 +654,7 @@ vec3f(1,0,0),
 vec3f(0,1,0),
 vec3f(0,0,1)
 );result.Diffuse=LTCEvaluateWithEmission(normal,viewDir,position,mInvEmpty,rectCoords0,rectCoords1,rectCoords2,rectCoords3,emissionTexture,emissionTextureSampler);return result;}
-`;g.IncludesShadersStoreWGSL[ua]||(g.IncludesShadersStoreWGSL[ua]=da);var fa={name:ua,shader:da},pa=`clusteredLightingFunctions`,ma=`struct ClusteredLight {vLightData: vec4f,
+`;g.IncludesShadersStoreWGSL[xr]||(g.IncludesShadersStoreWGSL[xr]=Sr);var Cr={name:xr,shader:Sr},wr=`clusteredLightingFunctions`,Tr=`struct ClusteredLight {vLightData: vec4f,
 vLightDiffuse: vec4f,
 vLightSpecular: vec4f,
 vLightDirection: vec4f,
@@ -667,7 +667,7 @@ textureLoad(lightDataTexture,vec2u(3,index),0),
 textureLoad(lightDataTexture,vec2u(4,index),0)
 );}
 fn getClusteredSliceIndex(sliceData: vec2f,viewDepth: f32)->i32 {return i32(log(viewDepth)*sliceData.x+sliceData.y);}
-`;g.IncludesShadersStoreWGSL[pa]||(g.IncludesShadersStoreWGSL[pa]=ma);var ha={name:pa,shader:ma},ga=`clusteredLightingCompute`,_a=`#if defined(CLUSTLIGHT{X}) && defined(CLUSTLIGHT_BATCH) && CLUSTLIGHT_BATCH>0
+`;g.IncludesShadersStoreWGSL[wr]||(g.IncludesShadersStoreWGSL[wr]=Tr);var Er={name:wr,shader:Tr},ei=`clusteredLightingCompute`,ti=`#if defined(CLUSTLIGHT{X}) && defined(CLUSTLIGHT_BATCH) && CLUSTLIGHT_BATCH>0
 fn computeClusteredLighting{X}(
 lightDataTexture: texture_2d<f32>,
 viewDirectionW: vec3f,
@@ -685,7 +685,7 @@ result.specular+=info.specular;
 batchOffset+=CLUSTLIGHT_BATCH;}
 return result;}
 #endif
-`;g.IncludesShadersStoreWGSL[ga]||(g.IncludesShadersStoreWGSL[ga]=_a);var eo={name:ga,shader:_a},to=`lightsFragmentFunctions`,no=`struct lightingInfo
+`;g.IncludesShadersStoreWGSL[ei]||(g.IncludesShadersStoreWGSL[ei]=ti);var ni={name:ei,shader:ti},ri=`lightsFragmentFunctions`,ii=`struct lightingInfo
 {diffuse: vec3f,
 #ifdef SPECULARTERM
 specular: vec3f,
@@ -790,7 +790,7 @@ result.diffuse+=diffuseColor*data.Diffuse;return result;}
 #include<clusteredLightingFunctions>
 #include<clusteredLightingCompute>[0..maxSimultaneousLights]
 #endif
-`;g.IncludesShadersStoreWGSL[to]||(g.IncludesShadersStoreWGSL[to]=no);var ro={name:to,shader:no},io=`shadowsFragmentFunctions`,ao=`#ifdef SHADOWS
+`;g.IncludesShadersStoreWGSL[ri]||(g.IncludesShadersStoreWGSL[ri]=ii);var ai={name:ri,shader:ii},oi=`shadowsFragmentFunctions`,si=`#ifdef SHADOWS
 #ifndef SHADOWFLOAT
 fn unpack(color: vec4f)->f32
 {const bit_shift: vec4f= vec4f(1.0/(255.0*255.0*255.0),1.0/(255.0*255.0),1.0/255.0,1.0);return dot(color,bit_shift);}
@@ -1082,7 +1082,7 @@ fn computeShadowWithCSMPCSS32(layer: i32,vPositionFromLight: vec4f,depthMetric: 
 fn computeShadowWithCSMPCSS64(layer: i32,vPositionFromLight: vec4f,depthMetric: f32,depthTexture: texture_2d_array<f32>,depthSampler: sampler,shadowTexture: texture_depth_2d_array,shadowSampler: sampler_comparison,shadowMapSizeInverse: f32,lightSizeUV: f32,darkness: f32,frustumEdgeFalloff: f32,lightSizeUVCorrection: vec2f,depthCorrection: f32,penumbraDarkness: f32)->f32
 {return computeShadowWithCSMPCSS(layer,vPositionFromLight,depthMetric,depthTexture,depthSampler,shadowTexture,shadowSampler,shadowMapSizeInverse,lightSizeUV,darkness,frustumEdgeFalloff,32,64,PoissonSamplers64,lightSizeUVCorrection,depthCorrection,penumbraDarkness);}
 #endif
-`;g.IncludesShadersStoreWGSL[io]||(g.IncludesShadersStoreWGSL[io]=ao);var oo={name:io,shader:ao},so=`samplerFragmentDeclaration`,co=`#ifdef _DEFINENAME_
+`;g.IncludesShadersStoreWGSL[oi]||(g.IncludesShadersStoreWGSL[oi]=si);var ci={name:oi,shader:si},li=`samplerFragmentDeclaration`,ui=`#ifdef _DEFINENAME_
 #if _DEFINENAME_DIRECTUV==1
 #define v_VARYINGNAME_UV vMainUV1
 #elif _DEFINENAME_DIRECTUV==2
@@ -1100,7 +1100,7 @@ varying v_VARYINGNAME_UV: vec2f;
 #endif
 var _SAMPLERNAME_SamplerSampler: sampler;var _SAMPLERNAME_Sampler: texture_2d<f32>;
 #endif
-`;g.IncludesShadersStoreWGSL[so]||(g.IncludesShadersStoreWGSL[so]=co);var z={name:so,shader:co},lo=`reflectionFunction`,uo=`fn computeFixedEquirectangularCoords(worldPos: vec4f,worldNormal: vec3f,direction: vec3f)->vec3f
+`;g.IncludesShadersStoreWGSL[li]||(g.IncludesShadersStoreWGSL[li]=ui);var L={name:li,shader:ui},di=`reflectionFunction`,fi=`fn computeFixedEquirectangularCoords(worldPos: vec4f,worldNormal: vec3f,direction: vec3f)->vec3f
 {var lon: f32=atan2(direction.z,direction.x);var lat: f32=acos(direction.y);var sphereCoords: vec2f= vec2f(lon,lat)*RECIPROCAL_PI2*2.0;var s: f32=sphereCoords.x*0.5+0.5;var t: f32=sphereCoords.y;return vec3f(s,t,0); }
 fn computeMirroredFixedEquirectangularCoords(worldPos: vec4f,worldNormal: vec3f,direction: vec3f)->vec3f
 {var lon: f32=atan2(direction.z,direction.x);var lat: f32=acos(direction.y);var sphereCoords: vec2f= vec2f(lon,lat)*RECIPROCAL_PI2*2.0;var s: f32=sphereCoords.x*0.5+0.5;var t: f32=sphereCoords.y;return vec3f(1.0-s,t,0); }
@@ -1164,7 +1164,7 @@ return vec3f(0,0,0);
 #endif
 }
 #endif
-`;g.IncludesShadersStoreWGSL[lo]||(g.IncludesShadersStoreWGSL[lo]=uo);var B={name:lo,shader:uo},fo=`imageProcessingDeclaration`,po=`#ifdef EXPOSURE
+`;g.IncludesShadersStoreWGSL[di]||(g.IncludesShadersStoreWGSL[di]=fi);var R={name:di,shader:fi},pi=`imageProcessingDeclaration`,mi=`#ifdef EXPOSURE
 uniform exposureLinear: f32;
 #endif
 #ifdef CONTRAST
@@ -1193,7 +1193,7 @@ uniform colorTransformSettings: vec4f;
 #ifdef DITHER
 uniform ditherIntensity: f32;
 #endif
-`;g.IncludesShadersStoreWGSL[fo]||(g.IncludesShadersStoreWGSL[fo]=po);var V={name:fo,shader:po},mo=`imageProcessingFunctions`,ho=`#if TONEMAPPING==3
+`;g.IncludesShadersStoreWGSL[pi]||(g.IncludesShadersStoreWGSL[pi]=mi);var z={name:pi,shader:mi},hi=`imageProcessingFunctions`,gi=`#if TONEMAPPING==3
 const PBRNeutralStartCompression: f32=0.8-0.04;const PBRNeutralDesaturation: f32=0.15;fn PBRNeutralToneMapping( color: vec3f )->vec3f {var x: f32=min(color.r,min(color.g,color.b));var offset: f32=select(0.04,x-6.25*x*x,x<0.08);var result=color;result-=offset;var peak: f32=max(result.r,max(result.g,result.b));if (peak<PBRNeutralStartCompression) {return result;}
 var d: f32=1.-PBRNeutralStartCompression;var newPeak: f32=1.-d*d/(peak+d-PBRNeutralStartCompression);result*=newPeak/peak;var g: f32=1.-1./(PBRNeutralDesaturation*(peak-newPeak)+1.);return mix(result,newPeak* vec3f(1,1,1),g);}
 #endif
@@ -1258,7 +1258,7 @@ var luma: f32=getLuminance(rgb);var curveMix: vec2f=clamp( vec2f(luma*3.0-1.5,lu
 var rand: f32=getRand(fragmentInputs.position.xy*uniforms.vInverseScreenSize);var dither: f32=mix(-uniforms.ditherIntensity,uniforms.ditherIntensity,rand);rgb=saturateVec3(rgb+ vec3f(dither));
 #endif
 #define CUSTOM_IMAGEPROCESSINGFUNCTIONS_UPDATERESULT_ATEND
-return vec4f(rgb,result.a);}`;g.IncludesShadersStoreWGSL[mo]||(g.IncludesShadersStoreWGSL[mo]=ho);var H={name:mo,shader:ho},go=`textureRepetitionFunctions`,_o=`#if TEXTURE_REPETITION_MODE>0
+return vec4f(rgb,result.a);}`;g.IncludesShadersStoreWGSL[hi]||(g.IncludesShadersStoreWGSL[hi]=gi);var B={name:hi,shader:gi},_i=`textureRepetitionFunctions`,vi=`#if TEXTURE_REPETITION_MODE>0
 fn _texRepHash4(p: vec2f)->vec4f {return fract(sin(vec4f(
 1.0+dot(p,vec2f(37.0,17.0)),
 2.0+dot(p,vec2f(11.0,47.0)),
@@ -1299,7 +1299,7 @@ fn TEXRD(t: texture_2d<f32>,ts: sampler,uv: vec2f)->vec4f {return _texRepSample(
 fn TEXRD(t: texture_2d<f32>,ts: sampler,uv: vec2f)->vec4f {return textureSample(t,ts,uv);}
 #endif
 #define TEXRD_DEFINED
-`;g.IncludesShadersStoreWGSL[go]||(g.IncludesShadersStoreWGSL[go]=_o);var es={name:go,shader:_o},ts=`bumpFragmentMainFunctions`,ns=`#ifndef TEXRD_DEFINED
+`;g.IncludesShadersStoreWGSL[_i]||(g.IncludesShadersStoreWGSL[_i]=vi);var yi={name:_i,shader:vi},bi=`bumpFragmentMainFunctions`,xi=`#ifndef TEXRD_DEFINED
 fn TEXRD(t: texture_2d<f32>,ts: sampler,uv: vec2f)->vec4f {return textureSample(t,ts,uv);}
 #define TEXRD_DEFINED
 #endif
@@ -1343,7 +1343,7 @@ fn perturbNormal(cotangentFrame: mat3x3f,textureSample: vec3f,scale: f32)->vec3f
 fn cotangent_frame(normal: vec3f,p: vec3f,uv: vec2f,tangentSpaceParams: vec2f)->mat3x3f
 {var dp1: vec3f=dpdx(p);var dp2: vec3f=dpdy(p);var duv1: vec2f=dpdx(uv);var duv2: vec2f=dpdy(uv);var dp2perp: vec3f=cross(dp2,normal);var dp1perp: vec3f=cross(normal,dp1);var tangent: vec3f=dp2perp*duv1.x+dp1perp*duv2.x;var bitangent: vec3f=dp2perp*duv1.y+dp1perp*duv2.y;tangent*=tangentSpaceParams.x;bitangent*=tangentSpaceParams.y;var det: f32=max(dot(tangent,tangent),dot(bitangent,bitangent));var invmax: f32=select(inverseSqrt(det),0.0,det==0.0);return mat3x3f(tangent*invmax,bitangent*invmax,normal);}
 #endif
-`;g.IncludesShadersStoreWGSL[ts]||(g.IncludesShadersStoreWGSL[ts]=ns);var rs={name:ts,shader:ns},is=`bumpFragmentFunctions`,as=`#if defined(BUMP)
+`;g.IncludesShadersStoreWGSL[bi]||(g.IncludesShadersStoreWGSL[bi]=xi);var Si={name:bi,shader:xi},Ci=`bumpFragmentFunctions`,wi=`#if defined(BUMP)
 #include<samplerFragmentDeclaration>(_DEFINENAME_,BUMP,_VARYINGNAME_,Bump,_SAMPLERNAME_,bump)
 #endif
 #if defined(DETAIL)
@@ -1373,10 +1373,10 @@ return -texCoordOffset;
 #endif
 }
 #endif
-`;g.IncludesShadersStoreWGSL[is]||(g.IncludesShadersStoreWGSL[is]=as);var os={name:is,shader:as},ss=`logDepthDeclaration`,cs=`#ifdef LOGARITHMICDEPTH
+`;g.IncludesShadersStoreWGSL[Ci]||(g.IncludesShadersStoreWGSL[Ci]=wi);var Ti={name:Ci,shader:wi},Ei=`logDepthDeclaration`,ea=`#ifdef LOGARITHMICDEPTH
 uniform logarithmicDepthConstant: f32;varying vFragmentDepth: f32;
 #endif
-`;g.IncludesShadersStoreWGSL[ss]||(g.IncludesShadersStoreWGSL[ss]=cs);var U={name:ss,shader:cs},ls=`bumpFragment`,us=`var uvOffset: vec2f= vec2f(0.0,0.0);
+`;g.IncludesShadersStoreWGSL[Ei]||(g.IncludesShadersStoreWGSL[Ei]=ea);var V={name:Ei,shader:ea},ta=`bumpFragment`,na=`var uvOffset: vec2f= vec2f(0.0,0.0);
 #if defined(BUMP) || defined(PARALLAX) || defined(DETAIL)
 #ifdef NORMALXYSCALE
 var normalScale: f32=1.0;
@@ -1428,7 +1428,7 @@ normalW=perturbNormalBase(TBN,blendedNormal,uniforms.vBumpInfos.y);
 #elif defined(DETAIL)
 detailNormal=vec3f(detailNormal.xy*uniforms.vDetailInfos.z,detailNormal.z);normalW=perturbNormalBase(TBN,detailNormal,uniforms.vDetailInfos.z);
 #endif
-`;g.IncludesShadersStoreWGSL[ls]||(g.IncludesShadersStoreWGSL[ls]=us);var ds={name:ls,shader:us},fs=`defaultFragmentAlpha`,ps=`#ifdef OPACITY
+`;g.IncludesShadersStoreWGSL[ta]||(g.IncludesShadersStoreWGSL[ta]=na);var ra={name:ta,shader:na},ia=`defaultFragmentAlpha`,aa=`#ifdef OPACITY
 var opacityMap: vec4f=TEXRD(opacitySampler,opacitySamplerSampler,fragmentInputs.vOpacityUV+uvOffset);
 #ifdef OPACITYRGB
 opacityMap=vec4f(opacityMap.rgb* vec3f(0.3,0.59,0.11),opacityMap.a);alpha*=(opacityMap.x+opacityMap.y+opacityMap.z)* uniforms.vOpacityInfos.y;
@@ -1450,7 +1450,7 @@ if (alpha<uniforms.alphaCutOff) {discard;}
 alpha=1.0;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[fs]||(g.IncludesShadersStoreWGSL[fs]=ps);var ms={name:fs,shader:ps},hs=`depthPrePass`,gs=`#ifdef DEPTHPREPASS
+`;g.IncludesShadersStoreWGSL[ia]||(g.IncludesShadersStoreWGSL[ia]=aa);var oa={name:ia,shader:aa},sa=`depthPrePass`,ca=`#ifdef DEPTHPREPASS
 #if !defined(PREPASS) && !defined(ORDER_INDEPENDENT_TRANSPARENCY)
 fragmentOutputs.color= vec4f(0.,0.,0.,1.0);
 #endif
@@ -1458,7 +1458,7 @@ fragmentOutputs.color= vec4f(0.,0.,0.,1.0);
 return fragmentOutputs;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[hs]||(g.IncludesShadersStoreWGSL[hs]=gs);var _s={name:hs,shader:gs},ec=`lightFragment`,tc=`#ifdef LIGHT{X}
+`;g.IncludesShadersStoreWGSL[sa]||(g.IncludesShadersStoreWGSL[sa]=ca);var la={name:sa,shader:ca},ua=`lightFragment`,da=`#ifdef LIGHT{X}
 #if defined(SHADOWONLY) || defined(LIGHTMAP) && defined(LIGHTMAPEXCLUDED{X}) && defined(LIGHTMAPNOSPECULAR{X})
 #else
 var diffuse{X}: vec4f=light{X}.vLightDiffuse;
@@ -1886,14 +1886,14 @@ sheenBase+=info.sheen.rgb*shadow;
 #endif
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[ec]||(g.IncludesShadersStoreWGSL[ec]=tc);var nc={name:ec,shader:tc},rc=`meshBlendTagFragmentOutput`,ic=`#if SCENE_MRT_COUNT>{X}
+`;g.IncludesShadersStoreWGSL[ua]||(g.IncludesShadersStoreWGSL[ua]=da);var fa={name:ua,shader:da},pa=`meshBlendTagFragmentOutput`,ma=`#if SCENE_MRT_COUNT>{X}
 #if defined(PREPASS_MESH_BLEND_TAG) && PREPASS_MESH_BLEND_TAG_INDEX=={X}
 fragmentOutputs.fragData{X}=meshBlendTagOutput;
 #else
 fragmentOutputs.fragData{X}=fragData[{X}];
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[rc]||(g.IncludesShadersStoreWGSL[rc]=ic);var W={name:rc,shader:ic},ac=`oitFragment`,oc=`#ifdef ORDER_INDEPENDENT_TRANSPARENCY
+`;g.IncludesShadersStoreWGSL[pa]||(g.IncludesShadersStoreWGSL[pa]=ma);var H={name:pa,shader:ma},ha=`oitFragment`,ga=`#ifdef ORDER_INDEPENDENT_TRANSPARENCY
 var fragDepth: f32=fragmentInputs.position.z; 
 #ifdef ORDER_INDEPENDENT_TRANSPARENCY_16BITS
 var halfFloat: u32=pack2x16float( vec2f(fragDepth));var full: vec2f=unpack2x16float(halfFloat);fragDepth=full.x;
@@ -1918,7 +1918,7 @@ if (fragDepth>nearestDepth && fragDepth<furthestDepth) {
 #endif
 fragmentOutputs.depth=vec2f(-fragDepth,fragDepth);return fragmentOutputs;}
 #endif
-`;g.IncludesShadersStoreWGSL[ac]||(g.IncludesShadersStoreWGSL[ac]=oc);var sc={name:ac,shader:oc},cc=e({defaultPixelShaderWGSL:()=>fc}),lc=`defaultPixelShader`,uc=`#include<defaultUboDeclaration>
+`;g.IncludesShadersStoreWGSL[ha]||(g.IncludesShadersStoreWGSL[ha]=ga);var _a={name:ha,shader:ga},va=e({defaultPixelShaderWGSL:()=>Sa}),ya=`defaultPixelShader`,ba=`#include<defaultUboDeclaration>
 #include<prePassDeclaration>[SCENE_MRT_COUNT]
 #include<oitDeclaration>
 #define CUSTOM_FRAGMENT_BEGIN
@@ -2258,10 +2258,10 @@ if (fragDepth==nearestDepth) {fragmentOutputs.frontColor=vec4f(fragmentOutputs.f
 #define CUSTOM_FRAGMENT_MAIN_END
 #endif
 }
-`;g.ShadersStoreWGSL[lc]||(g.ShadersStoreWGSL[lc]=uc);var dc=[f,o,hi,I,L,ia,R,S,la,fa,ha,eo,ro,oo,z,te,B,V,H,es,rs,os,T,U,E,D,ds,lt,ms,_s,nc,t,a,W,sc];for(let e of dc)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var fc={name:lc,shader:uc},pc=`uvAttributeDeclaration`,mc=`#if defined(UV{X}) && !defined(USE_VERTEX_PULLING)
+`;g.ShadersStoreWGSL[ya]||(g.ShadersStoreWGSL[ya]=ba);var xa=[h,s,cr,P,F,hr,I,S,br,Cr,Er,ni,ai,ci,L,we,R,z,B,yi,Si,Ti,w,V,T,E,ra,et,oa,la,fa,t,o,H,_a];for(let e of xa)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var Sa={name:ya,shader:ba},Ca=`uvAttributeDeclaration`,wa=`#if defined(UV{X}) && !defined(USE_VERTEX_PULLING)
 attribute uv{X}: vec2f;
 #endif
-`;g.IncludesShadersStoreWGSL[pc]||(g.IncludesShadersStoreWGSL[pc]=mc);var hc={name:pc,shader:mc},gc=`prePassVertexDeclaration`,_c=`#ifdef PREPASS
+`;g.IncludesShadersStoreWGSL[Ca]||(g.IncludesShadersStoreWGSL[Ca]=wa);var Ta={name:Ca,shader:wa},Ea=`prePassVertexDeclaration`,eo=`#ifdef PREPASS
 #ifdef PREPASS_LOCAL_POSITION
 varying vPosition : vec3f;
 #endif
@@ -2275,15 +2275,15 @@ varying vNormViewDepth: f32;
 varying vCurrentPosition: vec4f;varying vPreviousPosition: vec4f;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[gc]||(g.IncludesShadersStoreWGSL[gc]=_c);var el={name:gc,shader:_c},tl=`samplerVertexDeclaration`,nl=`#if defined(_DEFINENAME_) && _DEFINENAME_DIRECTUV==0
+`;g.IncludesShadersStoreWGSL[Ea]||(g.IncludesShadersStoreWGSL[Ea]=eo);var to={name:Ea,shader:eo},no=`samplerVertexDeclaration`,ro=`#if defined(_DEFINENAME_) && _DEFINENAME_DIRECTUV==0
 varying v_VARYINGNAME_UV: vec2f;
 #endif
-`;g.IncludesShadersStoreWGSL[tl]||(g.IncludesShadersStoreWGSL[tl]=nl);var rl={name:tl,shader:nl},il=`bumpVertexDeclaration`,al=`#if defined(BUMP) || defined(BENTNORMAL) || defined(PARALLAX) || defined(CLEARCOAT_BUMP) || defined(ANISOTROPIC)
+`;g.IncludesShadersStoreWGSL[no]||(g.IncludesShadersStoreWGSL[no]=ro);var io={name:no,shader:ro},ao=`bumpVertexDeclaration`,oo=`#if defined(BUMP) || defined(BENTNORMAL) || defined(PARALLAX) || defined(CLEARCOAT_BUMP) || defined(ANISOTROPIC)
 #if defined(TANGENT) && defined(NORMAL) 
 varying vTBN0: vec3f;varying vTBN1: vec3f;varying vTBN2: vec3f;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[il]||(g.IncludesShadersStoreWGSL[il]=al);var ol={name:il,shader:al},sl=`lightVxFragmentDeclaration`,cl=`#ifdef LIGHT{X}
+`;g.IncludesShadersStoreWGSL[ao]||(g.IncludesShadersStoreWGSL[ao]=oo);var so={name:ao,shader:oo},co=`lightVxFragmentDeclaration`,lo=`#ifdef LIGHT{X}
 uniform vLightData{X}: vec4f;uniform vLightDiffuse{X}: vec4f;
 #ifdef SPECULARTERM
 uniform vLightSpecular{X}: vec4f;
@@ -2310,7 +2310,7 @@ uniform vLightGround{X}: vec3f;
 uniform vLightWidth{X}: vec4f;uniform vLightHeight{X}: vec4f;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[sl]||(g.IncludesShadersStoreWGSL[sl]=cl);var ll={name:sl,shader:cl},ul=`lightVxUboDeclaration`,dl=`#ifdef LIGHT{X}
+`;g.IncludesShadersStoreWGSL[co]||(g.IncludesShadersStoreWGSL[co]=lo);var uo={name:co,shader:lo},fo=`lightVxUboDeclaration`,po=`#ifdef LIGHT{X}
 struct Light{X}
 {vLightData: vec4f,
 vLightDiffuse: vec4f,
@@ -2352,7 +2352,7 @@ varying vPositionFromLight{X}: vec4f;varying vDepthMetric{X}: f32;uniform lightM
 #endif
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[ul]||(g.IncludesShadersStoreWGSL[ul]=dl);var fl={name:ul,shader:dl},pl=`morphTargetsVertexGlobalDeclaration`,ml=`#ifdef MORPHTARGETS
+`;g.IncludesShadersStoreWGSL[fo]||(g.IncludesShadersStoreWGSL[fo]=po);var mo={name:fo,shader:po},ho=`morphTargetsVertexGlobalDeclaration`,go=`#ifdef MORPHTARGETS
 uniform morphTargetInfluences : array<f32,NUM_MORPH_INFLUENCERS>;
 #ifdef MORPHTARGETS_TEXTURE 
 uniform morphTargetTextureIndices : array<f32,NUM_MORPH_INFLUENCERS>;uniform morphTargetTextureInfo : vec3<f32>;var morphTargets : texture_2d_array<f32>;fn readVector3FromRawSampler(targetIndex : i32,vertexIndex : f32)->vec3<f32>
@@ -2364,7 +2364,7 @@ let textureWidth: i32=i32(uniforms.morphTargetTextureInfo.y);
 let y: i32=i32(vertexIndex)/textureWidth;let x: i32=i32(vertexIndex) % textureWidth;return textureLoad(morphTargets,vec2i(x,y),i32(uniforms.morphTargetTextureIndices[targetIndex]),0);}
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[pl]||(g.IncludesShadersStoreWGSL[pl]=ml);var G={name:pl,shader:ml},hl=`morphTargetsVertexDeclaration`,gl=`#ifdef MORPHTARGETS
+`;g.IncludesShadersStoreWGSL[ho]||(g.IncludesShadersStoreWGSL[ho]=go);var U={name:ho,shader:go},_o=`morphTargetsVertexDeclaration`,vo=`#ifdef MORPHTARGETS
 #ifndef MORPHTARGETS_TEXTURE
 #ifdef MORPHTARGETS_POSITION
 attribute position{X} : vec3<f32>;
@@ -2388,7 +2388,7 @@ attribute color{X} : vec4<f32>;
 uniform morphTargetCount: f32;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[hl]||(g.IncludesShadersStoreWGSL[hl]=gl);var K={name:hl,shader:gl},_l=`vertexPullingDeclaration`,eu=`#ifdef USE_VERTEX_PULLING
+`;g.IncludesShadersStoreWGSL[_o]||(g.IncludesShadersStoreWGSL[_o]=vo);var W={name:_o,shader:vo},yo=`vertexPullingDeclaration`,bo=`#ifdef USE_VERTEX_PULLING
 #ifdef VERTEX_PULLING_USE_INDEX_BUFFER
 var<storage,read> indices : array<u32>;
 #endif
@@ -2566,7 +2566,7 @@ vp_readMatrixWeightExtraValue(offset+cs*3u,dataType,normalized)
 #endif
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[_l]||(g.IncludesShadersStoreWGSL[_l]=eu);var tu={name:_l,shader:eu},nu=`vertexPullingVertex`,ru=`#ifdef USE_VERTEX_PULLING
+`;g.IncludesShadersStoreWGSL[yo]||(g.IncludesShadersStoreWGSL[yo]=bo);var xo={name:yo,shader:bo},So=`vertexPullingVertex`,Co=`#ifdef USE_VERTEX_PULLING
 let vpVertexIndex: u32=vp_readVertexIndex(vertexInputs.vertexIndex);positionUpdated=vp_readPosition(uniforms.vp_position_info,vpVertexIndex);
 #ifdef NORMAL
 normalUpdated=vp_readNormal(uniforms.vp_normal_info,vpVertexIndex);
@@ -2620,12 +2620,12 @@ var vp_matricesIndicesExtra: vec4f=vp_readBoneIndicesExtra(uniforms.vp_matricesI
 #endif
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[nu]||(g.IncludesShadersStoreWGSL[nu]=ru);var iu={name:nu,shader:ru},au=`morphTargetsVertexGlobal`,ou=`#ifdef MORPHTARGETS
+`;g.IncludesShadersStoreWGSL[So]||(g.IncludesShadersStoreWGSL[So]=Co);var wo={name:So,shader:Co},To=`morphTargetsVertexGlobal`,Eo=`#ifdef MORPHTARGETS
 #ifdef MORPHTARGETS_TEXTURE
 var vertexID : f32;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[au]||(g.IncludesShadersStoreWGSL[au]=ou);var q={name:au,shader:ou},su=`morphTargetsVertex`,cu=`#ifdef MORPHTARGETS
+`;g.IncludesShadersStoreWGSL[To]||(g.IncludesShadersStoreWGSL[To]=Eo);var G={name:To,shader:Eo},es=`morphTargetsVertex`,ts=`#ifdef MORPHTARGETS
 #ifdef MORPHTARGETS_TEXTURE
 #if {X}==0
 for (var i=0; i<NUM_MORPH_INFLUENCERS; i=i+1) {if (f32(i)>=uniforms.morphTargetCount) {break;}
@@ -2735,7 +2735,7 @@ colorUpdated=colorUpdated+(vertexInputs.color{X}-vertexInputs.color)*uniforms.mo
 #endif
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[su]||(g.IncludesShadersStoreWGSL[su]=cu);var J={name:su,shader:cu},lu=`prePassVertex`,uu=`#ifdef PREPASS_DEPTH
+`;g.IncludesShadersStoreWGSL[es]||(g.IncludesShadersStoreWGSL[es]=ts);var K={name:es,shader:ts},ns=`prePassVertex`,rs=`#ifdef PREPASS_DEPTH
 vertexOutputs.vViewPos=(scene.view*worldPos).rgb;
 #endif
 #ifdef PREPASS_NORMALIZED_VIEW_DEPTH
@@ -2774,7 +2774,7 @@ vertexOutputs.vPreviousPosition=scene.previousViewProjection*finalPreviousWorld*
 vertexOutputs.vPreviousPosition=scene.previousViewProjection*finalPreviousWorld* vec4f(positionUpdated,1.0);
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[lu]||(g.IncludesShadersStoreWGSL[lu]=uu);var du={name:lu,shader:uu},fu=`uvVariableDeclaration`,pu=`#ifdef MAINUV{X}
+`;g.IncludesShadersStoreWGSL[ns]||(g.IncludesShadersStoreWGSL[ns]=rs);var is={name:ns,shader:rs},as=`uvVariableDeclaration`,os=`#ifdef MAINUV{X}
 #if !defined(UV{X})
 var uv{X}: vec2f=vec2f(0.,0.);
 #elif defined(USE_VERTEX_PULLING)
@@ -2784,7 +2784,7 @@ var uv{X}: vec2f=vertexInputs.uv{X};
 #endif
 vertexOutputs.vMainUV{X}=uv{X};
 #endif
-`;g.IncludesShadersStoreWGSL[fu]||(g.IncludesShadersStoreWGSL[fu]=pu);var mu={name:fu,shader:pu},hu=`samplerVertexImplementation`,gu=`#if defined(_DEFINENAME_) && _DEFINENAME_DIRECTUV==0
+`;g.IncludesShadersStoreWGSL[as]||(g.IncludesShadersStoreWGSL[as]=os);var ss={name:as,shader:os},cs=`samplerVertexImplementation`,ls=`#if defined(_DEFINENAME_) && _DEFINENAME_DIRECTUV==0
 if (uniforms.v_INFONAME_==0.)
 {vertexOutputs.v_VARYINGNAME_UV= (uniforms._MATRIXNAME_Matrix* vec4f(uvUpdated,1.0,0.0)).xy;}
 #ifdef UV2
@@ -2808,12 +2808,12 @@ else if (uniforms.v_INFONAME_==5.)
 {vertexOutputs.v_VARYINGNAME_UV= (uniforms._MATRIXNAME_Matrix* vec4f(vertexInputs.uv6,1.0,0.0)).xy;}
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[hu]||(g.IncludesShadersStoreWGSL[hu]=gu);var _u={name:hu,shader:gu},ed=`bumpVertex`,td=`#if defined(BUMP) || defined(BENTNORMAL) || defined(PARALLAX) || defined(CLEARCOAT_BUMP) || defined(ANISOTROPIC)
+`;g.IncludesShadersStoreWGSL[cs]||(g.IncludesShadersStoreWGSL[cs]=ls);var us={name:cs,shader:ls},ds=`bumpVertex`,fs=`#if defined(BUMP) || defined(BENTNORMAL) || defined(PARALLAX) || defined(CLEARCOAT_BUMP) || defined(ANISOTROPIC)
 #if defined(TANGENT) && defined(NORMAL)
 var tbnNormal: vec3f=normalize(normalUpdated);var tbnTangent: vec3f=normalize(tangentUpdated.xyz);var tbnBitangent: vec3f=cross(tbnNormal,tbnTangent)*tangentUpdated.w;var matTemp= mat3x3f(finalWorld[0].xyz,finalWorld[1].xyz,finalWorld[2].xyz)* mat3x3f(tbnTangent,tbnBitangent,tbnNormal);vertexOutputs.vTBN0=matTemp[0];vertexOutputs.vTBN1=matTemp[1];vertexOutputs.vTBN2=matTemp[2];
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[ed]||(g.IncludesShadersStoreWGSL[ed]=td);var nd={name:ed,shader:td},rd=`shadowsVertex`,id=`#ifdef SHADOWS
+`;g.IncludesShadersStoreWGSL[ds]||(g.IncludesShadersStoreWGSL[ds]=fs);var ps={name:ds,shader:fs},ms=`shadowsVertex`,hs=`#ifdef SHADOWS
 #if defined(SHADOWCSM{X})
 #ifdef SCENE_UBO
 vertexOutputs.vPositionFromCamera{X}=scene.view*worldPos;
@@ -2877,10 +2877,10 @@ vertexOutputs.vDepthMetric{X}=(vertexOutputs.vPositionFromLight{X}.z+light{X}.de
 #endif
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[rd]||(g.IncludesShadersStoreWGSL[rd]=id);var ad={name:rd,shader:id},od=`logDepthVertex`,sd=`#ifdef LOGARITHMICDEPTH
+`;g.IncludesShadersStoreWGSL[ms]||(g.IncludesShadersStoreWGSL[ms]=hs);var gs={name:ms,shader:hs},_s=`logDepthVertex`,vs=`#ifdef LOGARITHMICDEPTH
 vertexOutputs.vFragmentDepth=1.0+vertexOutputs.position.w;vertexOutputs.position.z=log2(max(0.000001,vertexOutputs.vFragmentDepth))*uniforms.logarithmicDepthConstant;
 #endif
-`;g.IncludesShadersStoreWGSL[od]||(g.IncludesShadersStoreWGSL[od]=sd);var Y={name:od,shader:sd},cd=e({defaultVertexShaderWGSL:()=>fd}),ld=`defaultVertexShader`,ud=`#include<defaultUboDeclaration>
+`;g.IncludesShadersStoreWGSL[_s]||(g.IncludesShadersStoreWGSL[_s]=vs);var q={name:_s,shader:vs},ys=e({defaultVertexShaderWGSL:()=>Cs}),bs=`defaultVertexShader`,xs=`#include<defaultUboDeclaration>
 #define CUSTOM_VERTEX_BEGIN
 #ifndef USE_VERTEX_PULLING
 attribute position: vec3f;
@@ -3061,10 +3061,10 @@ vertexOutputs.vMainUV2=uv2Updated;
 #include<logDepthVertex>
 #define CUSTOM_VERTEX_MAIN_END
 }
-`;g.ShadersStoreWGSL[ld]||(g.ShadersStoreWGSL[ld]=ud);var dd=[f,o,hi,hc,S,O,v,b,el,R,rl,ol,k,A,ll,fl,G,K,U,tu,iu,q,J,x,j,y,du,mu,_u,nd,M,P,ad,F,Y];for(let e of dd)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var fd={name:ld,shader:ud},pd=`packingFunctions`,md=`fn pack(depth: f32)->vec4f
+`;g.ShadersStoreWGSL[bs]||(g.ShadersStoreWGSL[bs]=xs);var Ss=[h,s,cr,Ta,S,D,v,b,to,I,io,so,O,k,uo,mo,U,W,V,xo,wo,G,K,x,A,y,is,ss,us,ps,j,M,gs,N,q];for(let e of Ss)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var Cs={name:bs,shader:xs},ws=`packingFunctions`,Ts=`fn pack(depth: f32)->vec4f
 {const bit_shift: vec4f= vec4f(255.0*255.0*255.0,255.0*255.0,255.0,1.0);const bit_mask: vec4f= vec4f(0.0,1.0/255.0,1.0/255.0,1.0/255.0);var res: vec4f=fract(depth*bit_shift);res-=res.xxyz*bit_mask;return res;}
 fn unpack(color: vec4f)->f32
-{const bit_shift: vec4f= vec4f(1.0/(255.0*255.0*255.0),1.0/(255.0*255.0),1.0/255.0,1.0);return dot(color,bit_shift);}`;g.IncludesShadersStoreWGSL[pd]||(g.IncludesShadersStoreWGSL[pd]=md);var X={name:pd,shader:md},hd=e({depthPixelShaderWGSL:()=>tf}),gd=`depthPixelShader`,_d=`#ifdef ALPHATEST
+{const bit_shift: vec4f= vec4f(1.0/(255.0*255.0*255.0),1.0/(255.0*255.0),1.0/255.0,1.0);return dot(color,bit_shift);}`;g.IncludesShadersStoreWGSL[ws]||(g.IncludesShadersStoreWGSL[ws]=Ts);var J={name:ws,shader:Ts},Es=e({depthPixelShaderWGSL:()=>rc}),ec=`depthPixelShader`,tc=`#ifdef ALPHATEST
 varying vUV: vec2f;var diffuseSamplerSampler: sampler;var diffuseSampler: texture_2d<f32>;uniform alphaCutOff: f32;uniform alphaTestFactor: f32;
 #endif
 #include<clipPlaneFragmentDeclaration>
@@ -3107,7 +3107,7 @@ fragmentOutputs.color= vec4f(input.vDepthMetric,0.0,0.0,1.0);
 #endif
 #endif
 #endif
-}`;g.ShadersStoreWGSL[gd]||(g.ShadersStoreWGSL[gd]=_d);var ef=[T,X,D];for(let e of ef)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var tf={name:gd,shader:_d},nf=e({depthVertexShaderWGSL:()=>sf}),rf=`depthVertexShader`,af=`attribute position: vec3f;
+}`;g.ShadersStoreWGSL[ec]||(g.ShadersStoreWGSL[ec]=tc);var nc=[w,J,E];for(let e of nc)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var rc={name:ec,shader:tc},ic=e({depthVertexShaderWGSL:()=>cc}),ac=`depthVertexShader`,oc=`attribute position: vec3f;
 #include<bonesDeclaration>
 #include<bakedVertexAnimationDeclaration>
 #include<morphTargetsVertexGlobalDeclaration>
@@ -3163,11 +3163,11 @@ vertexOutputs.vUV= (uniforms.diffuseMatrix* vec4f(uv2Updated,1.0,0.0)).xy;
 #endif
 #endif
 }
-`;g.ShadersStoreWGSL[rf]||(g.ShadersStoreWGSL[rf]=af);var of=[O,v,G,K,k,b,q,J,x,j,y,M];for(let e of of)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var sf={name:rf,shader:af},cf=e({depthBoxBlurPixelShaderWGSL:()=>df}),lf=`depthBoxBlurPixelShader`,uf=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;uniform screenSize: vec2f;
+`;g.ShadersStoreWGSL[ac]||(g.ShadersStoreWGSL[ac]=oc);var sc=[D,v,U,W,O,b,G,K,x,A,y,j];for(let e of sc)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var cc={name:ac,shader:oc},lc=e({depthBoxBlurPixelShaderWGSL:()=>fc}),uc=`depthBoxBlurPixelShader`,dc=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;uniform screenSize: vec2f;
 #define CUSTOM_FRAGMENT_DEFINITIONS
 @fragment
 fn main(input: FragmentInputs)->FragmentOutputs {var colorDepth: vec4f=vec4f(0.0);for (var x: i32=-OFFSET; x<=OFFSET; x++) {for (var y: i32=-OFFSET; y<=OFFSET; y++) {colorDepth+=textureSample(textureSampler,textureSamplerSampler,input.vUV+ vec2f(f32(x),f32(y))/uniforms.screenSize);}}
-fragmentOutputs.color=(colorDepth/ f32((OFFSET*2+1)*(OFFSET*2+1)));}`;g.ShadersStoreWGSL[lf]||(g.ShadersStoreWGSL[lf]=uf);var df={name:lf,shader:uf},ff=e({depthOfFieldMergePixelShaderWGSL:()=>hf}),pf=`depthOfFieldMergePixelShader`,mf=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;var circleOfConfusionSamplerSampler: sampler;var circleOfConfusionSampler: texture_2d<f32>;var blurStep0Sampler: sampler;var blurStep0: texture_2d<f32>;
+fragmentOutputs.color=(colorDepth/ f32((OFFSET*2+1)*(OFFSET*2+1)));}`;g.ShadersStoreWGSL[uc]||(g.ShadersStoreWGSL[uc]=dc);var fc={name:uc,shader:dc},pc=e({depthOfFieldMergePixelShaderWGSL:()=>gc}),mc=`depthOfFieldMergePixelShader`,hc=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;var circleOfConfusionSamplerSampler: sampler;var circleOfConfusionSampler: texture_2d<f32>;var blurStep0Sampler: sampler;var blurStep0: texture_2d<f32>;
 #if BLUR_LEVEL>0
 var blurStep1Sampler: sampler;var blurStep1: texture_2d<f32>;
 #endif
@@ -3187,11 +3187,11 @@ if(coc<0.5){var original: vec4f=textureSampleLevel(textureSampler,textureSampler
 if(coc<0.33){var original: vec4f=textureSampleLevel(textureSampler,textureSamplerSampler,input.vUV,0.0);var blurred2: vec4f=textureSampleLevel(blurStep2,blurStep2Sampler,input.vUV,0.0);fragmentOutputs.color=mix(original,blurred2,coc/0.33);}else if(coc<0.66){var blurred1: vec4f=textureSampleLevel(blurStep1,blurStep1Sampler,input.vUV,0.0);var blurred2: vec4f=textureSampleLevel(blurStep2,blurStep2Sampler,input.vUV,0.0);fragmentOutputs.color=mix(blurred2,blurred1,(coc-0.33)/0.33);}else{var blurred0: vec4f=textureSampleLevel(blurStep0,blurStep0Sampler,input.vUV,0.0);var blurred1: vec4f=textureSampleLevel(blurStep1,blurStep1Sampler,input.vUV,0.0);fragmentOutputs.color=mix(blurred1,blurred0,(coc-0.66)/0.34);}
 #endif
 }
-`;g.ShadersStoreWGSL[pf]||(g.ShadersStoreWGSL[pf]=mf);var hf={name:pf,shader:mf},gf=e({extractHighlightsPixelShaderWGSL:()=>np}),_f=`extractHighlightsPixelShader`,ep=`#include<helperFunctions>
+`;g.ShadersStoreWGSL[mc]||(g.ShadersStoreWGSL[mc]=hc);var gc={name:mc,shader:hc},_c=e({extractHighlightsPixelShaderWGSL:()=>xc}),vc=`extractHighlightsPixelShader`,yc=`#include<helperFunctions>
 varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;uniform threshold: f32;uniform exposure: f32;
 #define CUSTOM_FRAGMENT_DEFINITIONS
 @fragment
-fn main(input: FragmentInputs)->FragmentOutputs {fragmentOutputs.color=textureSample(textureSampler,textureSamplerSampler,input.vUV);var luma: f32=dot(LuminanceEncodeApprox,fragmentOutputs.color.rgb*uniforms.exposure);fragmentOutputs.color=vec4f(step(uniforms.threshold,luma)*fragmentOutputs.color.rgb,fragmentOutputs.color.a);}`;g.ShadersStoreWGSL[_f]||(g.ShadersStoreWGSL[_f]=ep);var tp=[S];for(let e of tp)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var np={name:_f,shader:ep},rp=e({fxaaPixelShaderWGSL:()=>op}),ip=`fxaaPixelShader`,ap=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;uniform texelSize: vec2f;varying sampleCoordS: vec2f;varying sampleCoordE: vec2f;varying sampleCoordN: vec2f;varying sampleCoordW: vec2f;varying sampleCoordNW: vec2f;varying sampleCoordSE: vec2f;varying sampleCoordNE: vec2f;varying sampleCoordSW: vec2f;const fxaaQualitySubpix: f32=1.0;const fxaaQualityEdgeThreshold: f32=0.166;const fxaaQualityEdgeThresholdMin: f32=0.0833;const kLumaCoefficients: vec3f= vec3f(0.2126,0.7152,0.0722);fn FxaaLuma(rgba: vec4f)->f32 {return dot(rgba.rgb,kLumaCoefficients);} 
+fn main(input: FragmentInputs)->FragmentOutputs {fragmentOutputs.color=textureSample(textureSampler,textureSamplerSampler,input.vUV);var luma: f32=dot(LuminanceEncodeApprox,fragmentOutputs.color.rgb*uniforms.exposure);fragmentOutputs.color=vec4f(step(uniforms.threshold,luma)*fragmentOutputs.color.rgb,fragmentOutputs.color.a);}`;g.ShadersStoreWGSL[vc]||(g.ShadersStoreWGSL[vc]=yc);var bc=[S];for(let e of bc)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var xc={name:vc,shader:yc},Sc=e({fxaaPixelShaderWGSL:()=>Tc}),Cc=`fxaaPixelShader`,wc=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;uniform texelSize: vec2f;varying sampleCoordS: vec2f;varying sampleCoordE: vec2f;varying sampleCoordN: vec2f;varying sampleCoordW: vec2f;varying sampleCoordNW: vec2f;varying sampleCoordSE: vec2f;varying sampleCoordNE: vec2f;varying sampleCoordSW: vec2f;const fxaaQualitySubpix: f32=1.0;const fxaaQualityEdgeThreshold: f32=0.166;const fxaaQualityEdgeThresholdMin: f32=0.0833;const kLumaCoefficients: vec3f= vec3f(0.2126,0.7152,0.0722);fn FxaaLuma(rgba: vec4f)->f32 {return dot(rgba.rgb,kLumaCoefficients);} 
 @fragment
 fn main(input: FragmentInputs)->FragmentOutputs {var posM: vec2f;posM.x=input.vUV.x;posM.y=input.vUV.y;var rgbyM: vec4f=textureSampleLevel(textureSampler,textureSamplerSampler,input.vUV,0.0);var lumaM: f32=FxaaLuma(rgbyM);var lumaS: f32=FxaaLuma(textureSampleLevel(textureSampler,textureSamplerSampler,input.sampleCoordS,0.0));var lumaE: f32=FxaaLuma(textureSampleLevel(textureSampler,textureSamplerSampler,input.sampleCoordE,0.0));var lumaN: f32=FxaaLuma(textureSampleLevel(textureSampler,textureSamplerSampler,input.sampleCoordN,0.0));var lumaW: f32=FxaaLuma(textureSampleLevel(textureSampler,textureSamplerSampler,input.sampleCoordW,0.0));var maxSM: f32=max(lumaS,lumaM);var minSM: f32=min(lumaS,lumaM);var maxESM: f32=max(lumaE,maxSM);var minESM: f32=min(lumaE,minSM);var maxWN: f32=max(lumaN,lumaW);var minWN: f32=min(lumaN,lumaW);var rangeMax: f32=max(maxWN,maxESM);var rangeMin: f32=min(minWN,minESM);var rangeMaxScaled: f32=rangeMax*fxaaQualityEdgeThreshold;var range: f32=rangeMax-rangeMin;var rangeMaxClamped: f32=max(fxaaQualityEdgeThresholdMin,rangeMaxScaled);
 #ifndef MALI
@@ -3245,14 +3245,14 @@ else
 #else
 fragmentOutputs.color=textureSampleLevel(textureSampler,textureSamplerSampler,posM,0.0);
 #endif
-}`;g.ShadersStoreWGSL[ip]||(g.ShadersStoreWGSL[ip]=ap);var op={name:ip,shader:ap},sp=e({fxaaVertexShaderWGSL:()=>up}),cp=`fxaaVertexShader`,lp=`attribute position: vec2f;uniform texelSize: vec2f;varying vUV: vec2f;varying sampleCoordS: vec2f;varying sampleCoordE: vec2f;varying sampleCoordN: vec2f;varying sampleCoordW: vec2f;varying sampleCoordNW: vec2f;varying sampleCoordSE: vec2f;varying sampleCoordNE: vec2f;varying sampleCoordSW: vec2f;const madd: vec2f= vec2f(0.5,0.5);
+}`;g.ShadersStoreWGSL[Cc]||(g.ShadersStoreWGSL[Cc]=wc);var Tc={name:Cc,shader:wc},Ec=e({fxaaVertexShaderWGSL:()=>nl}),el=`fxaaVertexShader`,tl=`attribute position: vec2f;uniform texelSize: vec2f;varying vUV: vec2f;varying sampleCoordS: vec2f;varying sampleCoordE: vec2f;varying sampleCoordN: vec2f;varying sampleCoordW: vec2f;varying sampleCoordNW: vec2f;varying sampleCoordSE: vec2f;varying sampleCoordNE: vec2f;varying sampleCoordSW: vec2f;const madd: vec2f= vec2f(0.5,0.5);
 #define CUSTOM_VERTEX_DEFINITIONS
 @vertex
 fn main(input : VertexInputs)->FragmentInputs {
 #define CUSTOM_VERTEX_MAIN_BEGIN
 vertexOutputs.vUV=(vertexInputs.position*madd+madd);vertexOutputs.sampleCoordS=vertexOutputs.vUV+ vec2f( 0.0,1.0)*uniforms.texelSize;vertexOutputs.sampleCoordE=vertexOutputs.vUV+ vec2f( 1.0,0.0)*uniforms.texelSize;vertexOutputs.sampleCoordN=vertexOutputs.vUV+ vec2f( 0.0,-1.0)*uniforms.texelSize;vertexOutputs.sampleCoordW=vertexOutputs.vUV+ vec2f(-1.0,0.0)*uniforms.texelSize;vertexOutputs.sampleCoordNW=vertexOutputs.vUV+ vec2f(-1.0,-1.0)*uniforms.texelSize;vertexOutputs.sampleCoordSE=vertexOutputs.vUV+ vec2f( 1.0,1.0)*uniforms.texelSize;vertexOutputs.sampleCoordNE=vertexOutputs.vUV+ vec2f( 1.0,-1.0)*uniforms.texelSize;vertexOutputs.sampleCoordSW=vertexOutputs.vUV+ vec2f(-1.0,1.0)*uniforms.texelSize;vertexOutputs.position=vec4f(vertexInputs.position,0.0,1.0);
 #define CUSTOM_VERTEX_MAIN_END
-}`;g.ShadersStoreWGSL[cp]||(g.ShadersStoreWGSL[cp]=lp);var up={name:cp,shader:lp},dp=`geometryRenderingFragment`,fp=`#ifdef PREPASS
+}`;g.ShadersStoreWGSL[el]||(g.ShadersStoreWGSL[el]=tl);var nl={name:el,shader:tl},rl=`geometryRenderingFragment`,il=`#ifdef PREPASS
 #if SCENE_MRT_COUNT>0
 let geometryCoverage=select(0.0,1.0,geometryColor.a>0.4);var fragData: array<vec4f,SCENE_MRT_COUNT>;
 #ifdef PREPASS_COLOR
@@ -3316,7 +3316,7 @@ var meshBlendTagOutput: vec4<u32>=vec4u(0u);if (geometryCoverage>0.0) {meshBlend
 #include<meshBlendTagFragmentOutput>[0..8]
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[dp]||(g.IncludesShadersStoreWGSL[dp]=fp);var pp={name:dp,shader:fp},mp=e({gaussianSplattingPixelShaderWGSL:()=>em}),hp=`gaussianSplattingPixelShader`,gp=`#include<clipPlaneFragmentDeclaration>
+`;g.IncludesShadersStoreWGSL[rl]||(g.IncludesShadersStoreWGSL[rl]=il);var al={name:rl,shader:il},ol=e({gaussianSplattingPixelShaderWGSL:()=>ul}),sl=`gaussianSplattingPixelShader`,cl=`#include<clipPlaneFragmentDeclaration>
 #include<logDepthDeclaration>
 #include<fogFragmentDeclaration>
 #define PREPASS_CUSTOM_VARYINGS
@@ -3400,7 +3400,7 @@ fragmentOutputs.color=finalColor;
 #endif
 #define CUSTOM_FRAGMENT_MAIN_END
 }
-`;g.ShadersStoreWGSL[hp]||(g.ShadersStoreWGSL[hp]=gp);var _p=[T,U,E,I,L,X,t,a,ie,D,W,pp];for(let e of _p)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var em={name:hp,shader:gp},tm=e({gaussianSplattingVertexShaderWGSL:()=>am}),nm=`gaussianSplattingVertexShader`,rm=`#include<sceneUboDeclaration>
+`;g.ShadersStoreWGSL[sl]||(g.ShadersStoreWGSL[sl]=cl);var ll=[w,V,T,P,F,J,t,o,ie,E,H,al];for(let e of ll)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var ul={name:sl,shader:cl},dl=e({gaussianSplattingVertexShaderWGSL:()=>hl}),fl=`gaussianSplattingVertexShader`,pl=`#include<sceneUboDeclaration>
 #include<meshUboDeclaration>
 #include<helperFunctions>
 #include<clipPlaneVertexDeclaration>
@@ -3569,9 +3569,9 @@ vertexOutputs.vGeometryPreviousPosition=scene.previousViewProjection*uniforms.pr
 #include<logDepthVertex>
 #define CUSTOM_VERTEX_MAIN_END
 }
-`;g.ShadersStoreWGSL[nm]||(g.ShadersStoreWGSL[nm]=rm);var im=[f,o,S,k,A,U,r,n,M,P,Y];for(let e of im)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var am={name:nm,shader:rm},om=`iblVoxelOpacityAtomicMax`,sm=`fn voxelOpacityAtomicMax(vidx: u32,value: u32) {let wordIdx: u32=vidx>>2u;let shift: u32=(vidx & 3u)*8u;let mask: u32=0xFFu<<shift;let shifted: u32=(value & 0xFFu)<<shift;loop {let oldWord: u32=atomicLoad(&voxelOpacityBuffer[wordIdx]);if (value<=((oldWord>>shift) & 0xFFu)) {break;}
+`;g.ShadersStoreWGSL[fl]||(g.ShadersStoreWGSL[fl]=pl);var ml=[h,s,S,O,k,V,r,n,j,M,q];for(let e of ml)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var hl={name:fl,shader:pl},gl=`iblVoxelOpacityAtomicMax`,_l=`fn voxelOpacityAtomicMax(vidx: u32,value: u32) {let wordIdx: u32=vidx>>2u;let shift: u32=(vidx & 3u)*8u;let mask: u32=0xFFu<<shift;let shifted: u32=(value & 0xFFu)<<shift;loop {let oldWord: u32=atomicLoad(&voxelOpacityBuffer[wordIdx]);if (value<=((oldWord>>shift) & 0xFFu)) {break;}
 let newWord: u32=(oldWord & ~mask) | shifted;if (atomicCompareExchangeWeak(&voxelOpacityBuffer[wordIdx],oldWord,newWord).exchanged) {break;}}}
-`;g.IncludesShadersStoreWGSL[om]||(g.IncludesShadersStoreWGSL[om]=sm);var cm={name:om,shader:sm},lm=e({gaussianSplattingVoxelPixelShaderWGSL:()=>pm}),um=`gaussianSplattingVoxelPixelShader`,dm=`var voxel_storage: texture_storage_3d<r8unorm,write>;var<storage,read_write> voxelOpacityBuffer: array<atomic<u32>>;
+`;g.IncludesShadersStoreWGSL[gl]||(g.IncludesShadersStoreWGSL[gl]=_l);var vl={name:gl,shader:_l},yl=e({gaussianSplattingVoxelPixelShaderWGSL:()=>Sl}),Y=`gaussianSplattingVoxelPixelShader`,bl=`var voxel_storage: texture_storage_3d<r8unorm,write>;var<storage,read_write> voxelOpacityBuffer: array<atomic<u32>>;
 #include<iblVoxelOpacityAtomicMax>
 varying vNormalizedPosition: vec3f;varying vNormalizedCenterPosition: vec3f;varying vAlpha: f32;varying vPatchPosition: vec2f;@fragment
 fn main(input: FragmentInputs)->FragmentOutputs {let normPos: vec3f=input.vNormalizedPosition;let size: vec3<u32>=textureDimensions(voxel_storage);let stepSize: f32=1.0/f32(size.x);let diff: vec3f=abs(input.vNormalizedCenterPosition-normPos);let distToCenter: f32=max(max(diff.x,diff.y),diff.z);let gaussian: f32=exp(-dot(input.vPatchPosition,input.vPatchPosition));let shadowingOpacity: f32=clamp(
@@ -3581,7 +3581,7 @@ select(gaussian,1.0,distToCenter<stepSize)*input.vAlpha,
 let coord: vec3<u32>=min(
 vec3<u32>(u32(normPos.x*f32(size.x)),u32(normPos.y*f32(size.y)),u32(normPos.z*f32(size.z))),
 size-vec3<u32>(1u));let vidx: u32=coord.x+coord.y*size.x+coord.z*size.x*size.y;voxelOpacityAtomicMax(vidx,u32(shadowingOpacity*255.0+0.5));fragmentOutputs.color=vec4f(0.0,0.0,0.0,0.0);}
-`;g.ShadersStoreWGSL[um]||(g.ShadersStoreWGSL[um]=dm);var fm=[cm];for(let e of fm)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var pm={name:um,shader:dm},mm=e({gaussianSplattingVoxelVertexShaderWGSL:()=>eh}),hm=`gaussianSplattingVoxelVertexShader`,gm=`#include<sceneUboDeclaration>
+`;g.ShadersStoreWGSL[Y]||(g.ShadersStoreWGSL[Y]=bl);var xl=[vl];for(let e of xl)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var Sl={name:Y,shader:bl},Cl=e({gaussianSplattingVoxelVertexShaderWGSL:()=>eu}),wl=`gaussianSplattingVoxelVertexShader`,Tl=`#include<sceneUboDeclaration>
 #include<meshUboDeclaration>
 attribute splatIndex0: vec4f;attribute splatIndex1: vec4f;attribute splatIndex2: vec4f;attribute splatIndex3: vec4f;attribute position: vec3f;uniform dataTextureSize: vec2f;uniform alpha: f32;uniform invWorldScale: mat4x4f;uniform viewMatrix: mat4x4f;
 #if IS_COMPOUND
@@ -3610,7 +3610,7 @@ let quadPos: vec2f=vertexInputs.position.xy;let worldPos: vec4f=computeVoxelSpla
 vertexOutputs.vAlpha*=uniforms.partVisibility[splat.partIndex];
 #endif
 vertexOutputs.vPatchPosition=quadPos;}
-`;g.ShadersStoreWGSL[hm]||(g.ShadersStoreWGSL[hm]=gm);var _m=[f,o,r,n];for(let e of _m)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var eh={name:hm,shader:gm},th=`pbrFragmentReflectionDeclaration`,nh=`#ifdef REFLECTION
+`;g.ShadersStoreWGSL[wl]||(g.ShadersStoreWGSL[wl]=Tl);var El=[h,s,r,n];for(let e of El)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var eu={name:wl,shader:Tl},tu=`pbrFragmentReflectionDeclaration`,nu=`#ifdef REFLECTION
 #ifdef REFLECTIONMAP_3D
 var reflectionSamplerSampler: sampler;var reflectionSampler: texture_cube<f32>;
 #ifdef LODBASEDMICROSFURACE
@@ -3638,7 +3638,7 @@ varying vDirectionW: vec3f;
 #endif
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[th]||(g.IncludesShadersStoreWGSL[th]=nh);var rh={name:th,shader:nh},ih=`pbrBRDFFunctions`,ah=`#define FRESNEL_MAXIMUM_ON_ROUGH 0.25
+`;g.IncludesShadersStoreWGSL[tu]||(g.IncludesShadersStoreWGSL[tu]=nu);var ru={name:tu,shader:nu},iu=`pbrBRDFFunctions`,au=`#define FRESNEL_MAXIMUM_ON_ROUGH 0.25
 #define BRDF_DIFFUSE_MODEL_EON 0
 #define BRDF_DIFFUSE_MODEL_BURLEY 1
 #define BRDF_DIFFUSE_MODEL_LAMBERT 2
@@ -3810,7 +3810,7 @@ fn transmittanceBRDF_Burley(tintColor: vec3f,diffusionDistance: vec3f,thickness:
 fn computeWrappedDiffuseNdotL(NdotL: f32,w: f32)->f32 {var t: f32=1.0+w;var invt2: f32=1.0/(t*t);return saturate((NdotL+w)*invt2);}
 #endif
 #endif 
-`;g.IncludesShadersStoreWGSL[ih]||(g.IncludesShadersStoreWGSL[ih]=ah);var Z={name:ih,shader:ah},oh=`openpbrDielectricReflectance`,sh=`struct ReflectanceParams
+`;g.IncludesShadersStoreWGSL[iu]||(g.IncludesShadersStoreWGSL[iu]=au);var X={name:iu,shader:au},ou=`openpbrDielectricReflectance`,su=`struct ReflectanceParams
 {F0: f32,
 F90: f32,
 coloredF0: vec3f,
@@ -3831,7 +3831,7 @@ let maxF0=max(specularColor.r,max(specularColor.g,specularColor.b));outParams.F0
 outParams.F0=dielectricF0*specularWeight;
 #endif
 outParams.F90=f90Scale*specularWeight;outParams.coloredF0=vec3f(dielectricF0*specularWeight)*specularColor.rgb;outParams.coloredF90=dielectricColorF90*vec3f(specularWeight);return outParams;}
-`;g.IncludesShadersStoreWGSL[oh]||(g.IncludesShadersStoreWGSL[oh]=sh);var ch={name:oh,shader:sh},lh=`pbrIBLFunctions`,uh=`#if defined(REFLECTION) || defined(SS_REFRACTION)
+`;g.IncludesShadersStoreWGSL[ou]||(g.IncludesShadersStoreWGSL[ou]=su);var cu={name:ou,shader:su},lu=`pbrIBLFunctions`,uu=`#if defined(REFLECTION) || defined(SS_REFRACTION)
 fn getLodFromAlphaG(cubeMapDimensionPixels: f32,microsurfaceAverageSlope: f32)->f32 {var microsurfaceAverageSlopeTexels: f32=cubeMapDimensionPixels*microsurfaceAverageSlope;var lod: f32=log2(microsurfaceAverageSlopeTexels);return lod;}
 fn getLinearLodFromRoughness(cubeMapDimensionPixels: f32,roughness: f32)->f32 {var lod: f32=log2(cubeMapDimensionPixels)*roughness;return lod;}
 #endif
@@ -3853,7 +3853,7 @@ fn environmentHorizonOcclusion(view: vec3f,normal: vec3f,geometricNormal: vec3f)
 fn UNPACK_LOD(x: f32)->f32 {return (1.0-x)*255.0;}
 fn getLodFromAlphaGNdotV(cubeMapDimensionPixels: f32,alphaG: f32,NdotV: f32)->f32 {var microsurfaceAverageSlope: f32=alphaG;microsurfaceAverageSlope*=sqrt(abs(NdotV));return getLodFromAlphaG(cubeMapDimensionPixels,microsurfaceAverageSlope);}
 #endif
-`;g.IncludesShadersStoreWGSL[lh]||(g.IncludesShadersStoreWGSL[lh]=uh);var dh={name:lh,shader:uh},fh=`openpbrGeometryInfo`,ph=`struct geometryInfoOutParams
+`;g.IncludesShadersStoreWGSL[lu]||(g.IncludesShadersStoreWGSL[lu]=uu);var du={name:lu,shader:uu},fu=`openpbrGeometryInfo`,pu=`struct geometryInfoOutParams
 {NdotV: f32,
 NdotVUnclamped: f32,
 environmentBrdf: vec3f,
@@ -3890,7 +3890,7 @@ normalW: vec3f,viewDirectionW: vec3f,roughness: f32,geometricNormalW: vec3f
 ,vAnisotropy: vec3f,TBN: mat3x3<f32>
 )->geometryInfoAnisoOutParams
 {let geoInfo: geometryInfoOutParams=geometryInfo(normalW,viewDirectionW,roughness,geometricNormalW);var outParams: geometryInfoAnisoOutParams;outParams.NdotV=geoInfo.NdotV;outParams.NdotVUnclamped=geoInfo.NdotVUnclamped;outParams.environmentBrdf=geoInfo.environmentBrdf;outParams.horizonOcclusion=geoInfo.horizonOcclusion;outParams.anisotropy=vAnisotropy.b;let anisotropyDirection: vec3f=vec3f(vAnisotropy.xy,0.);let anisoTBN: mat3x3<f32>=mat3x3<f32>(normalize(TBN[0]),normalize(TBN[1]),normalize(TBN[2]));outParams.anisotropicTangent=normalize(anisoTBN*anisotropyDirection);outParams.anisotropicBitangent=normalize(cross(anisoTBN[2],outParams.anisotropicTangent));outParams.TBN=TBN;return outParams;}
-`;g.IncludesShadersStoreWGSL[fh]||(g.IncludesShadersStoreWGSL[fh]=ph);var mh={name:fh,shader:ph},hh=`openpbrIblFunctions`,gh=`#ifdef REFLECTION
+`;g.IncludesShadersStoreWGSL[fu]||(g.IncludesShadersStoreWGSL[fu]=pu);var mu={name:fu,shader:pu},hu=`openpbrIblFunctions`,gu=`#ifdef REFLECTION
 fn sampleIrradiance(
 surfaceNormal: vec3f
 #if defined(NORMAL) && defined(USESPHERICALINVERTEX)
@@ -4115,7 +4115,7 @@ return getReflectanceFromBRDFLookup(reflectance.coloredF0,reflectance.coloredF90
 #endif
 }
 #endif
-`;g.IncludesShadersStoreWGSL[hh]||(g.IncludesShadersStoreWGSL[hh]=gh);var _h={name:hh,shader:gh},eg=`openpbrSubsurfaceLayerData`,tg=`var subsurface_weight: f32=uniforms.vSubsurfaceWeight;var subsurface_color: vec3f=uniforms.vSubsurfaceColor.rgb;var subsurface_radius: f32=uniforms.vSubsurfaceRadius;var subsurface_radius_scale: vec3f=uniforms.vSubsurfaceRadiusScale;var subsurface_scatter_anisotropy: f32=clamp(uniforms.vSubsurfaceScatterAnisotropy,-0.9999f,0.9999f);
+`;g.IncludesShadersStoreWGSL[hu]||(g.IncludesShadersStoreWGSL[hu]=gu);var _u={name:hu,shader:gu},vu=`openpbrSubsurfaceLayerData`,yu=`var subsurface_weight: f32=uniforms.vSubsurfaceWeight;var subsurface_color: vec3f=uniforms.vSubsurfaceColor.rgb;var subsurface_radius: f32=uniforms.vSubsurfaceRadius;var subsurface_radius_scale: vec3f=uniforms.vSubsurfaceRadiusScale;var subsurface_scatter_anisotropy: f32=clamp(uniforms.vSubsurfaceScatterAnisotropy,-0.9999f,0.9999f);
 #ifdef SUBSURFACE_WEIGHT
 let subsurfaceWeightFromTexture: vec4f=TEXRD(subsurfaceWeightSampler,subsurfaceWeightSamplerSampler,fragmentInputs.vSubsurfaceWeightUV+uvOffset);
 #endif
@@ -4143,7 +4143,7 @@ subsurface_color*=uniforms.vSubsurfaceColorInfos.y;
 #ifdef SUBSURFACE_RADIUS_SCALE
 subsurface_radius_scale*=subsurfaceRadiusScaleFromTexture.rgb;
 #endif
-`;g.IncludesShadersStoreWGSL[eg]||(g.IncludesShadersStoreWGSL[eg]=tg);var ng={name:eg,shader:tg},rg=`openpbrTransmissionLayerData`,ig=`var transmission_weight: f32=uniforms.vTransmissionWeight;var transmission_color: vec3f=uniforms.vTransmissionColor.rgb;var transmission_depth: f32=uniforms.vTransmissionDepth;var transmission_scatter: vec3f=uniforms.vTransmissionScatter.rgb;var transmission_scatter_anisotropy: f32=clamp(uniforms.vTransmissionScatterAnisotropy,-0.9999f,0.9999f);var transmission_dispersion_scale: f32=uniforms.vTransmissionDispersionScale;var transmission_dispersion_abbe_number: f32=uniforms.vTransmissionDispersionAbbeNumber;
+`;g.IncludesShadersStoreWGSL[vu]||(g.IncludesShadersStoreWGSL[vu]=yu);var bu={name:vu,shader:yu},xu=`openpbrTransmissionLayerData`,Su=`var transmission_weight: f32=uniforms.vTransmissionWeight;var transmission_color: vec3f=uniforms.vTransmissionColor.rgb;var transmission_depth: f32=uniforms.vTransmissionDepth;var transmission_scatter: vec3f=uniforms.vTransmissionScatter.rgb;var transmission_scatter_anisotropy: f32=clamp(uniforms.vTransmissionScatterAnisotropy,-0.9999f,0.9999f);var transmission_dispersion_scale: f32=uniforms.vTransmissionDispersionScale;var transmission_dispersion_abbe_number: f32=uniforms.vTransmissionDispersionAbbeNumber;
 #ifdef TRANSMISSION_WEIGHT
 let transmissionWeightFromTexture: vec4f=TEXRD(transmissionWeightSampler,transmissionWeightSamplerSampler,fragmentInputs.vTransmissionWeightUV+uvOffset);
 #endif
@@ -4179,7 +4179,7 @@ transmission_scatter*=transmissionScatterFromTexture.rgb;
 #ifdef TRANSMISSION_DISPERSION_SCALE
 transmission_dispersion_scale*=transmissionDispersionScaleFromTexture.r;
 #endif
-`;g.IncludesShadersStoreWGSL[rg]||(g.IncludesShadersStoreWGSL[rg]=ig);var ag={name:rg,shader:ig},og=e({geometryPixelShaderWGSL:()=>ug}),sg=`geometryPixelShader`,cg=`#ifdef BUMP
+`;g.IncludesShadersStoreWGSL[xu]||(g.IncludesShadersStoreWGSL[xu]=Su);var Cu={name:xu,shader:Su},wu=e({geometryPixelShaderWGSL:()=>td}),Tu=`geometryPixelShader`,Eu=`#ifdef BUMP
 varying vWorldView0: vec4f;varying vWorldView1: vec4f;varying vWorldView2: vec4f;varying vWorldView3: vec4f;varying vNormalW: vec3f;
 #else
 varying vNormalV: vec3f;
@@ -4493,7 +4493,7 @@ fragmentOutputs.fragData7=fragData[7];
 #endif
 #endif
 }
-`;g.ShadersStoreWGSL[sg]||(g.ShadersStoreWGSL[sg]=cg);var lg=[I,T,rs,z,os,S,rh,f,Z,ch,dh,B,mh,_h,D,ds,ng,ag];for(let e of lg)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var ug={name:sg,shader:cg},dg=`harmonicsFunctions`,fg=`#ifdef USESPHERICALFROMREFLECTIONMAP
+`;g.ShadersStoreWGSL[Tu]||(g.ShadersStoreWGSL[Tu]=Eu);var ed=[P,w,Si,L,Ti,S,ru,h,X,cu,du,R,mu,_u,E,ra,bu,Cu];for(let e of ed)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var td={name:Tu,shader:Eu},nd=`harmonicsFunctions`,rd=`#ifdef USESPHERICALFROMREFLECTIONMAP
 #ifdef SPHERICAL_HARMONICS
 fn computeEnvironmentIrradiance(normal: vec3f)->vec3f {return uniforms.vSphericalL00
 + uniforms.vSphericalL1_1*(normal.y)
@@ -4508,7 +4508,7 @@ fn computeEnvironmentIrradiance(normal: vec3f)->vec3f {return uniforms.vSpherica
 fn computeEnvironmentIrradiance(normal: vec3f)->vec3f {var Nx: f32=normal.x;var Ny: f32=normal.y;var Nz: f32=normal.z;var C1: vec3f=uniforms.vSphericalZZ.rgb;var Cx: vec3f=uniforms.vSphericalX.rgb;var Cy: vec3f=uniforms.vSphericalY.rgb;var Cz: vec3f=uniforms.vSphericalZ.rgb;var Cxx_zz: vec3f=uniforms.vSphericalXX_ZZ.rgb;var Cyy_zz: vec3f=uniforms.vSphericalYY_ZZ.rgb;var Cxy: vec3f=uniforms.vSphericalXY.rgb;var Cyz: vec3f=uniforms.vSphericalYZ.rgb;var Czx: vec3f=uniforms.vSphericalZX.rgb;var a1: vec3f=Cyy_zz*Ny+Cy;var a2: vec3f=Cyz*Nz+a1;var b1: vec3f=Czx*Nz+Cx;var b2: vec3f=Cxy*Ny+b1;var b3: vec3f=Cxx_zz*Nx+b2;var t1: vec3f=Cz *Nz+C1;var t2: vec3f=a2 *Ny+t1;var t3: vec3f=b3 *Nx+t2;return t3;}
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[dg]||(g.IncludesShadersStoreWGSL[dg]=fg);var Q={name:dg,shader:fg},pg=e({geometryVertexShaderWGSL:()=>_g}),mg=`geometryVertexShader`,hg=`#include<bonesDeclaration>
+`;g.IncludesShadersStoreWGSL[nd]||(g.IncludesShadersStoreWGSL[nd]=rd);var Z={name:nd,shader:rd},id=e({geometryVertexShaderWGSL:()=>cd}),ad=`geometryVertexShader`,od=`#include<bonesDeclaration>
 #include<bakedVertexAnimationDeclaration>
 #include<morphTargetsVertexGlobalDeclaration>
 #include<morphTargetsVertexDeclaration>[0..maxSimultaneousMorphTargets]
@@ -4719,13 +4719,13 @@ vertexOutputs.vEnvironmentIrradiance=computeEnvironmentIrradiance(reflectionVect
 #endif
 #endif
 }
-`;g.ShadersStoreWGSL[mg]||(g.ShadersStoreWGSL[mg]=hg);var gg=[O,v,G,K,b,f,k,Q,q,J,x,j,y,M,nd];for(let e of gg)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var _g={name:mg,shader:hg},e_=e({glowBlurPostProcessPixelShaderWGSL:()=>r_}),t_=`glowBlurPostProcessPixelShader`,n_=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;uniform screenSize: vec2f;uniform direction: vec2f;uniform blurWidth: f32;fn getLuminance(color: vec3f)->f32
+`;g.ShadersStoreWGSL[ad]||(g.ShadersStoreWGSL[ad]=od);var sd=[D,v,U,W,b,h,O,Z,G,K,x,A,y,j,ps];for(let e of sd)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var cd={name:ad,shader:od},ld=e({glowBlurPostProcessPixelShaderWGSL:()=>fd}),ud=`glowBlurPostProcessPixelShader`,dd=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;uniform screenSize: vec2f;uniform direction: vec2f;uniform blurWidth: f32;fn getLuminance(color: vec3f)->f32
 {return dot(color, vec3f(0.2126,0.7152,0.0722));}
 #define CUSTOM_FRAGMENT_DEFINITIONS
 @fragment
 fn main(input: FragmentInputs)->FragmentOutputs {var weights: array<f32 ,7>;weights[0]=0.05;weights[1]=0.1;weights[2]=0.2;weights[3]=0.3;weights[4]=0.2;weights[5]=0.1;weights[6]=0.05;var texelSize: vec2f= vec2f(1.0/uniforms.screenSize.x,1.0/uniforms.screenSize.y);var texelStep: vec2f=texelSize*uniforms.direction*uniforms.blurWidth;var start: vec2f=input.vUV-3.0*texelStep;var baseColor: vec4f= vec4f(0.,0.,0.,0.);var texelOffset: vec2f= vec2f(0.,0.);for (var i: i32=0; i<7; i++)
 {var texel: vec4f=textureSample(textureSampler,textureSamplerSampler,start+texelOffset);baseColor=vec4f(baseColor.rgb,baseColor.a+texel.a*weights[i]);var luminance: f32=getLuminance(baseColor.rgb);var luminanceTexel: f32=getLuminance(texel.rgb);var choice: f32=step(luminanceTexel,luminance);baseColor=vec4f(choice*baseColor.rgb+(1.0-choice)*texel.rgb,baseColor.a);texelOffset+=texelStep;}
-fragmentOutputs.color=baseColor;}`;g.ShadersStoreWGSL[t_]||(g.ShadersStoreWGSL[t_]=n_);var r_={name:t_,shader:n_},i_=e({glowMapGenerationPixelShaderWGSL:()=>c_}),a_=`glowMapGenerationPixelShader`,o_=`#if defined(DIFFUSE_ISLINEAR) || defined(EMISSIVE_ISLINEAR)
+fragmentOutputs.color=baseColor;}`;g.ShadersStoreWGSL[ud]||(g.ShadersStoreWGSL[ud]=dd);var fd={name:ud,shader:dd},pd=e({glowMapGenerationPixelShaderWGSL:()=>_d}),md=`glowMapGenerationPixelShader`,hd=`#if defined(DIFFUSE_ISLINEAR) || defined(EMISSIVE_ISLINEAR)
 #include<helperFunctions>
 #endif
 #ifdef DIFFUSE
@@ -4787,7 +4787,7 @@ fragmentOutputs.color=finalColor*uniforms.glowIntensity;
 fragmentOutputs.color=vec4f(fragmentOutputs.color.rgb,uniforms.glowColor.a);
 #endif
 }
-`;g.ShadersStoreWGSL[a_]||(g.ShadersStoreWGSL[a_]=o_);var s_=[S,T,D];for(let e of s_)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var c_={name:a_,shader:o_},l_=e({glowMapGenerationVertexShaderWGSL:()=>p_}),u_=`glowMapGenerationVertexShader`,d_=`attribute position: vec3f;
+`;g.ShadersStoreWGSL[md]||(g.ShadersStoreWGSL[md]=hd);var gd=[S,w,E];for(let e of gd)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var _d={name:md,shader:hd},vd=e({glowMapGenerationVertexShaderWGSL:()=>Sd}),yd=`glowMapGenerationVertexShader`,bd=`attribute position: vec3f;
 #include<bonesDeclaration>
 #include<bakedVertexAnimationDeclaration>
 #include<morphTargetsVertexGlobalDeclaration>
@@ -4861,7 +4861,7 @@ vertexOutputs.vUVEmissive= (uniforms.emissiveMatrix* vec4f(uv2Updated,1.0,0.0)).
 vertexOutputs.vColor=vertexInputs.color;
 #endif
 #include<clipPlaneVertex>
-}`;g.ShadersStoreWGSL[u_]||(g.ShadersStoreWGSL[u_]=d_);var f_=[O,v,G,K,k,b,q,J,x,j,y,M];for(let e of f_)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var p_={name:u_,shader:d_},m_=e({glowMapMergePixelShaderWGSL:()=>__}),h_=`glowMapMergePixelShader`,g_=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;
+}`;g.ShadersStoreWGSL[yd]||(g.ShadersStoreWGSL[yd]=bd);var xd=[D,v,U,W,O,b,G,K,x,A,y,j];for(let e of xd)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var Sd={name:yd,shader:bd},Cd=e({glowMapMergePixelShaderWGSL:()=>Ed}),wd=`glowMapMergePixelShader`,Td=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;
 #ifdef EMISSIVE
 var textureSampler2Sampler: sampler;var textureSampler2: texture_2d<f32>;
 #endif
@@ -4885,18 +4885,18 @@ baseColor=clamp(baseColor,vec4f(0.),vec4f(1.0));
 fragmentOutputs.color=baseColor;
 #define CUSTOM_FRAGMENT_MAIN_END
 }
-`;g.ShadersStoreWGSL[h_]||(g.ShadersStoreWGSL[h_]=g_);var __={name:h_,shader:g_},e1=e({glowMapMergeVertexShaderWGSL:()=>r1}),t1=`glowMapMergeVertexShader`,n1=`attribute position: vec2f;varying vUV: vec2f;
+`;g.ShadersStoreWGSL[wd]||(g.ShadersStoreWGSL[wd]=Td);var Ed={name:wd,shader:Td},ef=e({glowMapMergeVertexShaderWGSL:()=>rf}),tf=`glowMapMergeVertexShader`,nf=`attribute position: vec2f;varying vUV: vec2f;
 #define CUSTOM_VERTEX_DEFINITIONS
 @vertex
 fn main(input : VertexInputs)->FragmentInputs {const madd: vec2f= vec2f(0.5,0.5);
 #define CUSTOM_VERTEX_MAIN_BEGIN
 vertexOutputs.vUV=vertexInputs.position*madd+madd;vertexOutputs.position= vec4f(vertexInputs.position,0.0,1.0);
 #define CUSTOM_VERTEX_MAIN_END
-}`;g.ShadersStoreWGSL[t1]||(g.ShadersStoreWGSL[t1]=n1);var r1={name:t1,shader:n1},i1=e({grainPixelShaderWGSL:()=>c1}),a1=`grainPixelShader`,o1=`#include<helperFunctions>
+}`;g.ShadersStoreWGSL[tf]||(g.ShadersStoreWGSL[tf]=nf);var rf={name:tf,shader:nf},af=e({grainPixelShaderWGSL:()=>lf}),of=`grainPixelShader`,sf=`#include<helperFunctions>
 varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;uniform intensity: f32;uniform animatedSeed: f32;
 #define CUSTOM_FRAGMENT_DEFINITIONS
 @fragment
-fn main(input: FragmentInputs)->FragmentOutputs {fragmentOutputs.color=textureSample(textureSampler,textureSamplerSampler,input.vUV);var seed: vec2f=input.vUV*uniforms.animatedSeed;var grain: f32=dither(seed,uniforms.intensity);var lum: f32=getLuminance(fragmentOutputs.color.rgb);var grainAmount: f32=(cos(-PI+(lum*PI*2.))+1.)/2.;fragmentOutputs.color=vec4f(fragmentOutputs.color.rgb+grain*grainAmount,fragmentOutputs.color.a);fragmentOutputs.color=vec4f(max(fragmentOutputs.color.rgb,vec3f(0.0)),fragmentOutputs.color.a);}`;g.ShadersStoreWGSL[a1]||(g.ShadersStoreWGSL[a1]=o1);var s1=[S];for(let e of s1)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var c1={name:a1,shader:o1},l1=e({gsSortCountComputeShaderWGSL:()=>f1}),u1=`gsSortCountComputeShader`,d1=`struct GsSortPassParams {count : u32,
+fn main(input: FragmentInputs)->FragmentOutputs {fragmentOutputs.color=textureSample(textureSampler,textureSamplerSampler,input.vUV);var seed: vec2f=input.vUV*uniforms.animatedSeed;var grain: f32=dither(seed,uniforms.intensity);var lum: f32=getLuminance(fragmentOutputs.color.rgb);var grainAmount: f32=(cos(-PI+(lum*PI*2.))+1.)/2.;fragmentOutputs.color=vec4f(fragmentOutputs.color.rgb+grain*grainAmount,fragmentOutputs.color.a);fragmentOutputs.color=vec4f(max(fragmentOutputs.color.rgb,vec3f(0.0)),fragmentOutputs.color.a);}`;g.ShadersStoreWGSL[of]||(g.ShadersStoreWGSL[of]=sf);var cf=[S];for(let e of cf)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var lf={name:of,shader:sf},uf=e({gsSortCountComputeShaderWGSL:()=>pf}),df=`gsSortCountComputeShader`,ff=`struct GsSortPassParams {count : u32,
 numBlocks : u32,
 shift : u32,
 chunkCount : u32,}
@@ -4904,7 +4904,7 @@ chunkCount : u32,}
 fn main(@builtin(local_invocation_id) lid : vec3u,@builtin(workgroup_id) wid : vec3u) {let t=lid.x;let block=wid.y*65535u+wid.x;if (t<16u) {atomicStore(&hist[t],0u);}
 workgroupBarrier();let base=block*1024u;for (var j=0u; j<4u; j++) {let idx=base+j*256u+t;if (idx<params.count) {atomicAdd(&hist[(keysIn[idx]>>params.shift) & 15u],1u);}}
 workgroupBarrier();if (t<16u && block<params.numBlocks) {sumTable[t*params.numBlocks+block]=atomicLoad(&hist[t]);}}
-`;g.ShadersStoreWGSL[u1]||(g.ShadersStoreWGSL[u1]=d1);var f1={name:u1,shader:d1},p1=e({gsSortKeysComputeShaderWGSL:()=>g1}),m1=`gsSortKeysComputeShader`,h1=`struct GsSortParams {activeCount : u32,
+`;g.ShadersStoreWGSL[df]||(g.ShadersStoreWGSL[df]=ff);var pf={name:df,shader:ff},mf=e({gsSortKeysComputeShaderWGSL:()=>_f}),hf=`gsSortKeysComputeShader`,gf=`struct GsSortParams {activeCount : u32,
 vertexCount : u32,
 paddedCount : u32,
 textureWidth : u32,
@@ -4942,7 +4942,7 @@ var partIndex=0u;
 let rawPart=textureLoad(partIndicesTexture,uv,0).r;partIndex=min(u32(rawPart*255.0+0.5),max(params.partCount,1u)-1u);
 #endif
 let co=coefs[partIndex];let depth=dot(co.xyz,center)+co.w;let key=clamp((params.depthMax-depth)*params.keyScale,0.0,params.maxKey);keys[slot]=u32(key);vals[slot]=src;}
-`;g.ShadersStoreWGSL[m1]||(g.ShadersStoreWGSL[m1]=h1);var g1={name:m1,shader:h1},_1=e({gsSortOutputComputeShaderWGSL:()=>n0}),e0=`gsSortOutputComputeShader`,t0=`struct GsSortParams {activeCount : u32,
+`;g.ShadersStoreWGSL[hf]||(g.ShadersStoreWGSL[hf]=gf);var _f={name:hf,shader:gf},vf=e({gsSortOutputComputeShaderWGSL:()=>xf}),yf=`gsSortOutputComputeShader`,bf=`struct GsSortParams {activeCount : u32,
 vertexCount : u32,
 paddedCount : u32,
 textureWidth : u32,
@@ -4959,7 +4959,7 @@ meansMax : vec4f,}
 @group(0) @binding(0) var<storage,read> params : GsSortParams;@group(0) @binding(1) var<storage,read> vals : array<u32>;@group(0) @binding(2) var<storage,read_write> indexOut : array<f32>;@compute @workgroup_size(256,1,1)
 fn main(@builtin(local_invocation_id) lid : vec3u,@builtin(workgroup_id) wid : vec3u) {let i=(wid.y*65535u+wid.x)*256u+lid.x;if (i>=params.paddedCount) {return;}
 indexOut[i]=select(f32(params.vertexCount),f32(vals[i]),i<params.activeCount);}
-`;g.ShadersStoreWGSL[e0]||(g.ShadersStoreWGSL[e0]=t0);var n0={name:e0,shader:t0},r0=e({gsSortScanLocalComputeShaderWGSL:()=>o0}),i0=`gsSortScanLocalComputeShader`,a0=`struct GsSortPassParams {count : u32,
+`;g.ShadersStoreWGSL[yf]||(g.ShadersStoreWGSL[yf]=bf);var xf={name:yf,shader:bf},Sf=e({gsSortScanLocalComputeShaderWGSL:()=>Tf}),Cf=`gsSortScanLocalComputeShader`,wf=`struct GsSortPassParams {count : u32,
 numBlocks : u32,
 shift : u32,
 chunkCount : u32,}
@@ -4971,7 +4971,7 @@ workgroupBarrier();threadSums[t]+=add;workgroupBarrier();}
 var running=threadSums[t]-total;for (var j=0u; j<4u; j++) {if (base+j<n) {sumTable[base+j]=running;}
 running+=v[j];}
 if (t==255u && chunk<params.chunkCount) {chunkSums[chunk]=threadSums[255];}}
-`;g.ShadersStoreWGSL[i0]||(g.ShadersStoreWGSL[i0]=a0);var o0={name:i0,shader:a0},s0=e({gsSortScanSumsComputeShaderWGSL:()=>u0}),c0=`gsSortScanSumsComputeShader`,l0=`struct GsSortPassParams {count : u32,
+`;g.ShadersStoreWGSL[Cf]||(g.ShadersStoreWGSL[Cf]=wf);var Tf={name:Cf,shader:wf},Ef=e({gsSortScanSumsComputeShaderWGSL:()=>np}),ep=`gsSortScanSumsComputeShader`,tp=`struct GsSortPassParams {count : u32,
 numBlocks : u32,
 shift : u32,
 chunkCount : u32,}
@@ -4979,7 +4979,7 @@ chunkCount : u32,}
 fn main(@builtin(local_invocation_id) lid : vec3u) {let t=lid.x;let v=select(0u,chunkSums[t],t<params.chunkCount);sums[t]=v;workgroupBarrier();for (var off=1u; off<256u; off=off<<1u) {var add=0u;if (t>=off) {add=sums[t-off];}
 workgroupBarrier();sums[t]+=add;workgroupBarrier();}
 if (t<params.chunkCount) {chunkSums[t]=sums[t]-v;}}
-`;g.ShadersStoreWGSL[c0]||(g.ShadersStoreWGSL[c0]=l0);var u0={name:c0,shader:l0},d0=e({gsSortScatterComputeShaderWGSL:()=>m0}),f0=`gsSortScatterComputeShader`,p0=`struct GsSortPassParams {count : u32,
+`;g.ShadersStoreWGSL[ep]||(g.ShadersStoreWGSL[ep]=tp);var np={name:ep,shader:tp},rp=e({gsSortScatterComputeShaderWGSL:()=>op}),ip=`gsSortScatterComputeShader`,ap=`struct GsSortPassParams {count : u32,
 numBlocks : u32,
 shift : u32,
 chunkCount : u32,}
@@ -5001,290 +5001,14 @@ var val=vec4u(0u);if (inRange) {val=valsIn[vecIndex];}
 let seg=t>>3u;for (var j=0u; j<4u; j++) {if (base+j<params.count) {let d=digit[j];let row=d>>1u;let sh=(d & 1u)*16u;var exclusive=0u;if ((t & 7u) != 0u) {exclusive=counters[row*RowStride+column(t-1u)];}
 if (seg>0u) {exclusive+=segSums[row*32u+seg-1u];}
 let pos=globalOffset[d]+((exclusive>>sh) & 0xFFFFu)+rank[j];keysOut[pos]=key[j];valsOut[pos]=val[j];}}}
-`;g.ShadersStoreWGSL[f0]||(g.ShadersStoreWGSL[f0]=p0);var m0={name:f0,shader:p0},h0=e({imageProcessingPixelShaderWGSL:()=>tv}),g0=`imageProcessingPixelShader`,_0=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;
-#include<imageProcessingDeclaration>
-#include<helperFunctions>
-#include<imageProcessingFunctions>
-#define CUSTOM_FRAGMENT_DEFINITIONS
-@fragment
-fn main(input: FragmentInputs)->FragmentOutputs {var result: vec4f=textureSample(textureSampler,textureSamplerSampler,input.vUV);result=vec4f(max(result.rgb,vec3f(0.)),result.a);
-#ifdef IMAGEPROCESSING
-#ifndef FROMLINEARSPACE
-result=vec4f(toLinearSpaceVec3(result.rgb),result.a);
-#endif
-result=applyImageProcessing(result);
-#else
-#ifdef FROMLINEARSPACE
-result=applyImageProcessing(result);
-#endif
-#endif
-fragmentOutputs.color=result;}`;g.ShadersStoreWGSL[g0]||(g.ShadersStoreWGSL[g0]=_0);var ev=[V,S,H];for(let e of ev)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var tv={name:g0,shader:_0},nv=`kernelBlurVaryingDeclaration`,rv=`varying sampleCoord{X}: vec2f;`;g.IncludesShadersStoreWGSL[nv]||(g.IncludesShadersStoreWGSL[nv]=rv);var iv={name:nv,shader:rv},av=`kernelBlurFragment`,ov=`#ifdef DOF
-factor=sampleCoC(fragmentInputs.sampleCoord{X}); 
-computedWeight=KERNEL_WEIGHT{X}*factor;sumOfWeights+=computedWeight;
-#else
-computedWeight=KERNEL_WEIGHT{X};
-#endif
-#ifdef PACKEDFLOAT
-blend+=unpack(textureSample(textureSampler,textureSamplerSampler,fragmentInputs.sampleCoord{X}))*computedWeight;
-#else
-blend+=textureSample(textureSampler,textureSamplerSampler,fragmentInputs.sampleCoord{X})*computedWeight;
-#endif
-`;g.IncludesShadersStoreWGSL[av]||(g.IncludesShadersStoreWGSL[av]=ov);var sv={name:av,shader:ov},cv=`kernelBlurFragment2`,lv=`#ifdef DOF
-factor=sampleCoC(fragmentInputs.sampleCenter+uniforms.delta*KERNEL_DEP_OFFSET{X});computedWeight=KERNEL_DEP_WEIGHT{X}*factor;sumOfWeights+=computedWeight;
-#else
-computedWeight=KERNEL_DEP_WEIGHT{X};
-#endif
-#ifdef PACKEDFLOAT
-blend+=unpack(textureSample(textureSampler,textureSamplerSampler,fragmentInputs.sampleCenter+uniforms.delta*KERNEL_DEP_OFFSET{X}))*computedWeight;
-#else
-blend+=textureSample(textureSampler,textureSamplerSampler,fragmentInputs.sampleCenter+uniforms.delta*KERNEL_DEP_OFFSET{X})*computedWeight;
-#endif
-`;g.IncludesShadersStoreWGSL[cv]||(g.IncludesShadersStoreWGSL[cv]=lv);var uv={name:cv,shader:lv},dv=e({kernelBlurPixelShaderWGSL:()=>hv}),fv=`kernelBlurPixelShader`,pv=`var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;uniform delta: vec2f;varying sampleCenter: vec2f;
-#ifdef DOF
-var circleOfConfusionSamplerSampler: sampler;var circleOfConfusionSampler: texture_2d<f32>;fn sampleCoC(offset: vec2f)->f32 {var coc: f32=textureSample(circleOfConfusionSampler,circleOfConfusionSamplerSampler,offset).r;return coc; }
-#endif
-#include<kernelBlurVaryingDeclaration>[0..varyingCount]
-#ifdef PACKEDFLOAT
-#include<packingFunctions>
-#endif
-#define CUSTOM_FRAGMENT_DEFINITIONS
-@fragment
-fn main(input: FragmentInputs)->FragmentOutputs {var computedWeight: f32=0.0;
-#ifdef PACKEDFLOAT
-var blend: f32=0.;
-#else
-var blend: vec4f= vec4f(0.);
-#endif
-#ifdef DOF
-var sumOfWeights: f32=CENTER_WEIGHT; 
-var factor: f32=0.0;
-#ifdef PACKEDFLOAT
-blend+=unpack(textureSample(textureSampler,textureSamplerSampler,input.sampleCenter))*CENTER_WEIGHT;
-#else
-blend+=textureSample(textureSampler,textureSamplerSampler,input.sampleCenter)*CENTER_WEIGHT;
-#endif
-#endif
-#include<kernelBlurFragment>[0..varyingCount]
-#include<kernelBlurFragment2>[0..depCount]
-#ifdef PACKEDFLOAT
-fragmentOutputs.color=pack(blend);
-#else
-fragmentOutputs.color=blend;
-#endif
-#ifdef DOF
-fragmentOutputs.color/=sumOfWeights;
-#endif
-}`;g.ShadersStoreWGSL[fv]||(g.ShadersStoreWGSL[fv]=pv);var mv=[iv,X,sv,uv];for(let e of mv)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var hv={name:fv,shader:pv},gv=`kernelBlurVertex`,_v=`vertexOutputs.sampleCoord{X}=vertexOutputs.sampleCenter+uniforms.delta*KERNEL_OFFSET{X};`;g.IncludesShadersStoreWGSL[gv]||(g.IncludesShadersStoreWGSL[gv]=_v);var ey={name:gv,shader:_v},ty=e({kernelBlurVertexShaderWGSL:()=>ay}),ny=`kernelBlurVertexShader`,ry=`attribute position: vec2f;uniform delta: vec2f;varying sampleCenter: vec2f;
-#include<kernelBlurVaryingDeclaration>[0..varyingCount]
-#define CUSTOM_VERTEX_DEFINITIONS
-@vertex
-fn main(input : VertexInputs)->FragmentInputs {const madd: vec2f= vec2f(0.5,0.5);
-#define CUSTOM_VERTEX_MAIN_BEGIN
-vertexOutputs.sampleCenter=(vertexInputs.position*madd+madd);
-#include<kernelBlurVertex>[0..varyingCount]
-vertexOutputs.position= vec4f(vertexInputs.position,0.0,1.0);
-#define CUSTOM_VERTEX_MAIN_END
-}`;g.ShadersStoreWGSL[ny]||(g.ShadersStoreWGSL[ny]=ry);var iy=[iv,ey];for(let e of iy)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var ay={name:ny,shader:ry},oy=`openpbrUboDeclaration`,sy=`uniform vTangentSpaceParams: vec2f;uniform vLightingIntensity: vec4f;uniform pointSize: f32;uniform vDebugMode: vec2f;uniform renderTargetSize: vec2f;uniform cameraInfo: vec4f;uniform vTextureRepetitionHexTilingParams: vec4f;uniform backgroundRefractionMatrix: mat4x4f;uniform vBackgroundRefractionInfos: vec3f;uniform vReflectionInfos: vec2f;uniform reflectionMatrix: mat4x4f;uniform vReflectionMicrosurfaceInfos: vec3f;uniform vReflectionPosition: vec3f;uniform vReflectionSize: vec3f;uniform vReflectionFilteringInfo: vec2f;uniform vReflectionDominantDirection: vec3f;uniform vReflectionColor: vec3f;uniform vSphericalL00: vec3f;uniform vSphericalL1_1: vec3f;uniform vSphericalL10: vec3f;uniform vSphericalL11: vec3f;uniform vSphericalL2_2: vec3f;uniform vSphericalL2_1: vec3f;uniform vSphericalL20: vec3f;uniform vSphericalL21: vec3f;uniform vSphericalL22: vec3f;uniform vSphericalX: vec3f;uniform vSphericalY: vec3f;uniform vSphericalZ: vec3f;uniform vSphericalXX_ZZ: vec3f;uniform vSphericalYY_ZZ: vec3f;uniform vSphericalZZ: vec3f;uniform vSphericalXY: vec3f;uniform vSphericalYZ: vec3f;uniform vSphericalZX: vec3f;uniform vBaseWeight: f32;uniform vBaseColor: vec4f;uniform vBaseDiffuseRoughness: f32;uniform vReflectanceInfo: vec4f;uniform vSpecularColor: vec4f;uniform vSpecularAnisotropy: vec3f;uniform vTransmissionWeight : f32;uniform vTransmissionColor : vec3f;uniform vTransmissionDepth : f32;uniform vTransmissionScatter : vec3f;uniform vTransmissionScatterAnisotropy : f32;uniform vTransmissionDispersionScale : f32;uniform vTransmissionDispersionAbbeNumber : f32;uniform vSubsurfaceWeight: f32;uniform vSubsurfaceColor: vec3f;uniform vSubsurfaceRadius: f32;uniform vSubsurfaceRadiusScale: vec3f;uniform vSubsurfaceScatterAnisotropy: f32;uniform vCoatWeight: f32;uniform vCoatColor: vec3f;uniform vCoatRoughness: f32;uniform vCoatRoughnessAnisotropy: f32;uniform vCoatIor: f32;uniform vCoatDarkening : f32;uniform vFuzzWeight: f32;uniform vFuzzColor: vec3f;uniform vFuzzRoughness: f32;uniform vGeometryThinWalled: f32;uniform vGeometryCoatTangent: vec2f;uniform vGeometryThickness: f32;uniform vEmissionColor: vec3f;uniform vThinFilmWeight: f32;uniform vThinFilmThickness: vec2f;uniform vThinFilmIor: f32;uniform vBaseWeightInfos: vec2f;uniform baseWeightMatrix: mat4x4f;uniform vBaseColorInfos: vec2f;uniform baseColorMatrix: mat4x4f;uniform vBaseDiffuseRoughnessInfos: vec2f;uniform baseDiffuseRoughnessMatrix: mat4x4f;uniform vBaseMetalnessInfos: vec2f;uniform baseMetalnessMatrix: mat4x4f;uniform vSpecularWeightInfos: vec2f;uniform specularWeightMatrix: mat4x4f;uniform vSpecularColorInfos: vec2f;uniform specularColorMatrix: mat4x4f;uniform vSpecularRoughnessInfos: vec2f;uniform specularRoughnessMatrix: mat4x4f;uniform vSpecularRoughnessAnisotropyInfos: vec2f;uniform specularRoughnessAnisotropyMatrix: mat4x4f;uniform vTransmissionWeightInfos : vec2f;uniform transmissionWeightMatrix : mat4x4f;uniform vTransmissionColorInfos : vec2f;uniform transmissionColorMatrix : mat4x4f;uniform vTransmissionDepthInfos : vec2f;uniform transmissionDepthMatrix : mat4x4f;uniform vTransmissionScatterInfos : vec2f;uniform transmissionScatterMatrix : mat4x4f;uniform vTransmissionDispersionScaleInfos : vec2f;uniform transmissionDispersionScaleMatrix : mat4x4f;uniform vSubsurfaceWeightInfos: vec2f;uniform subsurfaceWeightMatrix: mat4x4f;uniform vSubsurfaceColorInfos: vec2f;uniform subsurfaceColorMatrix: mat4x4f;uniform vSubsurfaceRadiusScaleInfos: vec2f;uniform subsurfaceRadiusScaleMatrix: mat4x4f;uniform vCoatWeightInfos: vec2f;uniform coatWeightMatrix: mat4x4f;uniform vCoatColorInfos: vec2f;uniform coatColorMatrix: mat4x4f;uniform vCoatRoughnessInfos: vec2f;uniform coatRoughnessMatrix: mat4x4f;uniform vCoatRoughnessAnisotropyInfos: vec2f;uniform coatRoughnessAnisotropyMatrix: mat4x4f;uniform vCoatDarkeningInfos : vec2f;uniform coatDarkeningMatrix : mat4x4f;uniform vFuzzWeightInfos: vec2f;uniform fuzzWeightMatrix: mat4x4f;uniform vFuzzColorInfos: vec2f;uniform fuzzColorMatrix: mat4x4f;uniform vFuzzRoughnessInfos: vec2f;uniform fuzzRoughnessMatrix: mat4x4f;uniform vGeometryNormalInfos: vec2f;uniform geometryNormalMatrix: mat4x4f;uniform vGeometryTangentInfos: vec2f;uniform geometryTangentMatrix: mat4x4f;uniform vGeometryCoatNormalInfos: vec2f;uniform geometryCoatNormalMatrix: mat4x4f;uniform vGeometryCoatTangentInfos: vec2f;uniform geometryCoatTangentMatrix: mat4x4f;uniform vGeometryOpacityInfos: vec2f;uniform geometryOpacityMatrix: mat4x4f;uniform vGeometryThicknessInfos: vec2f;uniform geometryThicknessMatrix: mat4x4f;uniform vEmissionColorInfos: vec2f;uniform emissionColorMatrix: mat4x4f;uniform vThinFilmWeightInfos: vec2f;uniform thinFilmWeightMatrix: mat4x4f;uniform vThinFilmThicknessInfos: vec2f;uniform thinFilmThicknessMatrix: mat4x4f;uniform vAmbientOcclusionInfos: vec2f;uniform ambientOcclusionMatrix: mat4x4f;
-#define ADDITIONAL_UBO_DECLARATION
-#include<sceneUboDeclaration>
-#include<meshUboDeclaration>
-`;g.IncludesShadersStoreWGSL[oy]||(g.IncludesShadersStoreWGSL[oy]=sy);var cy={name:oy,shader:sy},ly=`pbrFragmentExtraDeclaration`,uy=`varying vPositionW: vec3f;
-#if DEBUGMODE>0
-varying vClipSpacePosition: vec4f;
-#endif
-#include<mainUVVaryingDeclaration>[1..7]
-#ifdef NORMAL
-varying vNormalW: vec3f;
-#if defined(USESPHERICALFROMREFLECTIONMAP) && defined(USESPHERICALINVERTEX)
-varying vEnvironmentIrradiance: vec3f;
-#endif
-#endif
-#if defined(VERTEXCOLOR) || defined(INSTANCESCOLOR) && defined(INSTANCES)
-varying vColor: vec4f;
-#endif
-#if defined(CLUSTLIGHT_BATCH) && CLUSTLIGHT_BATCH>0
-varying vViewDepth: f32;
-#endif
-`;g.IncludesShadersStoreWGSL[ly]||(g.IncludesShadersStoreWGSL[ly]=uy);var dy={name:ly,shader:uy},fy=`openpbrFragmentSamplersDeclaration`,py=`#include<samplerFragmentDeclaration>(_DEFINENAME_,BASE_COLOR,_VARYINGNAME_,BaseColor,_SAMPLERNAME_,baseColor)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,BASE_WEIGHT,_VARYINGNAME_,BaseWeight,_SAMPLERNAME_,baseWeight)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,BASE_DIFFUSE_ROUGHNESS,_VARYINGNAME_,BaseDiffuseRoughness,_SAMPLERNAME_,baseDiffuseRoughness)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,BASE_METALNESS,_VARYINGNAME_,BaseMetalness,_SAMPLERNAME_,baseMetalness)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,SPECULAR_WEIGHT,_VARYINGNAME_,SpecularWeight,_SAMPLERNAME_,specularWeight)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,SPECULAR_COLOR,_VARYINGNAME_,SpecularColor,_SAMPLERNAME_,specularColor)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,SPECULAR_ROUGHNESS,_VARYINGNAME_,SpecularRoughness,_SAMPLERNAME_,specularRoughness)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,SPECULAR_ROUGHNESS_ANISOTROPY,_VARYINGNAME_,SpecularRoughnessAnisotropy,_SAMPLERNAME_,specularRoughnessAnisotropy)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,TRANSMISSION_WEIGHT,_VARYINGNAME_,TransmissionWeight,_SAMPLERNAME_,transmissionWeight)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,TRANSMISSION_COLOR,_VARYINGNAME_,TransmissionColor,_SAMPLERNAME_,transmissionColor)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,TRANSMISSION_DEPTH,_VARYINGNAME_,TransmissionDepth,_SAMPLERNAME_,transmissionDepth)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,TRANSMISSION_SCATTER,_VARYINGNAME_,TransmissionScatter,_SAMPLERNAME_,transmissionScatter)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,TRANSMISSION_DISPERSION_SCALE,_VARYINGNAME_,TransmissionDispersionScale,_SAMPLERNAME_,transmissionDispersionScale)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,SUBSURFACE_WEIGHT,_VARYINGNAME_,SubsurfaceWeight,_SAMPLERNAME_,subsurfaceWeight)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,SUBSURFACE_COLOR,_VARYINGNAME_,SubsurfaceColor,_SAMPLERNAME_,subsurfaceColor)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,SUBSURFACE_RADIUS_SCALE,_VARYINGNAME_,SubsurfaceRadiusScale,_SAMPLERNAME_,subsurfaceRadiusScale)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,COAT_WEIGHT,_VARYINGNAME_,CoatWeight,_SAMPLERNAME_,coatWeight)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,COAT_COLOR,_VARYINGNAME_,CoatColor,_SAMPLERNAME_,coatColor)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,COAT_ROUGHNESS,_VARYINGNAME_,CoatRoughness,_SAMPLERNAME_,coatRoughness)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,COAT_ROUGHNESS_ANISOTROPY,_VARYINGNAME_,CoatRoughnessAnisotropy,_SAMPLERNAME_,coatRoughnessAnisotropy)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,COAT_DARKENING,_VARYINGNAME_,CoatDarkening,_SAMPLERNAME_,coatDarkening)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,FUZZ_WEIGHT,_VARYINGNAME_,FuzzWeight,_SAMPLERNAME_,fuzzWeight)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,FUZZ_COLOR,_VARYINGNAME_,FuzzColor,_SAMPLERNAME_,fuzzColor)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,FUZZ_ROUGHNESS,_VARYINGNAME_,FuzzRoughness,_SAMPLERNAME_,fuzzRoughness)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,GEOMETRY_OPACITY,_VARYINGNAME_,GeometryOpacity,_SAMPLERNAME_,geometryOpacity)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,GEOMETRY_TANGENT,_VARYINGNAME_,GeometryTangent,_SAMPLERNAME_,geometryTangent)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,GEOMETRY_COAT_TANGENT,_VARYINGNAME_,GeometryCoatTangent,_SAMPLERNAME_,geometryCoatTangent)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,GEOMETRY_THICKNESS,_VARYINGNAME_,GeometryThickness,_SAMPLERNAME_,geometryThickness)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,EMISSION_COLOR,_VARYINGNAME_,EmissionColor,_SAMPLERNAME_,emissionColor)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,THIN_FILM_WEIGHT,_VARYINGNAME_,ThinFilmWeight,_SAMPLERNAME_,thinFilmWeight)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,THIN_FILM_THICKNESS,_VARYINGNAME_,ThinFilmThickness,_SAMPLERNAME_,thinFilmThickness)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,AMBIENT_OCCLUSION,_VARYINGNAME_,AmbientOcclusion,_SAMPLERNAME_,ambientOcclusion)
-#include<samplerFragmentDeclaration>(_DEFINENAME_,DECAL,_VARYINGNAME_,Decal,_SAMPLERNAME_,decal)
-#include<pbrFragmentReflectionDeclaration>
-#ifdef ENVIRONMENTBRDF
-var environmentBrdfSamplerSampler: sampler;var environmentBrdfSampler: texture_2d<f32>;
-#endif
-#ifdef FUZZENVIRONMENTBRDF
-var environmentFuzzBrdfSamplerSampler: sampler;var environmentFuzzBrdfSampler: texture_2d<f32>;
-#endif
-#ifdef REFRACTED_BACKGROUND
-var backgroundRefractionSamplerSampler: sampler;var backgroundRefractionSampler: texture_2d<f32>;
-#endif
-#ifdef USE_IRRADIANCE_TEXTURE_FOR_SCATTERING
-var sceneIrradianceSampler: texture_2d<f32>;var sceneDepthSampler: texture_2d<f32>;
-#endif
-#if defined(ANISOTROPIC) || defined(FUZZ) || defined(REFRACTED_BACKGROUND) || defined(USE_IRRADIANCE_TEXTURE_FOR_SCATTERING)
-var blueNoiseSamplerSampler: sampler;var blueNoiseSampler: texture_2d<f32>;
-#endif
-#ifdef IBL_CDF_FILTERING
-var icdfSamplerSampler: sampler;var icdfSampler: texture_2d<f32>;
-#endif
-`;g.IncludesShadersStoreWGSL[fy]||(g.IncludesShadersStoreWGSL[fy]=py);var my={name:fy,shader:py},hy=`subSurfaceScatteringFunctions`,gy=`fn testLightingForSSS(diffusionProfile: f32)->bool
-{return diffusionProfile<1.;}`;g.IncludesShadersStoreWGSL[hy]||(g.IncludesShadersStoreWGSL[hy]=gy);var _y={name:hy,shader:gy},e2=`importanceSampling`,t2=`fn hemisphereCosSample(u: vec2f)->vec3f {var phi: f32=2.*PI*u.x;var cosTheta2: f32=1.-u.y;var cosTheta: f32=sqrt(cosTheta2);var sinTheta: f32=sqrt(1.-cosTheta2);return vec3f(sinTheta*cos(phi),sinTheta*sin(phi),cosTheta);}
+`;g.ShadersStoreWGSL[ip]||(g.ShadersStoreWGSL[ip]=ap);var op={name:ip,shader:ap},sp=`importanceSampling`,cp=`fn hemisphereCosSample(u: vec2f)->vec3f {var phi: f32=2.*PI*u.x;var cosTheta2: f32=1.-u.y;var cosTheta: f32=sqrt(cosTheta2);var sinTheta: f32=sqrt(1.-cosTheta2);return vec3f(sinTheta*cos(phi),sinTheta*sin(phi),cosTheta);}
 fn hemisphereImportanceSampleDggx(u: vec2f,a: f32)->vec3f {var phi: f32=2.*PI*u.x;var cosTheta2: f32=(1.-u.y)/(1.+(a+1.)*((a-1.)*u.y));var cosTheta: f32=sqrt(cosTheta2);var sinTheta: f32=sqrt(1.-cosTheta2);return vec3f(sinTheta*cos(phi),sinTheta*sin(phi),cosTheta);}
 fn hemisphereImportanceSampleDggxAnisotropic(Xi: vec2f,alphaTangent: f32,alphaBitangent: f32)->vec3f
 {let alphaT: f32=max(alphaTangent,0.0001);let alphaB: f32=max(alphaBitangent,0.0001);var phi: f32=atan(alphaB/alphaT*tan(2.0f*PI*Xi.x));if (Xi.x>0.5) {phi+=PI; }
 let cosPhi: f32=cos(phi);let sinPhi: f32=sin(phi);let alpha2: f32=(cosPhi*cosPhi)/(alphaT*alphaT) +
 (sinPhi*sinPhi)/(alphaB*alphaB);let tanTheta2: f32=Xi.y/(1.0f-Xi.y)/alpha2;let cosTheta: f32=1.0f/sqrt(1.0f+tanTheta2);let sinTheta: f32=sqrt(max(0.0f,1.0f-cosTheta*cosTheta));return vec3f(sinTheta*cosPhi,sinTheta*sinPhi,cosTheta);}
 fn hemisphereImportanceSampleDCharlie(u: vec2f,a: f32)->vec3f { 
-var phi: f32=2.*PI*u.x;var sinTheta: f32=pow(u.y,a/(2.*a+1.));var cosTheta: f32=sqrt(1.-sinTheta*sinTheta);return vec3f(sinTheta*cos(phi),sinTheta*sin(phi),cosTheta);}`;g.IncludesShadersStoreWGSL[e2]||(g.IncludesShadersStoreWGSL[e2]=t2);var n2={name:e2,shader:t2},r2=`pbrHelperFunctions`,i2=`#define MINIMUMVARIANCE 0.0005
-#ifndef TEXRD_DEFINED
-fn TEXRD(t: texture_2d<f32>,ts: sampler,uv: vec2f)->vec4f {return textureSample(t,ts,uv);}
-#define TEXRD_DEFINED
-#endif
-fn convertRoughnessToAverageSlope(roughness: f32)->f32
-{return roughness*roughness+MINIMUMVARIANCE;}
-fn fresnelGrazingReflectance(reflectance0: f32)->f32 {var reflectance90: f32=saturate(reflectance0*25.0);return reflectance90;}
-fn getAARoughnessFactors(normalVector: vec3f)->vec2f {
-#ifdef SPECULARAA
-var nDfdx: vec3f=dpdx(normalVector.xyz);var nDfdy: vec3f=dpdy(normalVector.xyz);var slopeSquare: f32=max(dot(nDfdx,nDfdx),dot(nDfdy,nDfdy));var geometricRoughnessFactor: f32=pow(saturate(slopeSquare),0.333);var geometricAlphaGFactor: f32=sqrt(slopeSquare);geometricAlphaGFactor*=0.75;return vec2f(geometricRoughnessFactor,geometricAlphaGFactor);
-#else
-return vec2f(0.);
-#endif
-}
-#ifdef ANISOTROPIC
-#ifdef ANISOTROPIC_LEGACY
-fn getAnisotropicRoughness(alphaG: f32,anisotropy: f32)->vec2f {var alphaT: f32=max(alphaG*(1.0+anisotropy),MINIMUMVARIANCE);var alphaB: f32=max(alphaG*(1.0-anisotropy),MINIMUMVARIANCE);return vec2f(alphaT,alphaB);}
-fn getAnisotropicBentNormals(T: vec3f,B: vec3f,N: vec3f,V: vec3f,anisotropy: f32,roughness: f32)->vec3f {var anisotropicFrameDirection: vec3f=select(T,B,anisotropy>=0.0);var anisotropicFrameTangent: vec3f=cross(normalize(anisotropicFrameDirection),V);var anisotropicFrameNormal: vec3f=cross(anisotropicFrameTangent,anisotropicFrameDirection);var anisotropicNormal: vec3f=normalize(mix(N,anisotropicFrameNormal,abs(anisotropy)));return anisotropicNormal;}
-#elif ANISOTROPIC_OPENPBR
-fn getAnisotropicRoughness(alphaG: f32,anisotropy: f32)->vec2f {var alphaT: f32=max(alphaG*alphaG*sqrt(2.0/(1.0+(1.0-anisotropy)*(1.0-anisotropy))),MINIMUMVARIANCE);var alphaB: f32=max(alphaT*(1.0-anisotropy),MINIMUMVARIANCE);return vec2f(alphaT,alphaB);}
-#else
-fn getAnisotropicRoughness(alphaG: f32,anisotropy: f32)->vec2f {var alphaT: f32=max(mix(alphaG,1.0,anisotropy*anisotropy),MINIMUMVARIANCE);var alphaB: f32=max(alphaG,MINIMUMVARIANCE);return vec2f(alphaT,alphaB);}
-fn getAnisotropicBentNormals(T: vec3f,B: vec3f,N: vec3f,V: vec3f,anisotropy: f32,roughness: f32)->vec3f {var bentNormal: vec3f=cross(B,V);bentNormal=normalize(cross(bentNormal,B));var sq=1.0-anisotropy*(1.0-roughness);var a: f32=sq*sq*sq*sq;bentNormal=normalize(mix(bentNormal,N,a));return bentNormal;}
-#endif
-#endif
-#if defined(CLEARCOAT) || defined(SS_REFRACTION)
-fn cocaLambertVec3(alpha: vec3f,distance: f32)->vec3f {return exp(-alpha*distance);}
-fn cocaLambert(NdotVRefract: f32,NdotLRefract: f32,alpha: vec3f,thickness: f32)->vec3f {return cocaLambertVec3(alpha,(thickness*((NdotLRefract+NdotVRefract)/(NdotLRefract*NdotVRefract))));}
-fn computeColorAtDistanceInMedia(color: vec3f,distance: f32)->vec3f {return -log(color)/distance;}
-fn computeClearCoatAbsorption(NdotVRefract: f32,NdotLRefract: f32,clearCoatColor: vec3f,clearCoatThickness: f32,clearCoatIntensity: f32)->vec3f {var clearCoatAbsorption: vec3f=mix( vec3f(1.0),
-cocaLambert(NdotVRefract,NdotLRefract,clearCoatColor,clearCoatThickness),
-clearCoatIntensity);return clearCoatAbsorption;}
-#endif
-#ifdef MICROSURFACEAUTOMATIC
-fn computeDefaultMicroSurface(microSurface: f32,reflectivityColor: vec3f)->f32
-{const kReflectivityNoAlphaWorkflow_SmoothnessMax: f32=0.95;var reflectivityLuminance: f32=getLuminance(reflectivityColor);var reflectivityLuma: f32=sqrt(reflectivityLuminance);var resultMicroSurface=reflectivityLuma*kReflectivityNoAlphaWorkflow_SmoothnessMax;return resultMicroSurface;}
-#endif
-`;g.IncludesShadersStoreWGSL[r2]||(g.IncludesShadersStoreWGSL[r2]=i2);var a2={name:r2,shader:i2},o2=`pbrDirectLightingSetupFunctions`,s2=`struct preLightingInfo
-{lightOffset: vec3f,
-lightDistanceSquared: f32,
-lightDistance: f32,
-attenuation: f32,
-L: vec3f,
-H: vec3f,
-NdotV: f32,
-NdotLUnclamped: f32,
-NdotL: f32,
-VdotH: f32,
-LdotV: f32,
-roughness: f32,
-diffuseRoughness: f32,
-surfaceAlbedo: vec3f,
-#ifdef IRIDESCENCE
-iridescenceIntensity: f32,
-#endif
-#if defined(AREALIGHTUSED) && defined(AREALIGHTSUPPORTED)
-areaLightDiffuse: vec3f,
-#ifdef SPECULARTERM
-areaLightSpecular: vec3f,
-areaLightFresnel: vec4f
-#endif
-#endif
-};fn computePointAndSpotPreLightingInfo(lightData: vec4f,V: vec3f,N: vec3f,posW: vec3f)->preLightingInfo {var result: preLightingInfo;result.lightOffset=lightData.xyz-posW;result.lightDistanceSquared=dot(result.lightOffset,result.lightOffset);result.lightDistance=sqrt(result.lightDistanceSquared);result.L=normalize(result.lightOffset);result.H=normalize(V+result.L);result.VdotH=saturate(dot(V,result.H));result.NdotLUnclamped=dot(N,result.L);result.NdotL=saturateEps(result.NdotLUnclamped);return result;}
-fn computeDirectionalPreLightingInfo(lightData: vec4f,V: vec3f,N: vec3f)->preLightingInfo {var result: preLightingInfo;result.lightDistance=length(-lightData.xyz);result.L=normalize(-lightData.xyz);result.H=normalize(V+result.L);result.VdotH=saturate(dot(V,result.H));result.NdotLUnclamped=dot(N,result.L);result.NdotL=saturateEps(result.NdotLUnclamped);result.LdotV=dot(result.L,V);return result;}
-fn computeHemisphericPreLightingInfo(lightData: vec4f,V: vec3f,N: vec3f)->preLightingInfo {var result: preLightingInfo;result.NdotL=dot(N,lightData.xyz)*0.5+0.5;result.NdotL=saturateEps(result.NdotL);result.NdotLUnclamped=result.NdotL;
-#ifdef SPECULARTERM
-result.L=normalize(lightData.xyz);result.H=normalize(V+result.L);result.VdotH=saturate(dot(V,result.H));
-#endif
-return result;}
-#if defined(AREALIGHTUSED) && defined(AREALIGHTSUPPORTED)
-#include<ltcHelperFunctions>
-var areaLightsLTC1SamplerSampler: sampler;var areaLightsLTC1Sampler: texture_2d<f32>;var areaLightsLTC2SamplerSampler: sampler;var areaLightsLTC2Sampler: texture_2d<f32>;fn computeAreaPreLightingInfo(ltc1: texture_2d<f32>,ltc1Sampler:sampler,ltc2:texture_2d<f32>,ltc2Sampler:sampler,viewDirectionW: vec3f,vNormal:vec3f,vPosition:vec3f,lightCenter:vec3f,halfWidth:vec3f, halfHeight:vec3f,roughness:f32)->preLightingInfo {var result: preLightingInfo;var data: areaLightData=computeAreaLightSpecularDiffuseFresnel(ltc1,ltc1Sampler,ltc2,ltc2Sampler,viewDirectionW,vNormal,vPosition,lightCenter,halfWidth,halfHeight,roughness);
-#ifdef SPECULARTERM
-result.areaLightFresnel=data.Fresnel;result.areaLightSpecular=data.Specular;
-#endif
-result.areaLightDiffuse+=data.Diffuse;return result;}
-fn computeAreaPreLightingInfoWithTexture(ltc1: texture_2d<f32>,ltc1Sampler:sampler,ltc2:texture_2d<f32>,ltc2Sampler:sampler,emissionTexture:texture_2d<f32>,emissionTextureSampler:sampler,viewDirectionW: vec3f,vNormal:vec3f,vPosition:vec3f,lightCenter:vec3f,halfWidth:vec3f, halfHeight:vec3f,roughness:f32)->preLightingInfo {var result: preLightingInfo;result.lightOffset=lightCenter-vPosition;result.lightDistanceSquared=dot(result.lightOffset,result.lightOffset);result.lightDistance=sqrt(result.lightDistanceSquared);var data: areaLightData=computeAreaLightSpecularDiffuseFresnelWithEmission(ltc1,ltc1Sampler,ltc2,ltc2Sampler,emissionTexture,emissionTextureSampler,viewDirectionW,vNormal,vPosition,lightCenter,halfWidth,halfHeight,roughness);
-#ifdef SPECULARTERM
-result.areaLightFresnel=data.Fresnel;result.areaLightSpecular=data.Specular;
-#endif
-result.areaLightDiffuse=data.Diffuse;result.LdotV=0.;result.roughness=0.;result.diffuseRoughness=0.;result.surfaceAlbedo=vec3f(0.);return result;}
-#endif
-`;g.IncludesShadersStoreWGSL[o2]||(g.IncludesShadersStoreWGSL[o2]=s2);var c2={name:o2,shader:s2},l2=`pbrDirectLightingFalloffFunctions`,u2=`fn computeDistanceLightFalloff_Standard(lightOffset: vec3f,range: f32)->f32
-{return max(0.,1.0-length(lightOffset)/range);}
-fn computeDistanceLightFalloff_Physical(lightDistanceSquared: f32)->f32
-{return 1.0/maxEps(lightDistanceSquared);}
-fn computeDistanceLightFalloff_GLTF(lightDistanceSquared: f32,inverseSquaredRange: f32)->f32
-{var lightDistanceFalloff: f32=1.0/maxEps(lightDistanceSquared);var factor: f32=lightDistanceSquared*inverseSquaredRange;var attenuation: f32=saturate(1.0-factor*factor);attenuation*=attenuation;lightDistanceFalloff*=attenuation;return lightDistanceFalloff;}
-fn computeDirectionalLightFalloff_IES(lightDirection: vec3f,directionToLightCenterW: vec3f,iesLightTexture: texture_2d<f32>,iesLightTextureSampler: sampler)->f32
-{var cosAngle: f32=dot(-lightDirection,directionToLightCenterW);var angle=acos(cosAngle)/PI;return textureSampleLevel(iesLightTexture,iesLightTextureSampler,vec2f(angle,0),0.).r;}
-fn computeDistanceLightFalloff(lightOffset: vec3f,lightDistanceSquared: f32,range: f32,inverseSquaredRange: f32)->f32
-{
-#ifdef USEPHYSICALLIGHTFALLOFF
-return computeDistanceLightFalloff_Physical(lightDistanceSquared);
-#elif defined(USEGLTFLIGHTFALLOFF)
-return computeDistanceLightFalloff_GLTF(lightDistanceSquared,inverseSquaredRange);
-#else
-return computeDistanceLightFalloff_Standard(lightOffset,range);
-#endif
-}
-fn computeDirectionalLightFalloff_Standard(lightDirection: vec3f,directionToLightCenterW: vec3f,cosHalfAngle: f32,exponent: f32)->f32
-{var falloff: f32=0.0;var cosAngle: f32=maxEps(dot(-lightDirection,directionToLightCenterW));if (cosAngle>=cosHalfAngle)
-{falloff=max(0.,pow(cosAngle,exponent));}
-return falloff;}
-fn computeDirectionalLightFalloff_Physical(lightDirection: vec3f,directionToLightCenterW: vec3f,cosHalfAngle: f32)->f32
-{const kMinusLog2ConeAngleIntensityRatio: f32=6.64385618977; 
-var concentrationKappa: f32=kMinusLog2ConeAngleIntensityRatio/(1.0-cosHalfAngle);var lightDirectionSpreadSG: vec4f= vec4f(-lightDirection*concentrationKappa,-concentrationKappa);var falloff: f32=exp2(dot( vec4f(directionToLightCenterW,1.0),lightDirectionSpreadSG));return falloff;}
-fn computeDirectionalLightFalloff_GLTF(lightDirection: vec3f,directionToLightCenterW: vec3f,lightAngleScale: f32,lightAngleOffset: f32)->f32
-{var cd: f32=dot(-lightDirection,directionToLightCenterW);var falloff: f32=saturate(cd*lightAngleScale+lightAngleOffset);falloff*=falloff;return falloff;}
-fn computeDirectionalLightFalloff(lightDirection: vec3f,directionToLightCenterW: vec3f,cosHalfAngle: f32,exponent: f32,lightAngleScale: f32,lightAngleOffset: f32)->f32
-{
-#ifdef USEPHYSICALLIGHTFALLOFF
-return computeDirectionalLightFalloff_Physical(lightDirection,directionToLightCenterW,cosHalfAngle);
-#elif defined(USEGLTFLIGHTFALLOFF)
-return computeDirectionalLightFalloff_GLTF(lightDirection,directionToLightCenterW,lightAngleScale,lightAngleOffset);
-#else
-return computeDirectionalLightFalloff_Standard(lightDirection,directionToLightCenterW,cosHalfAngle,exponent);
-#endif
-}`;g.IncludesShadersStoreWGSL[l2]||(g.IncludesShadersStoreWGSL[l2]=u2);var d2={name:l2,shader:u2},f2=`hdrFilteringFunctions`,p2=`#ifdef NUM_SAMPLES
+var phi: f32=2.*PI*u.x;var sinTheta: f32=pow(u.y,a/(2.*a+1.));var cosTheta: f32=sqrt(1.-sinTheta*sinTheta);return vec3f(sinTheta*cos(phi),sinTheta*sin(phi),cosTheta);}`;g.IncludesShadersStoreWGSL[sp]||(g.IncludesShadersStoreWGSL[sp]=cp);var Q={name:sp,shader:cp},lp=`hdrFilteringFunctions`,up=`#ifdef NUM_SAMPLES
 #if NUM_SAMPLES>0
 fn radicalInverse_VdC(value: u32)->f32 
 {var bits=(value<<16u) | (value>>16u);bits=((bits & 0x55555555u)<<1u) | ((bits & 0xAAAAAAAAu)>>1u);bits=((bits & 0x33333333u)<<2u) | ((bits & 0xCCCCCCCCu)>>2u);bits=((bits & 0x0F0F0F0Fu)<<4u) | ((bits & 0xF0F0F0F0u)>>4u);bits=((bits & 0x00FF00FFu)<<8u) | ((bits & 0xFF00FF00u)>>8u);return f32(bits)*2.3283064365386963e-10; }
@@ -5401,11 +5125,434 @@ result=result/weight;return result;}
 #endif
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[f2]||(g.IncludesShadersStoreWGSL[f2]=p2);var m2={name:f2,shader:p2},h2=`pbrBlockReflectance0`,g2=`var reflectanceF0: f32=reflectivityOut.reflectanceF0;var specularEnvironmentR0: vec3f=reflectivityOut.colorReflectanceF0;var specularEnvironmentR90: vec3f= reflectivityOut.reflectanceF90;
+`;g.IncludesShadersStoreWGSL[lp]||(g.IncludesShadersStoreWGSL[lp]=up);var $={name:lp,shader:up},dp=e({hdrFilteringPixelShaderWGSL:()=>hp}),fp=`hdrFilteringPixelShader`,pp=`#include<helperFunctions>
+#include<importanceSampling>
+#include<pbrBRDFFunctions>
+#include<hdrFilteringFunctions>
+uniform alphaG: f32;var inputTextureSampler: sampler;var inputTexture: texture_cube<f32>;uniform vFilteringInfo: vec2f;uniform hdrScale: f32;varying direction: vec3f;@fragment
+fn main(input: FragmentInputs)->FragmentOutputs {var color: vec3f=radiance(uniforms.alphaG,inputTexture,inputTextureSampler,input.direction,uniforms.vFilteringInfo);fragmentOutputs.color= vec4f(color*uniforms.hdrScale,1.0);}`;g.ShadersStoreWGSL[fp]||(g.ShadersStoreWGSL[fp]=pp);var mp=[S,Q,X,$];for(let e of mp)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var hp={name:fp,shader:pp},gp=e({hdrFilteringVertexShaderWGSL:()=>yp}),_p=`hdrFilteringVertexShader`,vp=`attribute position: vec2f;varying direction: vec3f;uniform up: vec3f;uniform right: vec3f;uniform front: vec3f;
+#define CUSTOM_VERTEX_DEFINITIONS
+@vertex
+fn main(input : VertexInputs)->FragmentInputs {
+#define CUSTOM_VERTEX_MAIN_BEGIN
+var view: mat3x3f= mat3x3f(uniforms.up,uniforms.right,uniforms.front);vertexOutputs.direction=view*vec3f(vertexInputs.position,1.0);vertexOutputs.position= vec4f(vertexInputs.position,0.0,1.0);
+#define CUSTOM_VERTEX_MAIN_END
+}`;g.ShadersStoreWGSL[_p]||(g.ShadersStoreWGSL[_p]=vp);var yp={name:_p,shader:vp},bp=e({hdrIrradianceFilteringPixelShaderWGSL:()=>wp}),xp=`hdrIrradianceFilteringPixelShader`,Sp=`#include<helperFunctions>
+#include<importanceSampling>
+#include<pbrBRDFFunctions>
+#include<hdrFilteringFunctions>
+var inputTextureSampler: sampler;var inputTexture: texture_cube<f32>;
+#ifdef IBL_CDF_FILTERING
+var icdfTextureSampler: sampler;var icdfTexture: texture_2d<f32>;
+#endif
+uniform vFilteringInfo: vec2f;uniform hdrScale: f32;varying direction: vec3f;@fragment
+fn main(input: FragmentInputs)->FragmentOutputs {var color: vec3f=irradiance(inputTexture,inputTextureSampler,input.direction,uniforms.vFilteringInfo,0.0,vec3f(1.0),input.direction
+#ifdef IBL_CDF_FILTERING
+,icdfTexture,icdfTextureSampler
+#endif
+);fragmentOutputs.color= vec4f(color*uniforms.hdrScale,1.0);}`;g.ShadersStoreWGSL[xp]||(g.ShadersStoreWGSL[xp]=Sp);var Cp=[S,Q,X,$];for(let e of Cp)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var wp={name:xp,shader:Sp},Tp=e({hdrIrradianceFilteringVertexShaderWGSL:()=>tm}),Ep=`hdrIrradianceFilteringVertexShader`,em=`attribute position: vec2f;varying direction: vec3f;uniform up: vec3f;uniform right: vec3f;uniform front: vec3f;
+#define CUSTOM_VERTEX_DEFINITIONS
+@vertex
+fn main(input : VertexInputs)->FragmentInputs {
+#define CUSTOM_VERTEX_MAIN_BEGIN
+var view: mat3x3f= mat3x3f(uniforms.up,uniforms.right,uniforms.front);vertexOutputs.direction=view*vec3f(vertexInputs.position,1.0);vertexOutputs.position= vec4f(vertexInputs.position,0.0,1.0);
+#define CUSTOM_VERTEX_MAIN_END
+}`;g.ShadersStoreWGSL[Ep]||(g.ShadersStoreWGSL[Ep]=em);var tm={name:Ep,shader:em},nm=e({iblCdfDebugPixelShaderWGSL:()=>am}),rm=`iblCdfDebugPixelShader`,im=`#define PI 3.1415927
+varying vUV: vec2f;var cdfySampler: sampler;var cdfy: texture_2d<f32>;var cdfxSampler: sampler;var cdfx: texture_2d<f32>;var icdfSampler: sampler;var icdf: texture_2d<f32>;
+#ifdef IBL_USE_CUBE_MAP
+var iblSourceSampler: sampler;var iblSource: texture_cube<f32>;
+#else
+var iblSourceSampler: sampler;var iblSource: texture_2d<f32>;
+#endif
+var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;
+#define cdfyVSize (0.8/3.0)
+#define cdfxVSize 0.1
+#define cdfyHSize 0.5
+uniform sizeParams: vec4f;
+#ifdef IBL_USE_CUBE_MAP
+fn equirectangularToCubemapDirection(uv: vec2f)->vec3f {var longitude: f32=uv.x*2.0*PI-PI;var latitude: f32=PI*0.5-uv.y*PI;var direction: vec3f;direction.x=cos(latitude)*sin(longitude);direction.y=sin(latitude);direction.z=cos(latitude)*cos(longitude);return direction;}
+#endif
+@fragment
+fn main(input: FragmentInputs)->FragmentOutputs { 
+var colour: vec3f= vec3f(0.0);var uv: vec2f =
+vec2f((uniforms.sizeParams.x+input.vUV.x)*uniforms.sizeParams.z,(uniforms.sizeParams.y+input.vUV.y)*uniforms.sizeParams.w);var backgroundColour: vec3f=textureSample(textureSampler,textureSamplerSampler,input.vUV).rgb;var cdfxWidth: u32=textureDimensions(cdfx,0).x;var cdfyHeight: u32=textureDimensions(cdfy,0).y;const iblStart: f32=1.0-cdfyVSize;const pdfStart: f32=1.0-2.0*cdfyVSize;const cdfyStart: f32=1.0-3.0*cdfyVSize;const cdfxStart: f32=1.0-3.0*cdfyVSize-cdfxVSize;const icdfxStart: f32=1.0-3.0*cdfyVSize-2.0*cdfxVSize;
+#ifdef IBL_USE_CUBE_MAP
+var direction: vec3f=equirectangularToCubemapDirection(
+(uv- vec2f(0.0,iblStart))* vec2f(1.0,1.0/cdfyVSize));var iblColour: vec3f=textureSampleLevel(iblSource,iblSourceSampler,direction,0.0).rgb;
+#else
+var iblColour: vec3f=textureSample(iblSource,iblSourceSampler,(uv- vec2f(0.0,iblStart)) *
+vec2f(1.0,1.0/cdfyVSize))
+.rgb;
+#endif
+var pdfColour: vec3f =
+textureSample(icdf,icdfSampler,(uv- vec2f(0.0,pdfStart))* vec2f(1.0,1.0/cdfyVSize)).zzz;var cdfyColour: f32 =
+textureSample(cdfy,cdfySampler,(uv- vec2f(0.0,cdfyStart))* vec2f(2.0,1.0/cdfyVSize)).r;var icdfyColour: f32 =
+textureSample(icdf,icdfSampler,(uv- vec2f(0.5,cdfyStart))* vec2f(2.0,1.0/cdfyVSize)).g;var cdfxColour: f32 =
+textureSample(cdfx,cdfxSampler,(uv- vec2f(0.0,cdfxStart))* vec2f(1.0,1.0/cdfxVSize)).r;var icdfxColour: f32=textureSample(icdf,icdfSampler,(uv- vec2f(0.0,icdfxStart)) *
+vec2f(1.0,1.0/cdfxVSize)).r;if (uv.x<0.0 || uv.x>1.0 || uv.y<0.0 || uv.y>1.0) {colour=backgroundColour;} else if (uv.y>iblStart) {colour+=iblColour;} else if (uv.y>pdfStart) {colour+=pdfColour;} else if (uv.y>cdfyStart && uv.x<0.5) {colour.r+=cdfyColour/f32(cdfyHeight);} else if (uv.y>cdfyStart && uv.x>0.5) {colour.r+=icdfyColour;} else if (uv.y>cdfxStart) {colour.r+=cdfxColour/f32(cdfxWidth);} else if (uv.y>icdfxStart) {colour.r+=icdfxColour;}
+fragmentOutputs.color =vec4(mix(colour,backgroundColour,0.5),1.0);}`;g.ShadersStoreWGSL[rm]||(g.ShadersStoreWGSL[rm]=im);var am={name:rm,shader:im},om=e({iblCdfxPixelShaderWGSL:()=>lm}),sm=`iblCdfxPixelShader`,cm=`#define PI 3.1415927
+varying vUV: vec2f;var cdfy: texture_2d<f32>;@fragment
+fn main(input: FragmentInputs)->FragmentOutputs {var cdfyRes=textureDimensions(cdfy,0);var currentPixel=vec2u(fragmentInputs.position.xy);var cdfx: f32=0.0;for (var x: u32=1; x<=currentPixel.x; x++) {cdfx+=textureLoad(cdfy, vec2u(x-1,cdfyRes.y-1),0).x;}
+fragmentOutputs.color= vec4f( vec3f(cdfx),1.0);}`;g.ShadersStoreWGSL[sm]||(g.ShadersStoreWGSL[sm]=cm);var lm={name:sm,shader:cm},um=e({iblCdfyPixelShaderWGSL:()=>pm}),dm=`iblCdfyPixelShader`,fm=`varying vUV : vec2f;
+#include <helperFunctions>
+#ifdef IBL_USE_CUBE_MAP
+var iblSourceSampler: sampler;var iblSource: texture_cube<f32>;
+#else
+var iblSourceSampler: sampler;var iblSource: texture_2d<f32>;
+#endif
+uniform iblHeight: i32;
+#ifdef IBL_USE_CUBE_MAP
+fn fetchCube(uv: vec2f)->f32 {var direction: vec3f=equirectangularToCubemapDirection(uv);return sin(PI*uv.y) *
+dot(textureSampleLevel(iblSource,iblSourceSampler,direction,0.0)
+.rgb,
+LuminanceEncodeApprox);}
+#else
+fn fetchPanoramic(Coords: vec2i,envmapHeight: f32)->f32 {return sin(PI*(f32(Coords.y)+0.5)/envmapHeight) *
+dot(textureLoad(iblSource,Coords,0).rgb,LuminanceEncodeApprox);}
+#endif
+@fragment
+fn main(input: FragmentInputs)->FragmentOutputs {var coords: vec2i= vec2i(fragmentInputs.position.xy);var cdfy: f32=0.0;for (var y: i32=1; y<=coords.y; y++) {
+#ifdef IBL_USE_CUBE_MAP
+var uv: vec2f= vec2f(input.vUV.x,( f32(y-1)+0.5)/ f32(uniforms.iblHeight));cdfy+=fetchCube(uv);
+#else
+cdfy+=fetchPanoramic( vec2i(coords.x,y-1), f32(uniforms.iblHeight));
+#endif
+}
+fragmentOutputs.color= vec4f(cdfy,0.0,0.0,1.0);}`;g.ShadersStoreWGSL[dm]||(g.ShadersStoreWGSL[dm]=fm);var pm={name:dm,shader:fm},mm=e({iblDominantDirectionPixelShaderWGSL:()=>vm}),hm=`iblDominantDirectionPixelShader`,gm=`#include<helperFunctions>
+#include<importanceSampling>
+#include<pbrBRDFFunctions>
+#include<hdrFilteringFunctions>
+var icdfSamplerSampler: sampler;var icdfSampler: texture_2d<f32>;@fragment
+fn main(input: FragmentInputs)->FragmentOutputs {var lightDir: vec3f=vec3f(0.0,0.0,0.0);for(var i: u32=0u; i<NUM_SAMPLES; i++)
+{var Xi: vec2f=hammersley(i,NUM_SAMPLES);var T: vec2f;T.x=textureSampleLevel(icdfSampler,icdfSamplerSampler,vec2(Xi.x,0.0),0.0).x;T.y=textureSampleLevel(icdfSampler,icdfSamplerSampler,vec2(T.x,Xi.y),0.0).y;var Ls: vec3f=uv_to_normal(vec2f(1.0-fract(T.x+0.25),T.y));lightDir+=Ls;}
+lightDir/=vec3f(f32(NUM_SAMPLES));fragmentOutputs.color=vec4f(lightDir,1.0);}`;g.ShadersStoreWGSL[hm]||(g.ShadersStoreWGSL[hm]=gm);var _m=[S,Q,X,$];for(let e of _m)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var vm={name:hm,shader:gm},ym=e({iblIcdfPixelShaderWGSL:()=>Cm}),bm=`iblIcdfPixelShader`,xm=`#include<helperFunctions>
+varying vUV: vec2f;
+#ifdef IBL_USE_CUBE_MAP
+var iblSourceSampler: sampler;var iblSource: texture_cube<f32>;
+#else
+var iblSourceSampler: sampler;var iblSource: texture_2d<f32>;
+#endif
+var scaledLuminanceSamplerSampler : sampler;var scaledLuminanceSampler : texture_2d<f32>;var cdfx: texture_2d<f32>;var cdfy: texture_2d<f32>;fn fetchLuminance(coords: vec2f)->f32 {
+#ifdef IBL_USE_CUBE_MAP
+var direction: vec3f=equirectangularToCubemapDirection(coords);var color: vec3f=textureSampleLevel(iblSource,iblSourceSampler,direction,0.0).rgb;
+#else
+var color: vec3f=textureSampleLevel(iblSource,iblSourceSampler,coords,0.0).rgb;
+#endif
+return dot(color,LuminanceEncodeApprox);}
+fn fetchCDFx(x: u32)->f32 {return textureLoad(cdfx, vec2u(x,0),0).x;}
+fn bisectx(size: u32,targetValue: f32)->f32
+{var a: u32=0;var b=size-1;while (b-a>1) {var c: u32=(a+b)>>1;if (fetchCDFx(c)<targetValue) {a=c;}
+else {b=c;}}
+return mix( f32(a), f32(b),(targetValue-fetchCDFx(a))/(fetchCDFx(b)-fetchCDFx(a)))/ f32(size-1);}
+fn fetchCDFy(y: u32,invocationId: u32)->f32 {return textureLoad(cdfy, vec2u(invocationId,y),0).x;}
+fn bisecty(size: u32,targetValue: f32,invocationId: u32)->f32
+{var a: u32=0;var b=size-1;while (b-a>1) {var c=(a+b)>>1;if (fetchCDFy(c,invocationId)<targetValue) {a=c;}
+else {b=c;}}
+return mix( f32(a), f32(b),(targetValue-fetchCDFy(a,invocationId))/(fetchCDFy(b,invocationId)-fetchCDFy(a,invocationId)))/ f32(size-1);}
+@fragment
+fn main(input: FragmentInputs)->FragmentOutputs {var cdfxSize: vec2u=textureDimensions(cdfx,0);var cdfWidth: u32=cdfxSize.x;var icdfWidth: u32=cdfWidth-1;var currentPixel: vec2u= vec2u(fragmentInputs.position.xy);var outputColor: vec3f=vec3f(1.0);if (currentPixel.x==0)
+{outputColor.x= 0.0;}
+else if (currentPixel.x==icdfWidth-1) {outputColor.x= 1.0;} else {var targetValue: f32=fetchCDFx(cdfWidth-1)*input.vUV.x;outputColor.x= bisectx(cdfWidth,targetValue);}
+var cdfySize: vec2u=textureDimensions(cdfy,0);var cdfHeight: u32=cdfySize.y;if (currentPixel.y==0) {outputColor.y= 0.0;}
+else if (currentPixel.y==cdfHeight-2) {outputColor.y= 1.0;} else {var targetValue: f32=fetchCDFy(cdfHeight-1,currentPixel.x)*input.vUV.y;outputColor.y= max(bisecty(cdfHeight,targetValue,currentPixel.x),0.0);}
+var size : vec2f=vec2f(textureDimensions(scaledLuminanceSampler,0));var highestMip: f32=floor(log2(size.x));var normalization : f32=textureSampleLevel(scaledLuminanceSampler,
+scaledLuminanceSamplerSampler,
+input.vUV,highestMip)
+.r;var pixelLuminance: f32=fetchLuminance(input.vUV);outputColor.z=pixelLuminance/(2.0*PI*normalization);fragmentOutputs.color=vec4( outputColor,1.0);}`;g.ShadersStoreWGSL[bm]||(g.ShadersStoreWGSL[bm]=xm);var Sm=[S];for(let e of Sm)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var Cm={name:bm,shader:xm},wm=e({iblScaledLuminancePixelShaderWGSL:()=>th}),Tm=`iblScaledLuminancePixelShader`,Em=`#include<helperFunctions>
+#ifdef IBL_USE_CUBE_MAP
+var iblSourceSampler: sampler;var iblSource: texture_cube<f32>;
+#else
+var iblSourceSampler: sampler;var iblSource: texture_2d<f32>;
+#endif
+uniform iblHeight: i32;uniform iblWidth: i32;fn fetchLuminance(coords: vec2f)->f32 {
+#ifdef IBL_USE_CUBE_MAP
+var direction: vec3f=equirectangularToCubemapDirection(coords);var color: vec3f=textureSampleLevel(iblSource,iblSourceSampler,direction,0.0).rgb;
+#else
+var color: vec3f=textureSampleLevel(iblSource,iblSourceSampler,coords,0.0).rgb;
+#endif
+return dot(color,LuminanceEncodeApprox);}
+@fragment
+fn main(input: FragmentInputs)->FragmentOutputs {var deform: f32=sin(input.vUV.y*PI);var luminance: f32=fetchLuminance(input.vUV);fragmentOutputs.color=vec4f(vec3f(deform*luminance),1.0);}`;g.ShadersStoreWGSL[Tm]||(g.ShadersStoreWGSL[Tm]=Em);var eh=[S];for(let e of eh)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var th={name:Tm,shader:Em},nh=e({imageProcessingPixelShaderWGSL:()=>oh}),rh=`imageProcessingPixelShader`,ih=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;
+#include<imageProcessingDeclaration>
+#include<helperFunctions>
+#include<imageProcessingFunctions>
+#define CUSTOM_FRAGMENT_DEFINITIONS
+@fragment
+fn main(input: FragmentInputs)->FragmentOutputs {var result: vec4f=textureSample(textureSampler,textureSamplerSampler,input.vUV);result=vec4f(max(result.rgb,vec3f(0.)),result.a);
+#ifdef IMAGEPROCESSING
+#ifndef FROMLINEARSPACE
+result=vec4f(toLinearSpaceVec3(result.rgb),result.a);
+#endif
+result=applyImageProcessing(result);
+#else
+#ifdef FROMLINEARSPACE
+result=applyImageProcessing(result);
+#endif
+#endif
+fragmentOutputs.color=result;}`;g.ShadersStoreWGSL[rh]||(g.ShadersStoreWGSL[rh]=ih);var ah=[z,S,B];for(let e of ah)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var oh={name:rh,shader:ih},sh=`kernelBlurVaryingDeclaration`,ch=`varying sampleCoord{X}: vec2f;`;g.IncludesShadersStoreWGSL[sh]||(g.IncludesShadersStoreWGSL[sh]=ch);var lh={name:sh,shader:ch},uh=`kernelBlurFragment`,dh=`#ifdef DOF
+factor=sampleCoC(fragmentInputs.sampleCoord{X}); 
+computedWeight=KERNEL_WEIGHT{X}*factor;sumOfWeights+=computedWeight;
+#else
+computedWeight=KERNEL_WEIGHT{X};
+#endif
+#ifdef PACKEDFLOAT
+blend+=unpack(textureSample(textureSampler,textureSamplerSampler,fragmentInputs.sampleCoord{X}))*computedWeight;
+#else
+blend+=textureSample(textureSampler,textureSamplerSampler,fragmentInputs.sampleCoord{X})*computedWeight;
+#endif
+`;g.IncludesShadersStoreWGSL[uh]||(g.IncludesShadersStoreWGSL[uh]=dh);var fh={name:uh,shader:dh},ph=`kernelBlurFragment2`,mh=`#ifdef DOF
+factor=sampleCoC(fragmentInputs.sampleCenter+uniforms.delta*KERNEL_DEP_OFFSET{X});computedWeight=KERNEL_DEP_WEIGHT{X}*factor;sumOfWeights+=computedWeight;
+#else
+computedWeight=KERNEL_DEP_WEIGHT{X};
+#endif
+#ifdef PACKEDFLOAT
+blend+=unpack(textureSample(textureSampler,textureSamplerSampler,fragmentInputs.sampleCenter+uniforms.delta*KERNEL_DEP_OFFSET{X}))*computedWeight;
+#else
+blend+=textureSample(textureSampler,textureSamplerSampler,fragmentInputs.sampleCenter+uniforms.delta*KERNEL_DEP_OFFSET{X})*computedWeight;
+#endif
+`;g.IncludesShadersStoreWGSL[ph]||(g.IncludesShadersStoreWGSL[ph]=mh);var hh={name:ph,shader:mh},gh=e({kernelBlurPixelShaderWGSL:()=>bh}),_h=`kernelBlurPixelShader`,vh=`var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;uniform delta: vec2f;varying sampleCenter: vec2f;
+#ifdef DOF
+var circleOfConfusionSamplerSampler: sampler;var circleOfConfusionSampler: texture_2d<f32>;fn sampleCoC(offset: vec2f)->f32 {var coc: f32=textureSample(circleOfConfusionSampler,circleOfConfusionSamplerSampler,offset).r;return coc; }
+#endif
+#include<kernelBlurVaryingDeclaration>[0..varyingCount]
+#ifdef PACKEDFLOAT
+#include<packingFunctions>
+#endif
+#define CUSTOM_FRAGMENT_DEFINITIONS
+@fragment
+fn main(input: FragmentInputs)->FragmentOutputs {var computedWeight: f32=0.0;
+#ifdef PACKEDFLOAT
+var blend: f32=0.;
+#else
+var blend: vec4f= vec4f(0.);
+#endif
+#ifdef DOF
+var sumOfWeights: f32=CENTER_WEIGHT; 
+var factor: f32=0.0;
+#ifdef PACKEDFLOAT
+blend+=unpack(textureSample(textureSampler,textureSamplerSampler,input.sampleCenter))*CENTER_WEIGHT;
+#else
+blend+=textureSample(textureSampler,textureSamplerSampler,input.sampleCenter)*CENTER_WEIGHT;
+#endif
+#endif
+#include<kernelBlurFragment>[0..varyingCount]
+#include<kernelBlurFragment2>[0..depCount]
+#ifdef PACKEDFLOAT
+fragmentOutputs.color=pack(blend);
+#else
+fragmentOutputs.color=blend;
+#endif
+#ifdef DOF
+fragmentOutputs.color/=sumOfWeights;
+#endif
+}`;g.ShadersStoreWGSL[_h]||(g.ShadersStoreWGSL[_h]=vh);var yh=[lh,J,fh,hh];for(let e of yh)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var bh={name:_h,shader:vh},xh=`kernelBlurVertex`,Sh=`vertexOutputs.sampleCoord{X}=vertexOutputs.sampleCenter+uniforms.delta*KERNEL_OFFSET{X};`;g.IncludesShadersStoreWGSL[xh]||(g.IncludesShadersStoreWGSL[xh]=Sh);var Ch={name:xh,shader:Sh},wh=e({kernelBlurVertexShaderWGSL:()=>tg}),Th=`kernelBlurVertexShader`,Eh=`attribute position: vec2f;uniform delta: vec2f;varying sampleCenter: vec2f;
+#include<kernelBlurVaryingDeclaration>[0..varyingCount]
+#define CUSTOM_VERTEX_DEFINITIONS
+@vertex
+fn main(input : VertexInputs)->FragmentInputs {const madd: vec2f= vec2f(0.5,0.5);
+#define CUSTOM_VERTEX_MAIN_BEGIN
+vertexOutputs.sampleCenter=(vertexInputs.position*madd+madd);
+#include<kernelBlurVertex>[0..varyingCount]
+vertexOutputs.position= vec4f(vertexInputs.position,0.0,1.0);
+#define CUSTOM_VERTEX_MAIN_END
+}`;g.ShadersStoreWGSL[Th]||(g.ShadersStoreWGSL[Th]=Eh);var eg=[lh,Ch];for(let e of eg)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var tg={name:Th,shader:Eh},ng=`openpbrUboDeclaration`,rg=`uniform vTangentSpaceParams: vec2f;uniform vLightingIntensity: vec4f;uniform pointSize: f32;uniform vDebugMode: vec2f;uniform renderTargetSize: vec2f;uniform cameraInfo: vec4f;uniform vTextureRepetitionHexTilingParams: vec4f;uniform backgroundRefractionMatrix: mat4x4f;uniform vBackgroundRefractionInfos: vec3f;uniform vReflectionInfos: vec2f;uniform reflectionMatrix: mat4x4f;uniform vReflectionMicrosurfaceInfos: vec3f;uniform vReflectionPosition: vec3f;uniform vReflectionSize: vec3f;uniform vReflectionFilteringInfo: vec2f;uniform vReflectionDominantDirection: vec3f;uniform vReflectionColor: vec3f;uniform vSphericalL00: vec3f;uniform vSphericalL1_1: vec3f;uniform vSphericalL10: vec3f;uniform vSphericalL11: vec3f;uniform vSphericalL2_2: vec3f;uniform vSphericalL2_1: vec3f;uniform vSphericalL20: vec3f;uniform vSphericalL21: vec3f;uniform vSphericalL22: vec3f;uniform vSphericalX: vec3f;uniform vSphericalY: vec3f;uniform vSphericalZ: vec3f;uniform vSphericalXX_ZZ: vec3f;uniform vSphericalYY_ZZ: vec3f;uniform vSphericalZZ: vec3f;uniform vSphericalXY: vec3f;uniform vSphericalYZ: vec3f;uniform vSphericalZX: vec3f;uniform vBaseWeight: f32;uniform vBaseColor: vec4f;uniform vBaseDiffuseRoughness: f32;uniform vReflectanceInfo: vec4f;uniform vSpecularColor: vec4f;uniform vSpecularAnisotropy: vec3f;uniform vTransmissionWeight : f32;uniform vTransmissionColor : vec3f;uniform vTransmissionDepth : f32;uniform vTransmissionScatter : vec3f;uniform vTransmissionScatterAnisotropy : f32;uniform vTransmissionDispersionScale : f32;uniform vTransmissionDispersionAbbeNumber : f32;uniform vSubsurfaceWeight: f32;uniform vSubsurfaceColor: vec3f;uniform vSubsurfaceRadius: f32;uniform vSubsurfaceRadiusScale: vec3f;uniform vSubsurfaceScatterAnisotropy: f32;uniform vCoatWeight: f32;uniform vCoatColor: vec3f;uniform vCoatRoughness: f32;uniform vCoatRoughnessAnisotropy: f32;uniform vCoatIor: f32;uniform vCoatDarkening : f32;uniform vFuzzWeight: f32;uniform vFuzzColor: vec3f;uniform vFuzzRoughness: f32;uniform vGeometryThinWalled: f32;uniform vGeometryCoatTangent: vec2f;uniform vGeometryThickness: f32;uniform vEmissionColor: vec3f;uniform vThinFilmWeight: f32;uniform vThinFilmThickness: vec2f;uniform vThinFilmIor: f32;uniform vBaseWeightInfos: vec2f;uniform baseWeightMatrix: mat4x4f;uniform vBaseColorInfos: vec2f;uniform baseColorMatrix: mat4x4f;uniform vBaseDiffuseRoughnessInfos: vec2f;uniform baseDiffuseRoughnessMatrix: mat4x4f;uniform vBaseMetalnessInfos: vec2f;uniform baseMetalnessMatrix: mat4x4f;uniform vSpecularWeightInfos: vec2f;uniform specularWeightMatrix: mat4x4f;uniform vSpecularColorInfos: vec2f;uniform specularColorMatrix: mat4x4f;uniform vSpecularRoughnessInfos: vec2f;uniform specularRoughnessMatrix: mat4x4f;uniform vSpecularRoughnessAnisotropyInfos: vec2f;uniform specularRoughnessAnisotropyMatrix: mat4x4f;uniform vTransmissionWeightInfos : vec2f;uniform transmissionWeightMatrix : mat4x4f;uniform vTransmissionColorInfos : vec2f;uniform transmissionColorMatrix : mat4x4f;uniform vTransmissionDepthInfos : vec2f;uniform transmissionDepthMatrix : mat4x4f;uniform vTransmissionScatterInfos : vec2f;uniform transmissionScatterMatrix : mat4x4f;uniform vTransmissionDispersionScaleInfos : vec2f;uniform transmissionDispersionScaleMatrix : mat4x4f;uniform vSubsurfaceWeightInfos: vec2f;uniform subsurfaceWeightMatrix: mat4x4f;uniform vSubsurfaceColorInfos: vec2f;uniform subsurfaceColorMatrix: mat4x4f;uniform vSubsurfaceRadiusScaleInfos: vec2f;uniform subsurfaceRadiusScaleMatrix: mat4x4f;uniform vCoatWeightInfos: vec2f;uniform coatWeightMatrix: mat4x4f;uniform vCoatColorInfos: vec2f;uniform coatColorMatrix: mat4x4f;uniform vCoatRoughnessInfos: vec2f;uniform coatRoughnessMatrix: mat4x4f;uniform vCoatRoughnessAnisotropyInfos: vec2f;uniform coatRoughnessAnisotropyMatrix: mat4x4f;uniform vCoatDarkeningInfos : vec2f;uniform coatDarkeningMatrix : mat4x4f;uniform vFuzzWeightInfos: vec2f;uniform fuzzWeightMatrix: mat4x4f;uniform vFuzzColorInfos: vec2f;uniform fuzzColorMatrix: mat4x4f;uniform vFuzzRoughnessInfos: vec2f;uniform fuzzRoughnessMatrix: mat4x4f;uniform vGeometryNormalInfos: vec2f;uniform geometryNormalMatrix: mat4x4f;uniform vGeometryTangentInfos: vec2f;uniform geometryTangentMatrix: mat4x4f;uniform vGeometryCoatNormalInfos: vec2f;uniform geometryCoatNormalMatrix: mat4x4f;uniform vGeometryCoatTangentInfos: vec2f;uniform geometryCoatTangentMatrix: mat4x4f;uniform vGeometryOpacityInfos: vec2f;uniform geometryOpacityMatrix: mat4x4f;uniform vGeometryThicknessInfos: vec2f;uniform geometryThicknessMatrix: mat4x4f;uniform vEmissionColorInfos: vec2f;uniform emissionColorMatrix: mat4x4f;uniform vThinFilmWeightInfos: vec2f;uniform thinFilmWeightMatrix: mat4x4f;uniform vThinFilmThicknessInfos: vec2f;uniform thinFilmThicknessMatrix: mat4x4f;uniform vAmbientOcclusionInfos: vec2f;uniform ambientOcclusionMatrix: mat4x4f;
+#define ADDITIONAL_UBO_DECLARATION
+#include<sceneUboDeclaration>
+#include<meshUboDeclaration>
+`;g.IncludesShadersStoreWGSL[ng]||(g.IncludesShadersStoreWGSL[ng]=rg);var ig={name:ng,shader:rg},ag=`pbrFragmentExtraDeclaration`,og=`varying vPositionW: vec3f;
+#if DEBUGMODE>0
+varying vClipSpacePosition: vec4f;
+#endif
+#include<mainUVVaryingDeclaration>[1..7]
+#ifdef NORMAL
+varying vNormalW: vec3f;
+#if defined(USESPHERICALFROMREFLECTIONMAP) && defined(USESPHERICALINVERTEX)
+varying vEnvironmentIrradiance: vec3f;
+#endif
+#endif
+#if defined(VERTEXCOLOR) || defined(INSTANCESCOLOR) && defined(INSTANCES)
+varying vColor: vec4f;
+#endif
+#if defined(CLUSTLIGHT_BATCH) && CLUSTLIGHT_BATCH>0
+varying vViewDepth: f32;
+#endif
+`;g.IncludesShadersStoreWGSL[ag]||(g.IncludesShadersStoreWGSL[ag]=og);var sg={name:ag,shader:og},cg=`openpbrFragmentSamplersDeclaration`,lg=`#include<samplerFragmentDeclaration>(_DEFINENAME_,BASE_COLOR,_VARYINGNAME_,BaseColor,_SAMPLERNAME_,baseColor)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,BASE_WEIGHT,_VARYINGNAME_,BaseWeight,_SAMPLERNAME_,baseWeight)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,BASE_DIFFUSE_ROUGHNESS,_VARYINGNAME_,BaseDiffuseRoughness,_SAMPLERNAME_,baseDiffuseRoughness)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,BASE_METALNESS,_VARYINGNAME_,BaseMetalness,_SAMPLERNAME_,baseMetalness)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,SPECULAR_WEIGHT,_VARYINGNAME_,SpecularWeight,_SAMPLERNAME_,specularWeight)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,SPECULAR_COLOR,_VARYINGNAME_,SpecularColor,_SAMPLERNAME_,specularColor)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,SPECULAR_ROUGHNESS,_VARYINGNAME_,SpecularRoughness,_SAMPLERNAME_,specularRoughness)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,SPECULAR_ROUGHNESS_ANISOTROPY,_VARYINGNAME_,SpecularRoughnessAnisotropy,_SAMPLERNAME_,specularRoughnessAnisotropy)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,TRANSMISSION_WEIGHT,_VARYINGNAME_,TransmissionWeight,_SAMPLERNAME_,transmissionWeight)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,TRANSMISSION_COLOR,_VARYINGNAME_,TransmissionColor,_SAMPLERNAME_,transmissionColor)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,TRANSMISSION_DEPTH,_VARYINGNAME_,TransmissionDepth,_SAMPLERNAME_,transmissionDepth)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,TRANSMISSION_SCATTER,_VARYINGNAME_,TransmissionScatter,_SAMPLERNAME_,transmissionScatter)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,TRANSMISSION_DISPERSION_SCALE,_VARYINGNAME_,TransmissionDispersionScale,_SAMPLERNAME_,transmissionDispersionScale)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,SUBSURFACE_WEIGHT,_VARYINGNAME_,SubsurfaceWeight,_SAMPLERNAME_,subsurfaceWeight)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,SUBSURFACE_COLOR,_VARYINGNAME_,SubsurfaceColor,_SAMPLERNAME_,subsurfaceColor)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,SUBSURFACE_RADIUS_SCALE,_VARYINGNAME_,SubsurfaceRadiusScale,_SAMPLERNAME_,subsurfaceRadiusScale)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,COAT_WEIGHT,_VARYINGNAME_,CoatWeight,_SAMPLERNAME_,coatWeight)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,COAT_COLOR,_VARYINGNAME_,CoatColor,_SAMPLERNAME_,coatColor)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,COAT_ROUGHNESS,_VARYINGNAME_,CoatRoughness,_SAMPLERNAME_,coatRoughness)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,COAT_ROUGHNESS_ANISOTROPY,_VARYINGNAME_,CoatRoughnessAnisotropy,_SAMPLERNAME_,coatRoughnessAnisotropy)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,COAT_DARKENING,_VARYINGNAME_,CoatDarkening,_SAMPLERNAME_,coatDarkening)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,FUZZ_WEIGHT,_VARYINGNAME_,FuzzWeight,_SAMPLERNAME_,fuzzWeight)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,FUZZ_COLOR,_VARYINGNAME_,FuzzColor,_SAMPLERNAME_,fuzzColor)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,FUZZ_ROUGHNESS,_VARYINGNAME_,FuzzRoughness,_SAMPLERNAME_,fuzzRoughness)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,GEOMETRY_OPACITY,_VARYINGNAME_,GeometryOpacity,_SAMPLERNAME_,geometryOpacity)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,GEOMETRY_TANGENT,_VARYINGNAME_,GeometryTangent,_SAMPLERNAME_,geometryTangent)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,GEOMETRY_COAT_TANGENT,_VARYINGNAME_,GeometryCoatTangent,_SAMPLERNAME_,geometryCoatTangent)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,GEOMETRY_THICKNESS,_VARYINGNAME_,GeometryThickness,_SAMPLERNAME_,geometryThickness)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,EMISSION_COLOR,_VARYINGNAME_,EmissionColor,_SAMPLERNAME_,emissionColor)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,THIN_FILM_WEIGHT,_VARYINGNAME_,ThinFilmWeight,_SAMPLERNAME_,thinFilmWeight)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,THIN_FILM_THICKNESS,_VARYINGNAME_,ThinFilmThickness,_SAMPLERNAME_,thinFilmThickness)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,AMBIENT_OCCLUSION,_VARYINGNAME_,AmbientOcclusion,_SAMPLERNAME_,ambientOcclusion)
+#include<samplerFragmentDeclaration>(_DEFINENAME_,DECAL,_VARYINGNAME_,Decal,_SAMPLERNAME_,decal)
+#include<pbrFragmentReflectionDeclaration>
+#ifdef ENVIRONMENTBRDF
+var environmentBrdfSamplerSampler: sampler;var environmentBrdfSampler: texture_2d<f32>;
+#endif
+#ifdef FUZZENVIRONMENTBRDF
+var environmentFuzzBrdfSamplerSampler: sampler;var environmentFuzzBrdfSampler: texture_2d<f32>;
+#endif
+#ifdef REFRACTED_BACKGROUND
+var backgroundRefractionSamplerSampler: sampler;var backgroundRefractionSampler: texture_2d<f32>;
+#endif
+#ifdef USE_IRRADIANCE_TEXTURE_FOR_SCATTERING
+var sceneIrradianceSampler: texture_2d<f32>;var sceneDepthSampler: texture_2d<f32>;
+#endif
+#if defined(ANISOTROPIC) || defined(FUZZ) || defined(REFRACTED_BACKGROUND) || defined(USE_IRRADIANCE_TEXTURE_FOR_SCATTERING)
+var blueNoiseSamplerSampler: sampler;var blueNoiseSampler: texture_2d<f32>;
+#endif
+#ifdef IBL_CDF_FILTERING
+var icdfSamplerSampler: sampler;var icdfSampler: texture_2d<f32>;
+#endif
+`;g.IncludesShadersStoreWGSL[cg]||(g.IncludesShadersStoreWGSL[cg]=lg);var ug={name:cg,shader:lg},dg=`subSurfaceScatteringFunctions`,fg=`fn testLightingForSSS(diffusionProfile: f32)->bool
+{return diffusionProfile<1.;}`;g.IncludesShadersStoreWGSL[dg]||(g.IncludesShadersStoreWGSL[dg]=fg);var pg={name:dg,shader:fg},mg=`pbrHelperFunctions`,hg=`#define MINIMUMVARIANCE 0.0005
+#ifndef TEXRD_DEFINED
+fn TEXRD(t: texture_2d<f32>,ts: sampler,uv: vec2f)->vec4f {return textureSample(t,ts,uv);}
+#define TEXRD_DEFINED
+#endif
+fn convertRoughnessToAverageSlope(roughness: f32)->f32
+{return roughness*roughness+MINIMUMVARIANCE;}
+fn fresnelGrazingReflectance(reflectance0: f32)->f32 {var reflectance90: f32=saturate(reflectance0*25.0);return reflectance90;}
+fn getAARoughnessFactors(normalVector: vec3f)->vec2f {
+#ifdef SPECULARAA
+var nDfdx: vec3f=dpdx(normalVector.xyz);var nDfdy: vec3f=dpdy(normalVector.xyz);var slopeSquare: f32=max(dot(nDfdx,nDfdx),dot(nDfdy,nDfdy));var geometricRoughnessFactor: f32=pow(saturate(slopeSquare),0.333);var geometricAlphaGFactor: f32=sqrt(slopeSquare);geometricAlphaGFactor*=0.75;return vec2f(geometricRoughnessFactor,geometricAlphaGFactor);
+#else
+return vec2f(0.);
+#endif
+}
+#ifdef ANISOTROPIC
+#ifdef ANISOTROPIC_LEGACY
+fn getAnisotropicRoughness(alphaG: f32,anisotropy: f32)->vec2f {var alphaT: f32=max(alphaG*(1.0+anisotropy),MINIMUMVARIANCE);var alphaB: f32=max(alphaG*(1.0-anisotropy),MINIMUMVARIANCE);return vec2f(alphaT,alphaB);}
+fn getAnisotropicBentNormals(T: vec3f,B: vec3f,N: vec3f,V: vec3f,anisotropy: f32,roughness: f32)->vec3f {var anisotropicFrameDirection: vec3f=select(T,B,anisotropy>=0.0);var anisotropicFrameTangent: vec3f=cross(normalize(anisotropicFrameDirection),V);var anisotropicFrameNormal: vec3f=cross(anisotropicFrameTangent,anisotropicFrameDirection);var anisotropicNormal: vec3f=normalize(mix(N,anisotropicFrameNormal,abs(anisotropy)));return anisotropicNormal;}
+#elif ANISOTROPIC_OPENPBR
+fn getAnisotropicRoughness(alphaG: f32,anisotropy: f32)->vec2f {var alphaT: f32=max(alphaG*alphaG*sqrt(2.0/(1.0+(1.0-anisotropy)*(1.0-anisotropy))),MINIMUMVARIANCE);var alphaB: f32=max(alphaT*(1.0-anisotropy),MINIMUMVARIANCE);return vec2f(alphaT,alphaB);}
+#else
+fn getAnisotropicRoughness(alphaG: f32,anisotropy: f32)->vec2f {var alphaT: f32=max(mix(alphaG,1.0,anisotropy*anisotropy),MINIMUMVARIANCE);var alphaB: f32=max(alphaG,MINIMUMVARIANCE);return vec2f(alphaT,alphaB);}
+fn getAnisotropicBentNormals(T: vec3f,B: vec3f,N: vec3f,V: vec3f,anisotropy: f32,roughness: f32)->vec3f {var bentNormal: vec3f=cross(B,V);bentNormal=normalize(cross(bentNormal,B));var sq=1.0-anisotropy*(1.0-roughness);var a: f32=sq*sq*sq*sq;bentNormal=normalize(mix(bentNormal,N,a));return bentNormal;}
+#endif
+#endif
+#if defined(CLEARCOAT) || defined(SS_REFRACTION)
+fn cocaLambertVec3(alpha: vec3f,distance: f32)->vec3f {return exp(-alpha*distance);}
+fn cocaLambert(NdotVRefract: f32,NdotLRefract: f32,alpha: vec3f,thickness: f32)->vec3f {return cocaLambertVec3(alpha,(thickness*((NdotLRefract+NdotVRefract)/(NdotLRefract*NdotVRefract))));}
+fn computeColorAtDistanceInMedia(color: vec3f,distance: f32)->vec3f {return -log(color)/distance;}
+fn computeClearCoatAbsorption(NdotVRefract: f32,NdotLRefract: f32,clearCoatColor: vec3f,clearCoatThickness: f32,clearCoatIntensity: f32)->vec3f {var clearCoatAbsorption: vec3f=mix( vec3f(1.0),
+cocaLambert(NdotVRefract,NdotLRefract,clearCoatColor,clearCoatThickness),
+clearCoatIntensity);return clearCoatAbsorption;}
+#endif
+#ifdef MICROSURFACEAUTOMATIC
+fn computeDefaultMicroSurface(microSurface: f32,reflectivityColor: vec3f)->f32
+{const kReflectivityNoAlphaWorkflow_SmoothnessMax: f32=0.95;var reflectivityLuminance: f32=getLuminance(reflectivityColor);var reflectivityLuma: f32=sqrt(reflectivityLuminance);var resultMicroSurface=reflectivityLuma*kReflectivityNoAlphaWorkflow_SmoothnessMax;return resultMicroSurface;}
+#endif
+`;g.IncludesShadersStoreWGSL[mg]||(g.IncludesShadersStoreWGSL[mg]=hg);var gg={name:mg,shader:hg},_g=`pbrDirectLightingSetupFunctions`,vg=`struct preLightingInfo
+{lightOffset: vec3f,
+lightDistanceSquared: f32,
+lightDistance: f32,
+attenuation: f32,
+L: vec3f,
+H: vec3f,
+NdotV: f32,
+NdotLUnclamped: f32,
+NdotL: f32,
+VdotH: f32,
+LdotV: f32,
+roughness: f32,
+diffuseRoughness: f32,
+surfaceAlbedo: vec3f,
+#ifdef IRIDESCENCE
+iridescenceIntensity: f32,
+#endif
+#if defined(AREALIGHTUSED) && defined(AREALIGHTSUPPORTED)
+areaLightDiffuse: vec3f,
+#ifdef SPECULARTERM
+areaLightSpecular: vec3f,
+areaLightFresnel: vec4f
+#endif
+#endif
+};fn computePointAndSpotPreLightingInfo(lightData: vec4f,V: vec3f,N: vec3f,posW: vec3f)->preLightingInfo {var result: preLightingInfo;result.lightOffset=lightData.xyz-posW;result.lightDistanceSquared=dot(result.lightOffset,result.lightOffset);result.lightDistance=sqrt(result.lightDistanceSquared);result.L=normalize(result.lightOffset);result.H=normalize(V+result.L);result.VdotH=saturate(dot(V,result.H));result.NdotLUnclamped=dot(N,result.L);result.NdotL=saturateEps(result.NdotLUnclamped);return result;}
+fn computeDirectionalPreLightingInfo(lightData: vec4f,V: vec3f,N: vec3f)->preLightingInfo {var result: preLightingInfo;result.lightDistance=length(-lightData.xyz);result.L=normalize(-lightData.xyz);result.H=normalize(V+result.L);result.VdotH=saturate(dot(V,result.H));result.NdotLUnclamped=dot(N,result.L);result.NdotL=saturateEps(result.NdotLUnclamped);result.LdotV=dot(result.L,V);return result;}
+fn computeHemisphericPreLightingInfo(lightData: vec4f,V: vec3f,N: vec3f)->preLightingInfo {var result: preLightingInfo;result.NdotL=dot(N,lightData.xyz)*0.5+0.5;result.NdotL=saturateEps(result.NdotL);result.NdotLUnclamped=result.NdotL;
+#ifdef SPECULARTERM
+result.L=normalize(lightData.xyz);result.H=normalize(V+result.L);result.VdotH=saturate(dot(V,result.H));
+#endif
+return result;}
+#if defined(AREALIGHTUSED) && defined(AREALIGHTSUPPORTED)
+#include<ltcHelperFunctions>
+var areaLightsLTC1SamplerSampler: sampler;var areaLightsLTC1Sampler: texture_2d<f32>;var areaLightsLTC2SamplerSampler: sampler;var areaLightsLTC2Sampler: texture_2d<f32>;fn computeAreaPreLightingInfo(ltc1: texture_2d<f32>,ltc1Sampler:sampler,ltc2:texture_2d<f32>,ltc2Sampler:sampler,viewDirectionW: vec3f,vNormal:vec3f,vPosition:vec3f,lightCenter:vec3f,halfWidth:vec3f, halfHeight:vec3f,roughness:f32)->preLightingInfo {var result: preLightingInfo;var data: areaLightData=computeAreaLightSpecularDiffuseFresnel(ltc1,ltc1Sampler,ltc2,ltc2Sampler,viewDirectionW,vNormal,vPosition,lightCenter,halfWidth,halfHeight,roughness);
+#ifdef SPECULARTERM
+result.areaLightFresnel=data.Fresnel;result.areaLightSpecular=data.Specular;
+#endif
+result.areaLightDiffuse+=data.Diffuse;return result;}
+fn computeAreaPreLightingInfoWithTexture(ltc1: texture_2d<f32>,ltc1Sampler:sampler,ltc2:texture_2d<f32>,ltc2Sampler:sampler,emissionTexture:texture_2d<f32>,emissionTextureSampler:sampler,viewDirectionW: vec3f,vNormal:vec3f,vPosition:vec3f,lightCenter:vec3f,halfWidth:vec3f, halfHeight:vec3f,roughness:f32)->preLightingInfo {var result: preLightingInfo;result.lightOffset=lightCenter-vPosition;result.lightDistanceSquared=dot(result.lightOffset,result.lightOffset);result.lightDistance=sqrt(result.lightDistanceSquared);var data: areaLightData=computeAreaLightSpecularDiffuseFresnelWithEmission(ltc1,ltc1Sampler,ltc2,ltc2Sampler,emissionTexture,emissionTextureSampler,viewDirectionW,vNormal,vPosition,lightCenter,halfWidth,halfHeight,roughness);
+#ifdef SPECULARTERM
+result.areaLightFresnel=data.Fresnel;result.areaLightSpecular=data.Specular;
+#endif
+result.areaLightDiffuse=data.Diffuse;result.LdotV=0.;result.roughness=0.;result.diffuseRoughness=0.;result.surfaceAlbedo=vec3f(0.);return result;}
+#endif
+`;g.IncludesShadersStoreWGSL[_g]||(g.IncludesShadersStoreWGSL[_g]=vg);var yg={name:_g,shader:vg},bg=`pbrDirectLightingFalloffFunctions`,xg=`fn computeDistanceLightFalloff_Standard(lightOffset: vec3f,range: f32)->f32
+{return max(0.,1.0-length(lightOffset)/range);}
+fn computeDistanceLightFalloff_Physical(lightDistanceSquared: f32)->f32
+{return 1.0/maxEps(lightDistanceSquared);}
+fn computeDistanceLightFalloff_GLTF(lightDistanceSquared: f32,inverseSquaredRange: f32)->f32
+{var lightDistanceFalloff: f32=1.0/maxEps(lightDistanceSquared);var factor: f32=lightDistanceSquared*inverseSquaredRange;var attenuation: f32=saturate(1.0-factor*factor);attenuation*=attenuation;lightDistanceFalloff*=attenuation;return lightDistanceFalloff;}
+fn computeDirectionalLightFalloff_IES(lightDirection: vec3f,directionToLightCenterW: vec3f,iesLightTexture: texture_2d<f32>,iesLightTextureSampler: sampler)->f32
+{var cosAngle: f32=dot(-lightDirection,directionToLightCenterW);var angle=acos(cosAngle)/PI;return textureSampleLevel(iesLightTexture,iesLightTextureSampler,vec2f(angle,0),0.).r;}
+fn computeDistanceLightFalloff(lightOffset: vec3f,lightDistanceSquared: f32,range: f32,inverseSquaredRange: f32)->f32
+{
+#ifdef USEPHYSICALLIGHTFALLOFF
+return computeDistanceLightFalloff_Physical(lightDistanceSquared);
+#elif defined(USEGLTFLIGHTFALLOFF)
+return computeDistanceLightFalloff_GLTF(lightDistanceSquared,inverseSquaredRange);
+#else
+return computeDistanceLightFalloff_Standard(lightOffset,range);
+#endif
+}
+fn computeDirectionalLightFalloff_Standard(lightDirection: vec3f,directionToLightCenterW: vec3f,cosHalfAngle: f32,exponent: f32)->f32
+{var falloff: f32=0.0;var cosAngle: f32=maxEps(dot(-lightDirection,directionToLightCenterW));if (cosAngle>=cosHalfAngle)
+{falloff=max(0.,pow(cosAngle,exponent));}
+return falloff;}
+fn computeDirectionalLightFalloff_Physical(lightDirection: vec3f,directionToLightCenterW: vec3f,cosHalfAngle: f32)->f32
+{const kMinusLog2ConeAngleIntensityRatio: f32=6.64385618977; 
+var concentrationKappa: f32=kMinusLog2ConeAngleIntensityRatio/(1.0-cosHalfAngle);var lightDirectionSpreadSG: vec4f= vec4f(-lightDirection*concentrationKappa,-concentrationKappa);var falloff: f32=exp2(dot( vec4f(directionToLightCenterW,1.0),lightDirectionSpreadSG));return falloff;}
+fn computeDirectionalLightFalloff_GLTF(lightDirection: vec3f,directionToLightCenterW: vec3f,lightAngleScale: f32,lightAngleOffset: f32)->f32
+{var cd: f32=dot(-lightDirection,directionToLightCenterW);var falloff: f32=saturate(cd*lightAngleScale+lightAngleOffset);falloff*=falloff;return falloff;}
+fn computeDirectionalLightFalloff(lightDirection: vec3f,directionToLightCenterW: vec3f,cosHalfAngle: f32,exponent: f32,lightAngleScale: f32,lightAngleOffset: f32)->f32
+{
+#ifdef USEPHYSICALLIGHTFALLOFF
+return computeDirectionalLightFalloff_Physical(lightDirection,directionToLightCenterW,cosHalfAngle);
+#elif defined(USEGLTFLIGHTFALLOFF)
+return computeDirectionalLightFalloff_GLTF(lightDirection,directionToLightCenterW,lightAngleScale,lightAngleOffset);
+#else
+return computeDirectionalLightFalloff_Standard(lightDirection,directionToLightCenterW,cosHalfAngle,exponent);
+#endif
+}`;g.IncludesShadersStoreWGSL[bg]||(g.IncludesShadersStoreWGSL[bg]=xg);var Sg={name:bg,shader:xg},Cg=`pbrBlockReflectance0`,wg=`var reflectanceF0: f32=reflectivityOut.reflectanceF0;var specularEnvironmentR0: vec3f=reflectivityOut.colorReflectanceF0;var specularEnvironmentR90: vec3f= reflectivityOut.reflectanceF90;
 #ifdef ALPHAFRESNEL
 var reflectance90: f32=fresnelGrazingReflectance(reflectanceF0);specularEnvironmentR90=specularEnvironmentR90*reflectance90;
 #endif
-`;g.IncludesShadersStoreWGSL[h2]||(g.IncludesShadersStoreWGSL[h2]=g2);var _2={name:h2,shader:g2},e4=`pbrClusteredLightingFunctions`,t4=`#if defined(CLUSTLIGHT{X}) && defined(CLUSTLIGHT_BATCH) && CLUSTLIGHT_BATCH>0
+`;g.IncludesShadersStoreWGSL[Cg]||(g.IncludesShadersStoreWGSL[Cg]=wg);var Tg={name:Cg,shader:wg},Eg=`pbrClusteredLightingFunctions`,e_=`#if defined(CLUSTLIGHT{X}) && defined(CLUSTLIGHT_BATCH) && CLUSTLIGHT_BATCH>0
 fn computeClusteredLighting{X}(
 lightDataTexture: texture_2d<f32>,
 lightData: vec4f,
@@ -5516,7 +5663,7 @@ result.sheen+=info.sheen;
 batchOffset+=CLUSTLIGHT_BATCH;}
 return result;}
 #endif
-`;g.IncludesShadersStoreWGSL[e4]||(g.IncludesShadersStoreWGSL[e4]=t4);var n4={name:e4,shader:t4},r4=`pbrDirectLightingFunctions`,i4=`#define CLEARCOATREFLECTANCE90 1.0
+`;g.IncludesShadersStoreWGSL[Eg]||(g.IncludesShadersStoreWGSL[Eg]=e_);var t_={name:Eg,shader:e_},n_=`pbrDirectLightingFunctions`,r_=`#define CLEARCOATREFLECTANCE90 1.0
 struct lightingInfo
 {diffuse: vec3f,
 #ifdef SS_TRANSLUCENCY
@@ -5634,7 +5781,7 @@ var sheenTerm: f32=fresnel*distribution*visibility;return sheenTerm*info.attenua
 #include<clusteredLightingFunctions>
 #include<pbrClusteredLightingFunctions>[0..maxSimultaneousLights]
 #endif
-`;g.IncludesShadersStoreWGSL[r4]||(g.IncludesShadersStoreWGSL[r4]=i4);var a4={name:r4,shader:i4},o4=`openpbrNormalMapFragmentMainFunctions`,s4=`#if defined(GEOMETRY_NORMAL) || defined(GEOMETRY_COAT_NORMAL) || defined(ANISOTROPIC) || defined(FUZZ) || defined(DETAIL)
+`;g.IncludesShadersStoreWGSL[n_]||(g.IncludesShadersStoreWGSL[n_]=r_);var i_={name:n_,shader:r_},a_=`openpbrNormalMapFragmentMainFunctions`,o_=`#if defined(GEOMETRY_NORMAL) || defined(GEOMETRY_COAT_NORMAL) || defined(ANISOTROPIC) || defined(FUZZ) || defined(DETAIL)
 #if defined(TANGENT) && defined(NORMAL) 
 varying vTBN0: vec3f;varying vTBN1: vec3f;varying vTBN2: vec3f;
 #endif
@@ -5674,7 +5821,7 @@ fn perturbNormal(cotangentFrame: mat3x3f,textureSample: vec3f,scale: f32)->vec3f
 fn cotangent_frame(normal: vec3f,p: vec3f,uv: vec2f,tangentSpaceParams: vec2f)->mat3x3f
 {var dp1: vec3f=dpdx(p);var dp2: vec3f=dpdy(p);var duv1: vec2f=dpdx(uv);var duv2: vec2f=dpdy(uv);var dp2perp: vec3f=cross(dp2,normal);var dp1perp: vec3f=cross(normal,dp1);var tangent: vec3f=dp2perp*duv1.x+dp1perp*duv2.x;var bitangent: vec3f=dp2perp*duv1.y+dp1perp*duv2.y;tangent*=tangentSpaceParams.x;bitangent*=tangentSpaceParams.y;var det: f32=max(dot(tangent,tangent),dot(bitangent,bitangent));var invmax: f32=select(inverseSqrt(det),0.0,det==0.0);return mat3x3f(tangent*invmax,bitangent*invmax,normal);}
 #endif
-`;g.IncludesShadersStoreWGSL[o4]||(g.IncludesShadersStoreWGSL[o4]=s4);var c4={name:o4,shader:s4},l4=`openpbrNormalMapFragmentFunctions`,u4=`#if defined(GEOMETRY_NORMAL)
+`;g.IncludesShadersStoreWGSL[a_]||(g.IncludesShadersStoreWGSL[a_]=o_);var s_={name:a_,shader:o_},c_=`openpbrNormalMapFragmentFunctions`,l_=`#if defined(GEOMETRY_NORMAL)
 #include<samplerFragmentDeclaration>(_DEFINENAME_,GEOMETRY_NORMAL,_VARYINGNAME_,GeometryNormal,_SAMPLERNAME_,geometryNormal)
 #endif
 #if defined(GEOMETRY_COAT_NORMAL)
@@ -5707,7 +5854,7 @@ return -texCoordOffset;
 #endif
 }
 #endif
-`;g.IncludesShadersStoreWGSL[l4]||(g.IncludesShadersStoreWGSL[l4]=u4);var d4={name:l4,shader:u4},f4=`openpbrConductorReflectance`,p4=`#define pbr_inline
+`;g.IncludesShadersStoreWGSL[c_]||(g.IncludesShadersStoreWGSL[c_]=l_);var u_={name:c_,shader:l_},d_=`openpbrConductorReflectance`,f_=`#define pbr_inline
 fn conductorReflectance(baseColor: vec3f,specularColor: vec3f,specularWeight: f32)->ReflectanceParams
 {var outParams: ReflectanceParams;
 #if (CONDUCTOR_SPECULAR_MODEL==CONDUCTOR_SPECULAR_MODEL_OPENPBR)
@@ -5715,9 +5862,9 @@ outParams.coloredF0=baseColor*specularWeight;outParams.coloredF90=specularColor*
 #else
 outParams.coloredF0=baseColor;outParams.coloredF90=vec3f(1.0f);
 #endif
-outParams.F0=1.0f;outParams.F90=1.0f;return outParams;}`;g.IncludesShadersStoreWGSL[f4]||(g.IncludesShadersStoreWGSL[f4]=p4);var m4={name:f4,shader:p4},h4=`openpbrAmbientOcclusionFunctions`,g4=`fn compute_specular_occlusion(n_dot_v: f32,metallic: f32,ambient_occlusion: f32,roughness: f32)->f32
+outParams.F0=1.0f;outParams.F90=1.0f;return outParams;}`;g.IncludesShadersStoreWGSL[d_]||(g.IncludesShadersStoreWGSL[d_]=f_);var p_={name:d_,shader:f_},m_=`openpbrAmbientOcclusionFunctions`,h_=`fn compute_specular_occlusion(n_dot_v: f32,metallic: f32,ambient_occlusion: f32,roughness: f32)->f32
 {let specular_occlusion: f32=saturate(pow(n_dot_v+ambient_occlusion,exp2(-16.0*roughness-1.0))-1.0+ambient_occlusion);return mix(specular_occlusion,1.0,metallic*square(1.0-roughness));}
-`;g.IncludesShadersStoreWGSL[h4]||(g.IncludesShadersStoreWGSL[h4]=g4);var _4={name:h4,shader:g4},e3=`openpbrVolumeFunctions`,t3=`struct OpenPBRHomogeneousVolume {extinction_coeff: vec3f, 
+`;g.IncludesShadersStoreWGSL[m_]||(g.IncludesShadersStoreWGSL[m_]=h_);var g_={name:m_,shader:h_},__=`openpbrVolumeFunctions`,v_=`struct OpenPBRHomogeneousVolume {extinction_coeff: vec3f, 
 ss_albedo: vec3f, 
 multi_scatter_color: vec3f, 
 absorption_coeff: vec3f, 
@@ -5774,7 +5921,7 @@ let filter_samples_scale: f32=samples_scale(pixels_to_projective(overscan_size_i
 return vec3f(select(unconvolved_irradiance.r,irradiance_sum.r/weight_sum.r,weight_sum.r>=1e-5f),
 select(unconvolved_irradiance.g,irradiance_sum.g/weight_sum.g,weight_sum.g>=1e-5f),
 select(unconvolved_irradiance.b,irradiance_sum.b/weight_sum.b,weight_sum.b>=1e-5f));}
-`;g.IncludesShadersStoreWGSL[e3]||(g.IncludesShadersStoreWGSL[e3]=t3);var n3={name:e3,shader:t3},r3=`pbrBlockNormalGeometric`,i3=`var viewDirectionW: vec3f=normalize(scene.vEyePosition.xyz-input.vPositionW);
+`;g.IncludesShadersStoreWGSL[__]||(g.IncludesShadersStoreWGSL[__]=v_);var y_={name:__,shader:v_},b_=`pbrBlockNormalGeometric`,x_=`var viewDirectionW: vec3f=normalize(scene.vEyePosition.xyz-input.vPositionW);
 #ifdef NORMAL
 var normalW: vec3f=normalize(input.vNormalW);
 #else
@@ -5784,7 +5931,7 @@ var geometricNormalW: vec3f=normalW;
 #if defined(TWOSIDEDLIGHTING) && defined(NORMAL)
 geometricNormalW=select(-geometricNormalW,geometricNormalW,fragmentInputs.frontFacing);
 #endif
-`;g.IncludesShadersStoreWGSL[r3]||(g.IncludesShadersStoreWGSL[r3]=i3);var a3={name:r3,shader:i3},o3=`openpbrNormalMapFragment`,s3=`var uvOffset: vec2f= vec2f(0.0,0.0);
+`;g.IncludesShadersStoreWGSL[b_]||(g.IncludesShadersStoreWGSL[b_]=x_);var S_={name:b_,shader:x_},C_=`openpbrNormalMapFragment`,w_=`var uvOffset: vec2f= vec2f(0.0,0.0);
 #if defined(GEOMETRY_NORMAL) || defined(GEOMETRY_COAT_NORMAL) || defined(PARALLAX) || defined(DETAIL)
 #ifdef NORMALXYSCALE
 var normalScale: f32=1.0;
@@ -5839,7 +5986,7 @@ normalW=perturbNormalBase(TBN,blendedNormal,uniforms.vGeometryNormalInfos.y);
 #elif defined(DETAIL)
 detailNormal=vec3f(detailNormal.xy*uniforms.vDetailInfos.z,detailNormal.z);normalW=perturbNormalBase(TBN,detailNormal,uniforms.vDetailInfos.z);
 #endif
-`;g.IncludesShadersStoreWGSL[o3]||(g.IncludesShadersStoreWGSL[o3]=s3);var c3={name:o3,shader:s3},l3=`openpbrBlockNormalFinal`,u3=`#if defined(FORCENORMALFORWARD) && defined(NORMAL)
+`;g.IncludesShadersStoreWGSL[C_]||(g.IncludesShadersStoreWGSL[C_]=w_);var T_={name:C_,shader:w_},E_=`openpbrBlockNormalFinal`,e1=`#if defined(FORCENORMALFORWARD) && defined(NORMAL)
 var faceNormal: vec3f=normalize(cross(dpdx(fragmentInputs.vPositionW),dpdy(fragmentInputs.vPositionW)))*scene.vEyePosition.w;
 #if defined(TWOSIDEDLIGHTING)
 faceNormal=select(-faceNormal,faceNormal,fragmentInputs.frontFacing);
@@ -5853,7 +6000,7 @@ normalW=select(normalW,-normalW,fragmentInputs.frontFacing);coatNormalW=select(c
 normalW=select(-normalW,normalW,fragmentInputs.frontFacing);coatNormalW=select(-coatNormalW,coatNormalW,fragmentInputs.frontFacing);
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[l3]||(g.IncludesShadersStoreWGSL[l3]=u3);var d3={name:l3,shader:u3},f3=`openpbrBaseLayerData`,p3=`var base_color=vec3f(0.8);var base_metalness: f32=0.0;var base_diffuse_roughness: f32=0.0;var specular_weight: f32=1.0;var specular_roughness: f32=0.3;var specular_color: vec3f=vec3f(1.0);var specular_roughness_anisotropy: f32=0.0;var specular_ior: f32=1.5;var alpha: f32=1.0;var geometry_tangent: vec2f=vec2f(1.0,0.0);var geometry_thickness: f32=0.0;
+`;g.IncludesShadersStoreWGSL[E_]||(g.IncludesShadersStoreWGSL[E_]=e1);var t1={name:E_,shader:e1},n1=`openpbrBaseLayerData`,r1=`var base_color=vec3f(0.8);var base_metalness: f32=0.0;var base_diffuse_roughness: f32=0.0;var specular_weight: f32=1.0;var specular_roughness: f32=0.3;var specular_color: vec3f=vec3f(1.0);var specular_roughness_anisotropy: f32=0.0;var specular_ior: f32=1.5;var alpha: f32=1.0;var geometry_tangent: vec2f=vec2f(1.0,0.0);var geometry_thickness: f32=0.0;
 #ifdef BASE_WEIGHT
 let baseWeightFromTexture: vec4f=TEXRD(baseWeightSampler,baseWeightSamplerSampler,fragmentInputs.vBaseWeightUV+uvOffset);
 #endif
@@ -5983,7 +6130,7 @@ let detailRoughness: f32=mix(0.5f,detailColor.b,vDetailInfos.w);let loLerp: f32=
 #ifdef USE_GLTF_STYLE_ANISOTROPY
 let baseAlpha: f32=specular_roughness*specular_roughness;let roughnessT: f32=mix(baseAlpha,1.0f,specular_roughness_anisotropy*specular_roughness_anisotropy);let roughnessB: f32=baseAlpha;specular_roughness_anisotropy=1.0f-roughnessB/max(roughnessT,0.00001f);specular_roughness=sqrt(roughnessT/sqrt(2.0f/(1.0f+(1.0f-specular_roughness_anisotropy)*(1.0f-specular_roughness_anisotropy))));
 #endif
-`;g.IncludesShadersStoreWGSL[f3]||(g.IncludesShadersStoreWGSL[f3]=p3);var m3={name:f3,shader:p3},h3=`openpbrCoatLayerData`,g3=`var coat_weight: f32=0.0f;var coat_color: vec3f=vec3f(1.0f);var coat_roughness: f32=0.0f;var coat_roughness_anisotropy: f32=0.0f;var coat_ior: f32=1.6f;var coat_darkening: f32=1.0f;var geometry_coat_tangent: vec2f=vec2f(1.0f,0.0f);
+`;g.IncludesShadersStoreWGSL[n1]||(g.IncludesShadersStoreWGSL[n1]=r1);var i1={name:n1,shader:r1},a1=`openpbrCoatLayerData`,o1=`var coat_weight: f32=0.0f;var coat_color: vec3f=vec3f(1.0f);var coat_roughness: f32=0.0f;var coat_roughness_anisotropy: f32=0.0f;var coat_ior: f32=1.6f;var coat_darkening: f32=1.0f;var geometry_coat_tangent: vec2f=vec2f(1.0f,0.0f);
 #ifdef COAT_WEIGHT
 var coatWeightFromTexture: vec4f=TEXRD(coatWeightSampler,coatWeightSamplerSampler,fragmentInputs.vCoatWeightUV+uvOffset);
 #endif
@@ -6035,7 +6182,7 @@ coat_darkening*=coatDarkeningFromTexture.r;
 #ifdef USE_GLTF_STYLE_ANISOTROPY
 let coatAlpha: f32=coat_roughness*coat_roughness;let coatRoughnessT: f32=mix(coatAlpha,1.0f,coat_roughness_anisotropy*coat_roughness_anisotropy);let coatRoughnessB: f32=coatAlpha;coat_roughness_anisotropy=1.0f-coatRoughnessB/max(coatRoughnessT,0.00001f);coat_roughness=sqrt(coatRoughnessT/sqrt(2.0f/(1.0f+(1.0f-coat_roughness_anisotropy)*(1.0f-coat_roughness_anisotropy))));
 #endif
-`;g.IncludesShadersStoreWGSL[h3]||(g.IncludesShadersStoreWGSL[h3]=g3);var _3={name:h3,shader:g3},e6=`openpbrThinFilmLayerData`,t6=`#ifdef THIN_FILM
+`;g.IncludesShadersStoreWGSL[a1]||(g.IncludesShadersStoreWGSL[a1]=o1);var s1={name:a1,shader:o1},c1=`openpbrThinFilmLayerData`,l1=`#ifdef THIN_FILM
 var thin_film_weight: f32=uniforms.vThinFilmWeight;var thin_film_thickness: f32=uniforms.vThinFilmThickness.r*1000.0f; 
 var thin_film_ior: f32=uniforms.vThinFilmIor;
 #ifdef THIN_FILM_WEIGHT
@@ -6052,7 +6199,7 @@ thin_film_thickness*=thinFilmThicknessFromTexture;
 #endif
 let thin_film_ior_scale: f32=clamp(2.0f*abs(thin_film_ior-1.0f),0.0f,1.0f);
 #endif
-`;g.IncludesShadersStoreWGSL[e6]||(g.IncludesShadersStoreWGSL[e6]=t6);var n6={name:e6,shader:t6},r6=`openpbrFuzzLayerData`,i6=`var fuzz_weight: f32=0.0f;var fuzz_color: vec3f=vec3f(1.0f);var fuzz_roughness: f32=0.0f;
+`;g.IncludesShadersStoreWGSL[c1]||(g.IncludesShadersStoreWGSL[c1]=l1);var u1={name:c1,shader:l1},d1=`openpbrFuzzLayerData`,f1=`var fuzz_weight: f32=0.0f;var fuzz_color: vec3f=vec3f(1.0f);var fuzz_roughness: f32=0.0f;
 #ifdef FUZZ
 #ifdef FUZZ_WEIGHT
 let fuzzWeightFromTexture: vec4f=TEXRD(fuzzWeightSampler,fuzzWeightSamplerSampler,fragmentInputs.vFuzzWeightUV+uvOffset);
@@ -6081,11 +6228,11 @@ fuzz_roughness*=fuzzRoughnessFromTexture.a;
 fuzz_roughness*=fuzzRoughnessFromTexture.r;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[r6]||(g.IncludesShadersStoreWGSL[r6]=i6);var a6={name:r6,shader:i6},o6=`openpbrAmbientOcclusionData`,s6=`var ambient_occlusion: vec3f=vec3f(1.0f,1.0f,1.0f);var specular_ambient_occlusion: f32=1.0f;var coat_specular_ambient_occlusion: f32=1.0f;
+`;g.IncludesShadersStoreWGSL[d1]||(g.IncludesShadersStoreWGSL[d1]=f1);var p1={name:d1,shader:f1},m1=`openpbrAmbientOcclusionData`,h1=`var ambient_occlusion: vec3f=vec3f(1.0f,1.0f,1.0f);var specular_ambient_occlusion: f32=1.0f;var coat_specular_ambient_occlusion: f32=1.0f;
 #ifdef AMBIENT_OCCLUSION
 var ambientOcclusionFromTexture: vec3f=TEXRD(ambientOcclusionSampler,ambientOcclusionSamplerSampler,fragmentInputs.vAmbientOcclusionUV+uvOffset).rgb;ambient_occlusion=vec3f(ambientOcclusionFromTexture.r*uniforms.vAmbientOcclusionInfos.y+(1.0f-uniforms.vAmbientOcclusionInfos.y));
 #endif
-`;g.IncludesShadersStoreWGSL[o6]||(g.IncludesShadersStoreWGSL[o6]=s6);var c6={name:o6,shader:s6},l6=`openpbrBackgroundTransmission`,u6=`var slab_translucent_background: vec4f=vec4f(0.,0.,0.,1.);
+`;g.IncludesShadersStoreWGSL[m1]||(g.IncludesShadersStoreWGSL[m1]=h1);var g1={name:m1,shader:h1},_1=`openpbrBackgroundTransmission`,v1=`var slab_translucent_background: vec4f=vec4f(0.,0.,0.,1.);
 #ifdef REFRACTED_BACKGROUND
 {let refractionLOD: f32=min(transmission_roughness,0.8)*uniforms.vBackgroundRefractionInfos.x;let lodTexelSize: f32=pow(2.0f,refractionLOD-uniforms.vBackgroundRefractionInfos.x);
 #if defined(DISPERSION) && !defined(GEOMETRY_THIN_WALLED)
@@ -6113,7 +6260,7 @@ let noiseOffset: vec2f=noise.xy*lodTexelSize;slab_translucent_background=texture
 #endif
 }
 #endif
-`;g.IncludesShadersStoreWGSL[l6]||(g.IncludesShadersStoreWGSL[l6]=u6);var d6={name:l6,shader:u6},f6=`openpbrEnvironmentLighting`,p6=`#if defined(REFLECTION) || defined(REFRACTED_BACKGROUND)
+`;g.IncludesShadersStoreWGSL[_1]||(g.IncludesShadersStoreWGSL[_1]=v1);var y1={name:_1,shader:v1},b1=`openpbrEnvironmentLighting`,x1=`#if defined(REFLECTION) || defined(REFRACTED_BACKGROUND)
 var coatAbsorption=vec3f(1.0f);var coatIblFresnel: f32=0.0;if (coat_weight>0.0) {coatIblFresnel=computeDielectricIblFresnel(coatReflectance,coatGeoInfo.environmentBrdf);let hemisphere_avg_fresnel: f32=coatReflectance.F0+0.5f*(1.0f-coatReflectance.F0);var averageReflectance: f32=(coatIblFresnel+hemisphere_avg_fresnel)*0.5f;let roughnessFactor=1.0f-coat_roughness*0.5f;averageReflectance*=roughnessFactor;var darkened_transmission: f32=(1.0f-averageReflectance)*(1.0f-averageReflectance);darkened_transmission=mix(1.0,darkened_transmission,coat_darkening);var sin2: f32=1.0f-coatGeoInfo.NdotV*coatGeoInfo.NdotV;sin2=sin2/(coat_ior*coat_ior)*coat_weight;let cos_t: f32=sqrt(1.0f-sin2);let coatPathLength=1.0f/cos_t;let effectivePathLength=coatPathLength*coat_weight;let colored_transmission: vec3f=pow(coat_color,vec3f(effectivePathLength));coatAbsorption=colored_transmission*mix(1.0f,darkened_transmission,coat_weight);}
 #endif
 #ifdef REFLECTION
@@ -6439,7 +6586,7 @@ slab_translucent_base_ibl=slab_translucent_background.rgb*volume_absorption*tran
 #endif
 let material_dielectric_base_ibl: vec3f=mix(black,slab_translucent_base_ibl.rgb,surface_translucency_weight);let material_dielectric_gloss_ibl: vec3f=material_dielectric_base_ibl*(baseGeoInfo.NdotV);let material_base_substrate_ibl: vec3f=mix(material_dielectric_gloss_ibl,black,base_metalness);let material_coated_base_ibl: vec3f=layer(material_base_substrate_ibl,black,coatIblFresnel,coatAbsorption,vec3f(1.0f));material_surface_ibl=material_coated_base_ibl;
 #endif
-`;g.IncludesShadersStoreWGSL[f6]||(g.IncludesShadersStoreWGSL[f6]=p6);var m6={name:f6,shader:p6},h6=`openpbrDirectLightingInit`,g6=`#ifdef LIGHT{X}
+`;g.IncludesShadersStoreWGSL[b1]||(g.IncludesShadersStoreWGSL[b1]=x1);var S1={name:b1,shader:x1},C1=`openpbrDirectLightingInit`,w1=`#ifdef LIGHT{X}
 var preInfo{X}: preLightingInfo;var preInfoCoat{X}: preLightingInfo;let lightColor{X}: vec4f=light{X}.vLightDiffuse;var shadow{X}: f32=1.0f;
 #if defined(SHADOWONLY) || defined(LIGHTMAP) && defined(LIGHTMAPEXCLUDED{X}) && defined(LIGHTMAPNOSPECULAR{X})
 #else
@@ -6510,7 +6657,7 @@ preInfo{X}.roughness=adjustRoughnessFromLightProperties(specular_roughness,light
 preInfo{X}.diffuseRoughness=base_diffuse_roughness;preInfo{X}.surfaceAlbedo=base_color.rgb;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[h6]||(g.IncludesShadersStoreWGSL[h6]=g6);var _6={name:h6,shader:g6},eb=`openpbrDirectLightingShadow`,tb=`#ifdef LIGHT{X}
+`;g.IncludesShadersStoreWGSL[C1]||(g.IncludesShadersStoreWGSL[C1]=w1);var T1={name:C1,shader:w1},E1=`openpbrDirectLightingShadow`,e0=`#ifdef LIGHT{X}
 #ifdef SHADOW{X}
 #ifdef SHADOWCSMDEBUG{X}
 var shadowDebug{X}: vec3f;
@@ -6678,7 +6825,7 @@ shadow{X}=1.;
 #endif
 aggShadow+=shadow{X};
 #endif
-`;g.IncludesShadersStoreWGSL[eb]||(g.IncludesShadersStoreWGSL[eb]=tb);var nb={name:eb,shader:tb},rb=`openpbrDirectLighting`,ib=`#ifdef LIGHT{X}
+`;g.IncludesShadersStoreWGSL[E1]||(g.IncludesShadersStoreWGSL[E1]=e0);var t0={name:E1,shader:e0},n0=`openpbrDirectLighting`,r0=`#ifdef LIGHT{X}
 {
 #if defined(SHADOW{X}) && defined(SHADOWCSMDEBUG{X})
 let lightShadow: vec3f=select(vec3f(shadow{X}),shadowDebug{X},index{X}>=0);
@@ -6869,7 +7016,7 @@ let material_dielectric_gloss: vec3f=material_dielectric_base*(1.0f-specularFres
 #endif
 let material_base_substrate: vec3f=mix(material_dielectric_gloss,slab_metal,base_metalness);let material_coated_base: vec3f=layer(material_base_substrate,slab_coat,coatFresnel,coatAbsorption,vec3f(1.0f));material_surface_direct+=layer(material_coated_base,slab_fuzz,fuzzFresnel*fuzz_weight,vec3f(1.0f),fuzz_color);}
 #endif
-`;g.IncludesShadersStoreWGSL[rb]||(g.IncludesShadersStoreWGSL[rb]=ib);var ab={name:rb,shader:ib},ob=`pbrBlockImageProcessing`,sb=`#if defined(IMAGEPROCESSINGPOSTPROCESS) || defined(SS_SCATTERING)
+`;g.IncludesShadersStoreWGSL[n0]||(g.IncludesShadersStoreWGSL[n0]=r0);var i0={name:n0,shader:r0},a0=`pbrBlockImageProcessing`,o0=`#if defined(IMAGEPROCESSINGPOSTPROCESS) || defined(SS_SCATTERING)
 #if !defined(SKIPFINALCOLORCLAMP)
 finalColor=vec4f(clamp(finalColor.rgb,vec3f(0.),vec3f(30.0)),finalColor.a);
 #endif
@@ -6880,7 +7027,7 @@ finalColor=vec4f(finalColor.rgb,finalColor.a*mesh.visibility);
 #ifdef PREMULTIPLYALPHA
 finalColor=vec4f(finalColor.rgb*finalColor.a,finalColor.a);;
 #endif
-`;g.IncludesShadersStoreWGSL[ob]||(g.IncludesShadersStoreWGSL[ob]=sb);var cb={name:ob,shader:sb},lb=`openpbrBlockPrePass`,ub=`#if SCENE_MRT_COUNT>0
+`;g.IncludesShadersStoreWGSL[a0]||(g.IncludesShadersStoreWGSL[a0]=o0);var s0={name:a0,shader:o0},c0=`openpbrBlockPrePass`,l0=`#if SCENE_MRT_COUNT>0
 #ifdef ALPHATEST
 var writeGeometryInfo: f32=1.0;
 #else
@@ -6958,7 +7105,7 @@ fragData[PREPASS_REFLECTIVITY_INDEX]=vec4f(0.0,0.0,0.0,1.0)*writeGeometryInfo;
 #endif
 #include<meshBlendTagFragmentOutput>[0..8]
 #endif
-`;g.IncludesShadersStoreWGSL[lb]||(g.IncludesShadersStoreWGSL[lb]=ub);var db={name:lb,shader:ub},fb=`pbrDebug`,pb=`#if DEBUGMODE>0
+`;g.IncludesShadersStoreWGSL[c0]||(g.IncludesShadersStoreWGSL[c0]=l0);var u0={name:c0,shader:l0},d0=`pbrDebug`,f0=`#if DEBUGMODE>0
 if (input.vClipSpacePosition.x/input.vClipSpacePosition.w>=uniforms.vDebugMode.x) {var color: vec3f;
 #if DEBUGMODE==1
 color=fragmentInputs.vPositionW.rgb;
@@ -7146,7 +7293,7 @@ return fragmentOutputs;
 #endif
 }
 #endif
-`;g.IncludesShadersStoreWGSL[fb]||(g.IncludesShadersStoreWGSL[fb]=pb);var mb={name:fb,shader:pb},hb=e({openpbrPixelShaderWGSL:()=>t8}),gb=`openpbrPixelShader`,_b=`#define OPENPBR_FRAGMENT_SHADER
+`;g.IncludesShadersStoreWGSL[d0]||(g.IncludesShadersStoreWGSL[d0]=f0);var p0={name:d0,shader:f0},m0=e({openpbrPixelShaderWGSL:()=>v0}),h0=`openpbrPixelShader`,g0=`#define OPENPBR_FRAGMENT_SHADER
 #define CUSTOM_FRAGMENT_BEGIN
 #include<prePassDeclaration>[SCENE_MRT_COUNT]
 #include<oitDeclaration>
@@ -7375,17 +7522,17 @@ if (fragDepth==nearestDepth) {fragmentOutputs.frontColor=vec4f(fragmentOutputs.f
 #define CUSTOM_FRAGMENT_MAIN_END
 #endif
 }
-`;g.ShadersStoreWGSL[gb]||(g.ShadersStoreWGSL[gb]=_b);var e8=[I,L,ia,f,o,cy,R,dy,la,z,rh,my,V,T,U,E,es,S,_y,n2,a2,H,oo,Q,fa,c2,d2,Z,m2,ha,_2,n4,a4,dh,c4,d4,B,ch,m4,_4,mh,_h,n3,D,a3,c3,d3,m3,ag,ng,_3,n6,a6,c6,_s,d6,m6,_6,nb,ab,t,a,cb,W,db,sc,mb];for(let e of e8)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var t8={name:gb,shader:_b},n8=`openpbrNormalMapVertexDeclaration`,r8=`#if defined(GEOMETRY_NORMAL) || defined(PARALLAX) || defined(CLEARCOAT_BUMP) || defined(ANISOTROPIC) || defined(FUZZ)
+`;g.ShadersStoreWGSL[h0]||(g.ShadersStoreWGSL[h0]=g0);var _0=[P,F,hr,h,s,ig,I,sg,br,L,ru,ug,z,w,V,T,yi,S,pg,Q,gg,B,ci,Z,Cr,yg,Sg,X,$,Er,Tg,t_,i_,du,s_,u_,R,cu,p_,g_,mu,_u,y_,E,S_,T_,t1,i1,Cu,bu,s1,u1,p1,g1,la,y1,S1,T1,t0,i0,t,o,s0,H,u0,_a,p0];for(let e of _0)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var v0={name:h0,shader:g0},y0=`openpbrNormalMapVertexDeclaration`,b0=`#if defined(GEOMETRY_NORMAL) || defined(PARALLAX) || defined(CLEARCOAT_BUMP) || defined(ANISOTROPIC) || defined(FUZZ)
 #if defined(TANGENT) && defined(NORMAL) 
 varying vTBN0: vec3f;varying vTBN1: vec3f;varying vTBN2: vec3f;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[n8]||(g.IncludesShadersStoreWGSL[n8]=r8);var i8={name:n8,shader:r8},a8=`openpbrNormalMapVertex`,o8=`#if defined(GEOMETRY_NORMAL) || defined(PARALLAX) || defined(CLEARCOAT_BUMP) || defined(ANISOTROPIC) || defined(FUZZ)
+`;g.IncludesShadersStoreWGSL[y0]||(g.IncludesShadersStoreWGSL[y0]=b0);var x0={name:y0,shader:b0},S0=`openpbrNormalMapVertex`,C0=`#if defined(GEOMETRY_NORMAL) || defined(PARALLAX) || defined(CLEARCOAT_BUMP) || defined(ANISOTROPIC) || defined(FUZZ)
 #if defined(TANGENT) && defined(NORMAL)
 var tbnNormal: vec3f=normalize(normalUpdated);var tbnTangent: vec3f=normalize(tangentUpdated.xyz);var tbnBitangent: vec3f=cross(tbnNormal,tbnTangent)*tangentUpdated.w;var matTemp= mat3x3f(finalWorld[0].xyz,finalWorld[1].xyz,finalWorld[2].xyz)* mat3x3f(tbnTangent,tbnBitangent,tbnNormal);vertexOutputs.vTBN0=matTemp[0];vertexOutputs.vTBN1=matTemp[1];vertexOutputs.vTBN2=matTemp[2];
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[a8]||(g.IncludesShadersStoreWGSL[a8]=o8);var s8={name:a8,shader:o8},c8=e({openpbrVertexShaderWGSL:()=>f8}),l8=`openpbrVertexShader`,u8=`#define OPENPBR_VERTEX_SHADER
+`;g.IncludesShadersStoreWGSL[S0]||(g.IncludesShadersStoreWGSL[S0]=C0);var w0={name:S0,shader:C0},T0=e({openpbrVertexShaderWGSL:()=>nv}),E0=`openpbrVertexShader`,ev=`#define OPENPBR_VERTEX_SHADER
 #include<openpbrUboDeclaration>
 #define CUSTOM_VERTEX_BEGIN
 #ifndef USE_VERTEX_PULLING
@@ -7627,7 +7774,7 @@ vertexOutputs.vMainUV2=uv2Updated;
 #include<vertexColorMixing>
 #include<logDepthVertex>
 #define CUSTOM_VERTEX_MAIN_END
-}`;g.ShadersStoreWGSL[l8]||(g.ShadersStoreWGSL[l8]=u8);var d8=[f,o,cy,hc,R,S,Z,O,v,b,el,rl,Q,i8,k,A,fl,G,K,U,tu,iu,q,J,x,j,y,du,mu,_u,s8,M,P,ad,F,Y];for(let e of d8)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var f8={name:l8,shader:u8},p8=e({particlesPixelShaderWGSL:()=>_8}),m8=`particlesPixelShader`,h8=`varying vUV: vec2f;varying vColor: vec4f;uniform textureMask: vec4f;var diffuseSamplerSampler: sampler;var diffuseSampler: texture_2d<f32>;
+}`;g.ShadersStoreWGSL[E0]||(g.ShadersStoreWGSL[E0]=ev);var tv=[h,s,ig,Ta,I,S,X,D,v,b,to,io,Z,x0,O,k,mo,U,W,V,xo,wo,G,K,x,A,y,is,ss,us,w0,j,M,gs,N,q];for(let e of tv)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var nv={name:E0,shader:ev},rv=e({particlesPixelShaderWGSL:()=>sv}),iv=`particlesPixelShader`,av=`varying vUV: vec2f;varying vColor: vec4f;uniform textureMask: vec4f;var diffuseSamplerSampler: sampler;var diffuseSampler: texture_2d<f32>;
 #ifdef PREPASS
 uniform geometryZeroAlphaDiscard: f32;
 #ifdef PREPASS_POSITION
@@ -7700,7 +7847,7 @@ let geometryNormalW: vec3f=normalize(input.vGeometryNormalW);
 fragmentOutputs.color=baseColor;
 #endif
 #define CUSTOM_FRAGMENT_MAIN_END
-}`;g.ShadersStoreWGSL[m8]||(g.ShadersStoreWGSL[m8]=h8);var g8=[I,L,T,V,U,S,H,E,D,t,a,W,pp];for(let e of g8)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var _8={name:m8,shader:h8},ex=e({particlesVertexShaderWGSL:()=>ix}),tx=`particlesVertexShader`,nx=`attribute position: vec3f;attribute color: vec4f;attribute angle: f32;attribute size: vec2f;
+}`;g.ShadersStoreWGSL[iv]||(g.ShadersStoreWGSL[iv]=av);var ov=[P,F,w,z,V,S,B,T,E,t,o,H,al];for(let e of ov)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var sv={name:iv,shader:av},cv=e({particlesVertexShaderWGSL:()=>fv}),lv=`particlesVertexShader`,uv=`attribute position: vec3f;attribute color: vec4f;attribute angle: f32;attribute size: vec2f;
 #ifdef ANIMATESHEET
 attribute cellIndex: f32;
 #endif
@@ -7862,11 +8009,11 @@ vertexOutputs.vNormViewDepth=(geometryViewPosition.z-uniforms.cameraInfo.x)/(uni
 #endif
 #endif
 #define CUSTOM_VERTEX_MAIN_END
-}`;g.ShadersStoreWGSL[tx]||(g.ShadersStoreWGSL[tx]=nx);var rx=[k,A,U,M,P,Y];for(let e of rx)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var ix={name:tx,shader:nx},ax=`pbrUboDeclaration`,ox=`uniform vAlbedoInfos: vec2f;uniform vBaseWeightInfos: vec2f;uniform vBaseDiffuseRoughnessInfos: vec2f;uniform vAmbientInfos: vec4f;uniform vBentNormalInfos: vec2f;uniform vOpacityInfos: vec2f;uniform vEmissiveInfos: vec2f;uniform vLightmapInfos: vec2f;uniform vReflectivityInfos: vec3f;uniform vMicroSurfaceSamplerInfos: vec2f;uniform vBumpInfos: vec3f;uniform albedoMatrix: mat4x4f;uniform baseWeightMatrix: mat4x4f;uniform baseDiffuseRoughnessMatrix: mat4x4f;uniform ambientMatrix: mat4x4f;uniform bentNormalMatrix: mat4x4f;uniform opacityMatrix: mat4x4f;uniform emissiveMatrix: mat4x4f;uniform lightmapMatrix: mat4x4f;uniform reflectivityMatrix: mat4x4f;uniform microSurfaceSamplerMatrix: mat4x4f;uniform bumpMatrix: mat4x4f;uniform vTangentSpaceParams: vec2f;uniform vAlbedoColor: vec4f;uniform baseWeight: f32;uniform baseDiffuseRoughness: f32;uniform vLightingIntensity: vec4f;uniform pointSize: f32;uniform vReflectivityColor: vec4f;uniform vEmissiveColor: vec3f;uniform vAmbientColor: vec3f;uniform vDebugMode: vec2f;uniform vMetallicReflectanceFactors: vec4f;uniform vMetallicReflectanceInfos: vec2f;uniform metallicReflectanceMatrix: mat4x4f;uniform vReflectanceInfos: vec2f;uniform reflectanceMatrix: mat4x4f;uniform cameraInfo: vec4f;uniform vTextureRepetitionHexTilingParams: vec4f;uniform vReflectionInfos: vec2f;uniform reflectionMatrix: mat4x4f;uniform vReflectionMicrosurfaceInfos: vec3f;uniform vReflectionPosition: vec3f;uniform vReflectionSize: vec3f;uniform vReflectionFilteringInfo: vec2f;uniform vReflectionDominantDirection: vec3f;uniform vReflectionColor: vec3f;uniform vSphericalL00: vec3f;uniform vSphericalL1_1: vec3f;uniform vSphericalL10: vec3f;uniform vSphericalL11: vec3f;uniform vSphericalL2_2: vec3f;uniform vSphericalL2_1: vec3f;uniform vSphericalL20: vec3f;uniform vSphericalL21: vec3f;uniform vSphericalL22: vec3f;uniform vSphericalX: vec3f;uniform vSphericalY: vec3f;uniform vSphericalZ: vec3f;uniform vSphericalXX_ZZ: vec3f;uniform vSphericalYY_ZZ: vec3f;uniform vSphericalZZ: vec3f;uniform vSphericalXY: vec3f;uniform vSphericalYZ: vec3f;uniform vSphericalZX: vec3f;
+}`;g.ShadersStoreWGSL[lv]||(g.ShadersStoreWGSL[lv]=uv);var dv=[O,k,V,j,M,q];for(let e of dv)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var fv={name:lv,shader:uv},pv=`pbrUboDeclaration`,mv=`uniform vAlbedoInfos: vec2f;uniform vBaseWeightInfos: vec2f;uniform vBaseDiffuseRoughnessInfos: vec2f;uniform vAmbientInfos: vec4f;uniform vBentNormalInfos: vec2f;uniform vOpacityInfos: vec2f;uniform vEmissiveInfos: vec2f;uniform vLightmapInfos: vec2f;uniform vReflectivityInfos: vec3f;uniform vMicroSurfaceSamplerInfos: vec2f;uniform vBumpInfos: vec3f;uniform albedoMatrix: mat4x4f;uniform baseWeightMatrix: mat4x4f;uniform baseDiffuseRoughnessMatrix: mat4x4f;uniform ambientMatrix: mat4x4f;uniform bentNormalMatrix: mat4x4f;uniform opacityMatrix: mat4x4f;uniform emissiveMatrix: mat4x4f;uniform lightmapMatrix: mat4x4f;uniform reflectivityMatrix: mat4x4f;uniform microSurfaceSamplerMatrix: mat4x4f;uniform bumpMatrix: mat4x4f;uniform vTangentSpaceParams: vec2f;uniform vAlbedoColor: vec4f;uniform baseWeight: f32;uniform baseDiffuseRoughness: f32;uniform vLightingIntensity: vec4f;uniform pointSize: f32;uniform vReflectivityColor: vec4f;uniform vEmissiveColor: vec3f;uniform vAmbientColor: vec3f;uniform vDebugMode: vec2f;uniform vMetallicReflectanceFactors: vec4f;uniform vMetallicReflectanceInfos: vec2f;uniform metallicReflectanceMatrix: mat4x4f;uniform vReflectanceInfos: vec2f;uniform reflectanceMatrix: mat4x4f;uniform cameraInfo: vec4f;uniform vTextureRepetitionHexTilingParams: vec4f;uniform vReflectionInfos: vec2f;uniform reflectionMatrix: mat4x4f;uniform vReflectionMicrosurfaceInfos: vec3f;uniform vReflectionPosition: vec3f;uniform vReflectionSize: vec3f;uniform vReflectionFilteringInfo: vec2f;uniform vReflectionDominantDirection: vec3f;uniform vReflectionColor: vec3f;uniform vSphericalL00: vec3f;uniform vSphericalL1_1: vec3f;uniform vSphericalL10: vec3f;uniform vSphericalL11: vec3f;uniform vSphericalL2_2: vec3f;uniform vSphericalL2_1: vec3f;uniform vSphericalL20: vec3f;uniform vSphericalL21: vec3f;uniform vSphericalL22: vec3f;uniform vSphericalX: vec3f;uniform vSphericalY: vec3f;uniform vSphericalZ: vec3f;uniform vSphericalXX_ZZ: vec3f;uniform vSphericalYY_ZZ: vec3f;uniform vSphericalZZ: vec3f;uniform vSphericalXY: vec3f;uniform vSphericalYZ: vec3f;uniform vSphericalZX: vec3f;
 #define ADDITIONAL_UBO_DECLARATION
 #include<sceneUboDeclaration>
 #include<meshUboDeclaration>
-`;g.IncludesShadersStoreWGSL[ax]||(g.IncludesShadersStoreWGSL[ax]=ox);var sx={name:ax,shader:ox},cx=`samplerFragmentAlternateDeclaration`,lx=`#ifdef _DEFINENAME_
+`;g.IncludesShadersStoreWGSL[pv]||(g.IncludesShadersStoreWGSL[pv]=mv);var hv={name:pv,shader:mv},gv=`samplerFragmentAlternateDeclaration`,_v=`#ifdef _DEFINENAME_
 #if _DEFINENAME_DIRECTUV==1
 #define v_VARYINGNAME_UV vMainUV1
 #elif _DEFINENAME_DIRECTUV==2
@@ -7883,7 +8030,7 @@ vertexOutputs.vNormViewDepth=(geometryViewPosition.z-uniforms.cameraInfo.x)/(uni
 varying v_VARYINGNAME_UV: vec2f;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[cx]||(g.IncludesShadersStoreWGSL[cx]=lx);var ux={name:cx,shader:lx},dx=`pbrFragmentSamplersDeclaration`,fx=`#include<samplerFragmentDeclaration>(_DEFINENAME_,ALBEDO,_VARYINGNAME_,Albedo,_SAMPLERNAME_,albedo)
+`;g.IncludesShadersStoreWGSL[gv]||(g.IncludesShadersStoreWGSL[gv]=_v);var vv={name:gv,shader:_v},yv=`pbrFragmentSamplersDeclaration`,bv=`#include<samplerFragmentDeclaration>(_DEFINENAME_,ALBEDO,_VARYINGNAME_,Albedo,_SAMPLERNAME_,albedo)
 #include<samplerFragmentDeclaration>(_DEFINENAME_,BASE_WEIGHT,_VARYINGNAME_,BaseWeight,_SAMPLERNAME_,baseWeight)
 #include<samplerFragmentDeclaration>(_DEFINENAME_,BASE_DIFFUSE_ROUGHNESS,_VARYINGNAME_,BaseDiffuseRoughness,_SAMPLERNAME_,baseDiffuseRoughness)
 #include<samplerFragmentDeclaration>(_DEFINENAME_,AMBIENT,_VARYINGNAME_,Ambient,_SAMPLERNAME_,ambient)
@@ -7947,7 +8094,7 @@ var refractionLowSamplerSampler: sampler;var refractionLowSampler: texture_2d<f3
 #ifdef IBL_CDF_FILTERING
 var icdfSamplerSampler: sampler;var icdfSampler: texture_2d<f32>;
 #endif
-`;g.IncludesShadersStoreWGSL[dx]||(g.IncludesShadersStoreWGSL[dx]=fx);var px={name:dx,shader:fx},mx=`pbrBlockAlbedoOpacity`,hx=`struct albedoOpacityOutParams
+`;g.IncludesShadersStoreWGSL[yv]||(g.IncludesShadersStoreWGSL[yv]=bv);var xv={name:yv,shader:bv},Sv=`pbrBlockAlbedoOpacity`,Cv=`struct albedoOpacityOutParams
 {surfaceAlbedo: vec3f,
 alpha: f32};
 #define pbr_inline
@@ -8026,7 +8173,7 @@ alpha=1.0;
 #endif
 #endif
 outParams.surfaceAlbedo=surfaceAlbedo;outParams.alpha=alpha;return outParams;}
-`;g.IncludesShadersStoreWGSL[mx]||(g.IncludesShadersStoreWGSL[mx]=hx);var gx={name:mx,shader:hx},_x=`pbrBlockReflectivity`,e5=`struct reflectivityOutParams
+`;g.IncludesShadersStoreWGSL[Sv]||(g.IncludesShadersStoreWGSL[Sv]=Cv);var wv={name:Sv,shader:Cv},Tv=`pbrBlockReflectivity`,Ev=`struct reflectivityOutParams
 {microSurface: f32,
 roughness: f32,
 diffuseRoughness: f32,
@@ -8186,7 +8333,7 @@ microSurface=saturate(microSurface);var roughness: f32=1.-microSurface;var diffu
 diffuseRoughness*=baseDiffuseRoughnessTexture*baseDiffuseRoughnessInfos.y;
 #endif
 outParams.microSurface=microSurface;outParams.roughness=roughness;outParams.diffuseRoughness=diffuseRoughness;return outParams;}
-`;g.IncludesShadersStoreWGSL[_x]||(g.IncludesShadersStoreWGSL[_x]=e5);var t5={name:_x,shader:e5},n5=`pbrBlockAmbientOcclusion`,r5=`struct ambientOcclusionOutParams
+`;g.IncludesShadersStoreWGSL[Tv]||(g.IncludesShadersStoreWGSL[Tv]=Ev);var ey={name:Tv,shader:Ev},ty=`pbrBlockAmbientOcclusion`,ny=`struct ambientOcclusionOutParams
 {ambientOcclusionColor: vec3f,
 #if DEBUGMODE>0 && defined(AMBIENT)
 ambientOcclusionColorMap: vec3f
@@ -8212,7 +8359,7 @@ outParams.ambientOcclusionColorMap=ambientOcclusionColorMap;
 #endif
 #endif
 outParams.ambientOcclusionColor=ambientOcclusionColor;return outParams;}
-`;g.IncludesShadersStoreWGSL[n5]||(g.IncludesShadersStoreWGSL[n5]=r5);var i5={name:n5,shader:r5},a5=`pbrBlockAlphaFresnel`,o5=`#ifdef ALPHAFRESNEL
+`;g.IncludesShadersStoreWGSL[ty]||(g.IncludesShadersStoreWGSL[ty]=ny);var ry={name:ty,shader:ny},iy=`pbrBlockAlphaFresnel`,ay=`#ifdef ALPHAFRESNEL
 #if defined(ALPHATEST) || defined(ALPHABLEND)
 struct alphaFresnelOutParams
 {alpha: f32};fn faceforward(N: vec3<f32>,I: vec3<f32>,Nref: vec3<f32>)->vec3<f32> {return select(N,-N,dot(Nref,I)>0.0);}
@@ -8239,7 +8386,7 @@ outParams.alpha=1.0;
 return outParams;}
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[a5]||(g.IncludesShadersStoreWGSL[a5]=o5);var s5={name:a5,shader:o5},c5=`pbrBlockAnisotropic`,l5=`#ifdef ANISOTROPIC
+`;g.IncludesShadersStoreWGSL[iy]||(g.IncludesShadersStoreWGSL[iy]=ay);var oy={name:iy,shader:ay},sy=`pbrBlockAnisotropic`,cy=`#ifdef ANISOTROPIC
 struct anisotropicOutParams
 {anisotropy: f32,
 anisotropicTangent: vec3f,
@@ -8276,7 +8423,7 @@ anisotropyDirection=vec3f(mat2x2f(anisotropyDirection.x,anisotropyDirection.y,-a
 #endif
 var anisoTBN: mat3x3f= mat3x3f(normalize(TBN[0]),normalize(TBN[1]),normalize(TBN[2]));var anisotropicTangent: vec3f=normalize(anisoTBN*anisotropyDirection);var anisotropicBitangent: vec3f=normalize(cross(anisoTBN[2],anisotropicTangent));outParams.anisotropy=anisotropy;outParams.anisotropicTangent=anisotropicTangent;outParams.anisotropicBitangent=anisotropicBitangent;outParams.anisotropicNormal=getAnisotropicBentNormals(anisotropicTangent,anisotropicBitangent,normalW,viewDirectionW,anisotropy,roughness);return outParams;}
 #endif
-`;g.IncludesShadersStoreWGSL[c5]||(g.IncludesShadersStoreWGSL[c5]=l5);var u5={name:c5,shader:l5},d5=`pbrBlockReflection`,f5=`#ifdef REFLECTION
+`;g.IncludesShadersStoreWGSL[sy]||(g.IncludesShadersStoreWGSL[sy]=cy);var ly={name:sy,shader:cy},uy=`pbrBlockReflection`,dy=`#ifdef REFLECTION
 struct reflectionOutParams
 {environmentRadiance: vec4f
 ,environmentIrradiance: vec3f
@@ -8586,7 +8733,7 @@ outParams.environmentRadiance=environmentRadiance;
 #endif
 outParams.environmentIrradiance=environmentIrradiance;outParams.reflectionCoords=reflectionCoords;return outParams;}
 #endif
-`;g.IncludesShadersStoreWGSL[d5]||(g.IncludesShadersStoreWGSL[d5]=f5);var p5={name:d5,shader:f5},m5=`pbrBlockSheen`,h5=`#ifdef SHEEN
+`;g.IncludesShadersStoreWGSL[uy]||(g.IncludesShadersStoreWGSL[uy]=dy);var fy={name:uy,shader:dy},py=`pbrBlockSheen`,my=`#ifdef SHEEN
 struct sheenOutParams
 {sheenIntensity: f32
 ,sheenColor: vec3f
@@ -8772,7 +8919,7 @@ outParams.sheenAlbedoScaling=1.0-sheenIntensity*max(max(sheenColor.r,sheenColor.
 #endif
 outParams.sheenIntensity=sheenIntensity;outParams.sheenColor=sheenColor;outParams.sheenRoughness=sheenRoughness;return outParams;}
 #endif
-`;g.IncludesShadersStoreWGSL[m5]||(g.IncludesShadersStoreWGSL[m5]=h5);var g5={name:m5,shader:h5},_5=`pbrBlockClearcoat`,e7=`struct clearcoatOutParams
+`;g.IncludesShadersStoreWGSL[py]||(g.IncludesShadersStoreWGSL[py]=my);var hy={name:py,shader:my},gy=`pbrBlockClearcoat`,_y=`struct clearcoatOutParams
 {specularEnvironmentR0: vec3f,
 conservationFactor: f32,
 clearCoatNormalW: vec3f,
@@ -9025,7 +9172,7 @@ outParams.energyConservationFactorClearCoat=getEnergyConservationFactor(outParam
 #endif
 return outParams;}
 #endif
-`;g.IncludesShadersStoreWGSL[_5]||(g.IncludesShadersStoreWGSL[_5]=e7);var t7={name:_5,shader:e7},n7=`pbrBlockIridescence`,r7=`struct iridescenceOutParams
+`;g.IncludesShadersStoreWGSL[gy]||(g.IncludesShadersStoreWGSL[gy]=_y);var vy={name:gy,shader:_y},yy=`pbrBlockIridescence`,by=`struct iridescenceOutParams
 {iridescenceIntensity: f32,
 iridescenceIOR: f32,
 iridescenceThickness: f32,
@@ -9066,7 +9213,7 @@ topIor=mix(1.0,uniforms.vClearCoatRefractionParams.w-1.,clearCoatIntensity);view
 #endif
 var iridescenceFresnel: vec3f=evalIridescence(topIor,iridescenceIOR,viewAngle,iridescenceThickness,specularEnvironmentR0);outParams.specularEnvironmentR0=mix(specularEnvironmentR0,iridescenceFresnel,iridescenceIntensity);outParams.iridescenceIntensity=iridescenceIntensity;outParams.iridescenceThickness=iridescenceThickness;outParams.iridescenceIOR=iridescenceIOR;return outParams;}
 #endif
-`;g.IncludesShadersStoreWGSL[n7]||(g.IncludesShadersStoreWGSL[n7]=r7);var i7={name:n7,shader:r7},a7=`pbrBlockSubSurface`,o7=`struct subSurfaceOutParams
+`;g.IncludesShadersStoreWGSL[yy]||(g.IncludesShadersStoreWGSL[yy]=by);var xy={name:yy,shader:by},Sy=`pbrBlockSubSurface`,Cy=`struct subSurfaceOutParams
 {specularEnvironmentReflectance: vec3f,
 #ifdef SS_REFRACTION
 finalRefraction: vec3f,
@@ -9488,7 +9635,7 @@ outParams.refractionIrradiance=refractionIrradiance;
 #endif
 return outParams;}
 #endif
-`;g.IncludesShadersStoreWGSL[a7]||(g.IncludesShadersStoreWGSL[a7]=o7);var s7={name:a7,shader:o7},c7=`pbrBlockNormalFinal`,l7=`#if defined(FORCENORMALFORWARD) && defined(NORMAL)
+`;g.IncludesShadersStoreWGSL[Sy]||(g.IncludesShadersStoreWGSL[Sy]=Cy);var wy={name:Sy,shader:Cy},Ty=`pbrBlockNormalFinal`,Ey=`#if defined(FORCENORMALFORWARD) && defined(NORMAL)
 var faceNormal: vec3f=normalize(cross(dpdx(fragmentInputs.vPositionW),dpdy(fragmentInputs.vPositionW)))*scene.vEyePosition.w;
 #if defined(TWOSIDEDLIGHTING)
 faceNormal=select(-faceNormal,faceNormal,fragmentInputs.frontFacing);
@@ -9511,7 +9658,7 @@ bentNormalW=select(-bentNormalW,bentNormalW,fragmentInputs.frontFacing);
 #endif
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[c7]||(g.IncludesShadersStoreWGSL[c7]=l7);var u7={name:c7,shader:l7},d7=`pbrBlockLightmapInit`,f7=`#ifdef LIGHTMAP
+`;g.IncludesShadersStoreWGSL[Ty]||(g.IncludesShadersStoreWGSL[Ty]=Ey);var e2={name:Ty,shader:Ey},t2=`pbrBlockLightmapInit`,n2=`#ifdef LIGHTMAP
 var lightmapColor: vec4f=TEXRD(lightmapSampler,lightmapSamplerSampler,fragmentInputs.vLightmapUV+uvOffset);
 #ifdef RGBDLIGHTMAP
 lightmapColor=vec4f(fromRGBD(lightmapColor),lightmapColor.a);
@@ -9521,7 +9668,7 @@ lightmapColor=vec4f(toLinearSpaceVec3(lightmapColor.rgb),lightmapColor.a);
 #endif
 lightmapColor=vec4f(lightmapColor.rgb*uniforms.vLightmapInfos.y,lightmapColor.a);
 #endif
-`;g.IncludesShadersStoreWGSL[d7]||(g.IncludesShadersStoreWGSL[d7]=f7);var p7={name:d7,shader:f7},m7=`pbrBlockGeometryInfo`,h7=`var NdotVUnclamped: f32=dot(normalW,viewDirectionW);var NdotV: f32=absEps(NdotVUnclamped);var alphaG: f32=convertRoughnessToAverageSlope(roughness);var AARoughnessFactors: vec2f=getAARoughnessFactors(normalW.xyz);
+`;g.IncludesShadersStoreWGSL[t2]||(g.IncludesShadersStoreWGSL[t2]=n2);var r2={name:t2,shader:n2},i2=`pbrBlockGeometryInfo`,a2=`var NdotVUnclamped: f32=dot(normalW,viewDirectionW);var NdotV: f32=absEps(NdotVUnclamped);var alphaG: f32=convertRoughnessToAverageSlope(roughness);var AARoughnessFactors: vec2f=getAARoughnessFactors(normalW.xyz);
 #ifdef SPECULARAA
 alphaG+=AARoughnessFactors.y;
 #endif
@@ -9545,7 +9692,7 @@ var eho: f32=environmentHorizonOcclusion(-viewDirectionW,normalW,geometricNormal
 #endif
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[m7]||(g.IncludesShadersStoreWGSL[m7]=h7);var g7={name:m7,shader:h7},_7=`pbrBlockReflectance`,e9=`#if defined(ENVIRONMENTBRDF) && !defined(REFLECTIONMAP_SKYBOX)
+`;g.IncludesShadersStoreWGSL[i2]||(g.IncludesShadersStoreWGSL[i2]=a2);var o2={name:i2,shader:a2},s2=`pbrBlockReflectance`,c2=`#if defined(ENVIRONMENTBRDF) && !defined(REFLECTIONMAP_SKYBOX)
 var baseSpecularEnvironmentReflectance: vec3f=getReflectanceFromBRDFWithEnvLookup(vec3f(reflectanceF0),vec3f(reflectivityOut.reflectanceF90),environmentBrdf);
 #if (CONDUCTOR_SPECULAR_MODEL==CONDUCTOR_SPECULAR_MODEL_OPENPBR)
 let metalEnvironmentReflectance: vec3f=vec3f(reflectivityOut.specularWeight)*getF82Specular(NdotV,clearcoatOut.specularEnvironmentR0,reflectivityOut.colorReflectanceF90,reflectivityOut.roughness);let dielectricEnvironmentReflectance=getReflectanceFromBRDFWithEnvLookup(reflectivityOut.dielectricColorF0,reflectivityOut.colorReflectanceF90,environmentBrdf);var colorSpecularEnvironmentReflectance: vec3f=mix(dielectricEnvironmentReflectance,metalEnvironmentReflectance,reflectivityOut.metallic);
@@ -9571,7 +9718,7 @@ colorSpecularEnvironmentReflectance*=clearcoatOut.conservationFactor;
 colorSpecularEnvironmentReflectance*=clearcoatOut.absorption;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[_7]||(g.IncludesShadersStoreWGSL[_7]=e9);var t9={name:_7,shader:e9},n9=`pbrBlockDirectLighting`,r9=`var diffuseBase: vec3f=vec3f(0.,0.,0.);
+`;g.IncludesShadersStoreWGSL[s2]||(g.IncludesShadersStoreWGSL[s2]=c2);var l2={name:s2,shader:c2},u2=`pbrBlockDirectLighting`,d2=`var diffuseBase: vec3f=vec3f(0.,0.,0.);
 #ifdef SS_TRANSLUCENCY
 var diffuseTransmissionBase: vec3f=vec3f(0.,0.,0.);
 #endif
@@ -9592,7 +9739,7 @@ var aggShadow: f32=0.;var numLights: f32=0.;
 #if defined(CLEARCOAT) && defined(CLEARCOAT_TINT)
 var absorption: vec3f=vec3f(0.);
 #endif
-`;g.IncludesShadersStoreWGSL[n9]||(g.IncludesShadersStoreWGSL[n9]=r9);var i9={name:n9,shader:r9},a9=`pbrBlockFinalLitComponents`,o9=`aggShadow=aggShadow/numLights;
+`;g.IncludesShadersStoreWGSL[u2]||(g.IncludesShadersStoreWGSL[u2]=d2);var f2={name:u2,shader:d2},p2=`pbrBlockFinalLitComponents`,m2=`aggShadow=aggShadow/numLights;
 #if defined(ENVIRONMENTBRDF)
 #ifdef MS_BRDF_ENERGY_CONSERVATION
 var baseSpecularEnergyConservationFactor: vec3f=getEnergyConservationFactor(vec3f(reflectanceF0),environmentBrdf);var coloredEnergyConservationFactor: vec3f=getEnergyConservationFactor(clearcoatOut.specularEnvironmentR0,environmentBrdf);
@@ -9708,7 +9855,7 @@ luminanceOverAlpha+=getLuminance(finalClearCoatScaled);
 alpha=saturate(alpha+luminanceOverAlpha*luminanceOverAlpha);
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[a9]||(g.IncludesShadersStoreWGSL[a9]=o9);var s9={name:a9,shader:o9},c9=`pbrBlockFinalUnlitComponents`,l9=`var finalDiffuse: vec3f=diffuseBase;finalDiffuse*=surfaceAlbedo;
+`;g.IncludesShadersStoreWGSL[p2]||(g.IncludesShadersStoreWGSL[p2]=m2);var h2={name:p2,shader:m2},g2=`pbrBlockFinalUnlitComponents`,_2=`var finalDiffuse: vec3f=diffuseBase;finalDiffuse*=surfaceAlbedo;
 #if defined(SS_REFRACTION) && !defined(UNLIT) && !defined(LEGACY_SPECULAR_ENERGY_CONSERVATION)
 finalDiffuse*=subSurfaceOut.refractionOpacity;
 #endif
@@ -9732,7 +9879,7 @@ var ambientOcclusionForDirectDiffuse: vec3f=mix( vec3f(1.),aoOut.ambientOcclusio
 var ambientOcclusionForDirectDiffuse: vec3f=aoOut.ambientOcclusionColor;
 #endif
 finalAmbient*=aoOut.ambientOcclusionColor;finalDiffuse*=ambientOcclusionForDirectDiffuse;
-`;g.IncludesShadersStoreWGSL[c9]||(g.IncludesShadersStoreWGSL[c9]=l9);var u9={name:c9,shader:l9},$=`pbrBlockFinalColorComposition`,d9=`var finalColor: vec4f= vec4f(
+`;g.IncludesShadersStoreWGSL[g2]||(g.IncludesShadersStoreWGSL[g2]=_2);var v2={name:g2,shader:_2},y2=`pbrBlockFinalColorComposition`,b2=`var finalColor: vec4f= vec4f(
 #ifndef UNLIT
 #ifdef REFLECTION
 finalIrradiance +
@@ -9774,7 +9921,7 @@ finalColor=vec4f(finalColor.rgb+lightmapColor.rgb,finalColor.a);
 finalColor=vec4f(finalColor.rgb+finalEmissive,finalColor.a);
 #define CUSTOM_FRAGMENT_BEFORE_FOG
 finalColor=max(finalColor,vec4f(0.0));
-`;g.IncludesShadersStoreWGSL[$]||(g.IncludesShadersStoreWGSL[$]=d9);var f9={name:$,shader:d9},p9=`pbrBlockPrePass`,m9=`#if SCENE_MRT_COUNT>0
+`;g.IncludesShadersStoreWGSL[y2]||(g.IncludesShadersStoreWGSL[y2]=b2);var x2={name:y2,shader:b2},S2=`pbrBlockPrePass`,C2=`#if SCENE_MRT_COUNT>0
 #ifdef ALPHATEST
 var writeGeometryInfo: f32=1.0;
 #else
@@ -9868,7 +10015,7 @@ fragData[PREPASS_REFLECTIVITY_INDEX]=vec4f(0.0,0.0,0.0,1.0)*writeGeometryInfo;
 #endif
 #include<meshBlendTagFragmentOutput>[0..8]
 #endif
-`;g.IncludesShadersStoreWGSL[p9]||(g.IncludesShadersStoreWGSL[p9]=m9);var h9={name:p9,shader:m9},g9=e({pbrPixelShaderWGSL:()=>nS}),_9=`pbrPixelShader`,eS=`#define PBR_FRAGMENT_SHADER
+`;g.IncludesShadersStoreWGSL[S2]||(g.IncludesShadersStoreWGSL[S2]=C2);var w2={name:S2,shader:C2},T2=e({pbrPixelShaderWGSL:()=>n4}),E2=`pbrPixelShader`,e4=`#define PBR_FRAGMENT_SHADER
 #define CUSTOM_FRAGMENT_BEGIN
 #include<prePassDeclaration>[SCENE_MRT_COUNT]
 #include<oitDeclaration>
@@ -10447,7 +10594,7 @@ if (fragDepth==nearestDepth) {fragmentOutputs.frontColor=vec4f(fragmentOutputs.f
 #define CUSTOM_FRAGMENT_MAIN_END
 #endif
 }
-`;g.ShadersStoreWGSL[_9]||(g.ShadersStoreWGSL[_9]=eS);var tS=[I,L,ia,f,o,sx,R,dy,la,z,ux,rh,px,V,T,U,E,es,S,_y,n2,a2,H,oo,Q,fa,c2,d2,Z,m2,ha,_2,n4,a4,dh,rs,os,B,lt,gx,t5,i5,s5,u5,p5,g5,t7,i7,s7,D,a3,ds,u7,_s,p7,g7,t9,i9,nc,s9,u9,f9,t,a,cb,W,h9,sc,mb];for(let e of tS)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var nS={name:_9,shader:eS},rS=e({pbrVertexShaderWGSL:()=>sS}),iS=`pbrVertexShader`,aS=`#define PBR_VERTEX_SHADER
+`;g.ShadersStoreWGSL[E2]||(g.ShadersStoreWGSL[E2]=e4);var t4=[P,F,hr,h,s,hv,I,sg,br,L,vv,ru,xv,z,w,V,T,yi,S,pg,Q,gg,B,ci,Z,Cr,yg,Sg,X,$,Er,Tg,t_,i_,du,Si,Ti,R,et,wv,ey,ry,oy,ly,fy,hy,vy,xy,wy,E,S_,ra,e2,la,r2,o2,l2,f2,fa,h2,v2,x2,t,o,s0,H,w2,_a,p0];for(let e of t4)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var n4={name:E2,shader:e4},r4=e({pbrVertexShaderWGSL:()=>s4}),i4=`pbrVertexShader`,a4=`#define PBR_VERTEX_SHADER
 #include<pbrUboDeclaration>
 #define CUSTOM_VERTEX_BEGIN
 #ifndef USE_VERTEX_PULLING
@@ -10703,7 +10850,7 @@ vertexOutputs.vMainUV2=uv2Updated;
 #include<vertexColorMixing>
 #include<logDepthVertex>
 #define CUSTOM_VERTEX_MAIN_END
-}`;g.ShadersStoreWGSL[iS]||(g.ShadersStoreWGSL[iS]=aS);var oS=[f,o,sx,hc,R,S,Z,O,v,b,el,rl,Q,ol,k,A,fl,G,K,U,tu,iu,q,J,x,j,y,du,mu,_u,nd,M,P,ad,F,Y];for(let e of oS)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var sS={name:iS,shader:aS},cS=e({postprocessVertexShaderWGSL:()=>dS}),lS=`postprocessVertexShader`,uS=`attribute position: vec2<f32>;uniform scale: vec2<f32>;varying vUV: vec2<f32>;const madd=vec2(0.5,0.5);
+}`;g.ShadersStoreWGSL[i4]||(g.ShadersStoreWGSL[i4]=a4);var o4=[h,s,hv,Ta,I,S,X,D,v,b,to,io,Z,so,O,k,mo,U,W,V,xo,wo,G,K,x,A,y,is,ss,us,ps,j,M,gs,N,q];for(let e of o4)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var s4={name:i4,shader:a4},c4=e({postprocessVertexShaderWGSL:()=>d4}),l4=`postprocessVertexShader`,u4=`attribute position: vec2<f32>;uniform scale: vec2<f32>;varying vUV: vec2<f32>;const madd=vec2(0.5,0.5);
 #define CUSTOM_VERTEX_DEFINITIONS
 @vertex
 fn main(input : VertexInputs)->FragmentInputs {
@@ -10711,22 +10858,22 @@ fn main(input : VertexInputs)->FragmentInputs {
 vertexOutputs.vUV=(vertexInputs.position*madd+madd)*uniforms.scale;vertexOutputs.position=vec4(vertexInputs.position,0.0,1.0);
 #define CUSTOM_VERTEX_MAIN_END
 }
-`;g.ShadersStoreWGSL[lS]||(g.ShadersStoreWGSL[lS]=uS);var dS={name:lS,shader:uS},fS=e({proceduralVertexShaderWGSL:()=>hS}),pS=`proceduralVertexShader`,mS=`attribute position: vec2f;varying vPosition: vec2f;varying vUV: vec2f;const madd: vec2f= vec2f(0.5,0.5);
+`;g.ShadersStoreWGSL[l4]||(g.ShadersStoreWGSL[l4]=u4);var d4={name:l4,shader:u4},f4=e({proceduralVertexShaderWGSL:()=>h4}),p4=`proceduralVertexShader`,m4=`attribute position: vec2f;varying vPosition: vec2f;varying vUV: vec2f;const madd: vec2f= vec2f(0.5,0.5);
 #define CUSTOM_VERTEX_DEFINITIONS
 @vertex
 fn main(input : VertexInputs)->FragmentInputs {
 #define CUSTOM_VERTEX_MAIN_BEGIN
 vertexOutputs.vPosition=vertexInputs.position;vertexOutputs.vUV=vertexInputs.position*madd+madd;vertexOutputs.position= vec4f(vertexInputs.position,0.0,1.0);
 #define CUSTOM_VERTEX_MAIN_END
-}`;g.ShadersStoreWGSL[pS]||(g.ShadersStoreWGSL[pS]=mS);var hS={name:pS,shader:mS},gS=e({rgbdDecodePixelShaderWGSL:()=>nC}),_S=`rgbdDecodePixelShader`,eC=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;
+}`;g.ShadersStoreWGSL[p4]||(g.ShadersStoreWGSL[p4]=m4);var h4={name:p4,shader:m4},g4=e({rgbdDecodePixelShaderWGSL:()=>b4}),_4=`rgbdDecodePixelShader`,v4=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;
 #include<helperFunctions>
 #define CUSTOM_FRAGMENT_DEFINITIONS
 @fragment
-fn main(input: FragmentInputs)->FragmentOutputs {fragmentOutputs.color=vec4f(fromRGBD(textureSample(textureSampler,textureSamplerSampler,input.vUV)),1.0);}`;g.ShadersStoreWGSL[_S]||(g.ShadersStoreWGSL[_S]=eC);var tC=[S];for(let e of tC)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var nC={name:_S,shader:eC},rC=e({rgbdEncodePixelShaderWGSL:()=>sC}),iC=`rgbdEncodePixelShader`,aC=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;
+fn main(input: FragmentInputs)->FragmentOutputs {fragmentOutputs.color=vec4f(fromRGBD(textureSample(textureSampler,textureSamplerSampler,input.vUV)),1.0);}`;g.ShadersStoreWGSL[_4]||(g.ShadersStoreWGSL[_4]=v4);var y4=[S];for(let e of y4)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var b4={name:_4,shader:v4},x4=e({rgbdEncodePixelShaderWGSL:()=>T4}),S4=`rgbdEncodePixelShader`,C4=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;
 #include<helperFunctions>
 #define CUSTOM_FRAGMENT_DEFINITIONS
 @fragment
-fn main(input: FragmentInputs)->FragmentOutputs {fragmentOutputs.color=toRGBD(textureSample(textureSampler,textureSamplerSampler,input.vUV).rgb);}`;g.ShadersStoreWGSL[iC]||(g.ShadersStoreWGSL[iC]=aC);var oC=[S];for(let e of oC)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var sC={name:iC,shader:aC},cC=`bayerDitherFunctions`,lC=`fn bayerDither2(_P: vec2f)->f32 {return ((2.0*_P.y+_P.x+1.0)%(4.0));}
+fn main(input: FragmentInputs)->FragmentOutputs {fragmentOutputs.color=toRGBD(textureSample(textureSampler,textureSamplerSampler,input.vUV).rgb);}`;g.ShadersStoreWGSL[S4]||(g.ShadersStoreWGSL[S4]=C4);var w4=[S];for(let e of w4)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var T4={name:S4,shader:C4},E4=`bayerDitherFunctions`,e3=`fn bayerDither2(_P: vec2f)->f32 {return ((2.0*_P.y+_P.x+1.0)%(4.0));}
 fn bayerDither4(_P: vec2f)->f32 {var P1: vec2f=((_P)%(2.0)); 
 var P2: vec2f=floor(0.5*((_P)%(4.0))); 
 return 4.0*bayerDither2(P1)+bayerDither2(P2);}
@@ -10734,7 +10881,7 @@ fn bayerDither8(_P: vec2f)->f32 {var P1: vec2f=((_P)%(2.0));
 var P2: vec2f=floor(0.5 *((_P)%(4.0))); 
 var P4: vec2f=floor(0.25*((_P)%(8.0))); 
 return 4.0*(4.0*bayerDither2(P1)+bayerDither2(P2))+bayerDither2(P4);}
-`;g.IncludesShadersStoreWGSL[cC]||(g.IncludesShadersStoreWGSL[cC]=lC);var uC={name:cC,shader:lC},dC=`shadowMapFragmentExtraDeclaration`,fC=`#if SM_FLOAT==0
+`;g.IncludesShadersStoreWGSL[E4]||(g.IncludesShadersStoreWGSL[E4]=e3);var t3={name:E4,shader:e3},n3=`shadowMapFragmentExtraDeclaration`,r3=`#if SM_FLOAT==0
 #include<packingFunctions>
 #endif
 #if SM_SOFTTRANSPARENTSHADOW==1
@@ -10749,7 +10896,7 @@ uniform biasAndScaleSM: vec3f;uniform depthValuesSM: vec2f;
 #if defined(SM_DEPTHCLAMP) && SM_DEPTHCLAMP==1
 varying zSM: f32;
 #endif
-`;g.IncludesShadersStoreWGSL[dC]||(g.IncludesShadersStoreWGSL[dC]=fC);var pC={name:dC,shader:fC},mC=`shadowMapFragment`,hC=`var depthSM: f32=fragmentInputs.vDepthMetricSM;
+`;g.IncludesShadersStoreWGSL[n3]||(g.IncludesShadersStoreWGSL[n3]=r3);var i3={name:n3,shader:r3},a3=`shadowMapFragment`,o3=`var depthSM: f32=fragmentInputs.vDepthMetricSM;
 #if defined(SM_DEPTHCLAMP) && SM_DEPTHCLAMP==1
 #if SM_USEDISTANCE==1
 depthSM=(length(fragmentInputs.vPositionWSM-uniforms.lightDataSM)+uniforms.depthValuesSM.x)/uniforms.depthValuesSM.y+uniforms.biasAndScaleSM.x;
@@ -10777,7 +10924,7 @@ fragmentOutputs.color= vec4f(depthSM,1.0,1.0,1.0);
 #else
 fragmentOutputs.color=pack(depthSM);
 #endif
-`;g.IncludesShadersStoreWGSL[mC]||(g.IncludesShadersStoreWGSL[mC]=hC);var gC={name:mC,shader:hC},_C=e({shadowMapPixelShaderWGSL:()=>rw}),ew=`shadowMapPixelShader`,tw=`#include<shadowMapFragmentExtraDeclaration>
+`;g.IncludesShadersStoreWGSL[a3]||(g.IncludesShadersStoreWGSL[a3]=o3);var s3={name:a3,shader:o3},c3=e({shadowMapPixelShaderWGSL:()=>f3}),l3=`shadowMapPixelShader`,u3=`#include<shadowMapFragmentExtraDeclaration>
 #ifdef ALPHATEXTURE
 varying vUV: vec2f;var diffuseSamplerSampler: sampler;var diffuseSampler: texture_2d<f32>;
 #endif
@@ -10815,7 +10962,7 @@ if ((bayerDither8(floor(((fragmentInputs.position.xy)%(8.0)))))/64.0>=uniforms.s
 #endif
 #endif
 #include<shadowMapFragment>
-}`;g.ShadersStoreWGSL[ew]||(g.ShadersStoreWGSL[ew]=tw);var nw=[X,uC,pC,T,D,gC];for(let e of nw)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var rw={name:ew,shader:tw},iw=`shadowMapVertexExtraDeclaration`,aw=`#if SM_NORMALBIAS==1
+}`;g.ShadersStoreWGSL[l3]||(g.ShadersStoreWGSL[l3]=u3);var d3=[J,t3,i3,w,E,s3];for(let e of d3)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var f3={name:l3,shader:u3},p3=`shadowMapVertexExtraDeclaration`,m3=`#if SM_NORMALBIAS==1
 uniform lightDataSM: vec3f;
 #endif
 uniform biasAndScaleSM: vec3f;uniform depthValuesSM: vec2f;varying vDepthMetricSM: f32;
@@ -10825,7 +10972,7 @@ varying vPositionWSM: vec3f;
 #if defined(SM_DEPTHCLAMP) && SM_DEPTHCLAMP==1
 varying zSM: f32;
 #endif
-`;g.IncludesShadersStoreWGSL[iw]||(g.IncludesShadersStoreWGSL[iw]=aw);var ow={name:iw,shader:aw},sw=`shadowMapVertexNormalBias`,cw=`#if SM_NORMALBIAS==1
+`;g.IncludesShadersStoreWGSL[p3]||(g.IncludesShadersStoreWGSL[p3]=m3);var h3={name:p3,shader:m3},g3=`shadowMapVertexNormalBias`,_3=`#if SM_NORMALBIAS==1
 #if SM_DIRECTIONINLIGHTDATA==1
 var worldLightDirSM: vec3f=normalize(-uniforms.lightDataSM.xyz);
 #else
@@ -10837,7 +10984,7 @@ normalBiasSM*=sign(ndlSM);
 #endif
 worldPos=vec4f(worldPos.xyz-vNormalW*normalBiasSM,worldPos.w);
 #endif
-`;g.IncludesShadersStoreWGSL[sw]||(g.IncludesShadersStoreWGSL[sw]=cw);var lw={name:sw,shader:cw},uw=`shadowMapVertexMetric`,dw=`#if SM_USEDISTANCE==1
+`;g.IncludesShadersStoreWGSL[g3]||(g.IncludesShadersStoreWGSL[g3]=_3);var v3={name:g3,shader:_3},y3=`shadowMapVertexMetric`,b3=`#if SM_USEDISTANCE==1
 vertexOutputs.vPositionWSM=worldPos.xyz;
 #endif
 #if SM_DEPTHTEXTURE==1
@@ -10861,7 +11008,7 @@ vertexOutputs.vDepthMetricSM=(-vertexOutputs.position.z+uniforms.depthValuesSM.x
 vertexOutputs.vDepthMetricSM=(vertexOutputs.position.z+uniforms.depthValuesSM.x)/uniforms.depthValuesSM.y+uniforms.biasAndScaleSM.x;
 #endif
 #endif
-`;g.IncludesShadersStoreWGSL[uw]||(g.IncludesShadersStoreWGSL[uw]=dw);var fw={name:uw,shader:dw},pw=e({shadowMapVertexShaderWGSL:()=>_w}),mw=`shadowMapVertexShader`,hw=`attribute position: vec3f;
+`;g.IncludesShadersStoreWGSL[y3]||(g.IncludesShadersStoreWGSL[y3]=b3);var x3={name:y3,shader:b3},S3=e({shadowMapVertexShaderWGSL:()=>E3}),C3=`shadowMapVertexShader`,w3=`attribute position: vec3f;
 #ifdef NORMAL
 attribute normal: vec3f;
 #endif
@@ -10927,14 +11074,14 @@ vertexOutputs.vUV= (uniforms.diffuseMatrix* vec4f(uv2Updated,1.0,0.0)).xy;
 #endif
 #endif
 #include<clipPlaneVertex>
-}`;g.ShadersStoreWGSL[mw]||(g.ShadersStoreWGSL[mw]=hw);var gw=[O,v,G,K,S,f,o,ow,k,q,J,x,j,y,lw,fw,M];for(let e of gw)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var _w={name:mw,shader:hw},eT=e({sharpenPixelShaderWGSL:()=>rT}),tT=`sharpenPixelShader`,nT=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;uniform screenSize: vec2f;uniform sharpnessAmounts: vec2f;
+}`;g.ShadersStoreWGSL[C3]||(g.ShadersStoreWGSL[C3]=w3);var T3=[D,v,U,W,S,h,s,h3,O,G,K,x,A,y,v3,x3,j];for(let e of T3)g.IncludesShadersStoreWGSL[e.name]||(g.IncludesShadersStoreWGSL[e.name]=e.shader);var E3={name:C3,shader:w3},e6=e({sharpenPixelShaderWGSL:()=>r6}),t6=`sharpenPixelShader`,n6=`varying vUV: vec2f;var textureSamplerSampler: sampler;var textureSampler: texture_2d<f32>;uniform screenSize: vec2f;uniform sharpnessAmounts: vec2f;
 #define CUSTOM_FRAGMENT_DEFINITIONS
 @fragment
 fn main(input: FragmentInputs)->FragmentOutputs {var onePixel: vec2f= vec2f(1.0,1.0)/uniforms.screenSize;var color: vec4f=textureSample(textureSampler,textureSamplerSampler,input.vUV);var edgeDetection: vec4f=textureSample(textureSampler,textureSamplerSampler,input.vUV+onePixel*vec2f(0,-1)) +
 textureSample(textureSampler,textureSamplerSampler,input.vUV+onePixel*vec2f(-1,0)) +
 textureSample(textureSampler,textureSamplerSampler,input.vUV+onePixel*vec2f(1,0)) +
 textureSample(textureSampler,textureSamplerSampler,input.vUV+onePixel*vec2f(0,1)) -
-color*4.0;fragmentOutputs.color=max(vec4f(color.rgb*uniforms.sharpnessAmounts.y,color.a)-(uniforms.sharpnessAmounts.x* vec4f(edgeDetection.rgb,0)),vec4f(0.));}`;g.ShadersStoreWGSL[tT]||(g.ShadersStoreWGSL[tT]=nT);var rT={name:tT,shader:nT},iT=e({textureProcessorPixelShaderWGSL:()=>sT}),aT=`textureProcessorPixelShader`,oT=`#ifdef OPERAND_A_TEXTURE
+color*4.0;fragmentOutputs.color=max(vec4f(color.rgb*uniforms.sharpnessAmounts.y,color.a)-(uniforms.sharpnessAmounts.x* vec4f(edgeDetection.rgb,0)),vec4f(0.));}`;g.ShadersStoreWGSL[t6]||(g.ShadersStoreWGSL[t6]=n6);var r6={name:t6,shader:n6},i6=e({textureProcessorPixelShaderWGSL:()=>s6}),a6=`textureProcessorPixelShader`,o6=`#ifdef OPERAND_A_TEXTURE
 var textureASampler: sampler;var textureA: texture_2d<f32>;
 #endif
 #ifdef OPERAND_B_TEXTURE
@@ -11106,4 +11253,4 @@ result=vec4f(_omr,_omg,_omb,_oma);
 result=vec4f(mix(result.rgb*vec3f(12.92),pow(result.rgb,vec3f(1.0/2.4))*vec3f(1.055)-vec3f(0.055),step(vec3f(0.0031308),result.rgb)),result.a);
 #endif
 fragmentOutputs.color=result;}
-`;g.ShadersStoreWGSL[aT]||(g.ShadersStoreWGSL[aT]=oT);var sT={name:aT,shader:oT};export{ae as $,pg as A,cf as B,l1 as C,l_ as D,m_ as E,mp as F,ci as G,hd as H,sp as I,fn as J,cr as K,rp as L,mm as M,lm as N,i_ as O,tm as P,le as Q,gf as R,p1 as S,e1 as T,cd as U,nf as V,cc as W,an as X,cn as Y,rn as Z,h0 as _,rC as a,r0 as b,cS as c,ex as d,p8 as f,dv as g,ty as h,_C as i,og as j,e_ as k,rS as l,hb as m,eT as n,gS as o,c8 as p,gn as q,pw as r,fS as s,iT as t,g9 as u,d0 as v,i1 as w,_1 as x,s0 as y,ff as z};
+`;g.ShadersStoreWGSL[a6]||(g.ShadersStoreWGSL[a6]=o6);var s6={name:a6,shader:o6};export{ys as $,Sf as A,id as B,nm as C,dp as D,gp as E,ef as F,ol as G,Cl as H,Cd as I,_c as J,Ec as K,vd as L,mf as M,uf as N,rp as O,af as P,Es as Q,pd as R,om as S,bp as T,yl as U,wu as V,dl as W,lc as X,pc as Y,ic as Z,nh as _,x4 as a,_t as at,mm as b,c4 as c,le as ct,cv as d,va as et,rv as f,gh as g,wh as h,c3 as i,xt as it,vf as j,Ef as k,r4 as l,ae as lt,m0 as m,e6 as n,ee as nt,g4 as o,pt as ot,T0 as p,Sc as q,S3 as r,Tt as rt,f4 as s,ft as st,i6 as t,tr as tt,T2 as u,wm as v,Tp as w,um as x,ym as y,ld as z};
