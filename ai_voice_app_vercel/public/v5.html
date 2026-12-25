@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#0b0e11">
 <link rel="apple-touch-icon" href="./assets/icon-180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f6b5c'/%3E%3Ccircle cx='26' cy='26' r='9' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Cpath d='M18 44h20a8 8 0 0 0 8-8' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
-<title>サクラと会話 V5 最新版 — AIボイス (v5.0.0)</title>
+<title>サクラと会話 V5 最新版 — AIボイス (v5.0.1)</title>
 <style>
   :root{ --bg:#0b0e11; --ink:#e8ecef; --muted:#9aa4ad; --accent:#7fd8c6; --card:#141a1f; --line:#26303a; --gold:#c9a86a; }
   *{ box-sizing:border-box; }
@@ -103,7 +103,7 @@
     .api-row{ margin:8px 0 0; }
   }
 
-  /* ===== V5 案A 没入型 (v5.0.0) ===== */
+  /* ===== V5 案A 没入型 (v5.0.1) ===== */
   :root{ --bg:#141311; --ink:#f3ead9; --muted:#b8ab93; --accent:#c9a86a; --card:rgba(30,28,25,.92); --line:#3a352c; --gold:#c9a86a; }
   body{ background:#0f0e0c; }
   header{ position:absolute; top:0; left:0; right:0; z-index:5; border-bottom:0;
@@ -143,11 +143,58 @@
     section{ margin:10px; }
     #talkSection{ margin:0; }
   }
+
+  /* ===== V5 v5.0.1 実画面修正: デスクトップ没入＋フッター全文 ===== */
+  .stage{ isolation:isolate; }
+  .v5-backdrop{ position:absolute; inset:-48px; z-index:0; background-size:cover;
+    background-position:center 30%; filter:blur(30px) brightness(.52) saturate(1.05);
+    transform:scale(1.08); pointer-events:none; }
+  .stage::after{ content:""; position:absolute; inset:auto 0 0 0; height:34dvh; z-index:3;
+    background:linear-gradient(180deg,rgba(15,14,12,0),rgba(15,14,12,.72)); pointer-events:none; }
+  .facebox{ z-index:1; }
+  @media (min-aspect-ratio:1/1){
+    /* 横長画面: 前景を画面高の138%まで拡大し、左右は同じ写真のぼかし背景で全面を埋める。
+       top 53% で髪の上端が切れすぎない位置に寄せる（JSの translate(-50%,-50%) と両立）。 */
+    .facebox{ height:138dvh; top:53%;
+      -webkit-mask-image:linear-gradient(90deg,transparent 0,black 7%,black 93%,transparent 100%);
+      mask-image:linear-gradient(90deg,transparent 0,black 7%,black 93%,transparent 100%); }
+  }
+  @media (max-aspect-ratio:1/1){
+    .facebox{ height:100dvh; top:50%; }
+  }
+  /* 状態・案内は上部オーバーレイへ（下部シートと重ならない） */
+  .status{ top:92px; }
+  .subtitle{ top:122px; max-width:560px; }
+  #stageErr{ top:176px; }
+  /* 会話パネルは下部シート（半透明・スクロール可） */
+  #talkSection{ position:sticky; bottom:10px; z-index:6;
+    width:min(880px,calc(100vw - 20px)); margin:10px auto;
+    max-height:36dvh; overflow-y:auto; border-radius:18px;
+    background:rgba(24,22,19,.82); box-shadow:0 18px 50px rgba(0,0,0,.5); }
+  .transcript{ max-height:11dvh; }
+  .log{ max-height:40px; }
+  /* キャラ・顔・感情は折りたたみ（没入を邪魔しない、機能は全部残す） */
+  .v5-settings{ max-width:860px; margin:12px auto; border:1px solid var(--line);
+    border-radius:16px; background:var(--card); backdrop-filter:blur(8px); }
+  .v5-settings>summary{ min-height:44px; display:flex; align-items:center;
+    padding:12px 16px; font-weight:700; cursor:pointer; color:var(--ink); }
+  .v5-settings section{ margin:0 12px 12px; }
+  /* フッター: stickyパネルに隠れず全文が読めるよう余白と行間を確保 */
+  .fineprint{ position:relative; z-index:1; max-width:860px; margin:0 auto;
+    padding:18px 16px 42dvh; line-height:1.85; text-wrap:pretty; }
+  @media (max-width:720px){
+    .status{ top:104px; }
+    .subtitle{ top:134px; }
+    #stageErr{ top:196px; }
+    #talkSection{ width:calc(100vw - 16px); max-height:40dvh; }
+    .v5-settings{ margin:10px; }
+    .fineprint{ padding:16px 14px 46dvh; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <div><h1 id="pageH1">サクラと会話 V5</h1><div class="sub" id="pageSub">20代の女性・サクラとライブ会話 — AIボイス v5.0.0（最新版・Live Duplex 1）</div></div>
+  <div><h1 id="pageH1">サクラと会話 V5</h1><div class="sub" id="pageSub">20代の女性・サクラとライブ会話 — AIボイス v5.0.1（最新版・Live Duplex 1）</div></div>
   <a href="./versions.html">バージョン選択</a> <a href="./sakura-next.html?api=duplex">v4 Live Duplex 1</a> <a href="./index.html">メインページへ戻る</a>
 </header>
 <main>
@@ -167,6 +214,7 @@
   </div>
   <div id="sakuraMain" hidden>
     <div class="stage" id="stageBox" aria-label="サクラの顔">
+      <div class="v5-backdrop" id="v5Backdrop" aria-hidden="true"></div>
       <div class="facebox" id="facebox">
         <img class="face-img" id="faceImg" src="./assets/sakura-face2.webp" alt="サクラの写真">
         <canvas id="faceCanvas"></canvas>
@@ -205,6 +253,8 @@
       <div class="transcript" id="transcript" aria-live="polite"></div>
       <div class="log" id="log"></div>
     </section>
+    <details class="v5-settings" id="v5Settings">
+      <summary>キャラクター・顔・感情の設定</summary>
     <section aria-label="キャラクターを選ぶ" id="charSection">
       <h2>キャラクターを選ぶ</h2>
       <p class="emo-meta">いまのキャラクター: <b id="charName">サクラ</b> <span id="charDesc">20代の女性・明るく自然な会話パートナー（声：Leda）</span></p>
@@ -227,7 +277,8 @@
       <p class="emo-meta">いまの感情: <b id="emoName">ふつう</b> ／ 強さ <b id="emoIntensityVal">100%</b></p>
       <p class="emo-meta" id="emoNote"></p>
     </section>
-    <p class="fineprint">AIボイス v5.0.0（最新版） — 音声は Google Gemini Live Duplex 1 を使います。会話中の文字送信はできません。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./versions.html">バージョン選択</a> <a href="./sakura-next.html?api=duplex">v4 Live Duplex 1</a> <a href="./index.html">メインページへ戻る</a></p>
+    </details>
+    <p class="fineprint">AIボイス v5.0.1（最新版） — 音声は Google Gemini Live Duplex 1 を使います。会話中の文字送信はできません。会話の内容はあなたの端末と接続先のサービスで処理されます。 <a href="./versions.html">バージョン選択</a> <a href="./sakura-next.html?api=duplex">v4 Live Duplex 1</a> <a href="./index.html">メインページへ戻る</a></p>
   </div>
 </main>
 <script src="./assets/wawa-lipsync.umd.js"></script>
@@ -1089,11 +1140,13 @@
       function v5ApplyLayers(p){
         var hair = document.getElementById('v5Hair');
         var sh = document.getElementById('v5Shoulder');
+        var bd = document.getElementById('v5Backdrop');
         if(faceImg && faceImg.src !== v5LastSrc){
           v5LastSrc = faceImg.src;
           var bg = 'url("' + v5LastSrc + '")';
           if(hair) hair.style.backgroundImage = bg;
           if(sh) sh.style.backgroundImage = bg;
+          if(bd) bd.style.backgroundImage = bg;
         }
         if(hair) hair.style.transform = 'translate(' + p.hairSwayX.toFixed(3) + '%,' + p.hairSwayY.toFixed(3) + '%)';
         if(sh) sh.style.transform = 'translateY(' + p.shoulderY.toFixed(3) + '%) rotate(' + p.shoulderRoll.toFixed(3) + 'deg)';
@@ -1772,9 +1825,9 @@
         var cn = document.getElementById('charName'); if(cn) cn.textContent = c.name;
         var cd = document.getElementById('charDesc'); if(cd) cd.textContent = c.desc;
         var h1 = document.getElementById('pageH1'); if(h1) h1.textContent = c.short + 'と会話';
-        var sb = document.getElementById('pageSub'); if(sb) sb.textContent = c.sub + ' — AIボイス v5.0.0（最新版）';
+        var sb = document.getElementById('pageSub'); if(sb) sb.textContent = c.sub + ' — AIボイス v5.0.1（最新版）';
         var pg = document.getElementById('pageGuide'); if(pg) pg.innerHTML = '「会話をはじめる」を押してマイクで話しかけると、' + c.short + 'が<span class="nb">声で返答します</span>。キャラクター・顔・<span class="nb">感情モードは</span>下で<span class="nb">選べます</span>（会話中も変更できます）。';
-        document.title = c.short + 'と会話 V5 最新版 — AIボイス (v5.0.0)';
+        document.title = c.short + 'と会話 V5 最新版 — AIボイス (v5.0.1)';
         var st = document.getElementById('stageBox'); if(st) st.setAttribute('aria-label', c.name + 'の顔');
         if(faceImg) faceImg.alt = c.name + 'の写真';
         // v3.9.13: the Sakura face section stays visible: it is the return path to
@@ -2583,7 +2636,7 @@
       window.addEventListener('beforeunload', function(){ stopCameraReaction(); });
 
       window.addEventListener('DOMContentLoaded', async function(){
-        logLine('V5 最新版 v5.0.0（Live Duplex 1）を起動しました');
+        logLine('V5 最新版 v5.0.1（Live Duplex 1）を起動しました');
         buildEmoGrid();
         applyLids(FACES[faceKey]);
         faceShiftX = (FACES[faceKey] && FACES[faceKey].shiftX) || 0;
