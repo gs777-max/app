@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIT LAB v4.0.83 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
+<title>FIT LAB v4.0.84 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
 <!-- v4.0.79: inline SVG favicon + theme-color so the tab/home-screen icon matches the brand and the browser no longer requests a missing /favicon.ico (404 on every load). -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B352A'/%3E%3Ccircle cx='32' cy='32' r='17' fill='%23F6F1E7'/%3E%3Ccircle cx='26' cy='26' r='2.4' fill='%23B9975B'/%3E%3Ccircle cx='35' cy='24' r='2.4' fill='%23B9975B'/%3E%3Ccircle cx='30' cy='34' r='2.4' fill='%23B9975B'/%3E%3Ccircle cx='39' cy='33' r='2.4' fill='%23B9975B'/%3E%3Ccircle cx='25' cy='40' r='2.4' fill='%23B9975B'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0B352A">
@@ -475,7 +475,7 @@ footer b{color:var(--ink2)}
 <header class="masthead">
   <div class="wrap masthead-in">
     <div class="brand">FIT LAB <span>— Driver Fitting</span></div>
-    <div class="masthead-note">2026.12 最新版 v4.0.83 ・ <b>ヘッド63 / シャフト213 / グリップ41 / ボール36</b>を収録</div>
+    <div class="masthead-note">2026.12 最新版 v4.0.84 ・ <b>ヘッド63 / シャフト213 / グリップ41 / ボール36</b>を収録</div>
     <span class="masthead-pill">診断は無料</span>
   </div>
 </header>
@@ -484,7 +484,7 @@ footer b{color:var(--ink2)}
 
   <!-- ================= HERO ================= -->
   <section class="hero">
-    <div class="kicker">Driver Total Fitting v4.0.83 · Head × Shaft × Grip × Ball Physics Engine</div>
+    <div class="kicker">Driver Total Fitting v4.0.84 · Head × Shaft × Grip × Ball Physics Engine</div>
     <h1>絵を選ぶだけ。<br>あなたの振りに合う<em>ドライバー</em>を、物理で選ぶ。</h1>
     <p class="lede">計測器の数値がなくても大丈夫です。普段の球の高さと球筋を絵で選ぶだけで、<b>ヘッド×シャフト×グリップ×ボール（コンプレッション・スピン・弾道窓）</b>まで4ギア一気通貫で物理演算し、トータル最適セッティングをベスト10でお渡しします。</p>
     <div class="hero-stats">
@@ -1209,7 +1209,7 @@ footer b{color:var(--ink2)}
 </section>
 
 <footer>
-<b>FIT LAB — Driver Total Fitting v4.0.83 (Head × Shaft × Grip × Ball)</b><br>
+<b>FIT LAB — Driver Total Fitting v4.0.84 (Head × Shaft × Grip × Ball)</b><br>
 診断結果は目安であり、購入を保証するものではありません。シャフト・ヘッドの仕様値はメーカー公表値および仕様書の範囲に基づきます。価格は表示していません。購入・試打の前に、必ず取扱店で実打確認をしてください。<br>
 データ：2026年11月時点の各メーカー公表モデル。追加シャフトの一部は仕様書の重量帯・トルク範囲からの代表値です。<br>
 © 2026 FIT LAB
@@ -4111,6 +4111,13 @@ footer b{color:var(--ink2)}
       if (!el) return;
       if (!top1) { el.innerHTML = ''; return; }
       const d = buildDiagnosis(data, top1, ctx);
+      // v4.0.84: gate state at render time (localStorage read directly:
+      // applyProGate lives in script 2's IIFE). Blurred Pro values below
+      // (dash score, teaser result) must also leave the accessibility
+      // tree while locked, not just be visually blurred.
+      let diagUnlocked = false;
+      try { diagUnlocked = localStorage.getItem('pro_unlocked') === '1'; } catch(e){}
+      const proHidden = diagUnlocked ? '' : ' aria-hidden="true"';
       const chip = sev => sev === '重度' ? '<span class="chip red">重度</span>' : '<span class="chip amber">注意</span>';
       el.innerHTML = `
     <div class="sec-head">
@@ -4121,7 +4128,7 @@ footer b{color:var(--ink2)}
     <div class="diag-dash">
       <div class="cell"><div class="num red">${d.problems.length}件</div><div class="lab">今の問題点</div></div>
       <div class="cell"><div class="num green">${d.improvements.length}件</div><div class="lab">改善点</div></div>
-      <div class="cell"><div class="num green dash-pro">${top1.score}点</div><div class="lab">改善後の<br>総合スコア（Pro）</div></div>
+      <div class="cell"><div class="num green dash-pro"${proHidden}>${top1.score}点</div><div class="lab">改善後の<br>総合スコア（Pro）</div></div>
     </div>
     ${d.problems.map((p, i) => `
     <div class="diag-prob">
@@ -4153,7 +4160,7 @@ footer b{color:var(--ink2)}
           <h4>${im.title}</h4>
           <p>${im.desc}</p>
           ${im.teaser
-            ? `<span class="res-value teaser">${im.result}</span>`
+            ? `<span class="res-value teaser"${proHidden}>${im.result}</span>`
             : `<span class="res-value">${im.result}</span><span class="res-mask">結果は Pro で表示</span>`}
         </div>
       </div>`).join('')}
@@ -4162,9 +4169,6 @@ footer b{color:var(--ink2)}
     </div>`;
       const btn = document.getElementById('btn-diag-pro');
       if (btn) btn.addEventListener('click', function(){ openPwModal(this); });
-      // Gate state at render time (localStorage read directly: applyProGate lives in script 2's IIFE)
-      let diagUnlocked = false;
-      try { diagUnlocked = localStorage.getItem('pro_unlocked') === '1'; } catch(e){}
       el.classList.toggle('locked', !diagUnlocked);
     }
 
@@ -4894,6 +4898,9 @@ var peak = Math.max(18, Math.min(72, launch * 4.4));
 var arc = document.createElement('div');
 arc.className = 'traj';
 arc.id = 'top1-traj';
+/* v4.0.84: appended after applyProGate ran, so hide it from assistive
+   tech here while rank 1 is locked (applyProGate removes this on unlock). */
+if (!proUnlocked()) arc.setAttribute('aria-hidden', 'true');
 arc.innerHTML = '<h4>この組み合わせの弾道イメージ</h4>' +
 '<svg viewBox="0 0 340 130" style="width:100%;height:auto;display:block" role="img" aria-label="理想の打ち出し角の弾道イメージ"><line x1="10" y1="112" x2="330" y2="112" stroke="rgba(246,241,231,.5)" stroke-width="2"/><circle cx="16" cy="112" r="4" fill="#B9975B"/><path d="M 16 112 Q 170 ' + (112 - 2 * peak) + ' 324 112" fill="none" stroke="#E9CE8E" stroke-width="3"/><text x="170" y="' + Math.max(14, 112 - 2 * peak - 8) + '" text-anchor="middle" fill="#F6F1E7" font-size="13" font-weight="bold">打ち出し ' + launch + '°</text><text x="330" y="126" text-anchor="end" fill="#B9CDBF" font-size="11">キャリー ' + sum.trueCarry + 'y</text></svg>' +
 '<p>理想ウィンドウは打ち出し ' + sum.optLaunch + '°・スピン ' + sum.optSpin + 'rpm・落下角 ' + sum.optLand + '・目標初速 ' + sum.optBs + 'm/s。最大効率時の理論キャリー ' + sum.optCarry + 'y／総飛距離 ' + sum.optTotal + 'yです。いまの球の高さと飛距離から、この組み合わせが最も近い弾道になります。</p>';
@@ -5043,6 +5050,12 @@ cards.forEach(function(card, idx){
 card.classList.remove('rank-card');
 if (idx < 4 &&!unlocked) {
 card.classList.add('rank-card','locked');
+/* v4.0.84: the overlay only covers the card visually; without this the
+   full rank 1-4 text stayed readable by screen readers while locked.
+   Hide every card child except the overlay itself. */
+Array.prototype.forEach.call(card.children, function(ch){
+if (!ch.classList.contains('lock-overlay')) ch.setAttribute('aria-hidden', 'true');
+});
 if (!card.querySelector('.lock-overlay')) {
 var ov = document.createElement('div');
 ov.className = 'lock-overlay';
@@ -5055,6 +5068,7 @@ card.appendChild(ov);
 }
 } else {
 card.classList.remove('locked');
+Array.prototype.forEach.call(card.children, function(ch){ ch.removeAttribute('aria-hidden'); });
 var ov2 = card.querySelector('.lock-overlay');
 if (ov2) ov2.remove();
 }
@@ -5068,7 +5082,14 @@ var sensNote = document.getElementById('sens-lock-note');
 if (sens) sens.style.display = unlocked ? '' : 'none';
 if (sensNote) sensNote.hidden = unlocked;
 var diag = document.getElementById('diag-section');
-if (diag) diag.classList.toggle('locked', !unlocked);
+if (diag) {
+diag.classList.toggle('locked', !unlocked);
+/* v4.0.84: blurred Pro values (dash score, teaser) leave the
+   accessibility tree while locked; restored on unlock. */
+diag.querySelectorAll('.dash-pro,.res-value.teaser').forEach(function(el){
+if (unlocked) el.removeAttribute('aria-hidden'); else el.setAttribute('aria-hidden', 'true');
+});
+}
 var panel = document.getElementById('pro-panel');
 if (panel) {
   panel.classList.toggle('unlocked', unlocked);
