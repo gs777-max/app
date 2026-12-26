@@ -2,7 +2,7 @@
 // always win online; cache-first static assets; stale-while-revalidate
 // for CDN/fonts. Old caches with this game's prefix are deleted on
 // activate. Range requests (audio streaming) bypass the cache.
-const CACHE = 'sports-v2-bd-2';
+const CACHE = 'sports-v2-bd-3';
 const PREFIX = 'sports-v2-bd-';
 const PRECACHE = ['./', './index.html', './manifest.json', './v2-visual.css', './v2-visual.js',
   './icons/icon-192.png', './icons/icon-512.png',
