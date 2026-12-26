@@ -65,9 +65,13 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
     return;
   }
-  // JSON (prefetch manifest, V2 data) changes between phases at the
-  // same URL: network-first, cache only as offline fallback.
-  if (url.pathname.endsWith(".json")) {
+  // JSON (prefetch manifest) changes between phases at the same URL:
+  // network-first, cache only as offline fallback.
+  // Phase 45 perf: versioned JSON (?v=NN, e.g. v2-data.json?v=45) is
+  // immutable per version, so it falls through to cache-first below.
+  // Measured before: the 278,914-byte v2-data.json was re-downloaded
+  // from the network on every repeat visit.
+  if (url.pathname.endsWith(".json") && !url.searchParams.has("v")) {
     e.respondWith((async () => {
       const cache = await caches.open(ASSET_CACHE);
       try {
