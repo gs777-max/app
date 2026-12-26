@@ -1,0 +1,227 @@
+/* V2 VISUAL OVERHAUL — visual only layer.
+   - Does not touch game logic, content, saves, or input (all layers pointer-events:none).
+   - Smoothness first (iPhone/iPad): capped particles, DPR<=1.5 for particle canvas,
+     auto-degrade on slow frames, pauses when tab hidden, reduced-motion respected. */
+(function(){
+  'use strict';
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function el(id){ var d=document.createElement('div'); d.id=id; d.setAttribute('aria-hidden','true'); return d; }
+  var aurora=el('v2-aurora'), vig=el('v2-vignette'), flash=el('v2-flash'), badge=el('v2-badge');
+  badge.textContent='V2';
+  var cv=document.createElement('canvas'); cv.id='v2-particles'; cv.setAttribute('aria-hidden','true');
+  document.body.appendChild(aurora); document.body.appendChild(vig);
+  document.body.appendChild(cv); document.body.appendChild(flash); document.body.appendChild(badge);
+
+  var ctx=cv.getContext('2d'), W=0,H=0,DPR=1;
+  function resize(){
+    DPR=Math.min(window.devicePixelRatio||1,1.5);
+    W=window.innerWidth; H=window.innerHeight;
+    cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+    cv.style.width=W+'px'; cv.style.height=H+'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  resize(); window.addEventListener('resize',resize,{passive:true});
+
+  var COLORS=window.__V2_COLORS||['#ffd75e','#ffffff','#7dd7ff'];
+  var parts=[], MAX=reduced?0:70, ambient=reduced?0:26;
+  function spawn(x,y,n,speed,life,size){
+    for(var i=0;i<n && parts.length<MAX;i++){
+      var a=Math.random()*Math.PI*2, s=(0.3+Math.random()*0.7)*speed;
+      parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-speed*0.35,
+        life:life*(0.6+Math.random()*0.7),age:0,
+        r:size*(0.5+Math.random()),c:COLORS[(Math.random()*COLORS.length)|0]});
+    }
+  }
+  function burst(){ if(reduced) return;
+    spawn(W/2,H*0.42,34,3.4,70,2.6);
+    flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go');
+  }
+  window.__v2Burst=burst;
+
+  /* ambient drifting motes (very cheap) */
+  function seedAmbient(){
+    for(var i=0;i<ambient;i++) parts.push({x:Math.random()*W,y:Math.random()*H,
+      vx:(Math.random()-.5)*.25,vy:-.12-Math.random()*.3,life:1e9,age:0,
+      r:.8+Math.random()*1.4,c:COLORS[(Math.random()*COLORS.length)|0],amb:true});
+  }
+  if(!reduced) seedAmbient();
+
+  var last=performance.now(), slowFrames=0, degraded=false;
+  function frame(now){
+    requestAnimationFrame(frame);
+    if(document.hidden) { last=now; return; }
+    var dt=now-last; last=now;
+    if(dt>34 && !degraded){ if(++slowFrames>45){ degraded=true; MAX=28; ambient=0;
+      parts=parts.filter(function(p){return !p.amb;}).slice(0,MAX); } }
+    else if(slowFrames>0) slowFrames--;
+    ctx.clearRect(0,0,W,H);
+    for(var i=parts.length-1;i>=0;i--){ var p=parts[i]; p.age++;
+      p.x+=p.vx; p.y+=p.vy; if(!p.amb) p.vy+=0.045;
+      if(p.amb){ if(p.y<-4){p.y=H+4;p.x=Math.random()*W;} if(p.x<-4)p.x=W+4; if(p.x>W+4)p.x=-4; }
+      else if(p.age>p.life){ parts.splice(i,1); continue; }
+      var a=p.amb?0.35:Math.max(0,1-p.age/p.life);
+      ctx.globalAlpha=a; ctx.fillStyle=p.c;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.2832); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
+  if(!reduced) requestAnimationFrame(frame);
+
+  /* React to existing visual events only: cut-in appearance + score text change. */
+  function visible(node){ if(!node) return false;
+    var s=getComputedStyle(node); return s.display!=='none'&&s.visibility!=='hidden'&&+s.opacity>0.05; }
+  var cutins=['cutin','cutin-banner','cutin-container'].map(function(id){return document.getElementById(id);}).filter(Boolean);
+  var wasCut=false;
+  setInterval(function(){ var on=cutins.some(visible);
+    if(on&&!wasCut) burst(); wasCut=on; },180);
+  ['hud-score-player','hud-score-cpu'].forEach(function(id){
+    var n=document.getElementById(id); if(!n) return;
+    new MutationObserver(function(){ if(!reduced) spawn(W/2,H*0.3,16,2.6,55,2.2); })
+      .observe(n,{childList:true,characterData:true,subtree:true});
+  });
+  /* pointer sparkle trail — visual only, throttled, never intercepts input */
+  var lastTrail=0;
+  window.addEventListener('pointermove',function(e){
+    if(reduced||degraded) return; var t=performance.now();
+    if(t-lastTrail<90) return; lastTrail=t;
+    spawn(e.clientX,e.clientY,2,0.7,34,1.6);
+  },{passive:true});
+})();
+/* ---- 3D material/lighting polish (visual only, cheap, periodic) ---- */
+(function(){
+  var seen=new WeakSet(), tries=0;
+  function polish(){
+    var scene=window.__v2scene, THREE=window.__v2THREE, renderer=window.__v2renderer;
+    if(renderer && renderer.getPixelRatio && renderer.getPixelRatio()>1.75){
+      renderer.setPixelRatio(1.75); /* smoothness cap for iPhone/iPad */
+    }
+    if(!scene||!THREE) return;
+    if(!scene.__v2lit){ scene.__v2lit=true;
+      try{ var hemi=new THREE.HemisphereLight(0xdfeaff,0x1a2030,0.22); scene.add(hemi); }catch(e){}
+    }
+    var maxAniso=renderer&&renderer.capabilities?Math.min(8,renderer.capabilities.getMaxAnisotropy()):4;
+    scene.traverse(function(o){
+      if(!o.isMesh||seen.has(o)) return; seen.add(o);
+      var mats=Array.isArray(o.material)?o.material:[o.material];
+      mats.forEach(function(m){ if(!m) return;
+        if('envMapIntensity' in m) m.envMapIntensity=Math.min(1.15,(m.envMapIntensity||1)*1.18);
+        ['map','normalMap','roughnessMap'].forEach(function(k){
+          if(m[k]) m[k].anisotropy=maxAniso; });
+      });
+    });
+  }
+  var iv=setInterval(function(){ polish(); if(++tries>14) clearInterval(iv); },2500);
+  setTimeout(polish,1200);
+  /* score pop */
+  ['hud-score-player','hud-score-cpu'].forEach(function(id){
+    var n=document.getElementById(id); if(!n) return;
+    new MutationObserver(function(){ n.classList.remove('v2-pop'); void n.offsetWidth; n.classList.add('v2-pop'); })
+      .observe(n,{childList:true,characterData:true,subtree:true});
+  });
+})();
+/* ---- natural scenery: low-poly 3D nature ring (visual only, ~5 draw calls) ----
+   Sky-dome gradient, distant mountains, instanced trees, drifting clouds, sea disc.
+   Placed far outside the court so gameplay view/判定 are untouched. */
+(function(){
+  var cfg=window.__V2_NATURE||{}; if(cfg.off) return;
+  var done=false, tries=0;
+  function build(){
+    var scene=window.__v2scene, THREE=window.__v2THREE;
+    if(done||!scene||!THREE) return; done=true;
+    var g=new THREE.Group(); g.name='v2-nature';
+    /* sky dome (gradient shader, BackSide, no depth write) */
+    var skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+      uniforms:{top:{value:new THREE.Color(cfg.skyTop||0x2a6fd4)},
+                mid:{value:new THREE.Color(cfg.skyMid||0x9fd4ff)},
+                bot:{value:new THREE.Color(cfg.skyBot||0xfff2d8)}},
+      vertexShader:'varying vec3 vP; void main(){vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vP;'+
+        'void main(){float h=normalize(vP).y; vec3 c=h>0.12?mix(mid,top,smoothstep(0.12,0.65,h)):mix(bot,mid,smoothstep(-0.25,0.12,h)); gl_FragColor=vec4(c,1.0);}'});
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(220,24,14),skyMat));
+    /* sea / ground disc far below-outside */
+    if(cfg.sea){ var sea=new THREE.Mesh(new THREE.CircleGeometry(210,40),
+      new THREE.MeshStandardMaterial({color:cfg.sea,roughness:0.35,metalness:0.05}));
+      sea.rotation.x=-Math.PI/2; sea.position.y=cfg.seaY||-6; g.add(sea); }
+    var dummy=new THREE.Object3D();
+    /* mountains ring (instanced cones, flat shading, snow via vertex-ish two-tone not needed) */
+    var mN=cfg.mountains||14;
+    var mountains=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,6),
+      new THREE.MeshStandardMaterial({color:cfg.mountain||0x4a6a8a,roughness:1,flatShading:true}),mN);
+    for(var i=0;i<mN;i++){ var a=i/mN*Math.PI*2+ (i%3)*0.07, r=95+(i%4)*14;
+      dummy.position.set(Math.cos(a)*r,(cfg.mountainH||13)/2-4,Math.sin(a)*r);
+      dummy.scale.set(20+(i%5)*5,(cfg.mountainH||13)+(i%4)*4,20+(i%3)*6);
+      dummy.rotation.set(0,a,0); dummy.updateMatrix(); mountains.setMatrixAt(i,dummy.matrix); }
+    g.add(mountains);
+    /* trees: instanced trunks + foliage cones */
+    var tN=cfg.trees||56;
+    var trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.14,0.2,1.4,5),
+      new THREE.MeshStandardMaterial({color:0x6a4a2e,roughness:1}),tN);
+    var leaves=new THREE.InstancedMesh(new THREE.ConeGeometry(1.15,3.2,7),
+      new THREE.MeshStandardMaterial({color:cfg.leaf||0x2e7d46,roughness:0.95,flatShading:true}),tN);
+    for(var j=0;j<tN;j++){ var ta=j/tN*Math.PI*2+Math.sin(j*7.3)*0.05, tr=(cfg.treeR||46)+(j%5)*3.2;
+      var tx=Math.cos(ta)*tr, tz=Math.sin(ta)*tr, s=0.9+(j%4)*0.28;
+      dummy.rotation.set(0,ta,0); dummy.scale.set(s,s,s);
+      dummy.position.set(tx,0.7*s+(cfg.treeY||0),tz); dummy.updateMatrix(); trunks.setMatrixAt(j,dummy.matrix);
+      dummy.position.set(tx,(1.4+1.6)*s+(cfg.treeY||0),tz); dummy.updateMatrix(); leaves.setMatrixAt(j,dummy.matrix); }
+    g.add(trunks); g.add(leaves);
+    /* clouds: instanced flattened spheres, slow group rotation = wind drift */
+    var cN=cfg.clouds||26;
+    var clouds=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,8),
+      new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:0.88,flatShading:true}),cN);
+    for(var k=0;k<cN;k++){ var ca=k/cN*Math.PI*2+Math.sin(k*3.1)*0.2, cr=60+(k%5)*16;
+      dummy.position.set(Math.cos(ca)*cr,26+(k%4)*5,Math.sin(ca)*cr);
+      dummy.scale.set(6+(k%3)*3,1.6+(k%2)*0.7,3.6+(k%4)); dummy.rotation.set(0,ca,0);
+      dummy.updateMatrix(); clouds.setMatrixAt(k,dummy.matrix); }
+    var cloudGroup=new THREE.Group(); cloudGroup.add(clouds); g.add(cloudGroup);
+    scene.add(g);
+    var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(!reduced){ var last=performance.now();
+      (function drift(now){ requestAnimationFrame(drift);
+        if(document.hidden){last=now;return;}
+        cloudGroup.rotation.y+=(now-last)*0.0000045; last=now; })(last); }
+  }
+  var iv=setInterval(function(){ build(); if(done||++tries>20) clearInterval(iv); },700);
+})();
+/* ---- V2 voice engine (API-structured, swappable) ----
+   Default engine "browser-natural": picks the most natural Japanese voice the
+   device offers (neural/natural voices first), tuned rate/pitch, async queue.
+   Future engines (cloud TTS API / pre-generated files) can be plugged in via
+   __V2_VOICE_API.setEngine(fn) without touching game code. Lines unchanged. */
+(function(){
+  if(!('speechSynthesis' in window)) return;
+  var synth=window.speechSynthesis, bestVoice=null;
+  var PREF=['nanami','keita','natural','neural','google 日本語','microsoft','kyoko','otoya','haruka','ayumi','ichiro','sayaka'];
+  function pick(){
+    var vs=synth.getVoices().filter(function(v){return /^ja/i.test(v.lang);});
+    if(!vs.length) return;
+    vs.sort(function(a,b){
+      function score(v){ var n=(v.name||'').toLowerCase(), s=0;
+        PREF.forEach(function(p,i){ if(n.indexOf(p)>=0) s+=100-i*4; });
+        if(v.localService) s+=3; return s; }
+      return score(b)-score(a);
+    });
+    bestVoice=vs[0];
+  }
+  pick(); if(synth.onvoiceschanged!==undefined) synth.addEventListener('voiceschanged',pick);
+  var engine=null; /* custom engine fn(text, opts) -> true if handled */
+  var origSpeak=synth.speak.bind(synth);
+  synth.speak=function(utter){
+    try{
+      if(engine && engine(utter.text,{rate:utter.rate,pitch:utter.pitch})) return;
+      if(!bestVoice) pick();
+      if(bestVoice) utter.voice=bestVoice;
+      utter.lang='ja-JP';
+      if(!utter.rate||utter.rate===1) utter.rate=1.04;
+      if(!utter.pitch||utter.pitch===1) utter.pitch=1.0;
+    }catch(e){}
+    return origSpeak(utter);
+  };
+  window.__V2_VOICE_API={
+    speak:function(text,opts){ var u=new SpeechSynthesisUtterance(text);
+      if(opts){ if(opts.rate)u.rate=opts.rate; if(opts.pitch)u.pitch=opts.pitch; }
+      synth.speak(u); },
+    setEngine:function(fn){ engine=fn; },
+    currentVoice:function(){ return bestVoice?bestVoice.name:null; },
+    engineName:function(){ return engine?'custom-api':'browser-natural'; }
+  };
+})();
