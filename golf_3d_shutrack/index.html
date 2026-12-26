@@ -773,11 +773,11 @@
               <div class="flex justify-between text-[10px] mb-0.5">
                 <span class="text-gray-300">風速</span>
                 <span class="flex items-center gap-1">
-                  <input id="num-wind-spd" type="number" min="0" max="20" step="0.5" value="0.0" class="inline-num-input text-emerald-300" aria-label="風速数値入力" />
+                  <input id="num-wind-spd" type="number" min="0" max="20" step="0.1" value="0.0" class="inline-num-input text-emerald-300" aria-label="風速数値入力" />
                   <span class="text-gray-300">m/s</span>
                 </span>
               </div>
-              <input id="inp-wind-spd" type="range" class="blue-slider" min="0" max="20" step="0.5" value="0" />
+              <input id="inp-wind-spd" type="range" class="blue-slider" min="0" max="20" step="0.1" value="0" />
             </div>
             <div>
               <div class="flex justify-between text-[10px] mb-0.5">
@@ -4707,7 +4707,13 @@
             document.getElementById('sidebar-scrim')?.classList.remove('hidden');
           }
           document.getElementById('tab-btn-controls').click();
+          // アタック角・ダイナミックロフトは折りたたまれた④詳細設定の
+          // 中にあるため、先に開かないと移動先が見えなかった (2026-12-27)。
+          // フォーカスも実際に移す (ロフト連動ONで無効な間は移さない)
+          const detailsEl = targetEl.closest('details');
+          if (detailsEl && !detailsEl.open) detailsEl.open = true;
           targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (!targetEl.disabled) targetEl.focus({ preventScroll: true });
           setTimeout(handleResize, 30);
         }
       });
@@ -4908,6 +4914,9 @@
 
     window.onload = () => {
       initDefaultShotHistory();
+      // モバイルの気象行 (.show 切替は updateWeatherBadges のみ) を初期表示
+      // する (2026-12-27。従来は気象・風を変えるまで標準大気の行が出なかった)
+      updateWeatherBadges();
       recalculateAndRefreshUI(true);
       handleResize();
       // Mobile: legend starts collapsed so the 3D hero stays clear
