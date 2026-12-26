@@ -2562,13 +2562,13 @@ body.v215-light #v215-vignette { display: none; }
     const ASSET_MANIFEST = {
       athletes: {
         shoma:   { glb: '../assets/shoma.glb',   animations: ['Idle', 'Run', 'Jump', 'Spike', 'Receive', 'Block', 'Celebrate'] },
-        rin:     { glb: '../assets/rin.glb',     animations: ['Idle', 'Run', 'Jump', 'Spike', 'Receive', 'Block', 'Celebrate'] },
-        rikuto:  { glb: '../assets/rikuto.glb',  animations: ['Idle', 'Run', 'Jump', 'Spike', 'Receive', 'Block', 'Celebrate'] },
-        hina:    { glb: '../assets/hina.glb',    animations: ['Idle', 'Run', 'Jump', 'Spike', 'Receive', 'Block', 'Celebrate'] },
-        ren:     { glb: '../assets/ren.glb',     animations: ['Idle', 'Run', 'Jump', 'Spike', 'Receive', 'Block', 'Celebrate'] },
-        misaki:  { glb: '../assets/misaki.glb',  animations: ['Idle', 'Run', 'Jump', 'Spike', 'Receive', 'Block', 'Celebrate'] },
-        leo:     { glb: '../assets/leo.glb',     animations: ['Idle', 'Run', 'Jump', 'Spike', 'Receive', 'Block', 'Celebrate'] },
-        aoi:     { glb: '../assets/aoi.glb',     animations: ['Idle', 'Run', 'Jump', 'Spike', 'Receive', 'Block', 'Celebrate'] }
+        rin:     { glb: './assets/rin.glb',     animations: ['Idle', 'Run', 'Jump', 'Spike', 'Receive', 'Block', 'Celebrate'] },
+        rikuto:  { glb: './assets/rikuto.glb',  animations: ['Idle', 'Run', 'Jump', 'Spike', 'Receive', 'Block', 'Celebrate'] },
+        hina:    { glb: './assets/hina.glb',    animations: ['Idle', 'Run', 'Jump', 'Spike', 'Receive', 'Block', 'Celebrate'] },
+        ren:     { glb: './assets/ren.glb',     animations: ['Idle', 'Run', 'Jump', 'Spike', 'Receive', 'Block', 'Celebrate'] },
+        misaki:  { glb: './assets/misaki.glb',  animations: ['Idle', 'Run', 'Jump', 'Spike', 'Receive', 'Block', 'Celebrate'] },
+        leo:     { glb: './assets/leo.glb',     animations: ['Idle', 'Run', 'Jump', 'Spike', 'Receive', 'Block', 'Celebrate'] },
+        aoi:     { glb: './assets/aoi.glb',     animations: ['Idle', 'Run', 'Jump', 'Spike', 'Receive', 'Block', 'Celebrate'] }
       },
       // Per-stage arena HDRI. Empty string = keep the built-in RoomEnvironment.
       hdri: { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '', 7: '' } // v2.1.5: procedural PMREM arena env, no external HDRI
@@ -2576,19 +2576,25 @@ body.v215-light #v215-vignette { display: none; }
     // Lazy, failure-proof loader factories. Dynamic import() is used so a
     // missing/blocked add-on can never prevent the game from booting: the
     // existing static `three` import is the only hard dependency (as before).
-    let __gltfLoader = null, __gltfLoaderTried = false;
+    let __gltfLoader = null, __gltfLoaderPromise = null;
     let __rgbeLoader = null, __rgbeLoaderTried = false;
     let __skeletonUtils = null;
-    async function getGltfLoader() {
-      if (__gltfLoaderTried) return __gltfLoader;
-      __gltfLoaderTried = true;
-      try {
-        const mod = await import('three/addons/loaders/GLTFLoader.js');
-        __gltfLoader = new mod.GLTFLoader();
-        const su = await import('three/addons/utils/SkeletonUtils.js');
-        __skeletonUtils = su;
-      } catch (e) { __gltfLoader = null; }
-      return __gltfLoader;
+    // V2: concurrent callers (every player built in the same tick) must all
+    // await the same import; returning null to late callers left every
+    // athlete except the first on the procedural fallback forever.
+    function getGltfLoader() {
+      if (!__gltfLoaderPromise) {
+        __gltfLoaderPromise = (async () => {
+          try {
+            const mod = await import('three/addons/loaders/GLTFLoader.js');
+            __gltfLoader = new mod.GLTFLoader();
+            const su = await import('three/addons/utils/SkeletonUtils.js');
+            __skeletonUtils = su;
+          } catch (e) { __gltfLoader = null; }
+          return __gltfLoader;
+        })();
+      }
+      return __gltfLoaderPromise;
     }
     async function getRgbeLoader() {
       if (__rgbeLoaderTried) return __rgbeLoader;
@@ -6403,14 +6409,29 @@ body.v215-light #v215-vignette { display: none; }
         this.disposeExternalModel();
         const clone = __skeletonUtils.clone(gltf.scene);
         const rimCol = this.team === 'player' ? 0xbae6fd : 0xfda4af;
+        // V2 athletes: jersey materials (JerseyMain/Sleeve/Trim/Waist) are
+        // tinted to this player's team uniform, matching the procedural
+        // fallback. Materials are cloned per instance so tinting/rim light
+        // never leaks into the shared GLB cache or another player.
+        const jerseyCol = new THREE.Color(this.jerseyColor || '#0284c7');
+        const accentCol = new THREE.Color(this.accentColor || '#facc15');
         clone.traverse(o => {
           if (o.isMesh || o.isSkinnedMesh) {
             if (o.isSkinnedMesh) o.frustumCulled = false;
             o.castShadow = true;
             o.receiveShadow = true;
             if (o.material) {
-              const mats = Array.isArray(o.material) ? o.material : [o.material];
+              const srcMats = Array.isArray(o.material) ? o.material : [o.material];
+              const mats = srcMats.map(m => (m && m.clone) ? m.clone() : m);
+              o.material = Array.isArray(o.material) ? mats : mats[0];
               mats.forEach(m => {
+                const jName = (m && m.name) ? String(m.name) : '';
+                if (m && m.isMeshStandardMaterial && m.color) {
+                  if (/^JerseyMain/.test(jName)) m.color.copy(jerseyCol);
+                  else if (/^JerseySleeve/.test(jName)) m.color.copy(jerseyCol).multiplyScalar(0.82);
+                  else if (/^JerseyWaist/.test(jName)) m.color.copy(jerseyCol).multiplyScalar(0.60);
+                  else if (/^JerseyTrim/.test(jName)) m.color.copy(accentCol);
+                }
                 const mName = (m && m.name) ? String(m.name) : '';
                 if (/FACE|EYE|HairCard/i.test(mName)) {
                   if (!Array.isArray(o.material)) o.castShadow = false;
@@ -6500,7 +6521,14 @@ body.v215-light #v215-vignette { display: none; }
         try {
           const fadeTime = (targetName === 'Spike' || targetName === 'Block') ? 0.065 : (isOneShot ? 0.10 : 0.21);
           next.enabled = true;
-          next.setEffectiveTimeScale(1);
+          if (isOneShot && next.getClip) {
+            const clipDur = next.getClip().duration || 1;
+            const targetDur = targetName === 'Jump' ? 0.72
+              : Math.max(0.36, (this.actionDuration || 0.5) * 1.18);
+            next.setEffectiveTimeScale(THREE.MathUtils.clamp(clipDur / targetDur, 0.85, 2.1));
+          } else {
+            next.setEffectiveTimeScale(1);
+          }
           next.setEffectiveWeight(1);
           next.reset().play();
           if (prev && prev !== next) prev.crossFadeTo(next, fadeTime, false);
@@ -6965,10 +6993,10 @@ body.v215-light #v215-vignette { display: none; }
         // Subtle directional body turn when sprinting diagonally, cleanly facing net otherwise
         let targetRotY = this.team === 'player' ? 0 : Math.PI;
         if (speed > 1.2 && !this.isJumping && this.actionType === 'idle') {
-          const lateralTurn = THREE.MathUtils.clamp(-this.vel.z * 0.048 * (this.team === 'player' ? 1 : -1), -0.32, 0.32);
+          const lateralTurn = THREE.MathUtils.clamp(-this.vel.z * 0.060 * (this.team === 'player' ? 1 : -1), -0.42, 0.42);
           targetRotY += lateralTurn;
         }
-        this.root.rotation.y = THREE.MathUtils.lerp(this.root.rotation.y, targetRotY, Math.min(1, 11 * dt));
+        this.root.rotation.y = THREE.MathUtils.lerp(this.root.rotation.y, targetRotY, Math.min(1, 9 * dt));
 
         // Grounded Contact Shadow scales & fades realistically with jump height
         if (this.contactShadow) {
@@ -7030,7 +7058,8 @@ body.v215-light #v215-vignette { display: none; }
           else if (this.actionType === 'receive' || this.actionType === 'dive' || this.actionType === 'toss') desiredClip = 'Receive';
           else if (this.actionType === 'celebrate') desiredClip = 'Celebrate';
           else if (this.isJumping) desiredClip = 'Jump';
-          else if (speed > 0.35) desiredClip = 'Run';
+          else if (speed > (this._glbRunLatch ? 0.25 : 0.55)) desiredClip = 'Run';
+          this._glbRunLatch = desiredClip === 'Run';
           const freshTrigger = this.glbLastSeq !== this.actionSeq && ['Spike', 'Block', 'Receive', 'Jump'].includes(desiredClip);
           if (freshTrigger) this.glbLastSeq = this.actionSeq;
           this.playExternalAnim(desiredClip, freshTrigger);
@@ -7043,7 +7072,8 @@ body.v215-light #v215-vignette { display: none; }
             const targetBankX = (!this.isJumping && speed > 0.6) ? THREE.MathUtils.clamp(this.vel.z * 0.024 * (this.team === 'player' ? 1 : -1), -0.15, 0.15) : 0;
             const landSquash = (this.landingTimer > 0 && !this.isJumping) ? Math.sin((this.landingTimer / 0.26) * Math.PI) * 0.055 : 0;
             const splitSquash = (this.splitStepTimer > 0 && !this.isJumping) ? Math.sin((this.splitStepTimer / 0.22) * Math.PI) * 0.04 : 0;
-            const sy = 1.0 - landSquash - splitSquash;
+            const riseStretch = this.isJumping ? THREE.MathUtils.clamp(this.vy, 0, 7) * 0.0045 : 0;
+            const sy = 1.0 - landSquash - splitSquash + riseStretch;
             const sxz = 1.0 + (landSquash + splitSquash) * 0.45;
             this.glbRoot.scale.set(sxz, sy, sxz);
             this.glbRoot.rotation.z = THREE.MathUtils.lerp(this.glbRoot.rotation.z, targetTiltZ, Math.min(1, 12 * dt));
