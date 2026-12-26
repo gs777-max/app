@@ -1,8 +1,55 @@
-// GOAT V_3 service worker: cache-first for hashed assets, network-first for HTML.
-const CACHE = "goatv3-phase43-v1";
+// GOAT V_3 service worker: cache-first for hashed/immutable assets,
+// network-first for HTML and JSON.
+// Phase 44 perf: the asset cache name no longer changes per phase.
+// Before, every phase bumped the cache name and activate deleted the
+// previous cache, so a returning player re-downloaded ~28.5MB
+// (measured) on the first load after each update even though the
+// hashed chunks and textures were byte-identical. Assets now live in
+// a persistent cache; main.js is versioned by its ?v=NN query and
+// hashed chunks by filename, so updates still fetch fresh code.
+// On activate, entries from legacy per-phase caches are migrated into
+// the asset cache before deletion, and stale hashed JS chunks that
+// are no longer in the prefetch manifest are pruned.
+const ASSET_CACHE = "goatv3-assets-v1";
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil((async () => {
+    const cache = await caches.open(ASSET_CACHE);
+    const keys = await caches.keys();
+    for (const k of keys) {
+      if (k === ASSET_CACHE) continue;
+      // Migrate still-valid assets from legacy per-phase caches so the
+      // phase43 -> phase44 update itself does not re-download them.
+      try {
+        const old = await caches.open(k);
+        for (const req of await old.keys()) {
+          const u = new URL(req.url);
+          if (u.pathname.endsWith("/") || u.pathname.endsWith(".html")) continue;
+          if (!(await cache.match(req))) {
+            const res = await old.match(req);
+            if (res) await cache.put(req, res);
+          }
+        }
+      } catch { /* migration is best-effort */ }
+      await caches.delete(k);
+    }
+    // Prune stale hashed JS chunks (previous phases) using the
+    // current prefetch manifest as the keep-set. Best-effort: if the
+    // manifest cannot be fetched, nothing is pruned.
+    try {
+      const manUrl = new URL("assets/prefetch-manifest.json", self.registration.scope).href;
+      const man = await (await fetch(manUrl, { cache: "no-store" })).json();
+      const keep = new Set([...(man.chunks || []), ...(man.webgpu || [])]
+        .map((p) => new URL(p, self.registration.scope).href));
+      const stale = /\/assets\/(babylon|loaders|webgpu|battle|world|p3|rolldown-runtime)-[^/]+\.js$/;
+      for (const req of await cache.keys()) {
+        const u = new URL(req.url);
+        if ((stale.test(u.pathname) || /\/assets\/main\.js$/.test(u.pathname))
+          && !keep.has(req.url)) await cache.delete(req);
+      }
+    } catch { /* prune is best-effort */ }
+    await self.clients.claim();
+  })());
 });
 // Phase 43 perf: coalesce concurrent cache-miss fetches for the same
 // URL. Measured before: the KTX2 decoder js/wasm were fetched twice
@@ -18,7 +65,24 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
     return;
   }
-  e.respondWith(caches.open(CACHE).then(async (cache) => {
+  // JSON (prefetch manifest, V2 data) changes between phases at the
+  // same URL: network-first, cache only as offline fallback.
+  if (url.pathname.endsWith(".json")) {
+    e.respondWith((async () => {
+      const cache = await caches.open(ASSET_CACHE);
+      try {
+        const res = await fetch(e.request);
+        if (res.ok) cache.put(e.request, res.clone());
+        return res;
+      } catch {
+        const hit = await cache.match(e.request);
+        if (hit) return hit;
+        throw new Error("offline and not cached: " + e.request.url);
+      }
+    })());
+    return;
+  }
+  e.respondWith(caches.open(ASSET_CACHE).then(async (cache) => {
     const hit = await cache.match(e.request);
     if (hit) return hit;
     const key = e.request.url;
