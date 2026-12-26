@@ -1,0 +1,78 @@
+/* V2 VISUAL OVERHAUL — visual only. No function/content changes.
+   Performance rules: no full-screen canvas filter, no large backdrop-filter,
+   transform/opacity animations only, capped particle layer (see v2-visual.js). */
+:root{
+  --v2-accent:#38b6ff; --v2-accent2:#7a5cff; --v2-gold:#ffd75e;
+  --v2-panel:rgba(8,12,28,.88); --v2-line:rgba(255,215,94,.55);
+}
+html{background:#04060f}
+body{font-family:"Noto Sans JP",Inter,system-ui,sans-serif}
+/* ---- ambient layers (pointer-events none, cheap gradients) ---- */
+#v2-aurora{position:fixed;inset:-12%;z-index:2;pointer-events:none;opacity:.55;
+  background:
+   radial-gradient(42% 34% at 18% 8%,rgba(56,182,255,.45),transparent 70%),
+   radial-gradient(38% 30% at 86% 14%,rgba(122,92,255,.38),transparent 70%),
+   radial-gradient(55% 40% at 50% 108%,rgba(255,170,40,.30),transparent 72%);
+  animation:v2aurora 14s ease-in-out infinite alternate;will-change:transform,opacity}
+@keyframes v2aurora{from{transform:translate3d(-1.2%,0,0) scale(1);opacity:.45}
+  to{transform:translate3d(1.2%,1%,0) scale(1.05);opacity:.62}}
+#v2-vignette{position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 42%,transparent 52%,rgba(2,4,12,.42) 100%)}
+#v2-particles{position:fixed;inset:0;z-index:44;pointer-events:none}
+#v2-flash{position:fixed;inset:0;z-index:45;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.9),rgba(56,182,255,.45) 45%,transparent 75%)}
+#v2-flash.go{animation:v2flash .55s ease-out}
+@keyframes v2flash{0%{opacity:0}18%{opacity:.85}100%{opacity:0}}
+#v2-badge{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:46;
+  pointer-events:none;padding:4px 12px;border-radius:999px;font-weight:900;letter-spacing:.14em;
+  font-size:12px;color:#0a0f22;background:linear-gradient(120deg,var(--v2-gold),#fff3c4 55%,var(--v2-accent));
+  box-shadow:0 2px 14px rgba(0,0,0,.45),0 0 18px rgba(56,182,255,.45)}
+/* ---- typography / titles ---- */
+h1,h2,.title-logo,[class*="logo"]{text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 26px rgba(56,182,255,.45),0 0 60px rgba(122,92,255,.38)}
+#title-screen h1{letter-spacing:.04em;
+  background:linear-gradient(180deg,#fff 18%,#ffe9a8 48%,var(--v2-accent) 82%,#fff 110%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 3px 10px rgba(0,0,0,.6))}
+#app-version-badge{border:1px solid var(--v2-line)!important;
+  box-shadow:0 0 14px rgba(56,182,255,.45);font-weight:800}
+/* ---- panels & buttons (glass look without backdrop-filter) ---- */
+button{transition:transform .12s ease,box-shadow .12s ease,filter .12s ease}
+button:active{transform:translateY(1px) scale(.985)}
+button:focus-visible{outline:3px solid var(--v2-gold);outline-offset:2px}
+#title-screen button,#hub-screen button,#prematch-screen button{
+  box-shadow:0 6px 20px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+#title-screen button:hover,#hub-screen button:hover,#prematch-screen button:hover{
+  filter:brightness(1.12);transform:translateY(-1px)}
+[class*="panel"],[class*="card"],[class*="modal"]{
+  border-color:var(--v2-line)!important;
+  box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.05),0 0 34px rgba(255,170,40,.30)}
+/* ---- HUD / scoreboard broadcast look ---- */
+#hud-layer{font-variant-numeric:tabular-nums}
+#hud-score-player,#hud-score-cpu,[id*="score"]{
+  text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 18px rgba(56,182,255,.45)}
+#gauge-track{box-shadow:inset 0 2px 8px rgba(0,0,0,.7),0 0 12px rgba(255,170,40,.30)}
+#gauge-fill{background:linear-gradient(90deg,var(--v2-accent2),var(--v2-accent),var(--v2-gold))!important;
+  box-shadow:0 0 16px rgba(56,182,255,.45)}
+/* ---- skill dock ---- */
+#skill-dock>*{border-radius:14px;
+  box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.28)}
+/* ---- cut-in ---- */
+#cutin,#cutin-banner,#cutin-container{filter:drop-shadow(0 10px 34px rgba(0,0,0,.65))}
+#cutin-name{text-shadow:0 3px 0 rgba(0,0,0,.55),0 0 30px rgba(56,182,255,.45),0 0 70px rgba(122,92,255,.38)}
+/* ---- scrollbars ---- */
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--v2-accent),var(--v2-accent2));border-radius:8px}
+::-webkit-scrollbar-track{background:rgba(255,255,255,.06)}
+@media (prefers-reduced-motion:reduce){
+  #v2-aurora{animation:none} #v2-flash.go{animation:none;opacity:0}
+  button{transition:none}
+}
+/* motion polish: score pop, gauge shine, selected dock pulse (transform/opacity only) */
+@keyframes v2pop{0%{transform:scale(1)}35%{transform:scale(1.28)}100%{transform:scale(1)}}
+.v2-pop{display:inline-block;animation:v2pop .45s ease-out}
+#gauge-fill{position:relative;overflow:hidden}
+#gauge-fill::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);
+  animation:v2shine 2.6s ease-in-out infinite}
+@keyframes v2shine{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+@media (prefers-reduced-motion:reduce){.v2-pop,#gauge-fill::after{animation:none}}
