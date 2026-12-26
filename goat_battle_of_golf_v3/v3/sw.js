@@ -37,13 +37,13 @@ self.addEventListener("activate", (e) => {
     // current prefetch manifest as the keep-set. Best-effort: if the
     // manifest cannot be fetched, nothing is pruned.
     try {
-      // Phase 46 perf: the manifest is versioned (?v=47, immutable
+      // Phase 46 perf: the manifest is versioned (?v=48, immutable
       // per phase) and shared with the boot shell through the asset
       // cache. Before, activate fetched it no-store and the shell
       // fetched it again network-first: 2 x 5,900 bytes on first
       // load (server-measured). Check the cache first; on a miss
       // fetch once and store it for the shell.
-      const manUrl = new URL("assets/prefetch-manifest.json?v=47", self.registration.scope).href;
+      const manUrl = new URL("assets/prefetch-manifest.json?v=48", self.registration.scope).href;
       let manRes = await cache.match(manUrl);
       if (!manRes) {
         manRes = await fetch(manUrl);
@@ -55,8 +55,17 @@ self.addEventListener("activate", (e) => {
       const stale = /\/assets\/(babylon|loaders|webgpu|battle|world|p3|rolldown-runtime)-[^/]+\.js$/;
       for (const req of await cache.keys()) {
         const u = new URL(req.url);
+        // Phase 48 perf: versioned URLs (?v=NN) from older phases were
+        // never pruned except main.js, so every update left the old
+        // v2-data.json (~279KB) and manifest in the asset cache
+        // forever (server/cache-measured: ?v=40 entries survived an
+        // activate). Prune any ?v= entry that is not the current
+        // version; current-version entries are re-fetched on demand
+        // if missing, so nothing playable is lost.
+        const ver = u.searchParams.get("v");
         if ((stale.test(u.pathname) || /\/assets\/main\.js$/.test(u.pathname))
           && !keep.has(req.url)) await cache.delete(req);
+        else if (ver !== null && ver !== "48") await cache.delete(req);
       }
     } catch { /* prune is best-effort */ }
     await self.clients.claim();
