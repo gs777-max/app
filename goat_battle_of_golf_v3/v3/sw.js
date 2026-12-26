@@ -37,8 +37,19 @@ self.addEventListener("activate", (e) => {
     // current prefetch manifest as the keep-set. Best-effort: if the
     // manifest cannot be fetched, nothing is pruned.
     try {
-      const manUrl = new URL("assets/prefetch-manifest.json", self.registration.scope).href;
-      const man = await (await fetch(manUrl, { cache: "no-store" })).json();
+      // Phase 46 perf: the manifest is versioned (?v=46, immutable
+      // per phase) and shared with the boot shell through the asset
+      // cache. Before, activate fetched it no-store and the shell
+      // fetched it again network-first: 2 x 5,900 bytes on first
+      // load (server-measured). Check the cache first; on a miss
+      // fetch once and store it for the shell.
+      const manUrl = new URL("assets/prefetch-manifest.json?v=46", self.registration.scope).href;
+      let manRes = await cache.match(manUrl);
+      if (!manRes) {
+        manRes = await fetch(manUrl);
+        if (manRes.ok) await cache.put(manUrl, manRes.clone());
+      }
+      const man = await manRes.json();
       const keep = new Set([...(man.chunks || []), ...(man.webgpu || [])]
         .map((p) => new URL(p, self.registration.scope).href));
       const stale = /\/assets\/(babylon|loaders|webgpu|battle|world|p3|rolldown-runtime)-[^/]+\.js$/;
