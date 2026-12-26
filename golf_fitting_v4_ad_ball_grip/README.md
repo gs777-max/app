@@ -620,3 +620,9 @@
 - 検証：node --check（2スクリプト）OK。jsdom 393 checks ALL PASS（Section AX 11チェック：ロック中カード・チラ見せの user-select CSS、ロック／解除／再ロックでの適用切替、5〜10位は対象外、10カード・実エラー0）。CDP 390px＋1280px（docW 390/1265、横スクロールなし、footer v4.0.85・旧版表示なし、両幅ともロック4件・ロック中はカード子要素とチラ見せの computed user-select が none／5〜10位は auto、解除で auto へ復帰・再ロックで none、3プリセット10カード／4ロック、隠しselect 13個すべて幅0、実エラーは Google Fonts トンネル失敗のみ）。スクリーンショット目視確認済み（390px：マストヘッド・キッカーとも v4.0.85、右端切れなし）。実機での全選択コピー確認は未実施。
 - renew_v1 同期（ユーザー指示 2026-12-10）：renew_v1/index.html を main/index.html（v4.0.85）とバイト単位で同一にした（`cmp` で確認）。リリースには main と renew_v1 の両方を含める。
 - 次回候補：仕様書マスターテーブルの Diamana RB「先中」表記（DB との不一致は残るが、仕様書の変更は親の判断待ち）。共有画像（og:image）の用意も候補。
+## v4.0.86 (2026-12-26) — ロック画面・Proカード・カタログ絞り込みのキーボードフォーカスを見えるようにした
+- キーボード操作時のフォーカスリング（3px真鍮色、`button`・`a`・選択カード・カタログ表ラッパー対象、v4.0.62）は、ベスト1〜4のロック画面とPro価格カード（どちらも `div role="button" tabindex="0"`）と、カタログの検索・メーカー・調子の絞り込み欄（`.field` 配下ではない）には効いておらず、ブラウザ既定の1px黒線だけだった（CDP実測：ロック画面・Proカードとも outline 1px auto 黒）。濃緑のロック画面・Proカード上では現在位置がほぼ分からなかった。
+- フォーカスリングの対象に `.lock-overlay`・`.price-card.pro`・`.cat-tools input`・`.cat-tools select` を追加し、他の操作要素と同じ3px真鍮色（offset 2px）に統一した。見た目（フォーカス時以外）・エンジン・ギア・スコア・診断結果に変更なし（3プリセットの第1位・スコア・最適ボールは不変：ハード96点 TOUR B X、平均94点 Pro V1、軽90点 TOUR B RXS）。
+- 検証：node --check（2スクリプト）OK。jsdom 404 checks ALL PASS（Section AY 11チェック：フォーカスリングCSSの対象4種と3px指定、ロック画面4件・Proカードが div role=button tabindex=0、カタログ3欄が `.cat-tools` 配下、10カード／4ロック、実エラー0）。CDP 390px＋1280px（docW 390/1265、横スクロールなし、footer v4.0.86・旧版表示なし、両幅ともTab操作後のロック画面・Proカード・検索欄・メーカー・調子の computed outline が solid 3px rgb(122,95,34) offset 2px、3プリセット10カード／4ロック、隠しselect 13個すべて幅0、実エラーは Google Fonts トンネル失敗のみ）。スクリーンショット目視確認済み（390px：マストヘッド・キッカーとも v4.0.86、右端切れなし）。実機キーボードでのTab移動確認は未実施。
+- renew_v1 同期（ユーザー指示 2026-12-10）：renew_v1/index.html を main/index.html（v4.0.86）とバイト単位で同一にした（`cmp` で確認）。リリースには main と renew_v1 の両方を含める。
+- 次回候補：仕様書マスターテーブルの Diamana RB「先中」表記（DB との不一致は残るが、仕様書の変更は親の判断待ち）。共有画像（og:image）の用意も候補。
