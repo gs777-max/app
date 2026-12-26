@@ -160,6 +160,59 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;b
  .carCell span{font-size:9px;line-height:1.25;margin-top:1px;white-space:nowrap}
  .carCell .cellRole{display:none}
 }
+
+/* ---- V4 6.2.0: 車が主役・パラメータ小さく・横画面で歪まない ---- */
+.bigStart{font-size:17px!important;padding:14px 22px!important;border-radius:16px!important}
+#quickRace{font-size:19px;padding:15px 26px;border-radius:18px;box-shadow:0 0 28px rgba(245,158,11,.65)}
+.statDetails{margin:6px 0;font-size:11px;color:#94a3b8}
+.statDetails summary{cursor:pointer;padding:6px 8px;border:1px solid rgba(148,163,184,.3);border-radius:10px;font-weight:800;color:#cbd5e1}
+.statDetails .stat{font-size:10.5px;margin:2px 0}.statDetails .bar{height:5px}
+.epGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin:6px 0 10px}
+.epCell{padding:8px;border-radius:12px;border:1px solid rgba(148,163,184,.35);background:rgba(30,41,59,.65);color:#e2e8f0;cursor:pointer;text-align:left}
+.epCell b{display:block;font-size:13px}.epCell span{display:block;font-size:11px;margin:2px 0}.epCell small{color:#94a3b8;font-size:10px}
+.epCell.cleared{border-color:#22c55e}.epCell.next{border-color:#facc15;box-shadow:0 0 14px rgba(250,204,21,.5)}
+.epCell:disabled{opacity:.45;cursor:not-allowed}
+.gachaResult{border:2px solid #e879f9!important;background:linear-gradient(150deg,rgba(88,28,135,.65),rgba(2,6,23,.9))!important;box-shadow:0 0 26px rgba(232,121,249,.45)}
+.tbtn.fire{background:linear-gradient(150deg,rgba(220,38,38,.85),rgba(124,58,237,.85));border-color:#facc15}
+#countdown{font-size:clamp(54px,16vw,110px);pointer-events:none;text-align:center;padding:0 12px}
+/* 縦スマホ: 車を上部いっぱいに、パネルは下部の小さいシート */
+@media(max-width:700px) and (orientation:portrait){
+ #panel{top:auto;bottom:118px;left:6px;right:6px;width:auto;max-height:31dvh;padding:10px 12px;border-radius:16px}
+ #panel .slotNote,#panel p.garageFlavor{display:none}
+ #garageBar{bottom:62px}
+ #menu{bottom:6px}
+ #topbar{padding:6px 8px}
+ #logo{font-size:13px}
+ #touch{flex-wrap:wrap;row-gap:6px}
+ #touch .grp.mid{order:-1;width:100%;flex-direction:row;justify-content:center}
+ #touch .grp.mid .tbtn{width:76px;height:40px;border-radius:13px;font-size:13px}
+ .tbtn{width:46px;height:50px}.tbtn.big{width:52px;height:56px}
+ #hudSpeed{bottom:196px}#hudBoost{bottom:180px}
+}
+/* 横スマホ: タイトル見切れ防止・メニュー/パネルを細く・車を中央大きく */
+@media(orientation:landscape) and (max-height:560px){
+ #topbar{padding:5px 10px;gap:6px}
+ #logo{font-size:15px;flex:0 0 auto}
+ #coinPill,#ticketPill,#fpsPill,#enginePill{display:none}
+ .pill{padding:4px 9px;font-size:11px}
+ #menu{top:48px;left:6px;gap:4px;max-height:calc(100dvh - 112px)}
+ .mbtn{min-width:92px;padding:7px 9px;font-size:12px;border-radius:11px}
+ .mbtn small{display:none}
+ #panel{top:48px;right:6px;width:min(318px,42vw);max-height:calc(100dvh - 112px);padding:11px 12px;border-radius:15px}
+ #panel h2{font-size:16px}#panel p{font-size:11.5px}
+ .carGrid{grid-template-columns:repeat(4,1fr)}
+ #garageBar{bottom:8px}
+ #quickRace{font-size:16px;padding:11px 20px}
+ #garageBar .btn{padding:9px 12px;font-size:12.5px;margin:0}
+ #hudPos{font-size:26px}#hudSpeed{font-size:26px;bottom:96px}#hudBoost{bottom:82px}
+ .tbtn{width:52px;height:52px}.tbtn.big{width:58px;height:58px}
+ #touch{padding:0 10px 8px}
+ #radio{bottom:86px}
+}
+@media(min-width:701px){
+ #panel{width:min(372px,36vw)}
+ .carGrid{grid-template-columns:repeat(4,1fr)}
+}
 </style>
 </head>
 <body>
@@ -181,6 +234,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;b
   <button class="btn ghost" id="carPrev">◀ 車</button>
   <button class="btn gold" id="quickRace">🏁 レース開始</button>
   <button class="btn ghost" id="carNext">車 ▶</button>
+  <button class="btn ghost" id="modeBtn">モード</button>
 </div>
 <div id="hud">
   <div id="hudPos">4<small> / 8</small></div>
@@ -192,11 +246,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 8px;b
 </div>
 <div id="radio"><img id="radioImg" alt="" /><div><div class="who" id="radioWho"></div><div class="txt" id="radioTxt"></div></div></div>
 <div id="toast"></div>
-<div id="raceHelp">V3式: 自動加速ON ／ 画面ドラッグ・スワイプで左右 ／ ボタン長押しでブレーキ・ドリフト・ブースト ／ クリックでアイテム・ポーズ</div>
+<div id="raceHelp">自動加速ON ／ ドラッグで左右 ／ タップ・FIREで武器発射 ／ ボックスで武器入手 ／ ドリフトを離すとブースト</div>
 <div id="touch">
   <div class="grp"><button class="tbtn big" data-k="left">◀<small>左</small></button><button class="tbtn big" data-k="right">▶<small>右</small></button></div>
-  <div class="grp mid"><button class="tbtn on" id="autoBtn">AUTO<small>自動加速ON</small></button><button class="tbtn" id="pauseBtn">⏸<small>ポーズ</small></button><button class="tbtn" id="itemBtn">🎁<small id="itemCount">アイテム×1</small></button></div>
-  <div class="grp"><button class="tbtn" data-k="drift">🌀<small>ドリフト</small></button><button class="tbtn" data-k="brake">▼<small>ブレーキ</small></button><button class="tbtn" data-k="boost">🔥<small>ブースト</small></button><button class="tbtn big" data-k="gas">▲<small>加速</small></button></div>
+  <div class="grp mid"><button class="tbtn on" id="autoBtn">AUTO<small>自動加速ON</small></button><button class="tbtn" id="pauseBtn">⏸<small>ポーズ</small></button><button class="tbtn" id="itemBtn">🎁<small id="itemCount">カプセル×1</small></button></div>
+  <div class="grp"><button class="tbtn fire" id="fireBtn">🎯<small id="fireLabel">FIRE</small></button><button class="tbtn" data-k="drift">🌀<small>ドリフト</small></button><button class="tbtn" data-k="brake">▼<small>ブレーキ</small></button><button class="tbtn" data-k="boost">🔥<small>ブースト</small></button><button class="tbtn big" data-k="gas">▲<small>加速</small></button></div>
 </div>
 <div id="modal"><div id="modalBox"></div></div>
 <script src="main.js"></script>
