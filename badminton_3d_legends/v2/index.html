@@ -27,6 +27,7 @@
 <title>BADMINTON 3D LEGENDS — 風神杯への挑戦 — V2</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Noto+Sans+JP:wght@500;700;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
@@ -210,6 +211,7 @@
     <div class="broadcast-panel p-3 sm:p-4 flex flex-col gap-2.5">
       <button id="btn-to-hub" class="gold-btn w-full py-4 text-lg" aria-label="ハブへ進む">▶ ハブへ進む</button>
       <button id="btn-quick-match" class="ghost-btn w-full py-3" aria-label="クイックマッチを始める">⚡ クイックマッチ</button>
+      <button id="btn-online-vs" class="ghost-btn w-full py-3" aria-label="オンライン対人戦を開く">🌐 オンライン対人戦（PeerJS・ルームコード）</button>
       <div class="grid grid-cols-2 gap-2">
         <button id="btn-strongest-title" class="ghost-btn py-3" aria-label="レベル最強チートモード切り替え">⚡ レベル最強（チート）: <span id="strongest-state">OFF</span></button>
         <button id="btn-openworld-title" class="ghost-btn py-3" aria-label="風社オープンワールド探索へ">🌏 風社オープンワールド</button>
@@ -363,6 +365,37 @@
     </div>
   </div>
 </div>
+<!-- ============ オンライン対人戦 (V2追加・PeerJSホスト権威) ============ -->
+<div id="online-modal" class="modal-wrap hidden" role="dialog" aria-label="オンライン対人戦" style="z-index:70">
+  <div class="broadcast-panel max-w-lg w-full p-4 sm:p-5">
+    <h3 class="font-black text-2xl">🌐 オンライン対人戦</h3>
+    <p class="text-xs text-slate-300 mt-1 leading-relaxed">ホスト権威方式：ホストが試合（シャトル物理・得点）を計算し、ゲストは技選択（コートタップ回数／ドックタップ）を送ります。シングルス11点マッチ。主人公キャラはハブの名簿で選んだ選手を使います。</p>
+    <div class="flex flex-col gap-2 mt-3">
+      <button id="btn-online-host" class="gold-btn w-full py-3" aria-label="ルームを作成する">ルームを作成する（ホスト）</button>
+      <p class="text-center text-sm font-black">ルームコード：<span id="online-room-code" class="text-amber-300 font-sport text-xl tracking-widest">----</span></p>
+      <div class="flex gap-2">
+        <input id="online-room-input" class="flex-1 min-w-0 rounded-lg px-3 py-2.5 bg-slate-900 border border-slate-500 text-white font-black tracking-widest uppercase" maxlength="8" placeholder="BD-1234" aria-label="ルームコード入力">
+        <button id="btn-online-join" class="gold-btn px-4" aria-label="ルームに入室する">入室する</button>
+      </div>
+      <button id="btn-online-start" class="gold-btn w-full py-3.5 hidden" aria-label="オンライン対戦を開始する">▶ 対戦開始（ホスト）</button>
+      <p id="online-status" class="text-sm font-bold text-sky-200 min-h-[42px]" role="status" aria-live="polite">ルームを作成するか、相手のコードで入室してください。</p>
+      <button id="btn-online-leave" class="ghost-btn w-full py-2.5" aria-label="オンラインを閉じる">閉じる／退出</button>
+    </div>
+  </div>
+</div>
+<div id="online-disconnect-modal" class="modal-wrap hidden" role="dialog" aria-label="オンライン切断" style="z-index:71">
+  <div class="broadcast-panel max-w-lg w-full p-4 sm:p-5 text-center">
+    <h3 class="font-black text-2xl text-rose-300">⚠ 接続が切れました</h3>
+    <p id="online-disconnect-text" class="text-sm text-slate-200 mt-2 leading-relaxed">相手との接続が切断されました。</p>
+    <div class="flex flex-col gap-2 mt-4">
+      <button id="btn-online-reconnect" class="gold-btn w-full py-3" aria-label="再接続する">再接続する</button>
+      <button id="btn-online-cpu-continue" class="ghost-btn w-full py-3" aria-label="CPU戦として続行する">CPU戦として続行（現在のスコアから）</button>
+      <button id="btn-online-title" class="ghost-btn w-full py-3" aria-label="タイトルへ戻る">タイトルへ戻る</button>
+    </div>
+  </div>
+</div>
+<div id="online-hud-chip" class="hidden" role="status" style="position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 4px);transform:translateX(-50%);z-index:46;pointer-events:none;background:rgba(2,6,23,.82);border:1px solid rgba(125,211,252,.7);border-radius:999px;padding:2px 12px;font-size:11px;font-weight:900;color:#bae6fd;white-space:nowrap">🌐 ONLINE</div>
+
 <!-- ============ ストーリー ============ -->
 <div id="story-modal" class="modal-wrap hidden" role="dialog" aria-label="ストーリー">
   <div class="broadcast-panel max-w-2xl w-full p-4 sm:p-6">
@@ -724,7 +757,9 @@ function persist(){
 const heroChar = ()=>CHARACTERS.find(c=>c.id===saveData.heroId)||CHARACTERS[4];
 const heroName = ()=> (saveData.heroName||'').trim() || heroChar().name;
 const chapter = ()=>CHAPTERS.find(c=>c.id===saveData.chapterId)||CHAPTERS[0];
+let onlineOppId=null, forceSingles=false;
 const opponentChar = ()=>{
+  if(onlineOppId){ const oc=CHARACTERS.find(c=>c.id===onlineOppId); if(oc) return oc; }
   let opp=CHARACTERS.find(c=>c.id===chapter().opponent)||CHARACTERS[0];
   if(opp.id===saveData.heroId) opp=CHARACTERS.find(c=>c.id!=='yuna'&&c.id!==saveData.heroId&&c.id!==opp.id)||CHARACTERS[1];
   if(opp.id===saveData.heroId) opp=CHARACTERS[1];
@@ -804,7 +839,8 @@ function renderHub(){
     <div class="toggle-row"><span class="text-sm font-bold">⚡ レベル最強（チート）<span class="block text-[11px] text-slate-400 font-normal">能力MAX・ゲージ満タン。通常セーブの勝敗に記録しない別フラグ</span></span>
       <button id="btn-strongest-hub" class="toggle-pill ${strongestMode?'on':''}" aria-label="最強モード切り替え">${strongestMode?'ON':'OFF'}</button></div>
     <button id="btn-ow-hub" class="gold-btn w-full py-3" aria-label="オープンワールド探索へ">🌏 風社オープンワールド探索</button>
-    <p class="text-[11px] text-slate-400">オンライン対戦（PeerJS）：未実装。シャトル物理のホスト権威同期は2クライアント実機検証が必須で、形だけの実装はしないため（READMEマトリクス参照）。</p>
+    <button id="btn-online-vs-hub" class="gold-btn w-full py-3" aria-label="オンライン対人戦を開く">🌐 オンライン対人戦（PeerJS・ルームコード）</button>
+    <p class="text-[11px] text-slate-400">ホスト権威方式：ホストがシャトル物理・得点を計算し約30Hzで同期、ゲストは技選択タップを送信します。シングルス11点マッチ。</p>
   </div>`;
   $('btn-save-name').addEventListener('click',()=>{
     saveData.heroName=$('input-hero-name').value.trim().slice(0,12); persist(); renderHub();
@@ -823,6 +859,7 @@ function renderHub(){
   }));
   const sb=$('btn-strongest-hub'); if(sb) sb.addEventListener('click',()=>{ setStrongest(!strongestMode); renderHub(); });
   const owb=$('btn-ow-hub'); if(owb) owb.addEventListener('click',()=>enterOpenWorld());
+  const onb=$('btn-online-vs-hub'); if(onb) onb.addEventListener('click',()=>OnlineNet.openPanel());
   /* セーブスロット */
   $('hub-tab-slots').innerHTML = `<div class="flex flex-col gap-2">` + slots.map((s,i)=>`
     <div class="broadcast-panel p-3">
@@ -1747,6 +1784,22 @@ function buildPlayer(c){
   const subMat=pbrMat(fabricSet,c.sub,0.65,0);
   const shortsMat=pbrMat(fabricSet,0x151c2a,0.8,0);
   const hairMat=pbrMat(hairSet,c.hair,0.82,0);
+  /* V2キャラ高度化: 陰影用に一段暗い肌/ジャージ、造形ヘルパー（関節構造は不変・低ポリ） */
+  const skinShade=pbrMat(skinSet,new THREE.Color(c.skin).multiplyScalar(0.8).getHex(),0.66,0);
+  const skinLight=pbrMat(skinSet,new THREE.Color(c.skin).lerp(new THREE.Color(0xffffff),0.18).getHex(),0.5,0);
+  const jerseyDark=pbrMat(fabricSet,new THREE.Color(c.color).multiplyScalar(0.62).getHex(),0.8,0);
+  const hairDark=pbrMat(hairSet,new THREE.Color(c.hair).multiplyScalar(0.55).getHex(),0.9,0);
+  function ell(r,sx,sy,sz,material,x,y,z,parent,rx,ry,rz){
+    const m=new THREE.Mesh(new THREE.SphereGeometry(r,11,8),material);
+    m.scale.set(sx,sy,sz); m.position.set(x,y,z);
+    if(rx)m.rotation.x=rx; if(ry)m.rotation.y=ry; if(rz)m.rotation.z=rz;
+    parent.add(m); return m;
+  }
+  function cap(r,len,material,x,y,z,parent,rx,ry,rz){
+    const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,2,7),material);
+    m.position.set(x,y,z); if(rx)m.rotation.x=rx; if(ry)m.rotation.y=ry; if(rz)m.rotation.z=rz;
+    parent.add(m); return m;
+  }
   const hips=new THREE.Group(); hips.position.y=H*0.52; root.add(hips);
   /* 骨盤＋ショーツ（裾・サイドライン） */
   const pelvis=new THREE.Mesh(new THREE.CapsuleGeometry(0.17*B,0.16,5,16),shortsMat);
@@ -1761,6 +1814,19 @@ function buildPlayer(c){
   ].map(p=>new THREE.Vector2(p[0],p[1]));
   const chest=new THREE.Mesh(new THREE.LatheGeometry(profile,26),jerseyMat);
   chest.scale.set(1.14,1,0.8); chest.castShadow=true; torso.add(chest);
+  /* 大胸筋・腹直筋の陰影・脇腹パネル・裾フレア・布シワ（ジャージ越しの筋肉感） */
+  [-1,1].forEach(sd=>{
+    ell(0.085*B,1.1,0.72,0.3,jerseyMat,sd*0.095*B,H*0.315,0.122*B,torso,0.15,sd*-0.25,sd*0.12);
+    ell(0.07*B,0.55,1.5,0.9,jerseyDark,sd*0.205*B,H*0.2,0,torso,0,0,sd*0.1);
+    ell(0.075*B,1.0,0.62,0.45,jerseyDark,sd*0.1*B,H*0.36,-0.125*B,torso,-0.2,sd*0.3,0);
+  });
+  for(let i=0;i<3;i++) ell(0.052*B,1.5,0.45,0.22,jerseyDark,0,H*(0.16+i*0.045),0.142*B,torso,0.1,0,0);
+  const hem=new THREE.Mesh(new THREE.CylinderGeometry(0.19*B,0.215*B,0.09,24,1,true),jerseyDark);
+  hem.position.y=-0.015; hem.scale.set(1.14,1,0.8); torso.add(hem);
+  [0.055,0.095].forEach((yy,i)=>{
+    const wr=new THREE.Mesh(new THREE.TorusGeometry((0.182-i*0.008)*B,0.008,6,26,Math.PI*1.25),jerseyDark);
+    wr.rotation.x=Math.PI/2; wr.rotation.z=i*1.7+0.4; wr.position.y=yy; wr.scale.set(1.14,0.8,1); torso.add(wr);
+  });
   /* 胸ストライプ＋襟＋前ロゴ＋背番号 */
   const stripe=new THREE.Mesh(new THREE.TorusGeometry(0.208*B,0.03,8,28),subMat);
   stripe.rotation.x=Math.PI/2; stripe.position.y=H*0.27; stripe.scale.set(1.14,0.8,1); torso.add(stripe);
@@ -1797,6 +1863,22 @@ function buildPlayer(c){
   const mouth=new THREE.Mesh(new THREE.TorusGeometry(0.026,0.006,6,16,Math.PI),
     mat(0x9a5b4f,0.6));
   mouth.position.set(0,0.062,0.132); mouth.rotation.z=Math.PI; mouth.rotation.x=-0.25; headG.add(mouth);
+  /* 顔の陰影: 頬骨・顎・鼻筋・眼球(白目/虹彩/ハイライト)・瞼・唇・耳介・僧帽筋 */
+  [-1,1].forEach(sd=>{
+    ell(0.045,1.0,0.72,0.62,skinLight,sd*0.082,0.105,0.1,headG,0,sd*0.5,0);
+    ell(0.03,0.8,1.05,0.7,skinShade,sd*0.105,0.045,0.055,headG);
+    const white=ell(0.019,1.05,1.3,0.5,new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:0.22,envMapIntensity:0.9}),sd*0.052,0.156,0.128,headG);
+    ell(0.0105,1,1.25,0.5,new THREE.MeshStandardMaterial({color:0x2b1a10,roughness:0.18,envMapIntensity:1.0}),sd*0.052,0.156,0.141,headG);
+    const hl=ell(0.0038,1,1,0.5,new THREE.MeshBasicMaterial({color:0xffffff}),sd*0.047,0.166,0.148,headG);
+    hl.castShadow=false;
+    const lid=ell(0.021,1.25,0.42,0.55,skinShade,sd*0.052,0.176,0.13,headG,0.35,0,sd*-0.1);
+    ell(0.016,0.42,0.85,0.62,skinShade,sd*0.14,0.125,0.008,headG);
+    ell(0.008,1,0.8,0.8,skinShade,sd*0.014,0.096,0.15,headG);
+    ell(0.075*B,1.25,0.5,0.8,skinMat,sd*0.13*B,H*0.405,-0.02,torso,0,0,sd*-0.42);
+  });
+  cap(0.011,0.045,skinLight,0,0.145,0.142,headG,0.32,0,0);
+  ell(0.032,1.15,0.62,0.75,skinMat,0,0.018,0.085,headG);
+  const lip=ell(0.02,1.35,0.42,0.5,mat(0xb06a5c,0.55),0,0.056,0.13,headG); lip.castShadow=false;
   /* 髪型（毛束テクスチャ＋造形） */
   function hairCap(r,theta,yy,sy){
     const cap=new THREE.Mesh(new THREE.SphereGeometry(r,24,16,0,Math.PI*2,0,theta),hairMat);
@@ -1852,6 +1934,20 @@ function buildPlayer(c){
       }
     }
   }
+  /* 毛束の束感: キャップ縁に沿う細い毛束＋後頭部の束（髪型設定は不変） */
+  if(c.hairStyle!=='buzz'){
+    const nStrand=c.hairStyle==='bob'?16:13;
+    for(let i=0;i<nStrand;i++){
+      const a=(i/nStrand)*Math.PI*2, front=Math.sin(a)>0.55;
+      if(front&&c.hairStyle==='ponytail') continue;
+      const len=(c.hairStyle==='bob'?0.13:0.075)+((i*37)%5)*0.012;
+      cap(0.0135,len,i%3?hairMat:hairDark,Math.cos(a)*0.142,0.2-len*0.32,Math.sin(a)*0.142,headG,
+        Math.sin(a)*0.38,0,-Math.cos(a)*0.38);
+    }
+  } else {
+    const hairline=new THREE.Mesh(new THREE.TorusGeometry(0.146,0.012,6,26,Math.PI*1.15),hairDark);
+    hairline.rotation.x=Math.PI/2-0.32; hairline.rotation.z=Math.PI*0.92; hairline.position.y=0.185; headG.add(hairline);
+  }
   const band=new THREE.Mesh(new THREE.TorusGeometry(0.15,0.024,8,26),subMat);
   band.rotation.x=Math.PI/2-0.18; band.position.y=0.205; headG.add(band);
   const bandStripe=new THREE.Mesh(new THREE.TorusGeometry(0.152,0.008,6,26),jerseyMat);
@@ -1866,9 +1962,14 @@ function buildPlayer(c){
     sleeve.position.y=-0.065; sleeve.castShadow=true; up.grp.add(sleeve);
     const sleeveTrim=new THREE.Mesh(new THREE.TorusGeometry(0.072*B,0.014,8,20),subMat);
     sleeveTrim.rotation.x=Math.PI/2; sleeveTrim.position.y=-0.145; up.grp.add(sleeveTrim);
+    ell(0.058*B,0.95,1.55,0.95,skinMat,0,-H*0.085,0.028,up.grp,0.1,0,0);
+    ell(0.052*B,0.9,1.45,0.9,skinShade,0,-H*0.09,-0.032,up.grp,-0.08,0,0);
     const elbowBall=new THREE.Mesh(new THREE.SphereGeometry(0.052*B,14,10),skinMat);
     up.joint.add(elbowBall);
+    ell(0.026*B,1,0.8,1,skinShade,0,-0.012,-0.04,up.joint);
     const fore=limb(0.052*B,H*0.16,c.skin,skinMat); up.joint.add(fore.grp);
+    ell(0.047*B,0.95,1.5,0.95,skinMat,0,-H*0.055,0.014,fore.grp,0.06,0,0);
+    ell(0.04*B,0.9,1.3,0.9,skinShade,side*0.02,-H*0.1,-0.012,fore.grp);
     const wristBand=new THREE.Mesh(new THREE.CylinderGeometry(0.058*B,0.058*B,0.075,16),subMat);
     wristBand.position.y=-H*0.16+0.05; fore.grp.add(wristBand);
     const hand=new THREE.Group(); fore.joint.add(hand);
@@ -1876,6 +1977,13 @@ function buildPlayer(c){
     palm.scale.set(0.9,1.15,0.55); hand.add(palm);
     const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(0.013,0.04,3,8),skinMat);
     thumb.position.set(side*-0.05,-0.03,0.02); thumb.rotation.z=side*0.7; hand.add(thumb);
+    /* 手指: 4指を関節2段で丸める（ラケット側はグリップを握る形） */
+    for(let fi=0;fi<4;fi++){
+      const fx=(fi-1.5)*0.021, fl=0.052-Math.abs(fi-1.5)*0.007;
+      cap(0.0085,fl*0.55,skinMat,fx,-0.062,0.012,hand,1.15,0,(fi-1.5)*0.09);
+      cap(0.0075,fl*0.42,skinLight,fx,-0.078,0.042,hand,2.15,0,(fi-1.5)*0.09);
+    }
+    ell(0.032,1.25,0.55,0.5,skinShade,0,-0.038,0.026,hand);
     return {sh,elbow:up.joint,wrist:fore.joint};
   }
   const armR=arm(1), armL=arm(-1);
@@ -1930,11 +2038,20 @@ function buildPlayer(c){
     shortsTrim.rotation.x=Math.PI/2; shortsTrim.position.y=-0.21; thigh.grp.add(shortsTrim);
     const sideStripe=box(0.02,0.24,0.05,subMat,side*0.1*B,-0.1,0,thigh.grp);
     sideStripe.castShadow=false;
+    ell(0.075*B,0.95,1.6,0.95,skinMat,0,-H*0.145,0.04,thigh.grp,0.08,0,0);
+    ell(0.068*B,0.9,1.5,0.9,skinShade,0,-H*0.15,-0.045,thigh.grp,-0.06,0,0);
+    ell(0.055*B,0.75,1.35,0.85,skinMat,side*0.055*B,-H*0.13,0.005,thigh.grp,0,0,side*0.14);
     const kneeBall=new THREE.Mesh(new THREE.SphereGeometry(0.062*B,14,10),skinMat);
     thigh.joint.add(kneeBall);
+    ell(0.034*B,1.05,1.15,0.55,skinLight,0,-0.008,0.052,thigh.joint);
+    [-1,1].forEach(sd2=>ell(0.02*B,0.8,1.1,0.9,skinShade,sd2*0.055*B,0.01,0.01,thigh.joint));
     const shin=limb(0.06*B,H*0.22,c.skin,skinMat); thigh.joint.add(shin.grp);
     const calf=new THREE.Mesh(new THREE.SphereGeometry(0.068*B,14,10),skinMat);
     calf.position.set(0,-0.09,-0.03); calf.scale.set(0.9,1.35,0.95); shin.grp.add(calf);
+    [-1,1].forEach(sd2=>ell(0.042*B,0.82,1.5,0.85,skinMat,sd2*0.032*B,-0.085,-0.042,shin.grp,0.1,0,sd2*0.1));
+    ell(0.04*B,0.72,1.7,0.6,skinLight,0,-H*0.11,0.042,shin.grp,0.05,0,0);
+    cap(0.016*B,H*0.09,skinShade,0,-H*0.175,-0.04,shin.grp,0.12,0,0);
+    [-1,1].forEach(sd2=>ell(0.017,0.8,1.05,0.9,skinShade,sd2*0.048,-H*0.215,0,shin.grp));
     const sock=new THREE.Mesh(new THREE.CylinderGeometry(0.056*B,0.05*B,0.13,14),
       pbrMat(fabricSet,0xf8fafc,0.85,0));
     sock.position.y=-H*0.22+0.075; shin.grp.add(sock);
@@ -1950,15 +2067,26 @@ function buildPlayer(c){
     const toe=new THREE.Mesh(new THREE.SphereGeometry(0.062,16,10),mat(0xf8fafc,0.5));
     toe.scale.set(0.85,0.6,1.1); toe.position.set(0,-0.005,0.135); shoeG.add(toe);
     box(0.1,0.09,0.05,jerseyMat,0,0.025,-0.115,shoeG);
-    for(let i=0;i<2;i++){
-      const lace=box(0.07,0.008,0.018,mat(0xffffff,0.7),0,0.055-i*0.008,0.085-i*0.07,shoeG);
-      lace.rotation.x=-0.35; lace.castShadow=false;
+    for(let i=0;i<4;i++){
+      const lace=box(0.068-i*0.004,0.007,0.016,mat(0xffffff,0.7),0,0.058-i*0.006,0.095-i*0.042,shoeG);
+      lace.rotation.x=-0.35; lace.rotation.y=(i%2?1:-1)*0.16; lace.castShadow=false;
     }
+    /* シューズ造形: ベロ・履き口パッド・サイドストライプ・ヒールウェッジ・アウトソール溝 */
+    const tongue=box(0.062,0.075,0.018,jerseyMat,0,0.062,-0.028,shoeG); tongue.rotation.x=-0.5;
+    const collarPad=new THREE.Mesh(new THREE.TorusGeometry(0.052,0.016,8,18),subMat);
+    collarPad.rotation.x=Math.PI/2-0.25; collarPad.position.set(0,0.045,-0.055); collarPad.scale.set(0.85,1.15,1); shoeG.add(collarPad);
+    [-1,1].forEach(sd2=>{
+      const stripeS=box(0.006,0.026,0.17,subMat,sd2*0.056,0.008,0.01,shoeG);
+      stripeS.rotation.x=0.18; stripeS.castShadow=false;
+    });
+    const wedge=box(0.105,0.03,0.09,subMat,0,-0.032,-0.1,shoeG); wedge.rotation.x=0.22;
+    for(let i=0;i<5;i++) box(0.1,0.008,0.02,mat(0x334155,0.8),0,-0.06,0.11-i*0.055,shoeG).castShadow=false;
+    const toeSpring=box(0.1,0.02,0.06,mat(0xf8fafc,0.55),0,-0.018,0.155,shoeG); toeSpring.rotation.x=-0.32;
     return {hip,knee:thigh.joint,ankle:shin.joint};
   }
   const legR=leg(1), legL=leg(-1);
   root.traverse(o=>{ if(o.isMesh){ o.geometry.computeBoundingSphere();
-    o.castShadow=o.geometry.boundingSphere.radius>0.045; } });
+    o.castShadow=o.geometry.boundingSphere.radius>0.095; /* V2: 小部品は影パスから除外しドローコール削減 */ } });
   return { root, hips, torso, headG, armR, armL, legR, legL, racket, char:c,
     pos:new THREE.Vector3(), target:new THREE.Vector3(), vel:new THREE.Vector3(),
     swingT:9, swingKind:'', jumpT:9, runPhase:Math.random()*6, facing:1, poseT:9 };
@@ -1978,7 +2106,7 @@ scene.add(cpuActor.root);
 if(partnerActor) scene.remove(partnerActor.root);
 if(cpuPartnerActor) scene.remove(cpuPartnerActor.root);
 partnerActor=null; cpuPartnerActor=null;
-if(saveData.format==='doubles'){
+if(saveData.format==='doubles'&&!forceSingles){
 const pc=CHARACTERS.find(c=>c.id!==saveData.heroId&&c.id!==opponentChar().id)||CHARACTERS[1];
 partnerActor=buildPlayer(pc); partnerActor.root.rotation.y=Math.PI;
 partnerActor.pos.set(1.6,0,2.2); partnerActor.target.copy(partnerActor.pos); scene.add(partnerActor.root);
@@ -2002,7 +2130,8 @@ function animateActor(a,dt,t){
   const dist=toTarget.length();
   const speed=a.moveSpeed||7.0;
   let moving=0;
-  if(dist>0.06){
+  if(a.netDriven){ moving=a.netMoving||0; if(moving>0.05) a.runPhase+=dt*(10.5+speed*1.55)*moving; }
+  else if(dist>0.06){
     const step=Math.min(dist,speed*dt);
     a.pos.add(toTarget.normalize().multiplyScalar(step));
     moving=clamp(step/Math.max(dt,0.001)/speed,0,1);
@@ -2014,8 +2143,15 @@ function animateActor(a,dt,t){
   a.legL.hip.rotation.x=Math.sin(ph+Math.PI)*amp - 0.08;
   a.legR.knee.rotation.x=Math.max(0,-Math.cos(ph))*amp*1.1+0.12;
   a.legL.knee.rotation.x=Math.max(0,Math.cos(ph))*amp*1.1+0.12;
+  /* 足首の蹴り出し/接地・腕の逆相スイングは待機分岐で加算。横移動は体幹を傾ける */
+  a.legR.ankle.rotation.x=Math.sin(ph-0.7)*amp*0.55-0.05;
+  a.legL.ankle.rotation.x=Math.sin(ph+Math.PI-0.7)*amp*0.55-0.05;
+  const sideVel=a.netDriven?(a.netSide||0):clamp(toTarget.x*(a.facing||1)*0.06,-0.22,0.22)*moving;
   a.torso.rotation.x=0.14+moving*0.16;
   a.torso.rotation.y=Math.sin(ph)*amp*0.25;
+  a.torso.rotation.z=sideVel;
+  a.hips.rotation.z=sideVel*0.55;
+  a.hips.rotation.y=Math.sin(ph)*amp*0.16;
   /* ジャンプ */
   a.jumpT+=dt;
   a.jumpY = a.jumpT<0.36 ? Math.sin((a.jumpT/0.36)*Math.PI)*0.58 : 0;
@@ -2046,6 +2182,7 @@ function animateActor(a,dt,t){
     if(a.swingKind==='smash'||a.swingKind==='clear'||a.swingKind==='lift'||a.swingKind==='highServe'){
       a.armR.sh.rotation.set(-3.0+2.1*k,0,-0.25); a.armR.elbow.rotation.x=-1.5*(1-k);
       a.armL.sh.rotation.set(0.7*s,0,0.5*s); a.torso.rotation.x=0.05+0.4*k;
+      a.torso.rotation.y=-0.55*(1-k)+0.35*k; a.hips.rotation.y=-0.3*(1-k)+0.2*k;
     } else if(a.swingKind==='net'||a.swingKind==='lowServe'||a.swingKind==='hold'){
       a.armR.sh.rotation.set(-1.35+0.5*k,0,-0.15); a.armR.elbow.rotation.x=-0.25;
       a.torso.rotation.x=0.35+0.25*s;
@@ -2054,13 +2191,30 @@ function animateActor(a,dt,t){
       a.armL.sh.rotation.set(0.5*s,0,0.6*s);
     }
   } else {
-    a.armR.sh.rotation.set(-0.85+ready-moving*0.4,0,-0.35);
-    a.armR.elbow.rotation.x=-0.55;
-    a.armL.sh.rotation.set(-0.55-ready+moving*0.4,0,0.4);
-    a.armL.elbow.rotation.x=-0.7;
+    a.armR.sh.rotation.set(-0.85+ready-Math.sin(ph)*amp*0.55,0,-0.35);
+    a.armR.elbow.rotation.x=-0.55-Math.max(0,Math.sin(ph))*amp*0.35;
+    a.armL.sh.rotation.set(-0.55-ready+Math.sin(ph)*amp*0.55,0,0.4);
+    a.armL.elbow.rotation.x=-0.7-Math.max(0,-Math.sin(ph))*amp*0.35;
+  }
+  /* 手首スナップ（ラケット面の返し）＋頭はシャトル方向へ（判定・速度は不変） */
+  const swingK=a.swingT<0.27?a.swingT/0.27:1;
+  a.racket.rotation.x=-0.35+(a.swingT<0.27?Math.sin(swingK*Math.PI)*-0.85+swingK*0.5:0);
+  a.racket.rotation.z=a.swingT<0.27?Math.sin(swingK*Math.PI)*0.35:0;
+  if(typeof game!=='undefined'&&game.phase==='flight'&&game.shuttlePos&&(a===playerActor||a===cpuActor)){
+    const dx=game.shuttlePos.x-a.pos.x, dz=(game.shuttlePos.z-a.pos.z)*(a.facing||1);
+    a.headG.rotation.y=clamp(Math.atan2(dx,Math.max(0.6,Math.abs(dz)))*0.55,-0.55,0.55);
+    a.headG.rotation.x=clamp(-(game.shuttlePos.y-1.5)*0.16,-0.38,0.3);
+  } else { a.headG.rotation.y*=0.9; a.headG.rotation.x*=0.9; }
+  /* レディ姿勢の沈み込み＋着地スクワッシュ（移動速度・タイミング不変） */
+  let crouch=0;
+  if(!reducedMotion){
+    if(moving<0.1&&a.swingT>=0.27&&a.poseT>=0.85) crouch=0.045+Math.sin(t*5.2+a.runPhase)*0.016;
+    if(a.jumpT>=0.36&&a.jumpT<0.56){ const lk=(a.jumpT-0.36)/0.2; crouch+=Math.sin(lk*Math.PI)*0.085;
+      a.legR.knee.rotation.x+=Math.sin(lk*Math.PI)*0.55; a.legL.knee.rotation.x+=Math.sin(lk*Math.PI)*0.55;
+      a.torso.rotation.x+=Math.sin(lk*Math.PI)*0.18; }
   }
   a.root.position.copy(a.pos);
-  a.hips.position.y=a.char.height*0.52+(reducedMotion?0:Math.abs(Math.sin(t*4.4+a.runPhase))*0.03)+(a.jumpY||0);
+  a.hips.position.y=a.char.height*0.52-crouch+(reducedMotion?0:Math.abs(Math.sin(t*4.4+a.runPhase))*0.03)+(a.jumpY||0);
 }
 
 /* シャトル（コルク＋16枚羽根スカート）v1.2.0: 羽根造形・革コルク・二重グロー */
@@ -2265,6 +2419,7 @@ function addGauge(n){
 }
 function autosaveLive(){
   if(game.phase==='idle'||game.phase==='result') return;
+  if(typeof OnlineNet!=='undefined'&&OnlineNet.isOnline()) return; /* オンラインは通常セーブを汚さない */
   saveData.liveSession={
     scorePlayer:game.scorePlayer, scoreCpu:game.scoreCpu, server:game.server,
     gauge:Math.round(game.gauge), chapterId:saveData.chapterId,
@@ -2382,6 +2537,7 @@ function resolveRandom(shot){
 }
 function selectShot(index,source){
 if(game.phase==='idle'||game.phase==='result'||game.paused) return;
+if(typeof OnlineNet!=='undefined'&&OnlineNet.isGuest()){ OnlineNet.guestSelect(index,false); return; }
 game.tapCount=0; game.serveTossUntil=0; game.commitReadyAt=0;
   index=clamp(index,0,game.dock.length-1);
 game.selectedIndex=index;
@@ -2414,6 +2570,7 @@ function chargeCap(){ return saveData.irregular.noCap?game.dock.length:Math.min(
 function registerComboTap(){
 if(game.owActive) return;
 if(game.phase==='idle'||game.phase==='result'||game.paused) return;
+if(typeof OnlineNet!=='undefined'&&OnlineNet.isGuest()){ OnlineNet.guestSelect(-1,true); return; }
 if(!$('story-modal').classList.contains('hidden')) return;
 if(!$('pause-modal').classList.contains('hidden')) return;
 const cap=chargeCap();
@@ -2518,9 +2675,9 @@ function launchShot(shot,byPlayer,opts={}){
   game.phase='flight';
   game.rally++; game.maxRally=Math.max(game.maxRally,game.rally);
   game.lastShotName=shot.name;
-  actor.swingT=0; actor.swingKind=shot.kind;
+  actor.swingT=0; actor.swingKind=shot.kind; actor.swingSeq=(actor.swingSeq||0)+1;
   playSE('hit',{kind:shot.kind,byPlayer});
-  if(shot.kind==='smash') actor.jumpT=0;
+  if(shot.kind==='smash'){ actor.jumpT=0; actor.jumpSeq=(actor.jumpSeq||0)+1; }
   shuttle.visible=true; clearTrail(from);
   /* 相手は落下予測地点へ自動移動 */
   const recv=byPlayer?cpuActor:playerActor;
@@ -2652,8 +2809,10 @@ function awardPoint(winner,inCourt,challenged){
   const wp=winner==='player'?heroName():opponentChar().name;
   setStatus(challenged?`判定確定：${inCourt?'イン':'アウト'} — ${wp}の得点！`
     :`${inCourt?'決まった！':'アウト！'} ${wp}の得点（${game.scorePlayer}-${game.scoreCpu}）`);
-  if(winner==='player') playerActor.poseT=0; else cpuActor.poseT=0;
-  game.flight=null; game.pendingShot=null; game.tapCount=0; game.serveTossUntil=0; renderDockSelection(); updateDockHint();
+  if(winner==='player'){ playerActor.poseT=0; playerActor.poseSeq=(playerActor.poseSeq||0)+1; }
+  else { cpuActor.poseT=0; cpuActor.poseSeq=(cpuActor.poseSeq||0)+1;
+    if(typeof OnlineNet!=='undefined'&&OnlineNet.isHost()) game.guestGauge=clamp((game.guestGauge||0)+8,0,100); }
+  game.flight=null; game.pendingShot=null; game.guestPendingShot=null; game.tapCount=0; game.serveTossUntil=0; renderDockSelection(); updateDockHint();
   updateHUD(); autosaveLive();
   const sp=game.scorePlayer, sc=game.scoreCpu;
   const done=(sp>=11||sc>=11)&&(Math.abs(sp-sc)>=2||sp>=15||sc>=15);
@@ -2677,6 +2836,10 @@ if(game.pendingShot){
 const isServe=['lowServe','highServe','flickServe','driveServe'].includes(game.pendingShot.kind);
 if((game.server==='player')!==isServe &&!game.pendingShot.special) game.pendingShot=null;
 }
+if(game.guestPendingShot){
+const gServe=['lowServe','highServe','flickServe','driveServe'].includes(game.guestPendingShot.kind);
+if((game.server==='cpu')!==gServe &&!game.guestPendingShot.special) game.guestPendingShot=null;
+}
   buildDock(); updateHUD(); autosaveLive();
   if(game.server==='player') setStatus('あなたのサーブ — タップで技を選んで打とう');
   else setStatus(`${opponentChar().name}のサーブが来る — 返球技を構えよう`);
@@ -2684,7 +2847,8 @@ if((game.server==='player')!==isServe &&!game.pendingShot.special) game.pendingS
 function finishMatch(playerWon){
   game.phase='result';
   saveData.liveSession=null;
-  if(strongestMode){ /* 通常セーブを汚さない */}
+  if(typeof OnlineNet!=='undefined'&&OnlineNet.isOnline()){ /* オンラインは勝敗・クリアを記録しない */ }
+  else if(strongestMode){ /* 通常セーブを汚さない */}
 else if(playerWon){ saveData.wins++; saveData.cleared[saveData.chapterId]=true;}
 else saveData.losses++;
 if(game.tutorialStep>=2) advanceTutorial(3);
@@ -2729,6 +2893,317 @@ function startMatch(resume){
   setStatus(resume?'試合を再開！':'試合開始！ 11点先取（2点差・最大15点）');
 }
 
+
+/* ================= オンライン対人戦 (V2追加・PeerJSホスト権威) =================
+   バレーボールV2 OnlineNet方式をバドミントンへ翻訳:
+   - ホストがシャトル物理・得点・選手移動を計算し約30Hzでスナップショット送信
+   - ゲストは技選択（ドックタップ/コートタップ回数）だけを送信し、ホストが
+     CPU側選手のショットとして実行する。ゲスト画面は座標を180度回転（x,z反転）
+     して自分が手前コートになるミラー表示。
+   - オンライン試合は通常セーブの勝敗/クリア/liveSessionに記録しない。 */
+function launchGuestShot(shot){
+  if(shot.cost) game.guestGauge=clamp((game.guestGauge||0)-Math.min(shot.cost,game.guestGauge||0),0,100);
+  game.guestGauge=clamp((game.guestGauge||0)+(shot.gauge||0),0,100);
+  const willOut=!shot.special && Math.random()<(shot.kind==='smash'?0.05:0.03);
+  setStatus(`${OnlineNet.oppName||opponentChar().name}「${shot.name}」！`);
+  if(shot.special) showCutin(shot);
+  const doLaunch=()=>launchShot(shot,false,{quality:shot.quality,out:willOut});
+  if(shot.hold) setTimeout(()=>{ if(!game.paused) doLaunch(); },300);
+  else if(shot.special && !reducedMotion) setTimeout(()=>{ if(!game.paused) doLaunch(); },shot.super?430:330);
+  else doLaunch();
+  buildDock(); updateHUD();
+}
+const OnlineNet={
+  peer:null, conn:null, role:null, roomCode:'', oppName:'', oppCharId:null,
+  lastSnap:null, lastBroadcast:0, _connectTimer:null, _started:false,
+  _guestDockKey:'', _guestResultShown:false, _seq:{},
+  isOnline(){ return !!(this.conn&&this.conn.open); },
+  isHost(){ return this.isOnline()&&this.role==='host'; },
+  isGuest(){ return this.isOnline()&&this.role==='guest'; },
+  setStatus(m){ const el=$('online-status'); if(el) el.textContent=m; },
+  chip(){ const el=$('online-hud-chip'); if(!el) return;
+    const show=this.isOnline()&&game.phase!=='idle';
+    el.classList.toggle('hidden',!show);
+    if(show) el.textContent=`🌐 ONLINE ${this.roomCode}（${this.role==='host'?'ホスト':'ゲスト'}）vs ${this.oppName||''}`; },
+  openPanel(){ $('online-modal').classList.remove('hidden');
+    if(typeof Peer==='undefined') this.setStatus('PeerJSを読み込めませんでした。通信環境を確認してください（オフラインではCPU戦で遊べます）。'); },
+  makeCode(){ return 'BD-'+String(Math.floor(1000+Math.random()*9000)); },
+  peerOptions(){ /* 既定はPeerJSクラウド。?peerHost=&peerPort= で自前PeerServerも指定可 */
+    try{ const q=new URLSearchParams(location.search);
+      if(q.get('peerHost')) return {host:q.get('peerHost'),port:parseInt(q.get('peerPort')||'9000',10),
+        path:q.get('peerPath')||'/',secure:q.get('peerSecure')==='1'};
+    }catch(e){} return undefined; },
+  _disposeConn(){ try{ if(this.conn) this.conn.close(); }catch(e){} this.conn=null; },
+  _disposeAll(){ if(this._connectTimer){clearTimeout(this._connectTimer);this._connectTimer=null;}
+    this._disposeConn(); try{ if(this.peer) this.peer.destroy(); }catch(e){} this.peer=null; },
+  createHost(){
+    if(typeof Peer==='undefined'){ this.setStatus('PeerJSを読み込めませんでした。'); return; }
+    this._disposeAll(); this.role='host'; this._started=false;
+    this.roomCode=this.makeCode();
+    this.setStatus(`ルーム ${this.roomCode} を準備中…`);
+    try{
+      this.peer=new Peer('bd-legends-'+this.roomCode,this.peerOptions());
+      this.peer.on('open',()=>{ $('online-room-code').textContent=this.roomCode;
+        this.setStatus(`ルーム ${this.roomCode} を作成しました。相手にコードを共有して入室を待ってください。`); });
+      this.peer.on('connection',c=>this.attachConn(c));
+      this.peer.on('error',err=>this.setStatus('接続エラー：'+(err&&err.type?err.type:'peer-error')+'（もう一度作成をお試しください）'));
+    }catch(e){ this.setStatus('ルーム作成に失敗しました。'); }
+  },
+  joinGuest(codeOverride){
+    if(typeof Peer==='undefined'){ this.setStatus('PeerJSを読み込めませんでした。'); return; }
+    let code=(codeOverride||$('online-room-input').value||'').trim().toUpperCase();
+    if(/^\d{4}$/.test(code)) code='BD-'+code;
+    if(!/^BD-\d{4}$/.test(code)){ this.setStatus('コードは「BD-1234」または4桁数字で入力してください。'); return; }
+    this._disposeAll(); this.role='guest'; this.roomCode=code; this._started=false;
+    $('online-room-code').textContent=code;
+    this.setStatus(`${code} へ接続中…`);
+    try{
+      this.peer=new Peer(undefined,this.peerOptions());
+      this._connectTimer=setTimeout(()=>{ if(!this.isOnline()){
+        this._disposeAll(); this.role=null;
+        this.setStatus(`${code} への接続がタイムアウトしました。コードとホストの待機状態を確認して再度入室してください。`);
+      }},30000);
+      this.peer.on('open',()=>{ this.attachConn(this.peer.connect('bd-legends-'+code,{reliable:true})); });
+      this.peer.on('error',err=>{ if(this._connectTimer){clearTimeout(this._connectTimer);this._connectTimer=null;}
+        this.setStatus('接続エラー：'+(err&&err.type?err.type:'peer-error')+'（ホストがルームを作成しているか確認してください）'); });
+    }catch(e){ this.setStatus('接続に失敗しました。'); }
+  },
+  attachConn(c){
+    this._disposeConn(); this.conn=c;
+    c.on('open',()=>{
+      if(this._connectTimer){clearTimeout(this._connectTimer);this._connectTimer=null;}
+      try{ c.send({t:'hello',charId:saveData.heroId,name:heroName()}); }catch(e){}
+      if(this.role==='host'){
+        this.setStatus('対戦相手が入室しました！「対戦開始」を押してください。');
+        $('btn-online-start').classList.remove('hidden');
+        if(this._started){ /* 再接続: 試合を再開して現在状態を送る */
+          $('online-disconnect-modal').classList.add('hidden');
+          $('online-modal').classList.add('hidden');
+          game.paused=false; this.lastBroadcast=0;
+          try{ c.send({t:'start',hostChar:saveData.heroId,hostName:heroName(),resume:true}); }catch(e){}
+          setStatus('相手が再接続しました — 試合再開！');
+        }
+      } else {
+        this.setStatus(`接続しました！（${this.roomCode}）ホストが対戦を開始するまでお待ちください。`);
+      }
+      this.chip();
+    });
+    c.on('data',msg=>this.onData(msg));
+    const onGone=()=>this.onDisconnect();
+    c.on('close',onGone); c.on('error',onGone);
+  },
+  onDisconnect(){
+    if(!this.role) return;
+    const wasStarted=this._started&&game.phase!=='idle';
+    this.conn=null; this.chip();
+    if(!wasStarted){ this.setStatus('相手が退出しました。'); return; }
+    /* 試合中の切断: 明示モーダル。ホストはルームを開いたまま再接続待ち＋一時停止 */
+    if(this.role==='host') game.paused=true;
+    $('online-disconnect-text').textContent=this.role==='host'
+      ?`相手との接続が切れました。試合は一時停止中です。相手が同じコード ${this.roomCode} で再入室すれば再開します。CPU戦として続行もできます。`
+      :`ホストとの接続が切れました。同じコード ${this.roomCode} で再接続するか、現在のスコアからCPU戦として続行できます。`;
+    $('btn-online-reconnect').textContent=this.role==='host'?'再接続を待つ（ルーム維持）':'再接続する（'+this.roomCode+'）';
+    $('online-disconnect-modal').classList.remove('hidden');
+  },
+  onData(msg){
+    if(!msg||typeof msg!=='object') return;
+    if(msg.t==='hello'){
+      this.oppCharId=msg.charId; this.oppName=String(msg.name||'').slice(0,16)||'相手';
+      onlineOppId=msg.charId;
+      if(this.role==='host') this.setStatus(`${this.oppName} が入室しました！「対戦開始」を押してください。`);
+      this.chip(); return;
+    }
+    if(msg.t==='start'&&this.role==='guest'){
+      this.oppCharId=msg.hostChar; this.oppName=String(msg.hostName||'ホスト').slice(0,16);
+      onlineOppId=msg.hostChar; forceSingles=true; this._started=true;
+      this._guestResultShown=false; this._guestDockKey=''; this._seq={};
+      $('online-modal').classList.add('hidden');
+      $('online-disconnect-modal').classList.add('hidden');
+      startMatch(false);
+      game.server='cpu'; /* ホストが先サーブ。スナップショットでも上書きされる */
+      game.gauge=0; buildDock(); updateHUD();
+      setStatus(msg.resume?'再接続しました — 試合再開！':'オンライン対戦開始！ あなたは手前コートです');
+      this.chip(); return;
+    }
+    if(msg.t==='state'&&this.role==='guest'){ this.lastSnap=msg; return; }
+    if(msg.t==='input'&&this.role==='host'){ this.hostReceiveInput(msg); return; }
+    if(msg.t==='rematch'&&this.role==='host'){
+      this.setStatus('相手が再戦を希望しています。「対戦開始」で再戦できます。');
+      $('online-modal').classList.remove('hidden');
+      $('btn-online-start').classList.remove('hidden');
+      setStatus('相手が再戦希望 — オンライン画面から再戦できます');
+      return;
+    }
+    if(msg.t==='notice'&&this.role==='guest'){ setStatus(String(msg.text||'')); return; }
+    if(msg.t==='bye'){ this.onDisconnect(); return; }
+  },
+  /* ゲスト入力: ドック直接選択(index>=0) / コートタップ回数(tap=true) */
+  guestSelect(index,tap){
+    if(tap){
+      const cap=chargeCap();
+      game.tapCount=Math.min(game.tapCount+1,cap);
+      index=game.tapCount-1;
+    } else game.tapCount=0;
+    index=clamp(index,0,game.dock.length-1);
+    game.selectedIndex=index;
+    let shot=resolveRandom(game.dock[index]);
+    game.selectedShotName=shot.name; game.selectedPhase=phaseLabel();
+    if(shot.cost&&game.gauge<shot.cost&&!shot.freeSpecial&&!strongestMode){
+      setStatus(`ゲージ不足（あと${shot.cost-Math.round(game.gauge)}）— 通常技に切り替え`);
+      shot=(game.phase==='serveWait'&&game.server==='player')?SERVE_SHOTS[0]:RALLY_SHOTS[0];
+      game.selectedShotName=shot.name;
+    }
+    game.pendingShot=shot;
+    renderDockSelection(); updateDockHint(); playSE('select');
+    setStatus(tap?`チャージ${game.tapCount}回「${shot.name}」✓選択中 ${game.tapCount}番目`
+                 :`「${shot.name}」を選択 — 打てる局面で実行されます`);
+    try{ this.conn.send({t:'input',name:shot.name,ctx:dockContext()}); }catch(e){}
+  },
+  hostReceiveInput(msg){
+    if(game.phase==='idle'||game.phase==='result') return;
+    const all=[...SERVE_SHOTS,...RALLY_SHOTS,...CONTEXT_SPECIALS];
+    let shot=all.find(x=>x.name===msg.name);
+    if(!shot) return;
+    const guestServing=game.phase==='serveWait'&&game.server==='cpu';
+    const serveKinds=['lowServe','highServe','flickServe','driveServe'];
+    if(guestServing&&!serveKinds.includes(shot.kind)) shot=SERVE_SHOTS[0];
+    if(!guestServing&&serveKinds.includes(shot.kind)&&!shot.special) shot=RALLY_SHOTS[0];
+    if(shot.cost&&(game.guestGauge||0)<shot.cost){
+      try{ this.conn.send({t:'notice',text:'ゲージ不足のため通常技に切り替えられました'}); }catch(e){}
+      shot=guestServing?SERVE_SHOTS[0]:RALLY_SHOTS[0];
+    }
+    if(guestServing){ launchGuestShot(shot); return; }
+    game.guestPendingShot=shot;
+    setStatus(`${this.oppName||'相手'}が「${shot.name}」を構えた…`);
+  },
+  startHostMatch(){
+    if(!this.isHost()){ this.setStatus('まだ相手が接続していません。'); return; }
+    forceSingles=true; this._started=true;
+    game.guestGauge=(saveData.irregular.gaugeMax||strongestMode)?100:0;
+    game.guestPendingShot=null;
+    $('online-modal').classList.add('hidden');
+    $('result-modal').classList.add('hidden');
+    try{ this.conn.send({t:'start',hostChar:saveData.heroId,hostName:heroName()}); }catch(e){}
+    startMatch(false);
+    setStatus(`オンライン対戦開始！ vs ${this.oppName||'相手'}（11点先取）`);
+    this.lastBroadcast=0; this.chip();
+  },
+  actorSnap(a){ return a?[a.pos.x,a.pos.z,a.target.x,a.target.z,a.swingKind||'',a.swingSeq||0,a.jumpSeq||0,a.poseSeq||0]:null; },
+  broadcastIfHost(){
+    if(!this.isHost()||!this._started) return;
+    const now=performance.now();
+    if(game.phase!=='result'&&now-this.lastBroadcast<33) return;
+    this.lastBroadcast=now;
+    try{ this.conn.send({t:'state',
+      phase:game.phase,server:game.server,sp:game.scorePlayer,sc:game.scoreCpu,
+      rally:game.rally,gauge:Math.round(game.gauge),guestGauge:Math.round(game.guestGauge||0),
+      shuttle:[game.shuttlePos.x,game.shuttlePos.y,game.shuttlePos.z],
+      vel:[game.shuttleVel.x,game.shuttleVel.y,game.shuttleVel.z],
+      flight:game.flight?{byPlayer:game.flight.byPlayer,kind:game.flight.shot.kind,
+        name:game.flight.shot.name,target:[game.flight.target.x,game.flight.target.z]}:null,
+      lastShot:game.lastShotName||'',
+      pa:this.actorSnap(playerActor),ca:this.actorSnap(cpuActor),
+    }); }catch(e){}
+    this.chip();
+  },
+  applyActor(a,snap,key){
+    if(!a||!snap) return;
+    const mx=-snap[0],mz=-snap[1];
+    const dx=mx-a.pos.x,dz=mz-a.pos.z;
+    a.netDriven=true;
+    a.netMoving=clamp(Math.hypot(dx,dz)*3.2,0,1);
+    a.netSide=clamp(dx*0.35,-0.22,0.22);
+    a.pos.x+=dx*0.5; a.pos.z+=dz*0.5; a.pos.y=0;
+    a.target.copy(a.pos);
+    const prev=this._seq[key]||{};
+    if(snap[5]!==prev.swing){ a.swingT=0; a.swingKind=snap[4]; }
+    if(snap[6]!==prev.jump) a.jumpT=0;
+    if(snap[7]!==prev.pose) a.poseT=0;
+    this._seq[key]={swing:snap[5],jump:snap[6],pose:snap[7]};
+  },
+  applySnapshot(){
+    const s=this.lastSnap; if(!s) return;
+    game.phase=s.phase; game.server=s.server==='player'?'cpu':'player';
+    game.scorePlayer=s.sc; game.scoreCpu=s.sp; game.rally=s.rally;
+    game.gauge=s.guestGauge;
+    game.shuttlePos.set(-s.shuttle[0],s.shuttle[1],-s.shuttle[2]);
+    game.shuttleVel.set(-s.vel[0],s.vel[1],-s.vel[2]);
+    shuttle.visible=true; shuttle.position.copy(game.shuttlePos);
+    if(game.shuttleVel.lengthSq()>0.01)
+      shuttle.lookAt(game.shuttlePos.clone().add(game.shuttleVel));
+    if(game.phase==='flight') pushTrail(game.shuttlePos);
+    game.flight=s.flight?{byPlayer:!s.flight.byPlayer,
+      shot:{kind:s.flight.kind,name:s.flight.name},
+      target:new THREE.Vector3(-s.flight.target[0],0.02,-s.flight.target[1])}:null;
+    game.lastShotName=s.lastShot||'';
+    this.applyActor(playerActor,s.ca,'me');
+    this.applyActor(cpuActor,s.pa,'opp');
+    /* ステータスはゲスト視点で再構成（ホスト文面の「あなた」誤認を避ける） */
+    if(game.phase==='serveWait')
+      setStatus(game.server==='player'?'あなたのサーブ — タップで技を選んで打とう'
+                                     :`${this.oppName||'相手'}のサーブが来る — 返球技を構えよう`);
+    else if(game.phase==='flight'&&s.flight)
+      setStatus(s.flight.byPlayer?`${this.oppName||'相手'}「${s.flight.name}」！`
+                                  :`あなた「${s.flight.name}」！`);
+    else if(game.phase==='pointEnd')
+      setStatus(`スコア ${game.scorePlayer} - ${game.scoreCpu}`);
+    updateHUD();
+    const dockKey=[game.phase,game.server,dockContext(),game.gauge>=50,game.gauge>=100,
+      game.scorePlayer+game.scoreCpu].join('|');
+    if(dockKey!==this._guestDockKey){ this._guestDockKey=dockKey;
+      const sel=game.selectedIndex,name=game.selectedShotName;
+      buildDock(); game.selectedIndex=clamp(sel,0,game.dock.length-1);
+      game.selectedShotName=name; renderDockSelection(); updateDockHint(); }
+    if(game.phase==='result'&&!this._guestResultShown){
+      this._guestResultShown=true;
+      const won=game.scorePlayer>game.scoreCpu;
+      $('result-title').textContent=won?'🏆 勝利！':'敗北…';
+      $('result-score').textContent=`${game.scorePlayer} - ${game.scoreCpu}`;
+      $('result-detail').innerHTML=`オンライン対戦 vs ${this.oppName||'相手'}<br>最大ラリー ${game.maxRally}（オンライン戦は勝敗を記録しません）`;
+      $('result-modal').classList.remove('hidden');
+      if(won&&!reducedMotion&&window.confetti)
+        confetti({particleCount:150,spread:80,origin:{y:0.6},colors:['#facc15','#34d399','#38bdf8','#ffffff']});
+    }
+    this.chip();
+  },
+  cpuContinue(){
+    const wasGuest=this.role==='guest';
+    this._disposeAll(); this.role=null; this._started=false; this.lastSnap=null;
+    $('online-disconnect-modal').classList.add('hidden');
+    $('online-modal').classList.add('hidden');
+    game.paused=false; game.guestPendingShot=null;
+    if(playerActor) playerActor.netDriven=false;
+    if(cpuActor) cpuActor.netDriven=false;
+    /* onlineOppId/forceSinglesはこの試合の間だけ維持し、相手キャラを変えない */
+    if(game.phase==='result'||game.phase==='idle'){ this.chip(); return; }
+    if(wasGuest){ game.flight=null; game.pendingShot=null; setupServe(); }
+    else if(game.phase==='serveWait'&&game.server==='cpu') game.serveTimer=0.6;
+    setStatus('CPU戦として続行します（現在のスコアから）');
+    this.chip();
+  },
+  leaveToTitle(){
+    try{ if(this.conn&&this.conn.open) this.conn.send({t:'bye'}); }catch(e){}
+    this._disposeAll(); this.role=null; this._started=false; this.lastSnap=null;
+    onlineOppId=null; forceSingles=false; this.oppName='';
+    if(playerActor) playerActor.netDriven=false;
+    if(cpuActor) cpuActor.netDriven=false;
+    game.paused=false; game.phase='idle'; game.guestPendingShot=null;
+    $('online-disconnect-modal').classList.add('hidden');
+    $('online-modal').classList.add('hidden');
+    $('result-modal').classList.add('hidden');
+    rebuildPlayers(); showScreen('title-screen'); this.chip();
+  },
+  leavePanel(){
+    if(this._started&&this.isOnline()){ this.leaveToTitle(); return; }
+    try{ if(this.conn&&this.conn.open) this.conn.send({t:'bye'}); }catch(e){}
+    this._disposeAll(); this.role=null; onlineOppId=null;
+    $('online-modal').classList.add('hidden');
+    $('btn-online-start').classList.add('hidden');
+    this.setStatus('ルームを作成するか、相手のコードで入室してください。');
+    rebuildPlayers();
+  },
+};
+
 /* ================= メインループ ================= */
 const clock=new THREE.Clock();
 let elapsed=0, autosaveAcc=0;
@@ -2758,7 +3233,8 @@ const tossY=tossing?1.25+Math.sin(clamp(1-(game.serveTossUntil-Date.now())/700,0
 :1.25+Math.sin(elapsed*3)*0.04;
 game.shuttlePos.set(sActor.pos.x,tossY,sActor.pos.z+(game.server==='player'?-0.3:0.3));
 shuttle.position.copy(game.shuttlePos);
-if(game.server==='cpu' && game.serveTimer>0.65) cpuServe();
+if(game.server==='cpu' && game.serveTimer>0.65 && !(typeof OnlineNet!=='undefined'&&OnlineNet.isHost())) cpuServe();
+if(game.server==='cpu' && typeof OnlineNet!=='undefined'&&OnlineNet.isHost() && game.serveTimer>8 && !game.guestPendingShot) launchGuestShot(SERVE_SHOTS[0]);
 if(tossing && Date.now()>=game.serveTossUntil && game.pendingShot){
 const shot=game.pendingShot; game.serveTossUntil=0;
 launchPlayerShot(shot); /* トス終了：チャージ回数の技でサーブ実行 */
@@ -2802,7 +3278,14 @@ game.pendingShot=RALLY_SHOTS[0]; tryPlayerHit();
 }
 }else if(!f.cpuWillMiss && !f.hitDone){
     const d=Math.hypot(p.x-cpuActor.pos.x,p.z-cpuActor.pos.z);
-    if(p.z<0.25 && p.y<2.75 && d<1.7){
+    if(typeof OnlineNet!=='undefined'&&OnlineNet.isHost()){
+      /* ゲストの選択技をホストが実行。未選択でも落とさない既定返球（自機側と同仕様） */
+      if(game.guestPendingShot && p.z<0.25 && p.y<2.9 && d<2.05){
+        f.hitDone=true; const gs=game.guestPendingShot; game.guestPendingShot=null; launchGuestShot(gs);
+      } else if(!game.guestPendingShot && p.z<-0.3 && p.y<1.35 && game.shuttleVel.y<0 && d<2.65){
+        f.hitDone=true; launchGuestShot(RALLY_SHOTS[0]);
+      }
+    } else if(p.z<0.25 && p.y<2.75 && d<1.7){
       f.hitDone=true;
       cpuReturn();
     }
@@ -2818,7 +3301,9 @@ function animate(){
   const dt=Math.min(clock.getDelta(),0.05);
   if(!game.paused){
     elapsed+=dt;
-    stepShuttle(dt);
+    if(typeof OnlineNet!=='undefined'&&OnlineNet.isGuest()) OnlineNet.applySnapshot();
+    else stepShuttle(dt);
+    if(typeof OnlineNet!=='undefined') OnlineNet.broadcastIfHost();
     animateActor(playerActor,dt,elapsed);
 animateActor(cpuActor,dt,elapsed);
 if(partnerActor) animateActor(partnerActor,dt,elapsed);
@@ -2831,7 +3316,7 @@ updateShuttleMarkers();
     if(game.phase==='flight'&&game.flight&&!game.flight.byPlayer)
       cpuActor.target.set(cpuActor.pos.x*0.4,0,-3.9); cpuActor.moveSpeed=Math.max(cpuActor.moveSpeed||0,diffDef().cpuSpeed);
     autosaveAcc+=dt;
-    if(autosaveAcc>1){ autosaveAcc=0; autosaveLive(); if(game.owActive) saveOpenWorld();}
+    if(autosaveAcc>1){ autosaveAcc=0; if(!(typeof OnlineNet!=='undefined'&&OnlineNet.isGuest())) autosaveLive(); if(game.owActive) saveOpenWorld();}
   }
   if(game.owActive){ owOrbMeshes.forEach((m,i)=>{ m.position.y=1.1+Math.sin(elapsed*2.4+i)*0.18; m.rotation.y+=dt*2; });
     owNpcActors.forEach(a=>animateActor(a,dt,elapsed)); }
@@ -3036,6 +3521,19 @@ function endTutorial(){
 }
 
 /* ================= ボタン配線 ================= */
+$('btn-online-vs').addEventListener('click',()=>OnlineNet.openPanel());
+$('btn-online-host').addEventListener('click',()=>OnlineNet.createHost());
+$('btn-online-join').addEventListener('click',()=>OnlineNet.joinGuest());
+$('btn-online-start').addEventListener('click',()=>OnlineNet.startHostMatch());
+$('btn-online-leave').addEventListener('click',()=>OnlineNet.leavePanel());
+$('btn-online-cpu-continue').addEventListener('click',()=>OnlineNet.cpuContinue());
+$('btn-online-title').addEventListener('click',()=>OnlineNet.leaveToTitle());
+$('btn-online-reconnect').addEventListener('click',()=>{
+  if(OnlineNet.role==='host'){ $('online-disconnect-modal').classList.add('hidden');
+    OnlineNet.openPanel(); OnlineNet.setStatus('ルーム '+OnlineNet.roomCode+' で再接続を待っています（試合は一時停止中）。相手が同じコードで再入室してください。'); }
+  else { $('online-disconnect-modal').classList.add('hidden'); OnlineNet.openPanel();
+    $('online-room-input').value=OnlineNet.roomCode; OnlineNet.joinGuest(OnlineNet.roomCode); }
+});
 $('btn-to-hub').addEventListener('click',()=>showScreen('hub-screen'));
 $('btn-quick-match').addEventListener('click',()=>showScreen('prematch-screen'));
 $('btn-hub-title').addEventListener('click',()=>showScreen('title-screen'));
@@ -3054,14 +3552,19 @@ $('btn-pause-resume').addEventListener('click',()=>{
   buildDock(); updateHUD();
 });
 $('btn-pause-save-title').addEventListener('click',()=>{
+  if(OnlineNet.isOnline()||OnlineNet.role){ OnlineNet.leaveToTitle(); $('pause-modal').classList.add('hidden'); return; }
   autosaveLive(); game.paused=false; game.phase='idle';
   $('pause-modal').classList.add('hidden');
   releaseWakeLock(); showScreen('title-screen');
 });
 $('btn-result-rematch').addEventListener('click',()=>{
+  if(OnlineNet.isHost()){ $('result-modal').classList.add('hidden'); OnlineNet.startHostMatch(); return; }
+  if(OnlineNet.isGuest()){ try{ OnlineNet.conn.send({t:'rematch'}); }catch(e){}
+    setStatus('再戦をリクエストしました — ホストの開始を待っています'); return; }
   $('result-modal').classList.add('hidden'); startMatch(false);
 });
 $('btn-result-hub').addEventListener('click',()=>{
+  if(OnlineNet.isOnline()||OnlineNet.role){ OnlineNet.leaveToTitle(); return; }
   $('result-modal').classList.add('hidden'); game.phase='idle'; showScreen('hub-screen');
 });
 
@@ -3109,7 +3612,7 @@ animate();
 /* 検証・デバッグ用フック */
 window.__game={ game, saveData:()=>saveData, startMatch, selectShot, registerComboTap, chargeCap, showScreen,
   version:APP_VERSION, buildDock, enterOpenWorld, exitOpenWorld, moveOW, interactOW,
-  setStrongest, strongest:()=>strongestMode, startTutorial, slots:()=>slots, audioState, playSE, buildDock, dockContext, contextSpecials, specialsCount:()=>CONTEXT_SPECIALS.length, tempo:()=>({...TEMPO}), drag:()=>DRAG, difficulties:()=>DIFFICULTIES.map(d=>({...d})), shots:()=>({serve:SERVE_SHOTS,rally:RALLY_SHOTS}) };
+  setStrongest, strongest:()=>strongestMode, startTutorial, slots:()=>slots, audioState, playSE, buildDock, dockContext, contextSpecials, specialsCount:()=>CONTEXT_SPECIALS.length, tempo:()=>({...TEMPO}), drag:()=>DRAG, difficulties:()=>DIFFICULTIES.map(d=>({...d})), shots:()=>({serve:SERVE_SHOTS,rally:RALLY_SHOTS}), OnlineNet, actors:()=>({player:playerActor,cpu:cpuActor}), rendererInfo:()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles}) };
 </script>
 
 <!-- BGMミックス（3曲順送り・クロスフェード）: v1.2.2 -->

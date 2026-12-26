@@ -204,9 +204,32 @@
   }
   pick(); if(synth.onvoiceschanged!==undefined) synth.addEventListener('voiceschanged',pick);
   var engine=null; /* custom engine fn(text, opts) -> true if handled */
+  /* pre-generated natural voice (VOICEVOX) for fixed lines; dynamic lines fall back */
+  var voiceLines=null, voiceCredit=null, curAudio=null;
+  try{ fetch('./voice/manifest.json').then(function(r){return r.json();}).then(function(m){
+    voiceLines=m.lines||{}; voiceCredit=m.credit||null;
+    if(voiceCredit){ var c=document.createElement('div'); c.id='v2-voice-credit';
+      c.textContent=voiceCredit; c.setAttribute('aria-hidden','true');
+      c.style.cssText='position:fixed;right:6px;bottom:4px;z-index:60;font-size:9px;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000';
+      document.body.appendChild(c); }
+  }).catch(function(){}); }catch(e){}
+  function playLine(text){
+    if(!voiceLines||!voiceLines[text]) return false;
+    try{ if(curAudio){curAudio.pause();} curAudio=new Audio('./voice/'+voiceLines[text]);
+      curAudio.volume=0.95; var p=curAudio.play(); if(p&&p.catch)p.catch(function(){});
+      return true; }catch(e){ return false; }
+  }
+  window.__v2PlayLine=playLine;
+  /* special-move cut-in name -> natural voice (games without speakShot) */
+  var cutName=document.getElementById('cutin-name');
+  if(cutName){ var lastCut='';
+    new MutationObserver(function(){ var t=(cutName.textContent||'').trim();
+      if(t&&t!==lastCut){ lastCut=t; playLine(t); } })
+      .observe(cutName,{childList:true,characterData:true,subtree:true}); }
   var origSpeak=synth.speak.bind(synth);
   synth.speak=function(utter){
     try{
+      if(playLine((utter.text||'').trim())) return;
       if(engine && engine(utter.text,{rate:utter.rate,pitch:utter.pitch})) return;
       if(!bestVoice) pick();
       if(bestVoice) utter.voice=bestVoice;
