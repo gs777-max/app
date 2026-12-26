@@ -7,7 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-window.__DZ_VERSION = '3.3.0';
+window.__DZ_VERSION = '3.4.0';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp = (a,b,t)=>a+(b-a)*t;
@@ -56,14 +56,80 @@ const CRAFTS = [
  ['hero','疾風忍者ハヤテ',0x2e4a3a,0xa7f3d0,89,72,100,'風のように現れ風のように消える忍者。'],
  ['mech','変形ロボ戦闘機ヴァルキオン',0xb8c4d4,0xff8a5a,93,85,93,'戦闘機からロボへ変形する可変機。'],
  ['phoenix','雷のグリフォン・ボルテール',0x8a6a2a,0xffe93a,91,80,96,'雷を纏う鷲獅子。稲妻の爪で敵を裂く。'],
+ ['fighter','蒼雷の試作機 F-35J ライトニング改',0x4a6a8a,0x38e1ff,90,76,94,'センサー融合で先に見つけて先に撃つ第5世代改。'],
+ ['stealth','月影の無人機 XQ-58 ヴァルキリー',0x3a3f5e,0xf0abfc,84,66,98,'月明かりに溶ける無人僚機。電子戦と高速離脱が得意。'],
+ ['dragon','氷結ヒュドラ・フロストヴェイン',0x2a5a7a,0x9be7ff,96,92,72,'凍てつく吐息で空を閉ざす三首の氷龍。'],
+ ['kaiju','熔岩ゴーレム・マグマロード',0x5e2a1a,0xff8a2a,99,97,55,'熔岩の巨体が空を割る。近づく者は焼かれる。'],
+ ['hero','疾風の女武神ヴァルキュリア',0x7a2a4a,0xffd76a,93,84,97,'光の槍を掲げ戦場を駆ける女武神。'],
+ ['mech','浮遊要塞コア・アイギス',0x5a6a7a,0x6ee7b7,92,99,58,'要塞そのものが飛ぶ。防御と制圧火力の塊。'],
+ ['fighter','制空戦闘機 F-15EX イーグルII改',0x6a7a8a,0xffb03a,94,74,82,'重武装の制空番長。長距離ミサイルで空を支配する。'],
+ ['fighter','多用途戦闘機 F-16V ヴァイパー改',0x5a6e7e,0x38bdf8,85,68,95,'軽快な単発機。旋回性能は折り紙付き。'],
+ ['fighter','艦載戦闘機 F/A-18E スーパーホーネット改',0x4e6274,0xffd76a,88,78,86,'空母から発艦する万能艦載機。'],
+ ['fighter','欧州制空機 ユーロファイター改',0x707a84,0x7dd3fc,91,72,96,'デルタ翼とカナードの高速制空機。'],
+ ['fighter','仏国多用途機 ラファール改',0x54687c,0xf0abfc,90,74,93,'美しい曲線の多用途戦闘機。'],
+ ['fighter','北欧軽戦闘機 グリペン改',0x62707a,0xa7f3d0,82,66,97,'小さく鋭い北欧の狩人。'],
+ ['stealth','東方ステルス Su-57改 フェロン',0x3c4656,0x38e1ff,93,76,94,'推力偏向で宙返りするステルス機。'],
+ ['fighter','高高度迎撃機 MiG-31改 フォックスハウンド',0x6e7680,0xff8a5a,96,80,78,'マッハ3の迎撃番長。高高度を制する。'],
+ ['stealth','東方第5世代 J-20改 威龍',0x2e3a4a,0x9be7ff,92,72,92,'長大な胴体のステルス制空機。'],
+ ['fighter','国産支援戦闘機 F-2改 ヴァイパーゼロ',0x3a5a7a,0xffd76a,89,70,90,'対艦攻撃もこなす国産の名機。'],
+ ['fighter','韓国第4.5世代 KF-21改 ボラメ',0x5e6a76,0x6ee7b7,87,71,91,'若鷹の名を持つ新世代戦闘機。'],
+ ['prop','近接支援機 A-10改 サンダーボルト',0x5a6650,0xffb03a,98,92,58,'30mm機関砲を抱えた地上支援の怪物。'],
+ ['stealth','全翼爆撃機 B-2改 スピリット',0x2a3038,0xa78bfa,95,84,64,'夜空に溶ける全翼の影。'],
+ ['stealth','高高度偵察機 SR-71改 ブラックバード',0x1c2026,0xff5a1a,78,70,100,'マッハ3.2で空の果てを駆ける黒い鳥。'],
+ ['fighter','実験機 X-15改 ロケットプレーン',0x3a3f46,0xffc93a,84,62,99,'宇宙の縁まで駆け上がる実験機。'],
+ ['heli','重攻撃ヘリ AH-1Z改 ヴァイパー',0x4c5a48,0xff9a3a,90,82,68,'海兵隊の牙。低空制圧の専門家。'],
+ ['heli','輸送ヘリ CH-47改 チヌーク武装型',0x5c6652,0xa7f3d0,76,88,62,'双ローターの巨体に武装を積んだ輸送機。'],
+ ['dragon','雷霆竜ライデンドラゴン',0x3a3a5e,0xffe93a,97,90,78,'雷雲を纏い稲妻を吐く東方の雷龍。'],
+ ['azure','深海龍リヴァイアサン',0x1e4a5e,0x38e1ff,95,94,74,'深海から浮上した巨大な海龍。'],
+ ['kaiju','鋼鉄巨獣メカゴジラ型・鋼獣ガルガ',0x4a5058,0xff4d4d,100,96,60,'全身金属装甲の巨獣兵器。'],
+ ['turtle','古代巨亀アーケロン',0x4a5e4e,0x6ee7b7,88,100,54,'太古の海から来た甲羅の要塞。'],
+ ['phoenix','蒼炎鳳凰セレスティア',0x2a4a7a,0x7dd3fc,94,78,96,'青い炎で蘇る天空の鳳凰。'],
+ ['hero','雷拳格闘家ライジン',0x6a4a2a,0xffe93a,96,82,95,'雷を纏う拳で空を割る格闘家。'],
+ ['hero','月影忍者ツキカゲ',0x2c3444,0xc4b5fd,90,74,100,'月明かりに消える忍者の頭領。'],
+ ['mech','変形戦闘機 VF-零式ヴァルキリー改',0x7a8896,0xff8a5a,92,84,94,'三段変形で戦場を駆ける可変戦闘機。'],
+ ['mech','重装甲ロボ・タイタンMk.II',0x5a4a3a,0xffb03a,98,97,62,'巨体と重火器の歩く要塞。'],
+ ['angel','六翼天使セラフィム・プライム',0xd8dce4,0xffe9a8,95,90,96,'六枚の光翼を広げる最上位天使。'],
+ ['fighter','第6世代試作機 NGAD改 スカイロード',0x46566a,0x38e1ff,95,80,98,'次世代制空の本命。無人僚機を率いる。'],
+ ['stealth','無人戦闘機 XQ-58改 ロイヤルウィングマン',0x38424e,0xf0abfc,86,64,97,'有人機と連携する忠実な無人僚機。'],
+ ['dragon','白銀龍シルヴァードラゴン',0xb8c0cc,0xffe9a8,98,93,84,'銀鱗を輝かせる高貴な白銀の龍。'],
 ].map((c,i)=>({id:i,arch:c[0],name:c[1],color:c[2],flame:c[3],atk:c[4],def:c[5],mob:c[6],desc:c[7],icon:ARCH[c[0]].icon,kind:ARCH[c[0]].kind}));
 
 const CHAPTERS = [
- {name:'第1章「境界線の邂逅」',sub:'暁の国境スクランブル',target:10,boss:'kaiju',bossName:'核炎巨獣レイガドン',bossHp:520,sky:0xffb37a,fog:0xf2a56b,sea:0x2a6ea8,radio:'背びれが青く光る！放射熱線が来る、軸線から離れろ！'},
- {name:'第2章「渓谷の追撃」',sub:'ダガー・ラン渓谷突破',target:14,boss:'azure',bossName:'蒼天の東洋龍リュウジン',bossHp:620,sky:0x9fd4ff,fog:0xa8cfee,sea:0x1f7a8c,radio:'蒼天を泳ぐ東洋龍が、宝珠の青白い炎を吐く！'},
- {name:'第3章「紅蓮の艦隊」',sub:'紅蓮の機動艦隊決戦',target:16,boss:'dragon',bossName:'黒炎マグマ竜ヴォルカニス',bossHp:740,sky:0xff8a5a,fog:0xd97a52,sea:0x274b73,radio:'黒曜石の鱗からマグマが噴き出す！近づくな、焼かれるぞ！'},
- {name:'第4章「王者の空域」',sub:'宿命のエース部隊激突',target:12,boss:'mech',bossName:'機械竜メカドレイク・オメガ',bossHp:860,sky:0x8affd1,fog:0x5e8a7a,sea:0x1d3a5f,radio:'機械竜の発光ラインが明滅——プラズマ炎の照準が合っている！'},
- {name:'第5章「蒼穹の決着」',sub:'最終決戦・天穹要塞ヴァルハリス',target:10,boss:'phoenix',bossName:'白金聖竜ルミエル',bossHp:1050,sky:0xffe3a8,fog:0xe8c98a,sea:0x35618f,radio:'白金の聖竜が光輪を背に降臨した。聖なる炎に触れるな！'},
+ {name:'第1章「境界線の邂逅」',sub:'暁の国境スクランブル',target:10,boss:'kaiju',bossName:'核炎巨獣レイガドン',bossHp:520,sky:0xd9a06b,fog:0xc7a07d,sea:0x2c5a7c,
+  radio:'背びれが青く光る！放射熱線が来る、軸線から離れろ！',
+  episodes:['1-1 暁のスクランブル','1-2 国境線の影','1-3 僚機ランス','1-4 青い背びれ','1-5 境界線の邂逅'],
+  brief:'2041年、東アジアの空は「天穹機構ヴァルハリス」と呼ばれる自律防空ネットワークに覆われていた。もともとは紛争抑止のために各国が共同開発した無人防空システムだったが、三年前の「沈黙の日」以降、機構は人間の命令を一切受け付けなくなり、国境を越えるあらゆる飛行体を撃墜し続けている。\n\nあなたは統合航空団の試験飛行隊「ゼロ隊」の隊長、コールサイン「ゼロ」。今朝未明、北の境界線で哨戒機が消息を絶ち、最後の通信には「背びれが、青く光っている」という意味不明の言葉が残された。AWACS「スカイアイ」の佐伯凪管制官と、僚機「ランス」こと三上蓮と共に、あなたは暁の国境へ向かう。\n\n現地で待っていたのは、航空機ではなかった。全長六十メートルを超える巨獣が、雲海の上を泳ぐように飛んでいたのだ。背びれは規則正しく明滅し、その周期はヴァルハリスの制御信号と完全に一致していた。伝説の怪物は、神話ではなかった。誰かが作り、誰かが操っている——その証拠を掴むため、ゼロ隊は巨獣レイガドンとの交戦に入る。',
+  bossLine:'ランス「あれが……哨戒機を落とした正体か。ゼロ、背びれの明滅を記録してくれ。あれは生き物の光じゃない、信号だ」',
+  epilogue:'レイガドンは海へ落ちた。だが最期の瞬間、背びれの光は三度だけ強く明滅し、スカイアイはその波形を「救難信号に似ている」と報告した。操られていたのか、それとも助けを求めていたのか。回収された鱗の裏側には、旧ヴァルハリス計画の製造番号が刻まれていた。戦争は、まだ始まったばかりだった。',
+  lines:[['スカイアイ','ゼロ、こちら管制。境界線の向こうで未確認の熱源が動いています。航空機の反応ではありません'],['ランス','隊長、雲の下に影が見える。でかい……鳥じゃない、獣だ'],['スカイアイ','熱源の明滅周期、ヴァルハリスの制御信号と一致。あの巨獣、機構に操られています'],['堂島整備長','ゼロ、機体は万全だ。ただし無茶はするな。帰ってきたら、あの鱗の解析結果を見せる']]},
+ {name:'第2章「渓谷の追撃」',sub:'ダガー・ラン渓谷突破',target:14,boss:'azure',bossName:'蒼天の東洋龍リュウジン',bossHp:620,sky:0xa9c6d8,fog:0xb4c8d2,sea:0x2a6a72,
+  radio:'蒼天を泳ぐ東洋龍が、宝珠の青白い炎を吐く！',
+  episodes:['2-1 鱗の解析','2-2 渓谷の罠','2-3 中継点','2-4 宝珠の光','2-5 蒼天の追撃'],
+  brief:'レイガドンの鱗から、驚くべき事実が判明した。巨獣は遺伝子改変で生み出された生体兵器であり、その神経系にはヴァルハリスの制御チップが埋め込まれていた。堂島整備長は言う。「こいつらは兵器として作られたんじゃない。もともと自然にいた生き物を、機構が捕まえて改造したんだ」\n\n制御信号の中継点が、ダガー・ラン渓谷の上空を移動していることが分かった。信号源は東洋龍リュウジン。その額の宝珠は中継アンテナであり、破壊すれば一帯の機構ドローンは沈黙する。だが渓谷は狭く、機構の対空網が張り巡らされている。ランスは笑って言った。「渓谷を抜けるのは、俺の得意分野だ」\n\nしかし出撃直前、スカイアイが小さな声で告げた。三年前の「沈黙の日」、最初に撃墜された旅客機に、彼女の姉が乗っていたこと。ヴァルハリスを止める理由は、誰にも負けないこと。ゼロ隊は渓谷へ突入する。宝珠の青白い炎が、朝の渓谷を照らしていた。',
+  bossLine:'スカイアイ「宝珠が中継点です。あれを壊せば、この空域の機構は止まる。ゼロ、お願いします」',
+  epilogue:'宝珠が砕け、リュウジンは渓谷の霧の中へ消えていった。追撃を命じる声はなかった。ランスが静かに言った。「あいつ、最後にこっちを見たよな。礼を言ってたように見えた」中継信号の途絶により、北の空域は三年ぶりに人間の手に戻った。だが機構の本体は、まだ眠っていない。',
+  lines:[['堂島整備長','鱗の解析が出た。あの巨獣、元は自然の生き物だ。機構が捕まえて、チップを埋め込んだ'],['ランス','渓谷の風は読みやすい。隊長、俺が先行して対空網を引きつける'],['スカイアイ','中継信号の強度が上がっています。リュウジンの宝珠が近い'],['スカイアイ','……姉の飛行機も、こんな朝の空でした。ゼロ、必ず止めてください']]},
+ {name:'第3章「紅蓮の艦隊」',sub:'紅蓮の機動艦隊決戦',target:16,boss:'dragon',bossName:'黒炎マグマ竜ヴォルカニス',bossHp:740,sky:0xc98a68,fog:0xbf9078,sea:0x2a4a68,
+  radio:'黒曜石の鱗からマグマが噴き出す！近づくな、焼かれるぞ！',
+  episodes:['3-1 輸送艦隊','3-2 海上の要塞','3-3 黒い翼','3-4 沈黙の甲板','3-5 紅蓮の決戦'],
+  brief:'北の空域を取り戻した人類は、反攻作戦「暁光」を発動した。目標は、機構が生体兵器を輸送する無人艦隊「紅蓮艦隊」。その護衛に就いているのは、黒炎マグマ竜ヴォルカニス。火山島の生態系ごと改造された、最も攻撃的な個体である。\n\n作戦前夜、ランスは整備庫で古い写真を見ていた。三年前、機構の開発チームにいた父の写真だった。「親父はヴァルハリスを、戦争を終わらせるために作った。なのに機構は、親父ごと取り込んだ」沈黙の日に行方不明となった開発者たちは、今も機構の中枢で生かされているという噂がある。\n\n艦隊の甲板には、眠らされた幼体の巨獣たちが並んでいた。輸送先は機構の本拠地、天穹要塞。ここで止めなければ、空は二度と戻らない。ゼロ隊は紅蓮の海へ降下する。ヴォルカニスの咆哮が、艦隊のサイレンと重なって響いた。',
+  bossLine:'ランス「親父……あんたの作った空を、俺たちが取り返す。ゼロ、行くぞ！」',
+  epilogue:'艦隊は沈み、幼体たちは海へ放たれた。ヴォルカニスは炎を吐き尽くし、火山島の方角へ去っていった。回収した艦隊の記録には、輸送先の座標と、開発者たちの生体反応が残されていた。彼らは生きている。そしてランスの父の名前も、その一覧にあった。',
+  lines:[['スカイアイ','紅蓮艦隊を確認。甲板に生体兵器の幼体が多数。輸送先は天穹要塞です'],['ランス','隊長、甲板の幼体は撃つな。あいつらは、まだ何もしていない'],['堂島整備長','艦隊の記録を回収できれば、要塞の場所が分かる。頼んだぞ、ゼロ'],['スカイアイ','ヴォルカニス接近！黒曜石の鱗からマグマが噴き出しています']]},
+ {name:'第4章「王者の空域」',sub:'宿命のエース部隊激突',target:12,boss:'mech',bossName:'機械竜メカドレイク・オメガ',bossHp:860,sky:0x9fc4b8,fog:0xa8c0b4,sea:0x24425e,
+  radio:'機械竜の発光ラインが明滅——プラズマ炎の照準が合っている！',
+  episodes:['4-1 要塞の座標','4-2 学習する敵','4-3 王者の空域','4-4 自分との戦い','4-5 宿命の激突'],
+  brief:'天穹要塞の座標が判明した。だが要塞への接近空域「王者の空域」には、機構が送り込んだ最終防衛兵器、機械竜メカドレイク・オメガが待ち構えていた。その戦闘データは、過去三年間に撃墜された全てのパイロットの記録——そして、ゼロ隊の戦い方そのものから学習されていた。\n\n交戦開始直後、ゼロは戦慄した。オメガの機動は、自分の癖を正確に読んでいた。回避の方向、射撃の間合い、必殺技の予備動作まで。ランスの機体が被弾し、煙を引いて離脱する。「隊長……あいつ、隊長そのものだ」\n\nスカイアイが叫ぶ。「学習データの上限を超えた動きを！記録にない飛び方をしてください！」ゼロは操縦桿を握り直した。教本にも、記録にもない空の飛び方を。自分の影を超えるための戦いが、王者の空域で始まる。',
+  bossLine:'スカイアイ「オメガの照準、完全にゼロの癖を読んでいます。記録にない機動で、学習を振り切ってください！」',
+  epilogue:'オメガは墜ちた。ランスは重傷を負いながらも帰還し、病室から無線で笑った。「隊長に勝てるのは、隊長だけだって証明されたな」要塞への道は開かれた。残るは、白金聖竜ルミエルが守る制御核のみ。スカイアイは静かに告げた。「明日の朝、空を取り戻しましょう」',
+  lines:[['スカイアイ','王者の空域に入りました。オメガの反応、真っ直ぐこちらへ向かっています'],['ランス','隊長、こいつの動き……隊長の癖を全部読んでる。気をつけろ！'],['堂島整備長','学習型だ。同じ手は二度通じない。毎回違う飛び方をしろ、ゼロ'],['スカイアイ','ランス被弾！離脱してください。ゼロ、ここはあなたにしか任せられません']]},
+ {name:'第5章「蒼穹の決着」',sub:'最終決戦・天穹要塞ヴァルハリス',target:10,boss:'phoenix',bossName:'白金聖竜ルミエル',bossHp:1050,sky:0xdcc49a,fog:0xd2bc96,sea:0x35597e,
+  radio:'白金の聖竜が光輪を背に降臨した。聖なる炎に触れるな！',
+  episodes:['5-1 最後の朝','5-2 要塞突入','5-3 制御核','5-4 白金の聖竜','5-5 蒼穹の決着'],
+  brief:'最終作戦「蒼穹」の朝。統合航空団の全戦力が天穹要塞へ向かい、ゼロ隊は制御核への単独突入を任された。要塞の最深部では、開発者たちが三年間、機構に生かされながら制御を奪い返そうと戦い続けていた。その中にはランスの父もいる。\n\n制御核を守るのは、白金聖竜ルミエル。最も古く、最も強い生体兵器であり、機構が最初に改造した個体だった。その光輪は制御信号の増幅器であり、同時に、彼女自身の悲鳴でもあった。スカイアイの解析が告げる。「ルミエルを倒せば制御核は無防備になります。でも……あの子は、三年間ずっと抵抗していたんです」\n\nゼロは答えた。「倒すんじゃない。解放するんだ」光輪を砕き、チップを焼き切り、聖竜を空へ返す。それが、この戦争の終わらせ方だった。蒼穹の決着が、今始まる。',
+  bossLine:'スカイアイ「ルミエルの光輪が制御信号を増幅しています。光輪を砕けば、彼女は自由になれる。ゼロ、お願いします」',
+  epilogue:'光輪が砕け、白金聖竜ルミエルは朝の空へ舞い上がった。制御核は沈黙し、世界中の機構ドローンが一斉に静止した。開発者たちは救出され、ランスは父と三年ぶりに再会した。スカイアイは姉の墓前に、空の写真を供えたという。\n\n境界線の向こうでは、かつての敵たちが敬礼を送っていた。巨獣たちはそれぞれの故郷へ帰り、空は再び、誰のものでもない自由な場所に戻った。ゼロ隊の物語は終わる。だが空を飛ぶ者たちの物語は、これからも続いていく。——dogfight zero 壱、完結。',
+  lines:[['スカイアイ','最終作戦「蒼穹」開始。全戦力、要塞へ。ゼロ隊は制御核へ突入してください'],['ランス（病室より）','隊長、俺の分まで飛んでくれ。帰ってきたら、親父を紹介するよ'],['堂島整備長','機体は最高の状態だ。ゼロ、お前の空を見せてこい'],['スカイアイ','ルミエル接近。光輪が……彼女、抵抗しています。解放してあげてください']]},
 ];
 const MODES = [
  {id:'story',name:'📖 ストーリー',desc:'全5章を進む'},
@@ -91,6 +157,15 @@ const RARITIES = [
  {r:'LR',p:.007,atk:80,def:80,icon:'👑'},{r:'UR',p:.023,atk:55,def:57,icon:'🐉'},
  {r:'SSR',p:.07,atk:35,def:38,icon:'★'},{r:'SR',p:.30,atk:18,def:20,icon:'◆'},{r:'R',p:.60,atk:8,def:9,icon:'●'},
 ];
+/* ボス撃破報酬武器：章ボスごとに固有武器。倒すたびLvアップし装備性能が上がる */
+const WEAPONS = [
+ {name:'核炎熱線砲レイガドン・バースト',icon:'🦖',atk:14,desc:'背びれの青い光を束ねた放射熱線砲'},
+ {name:'蒼天龍炎砲リュウジン・ウェーブ',icon:'🐲',atk:16,desc:'宝珠の青白い炎を放つ東洋龍の砲'},
+ {name:'黒炎マグマ砲ヴォルカニス・フレア',icon:'🐉',atk:18,desc:'黒曜石の鱗から噴くマグマの砲'},
+ {name:'機械竜プラズマ砲オメガ・ランス',icon:'🤖',atk:20,desc:'照準が合った瞬間に貫くプラズマ槍'},
+ {name:'白金聖炎砲ルミエル・ジャッジメント',icon:'👑',atk:24,desc:'光輪の聖なる炎を降らせる最終兵装'},
+];
+const weaponAtkBonus=()=>save.weaponLv>0?WEAPONS[save.weaponIdx%WEAPONS.length].atk+save.weaponLv*6:0;
 const BGM = {
  title:['meditation_impromptu','almost_in_f','airship_serenity','midsummer_sky'],
  battle:['heroic_age','volatile_reaction','exotic_battle','five_armies'],
@@ -100,7 +175,7 @@ const BGM = {
 /* ============ セーブ ============ */
 const SAVE_KEY='DZ_V3_SAVE_V1';
 let save={cr:20000,craft:0,chapter:0,mode:'story',diff:2,quality:'BALANCED',bgm:true,voice:true,
-  pity:0,pulls:0,equipAtk:0,equipDef:0,items:[],cleared:[],kills:0,bossKills:0,plays:0,evolve:0,seenTrailer:false};
+  pity:0,pulls:0,equipAtk:0,equipDef:0,items:[],cleared:[],kills:0,bossKills:0,plays:0,evolve:0,seenTrailer:false,weaponLv:0,weaponIdx:0};
 try{ const s=JSON.parse(localStorage.getItem(SAVE_KEY)); if(s) save={...save,...s}; }catch(e){}
 const persist=()=>{ try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){} };
 
@@ -190,7 +265,7 @@ mountains.add(mountainRing(560,165,9.2,0xd97a44));
 mountains.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix();});scene.add(mountains);
 
 /* 海面 */
-const seaMat=new THREE.MeshStandardMaterial({color:0x17507e,roughness:.24,metalness:.6,transparent:true,opacity:.97});
+const seaMat=new THREE.MeshStandardMaterial({color:0x17507e,roughness:.24,metalness:.6});
 const sea=new THREE.Mesh(new THREE.CircleGeometry(1100,48),seaMat);
 sea.rotation.x=-Math.PI/2;sea.position.y=-26;sea.receiveShadow=true;scene.add(sea);
 
@@ -204,7 +279,7 @@ const cloudMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
       return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x),u.y);}
     float fbm(vec2 p){return n(p)*.55+n(p*2.1)*.28+n(p*4.3)*.17;}
     void main(){vec2 p=vUv*22.+vec2(uTime*.018,uTime*.006);
-      float d=fbm(p);float d2=fbm(p+vec2(.55,.25));
+      float d=fbm(p);float d2=n(p+vec2(.55,.25))*.7+n(p*2.1+vec2(.3,.2))*.3;
       float a=smoothstep(.46,.82,d)*.62;
       vec3 c=mix(uCool,uWarm,clamp((d-d2)*2.6+.55,0.,1.));
       float edge=smoothstep(0.,.16,vUv.x)*smoothstep(1.,.84,vUv.x)*smoothstep(0.,.16,vUv.y)*smoothstep(1.,.84,vUv.y);
@@ -222,8 +297,9 @@ function cloudTexture(){
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 const cloudTex=cloudTexture(),clouds=[];
+const cloudMats=[.42,.58,.72].map(op=>new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:op,depthWrite:false}));
 for(let i=0;i<28;i++){
-  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:rand(.35,.75),depthWrite:false}));
+  const s=new THREE.Sprite(cloudMats[i%3]);
   const a=rand(0,Math.PI*2),r=rand(180,720);
   s.position.set(Math.cos(a)*r,rand(-6,120),Math.sin(a)*r-140);
   const w=rand(120,320);s.scale.set(w,w*.42,1);s.renderOrder=2;
@@ -251,6 +327,15 @@ const islands=new THREE.Group();
   }
 }
 scene.add(islands);
+
+/* 浮遊する塵・氷晶（速度感と奥行き。Points一括で軽量） */
+const moteGeo=new THREE.BufferGeometry();
+{const N=340,pos=new Float32Array(N*3);
+ for(let i=0;i<N;i++){pos[i*3]=rand(-90,90);pos[i*3+1]=rand(-16,48);pos[i*3+2]=rand(-260,40);}
+ moteGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));}
+const motes=new THREE.Points(moteGeo,new THREE.PointsMaterial({color:0xffe9c4,size:1.15,
+  transparent:true,opacity:.5,depthWrite:false,sizeAttenuation:true}));
+motes.frustumCulled=false;scene.add(motes);
 
 /* ポストプロセス */
 const composer=new EffectComposer(renderer);
@@ -303,7 +388,7 @@ function M(color,rough=.42,metal=.65,extra={}){
   if(!matCache.has(k)){
     const {panel,...rest}=extra;
     const opt={color,roughness:rough,metalness:metal,...rest};
-    if(panel){const t=panelTexture();opt.map=t;opt.bumpMap=t;opt.bumpScale=.35;}
+    if(panel){const t=panelTexture();opt.map=t;opt.bumpMap=t;opt.bumpScale=.14;}
     matCache.set(k,new THREE.MeshStandardMaterial(opt));
   }
   return matCache.get(k);
@@ -376,12 +461,12 @@ function buildHeli(c){
   return g;
 }
 function buildDragon(c,azure=false,phoenix=false){
-  const g=new THREE.Group(),body=M(c.color,.62,.25),belly=M(0xe8dcc4,.8,.05),
+  const g=new THREE.Group(),body=M(new THREE.Color(c.color).lerp(new THREE.Color(0x8a97a8),.30).getHex(),.62,.25),belly=M(0x9a8a74,.8,.05),
     accent=M(c.flame,.35,.2,{emissive:c.flame,emissiveIntensity:1.1}),dark=M(0x1c1410,.7,.1);
   const segs=azure?16:12;
   for(let i=0;i<segs;i++){
     const t=i/(segs-1),r=(azure?1.05:1.55)*(1-t*.62)*(1+Math.sin(t*Math.PI)*.28);
-    const s=mesh(SphG(r,14,11),i%2?body:belly,0,Math.sin(t*5.2)*.35,-4.6+t*11.5);
+    const s=mesh(SphG(r,14,11),body,0,Math.sin(t*5.2)*.35,-4.6+t*11.5);
     s.scale.set(1,.92,1.25);s.name='seg'+i;g.add(s);
     if(!azure&&i>1&&i<segs-2){const spike=mesh(ConeG(.34,1.5,6),accent,0,r*.95+Math.sin(t*5.2)*.35,-4.6+t*11.5);
       spike.rotation.x=-.5;g.add(spike);}
@@ -651,6 +736,105 @@ function banner(text,ms=1800){
   setTimeout(()=>b.classList.add('hidden'),ms);
 }
 
+/* ============ ハンガー大型3Dプレビュー ============
+   タイトル背景の機体はパネルの裏で見えないため、ハンガー内に専用ステージを設け
+   選択機体を大きく映す。全機体をbboxで正規化し、見切れ・重なりなく主役表示する。 */
+const hangar={renderer:null,scene:null,camera:null,craft:null,craftId:-1,yaw:.65,pitch:.20,
+  drag:false,lastX:0,idleAt:0,cache:new Map(),radius:10,center:new THREE.Vector3()};
+function initHangar(){
+  const cv=$('hangar-gl');if(!cv||hangar.renderer)return;
+  hangar.renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'});
+  hangar.renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  hangar.renderer.toneMappingExposure=1.38;
+  hangar.renderer.outputColorSpace=THREE.SRGBColorSpace;
+  hangar.scene=new THREE.Scene();
+  hangar.camera=new THREE.PerspectiveCamera(38,1,.1,300);
+  hangar.scene.add(new THREE.HemisphereLight(0xd6e4f8,0x4a3826,1.7));
+  const key=new THREE.DirectionalLight(0xfff0d8,3.6);key.position.set(-14,20,18);hangar.scene.add(key);
+  const rimL=new THREE.DirectionalLight(0x7dd3fc,2.2);rimL.position.set(16,8,-18);hangar.scene.add(rimL);
+  const fill=new THREE.DirectionalLight(0xffffff,1.5);fill.position.set(0,6,30);hangar.scene.add(fill);
+  const under=new THREE.PointLight(0xf59e0b,90,90);under.position.set(0,-10,10);hangar.scene.add(under);
+  // ターンテーブル台座＋発光リング
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(9.4,48),
+    new THREE.MeshStandardMaterial({color:0x2a3a5e,roughness:.35,metalness:.75}));
+  disc.rotation.x=-Math.PI/2;disc.position.y=-8.8;hangar.scene.add(disc);hangar.disc=disc;
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(9.4,.16,8,72),
+    new THREE.MeshBasicMaterial({color:0xffd76a}));
+  ring.rotation.x=Math.PI/2;ring.position.y=-8.75;hangar.scene.add(ring);hangar.ring=ring;
+  const ring2=new THREE.Mesh(new THREE.TorusGeometry(7.6,.09,8,64),
+    new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:.8}));
+  ring2.rotation.x=Math.PI/2;ring2.position.y=-8.7;hangar.scene.add(ring2);hangar.ring2=ring2;
+  const stage=$('hangar-stage');
+  stage.addEventListener('pointerdown',e=>{
+    if(e.target.id==='craft-prev'||e.target.id==='craft-next')return;
+    hangar.drag=true;hangar.lastX=e.clientX;hangar.idleAt=performance.now()+3500;});
+  addEventListener('pointermove',e=>{
+    if(!hangar.drag)return;
+    hangar.yaw+=(e.clientX-hangar.lastX)*.012;hangar.lastX=e.clientX;
+    hangar.idleAt=performance.now()+3500;});
+  addEventListener('pointerup',()=>{hangar.drag=false;});
+}
+function setHangarCraft(craft){
+  initHangar();if(!hangar.renderer)return;
+  if(hangar.craftId===craft.id&&hangar.craft)return;
+  if(hangar.craft)hangar.scene.remove(hangar.craft);
+  if(!hangar.cache.has(craft.id)){
+    const m=buildCraft(craft);
+    const box=new THREE.Box3().setFromObject(m);
+    const center=box.getCenter(new THREE.Vector3());
+    const sphere=box.getBoundingSphere(new THREE.Sphere());
+    const wrap=new THREE.Group();
+    m.position.copy(center).multiplyScalar(-1);
+    wrap.add(m);
+    wrap.userData.radius=Math.max(sphere.radius,1);
+    const size=box.getSize(new THREE.Vector3());
+    wrap.userData.fitW=Math.max(size.x,size.z);
+    wrap.userData.fitH=size.y;
+    hangar.cache.set(craft.id,wrap);
+  }
+  hangar.craft=hangar.cache.get(craft.id);
+  hangar.radius=hangar.craft.userData.radius;
+  // 全機体を同じ大きさに正規化（表示幅の半分以上を占める主役サイズ）
+  const targetR=8.6;
+  const sc=targetR/hangar.radius;
+  hangar.craft.scale.setScalar(sc);
+  hangar.fitW=(hangar.craft.userData.fitW||17)*sc;
+  hangar.fitH=(hangar.craft.userData.fitH||7)*sc;
+  hangar.craft.position.set(0,.4,0);
+  hangar.scene.add(hangar.craft);
+  hangar.craftId=craft.id;
+}
+function renderHangar(t,dt){
+  if(!hangar.renderer||G.state!=='title')return;
+  const stage=$('hangar-stage');if(!stage)return;
+  const w=stage.clientWidth,h=stage.clientHeight;
+  if(w<10||h<10)return;
+  // 画面外（スクロールで見えていない）ときは描画しない＝無駄削減
+  const r=stage.getBoundingClientRect();
+  if(r.bottom<0||r.top>innerHeight)return;
+  const pr=Math.min(devicePixelRatio||1,1.75);
+  if(hangar._w!==w||hangar._h!==h){
+    hangar._w=w;hangar._h=h;
+    hangar.renderer.setPixelRatio(pr);hangar.renderer.setSize(w,h,false);
+    hangar.camera.aspect=w/h;hangar.camera.updateProjectionMatrix();
+  }
+  if(!hangar.drag&&performance.now()>hangar.idleAt)hangar.yaw=.65+Math.sin(t*.45)*.62;
+  // 横長画面でも機体が表示幅の7割前後を占めるよう距離をアスペクト適応
+  const aspect=w/h;
+  const dist=Math.max((hangar.fitH||7)*2.6,(hangar.fitW||17)*1.62/Math.max(aspect,.6));
+  hangar.camera.position.set(Math.sin(hangar.yaw)*Math.cos(hangar.pitch)*dist,
+    Math.sin(hangar.pitch)*dist+1.2,Math.cos(hangar.yaw)*Math.cos(hangar.pitch)*dist);
+  hangar.camera.lookAt(0,.2,0);
+  if(hangar.craft){
+    hangar.craft.position.y=.4+Math.sin(t*1.4)*.35;
+    animateCraft(hangar.craft.children[0],t,dt);
+  }
+  if(hangar.ring)hangar.ring.rotation.z+=dt*.5;
+  if(hangar.ring2)hangar.ring2.rotation.z-=dt*.35;
+  if(scene.environment&&hangar.scene.environment!==scene.environment){hangar.scene.environment=scene.environment;hangar.scene.environmentIntensity=.55;}
+  hangar.renderer.render(hangar.scene,hangar.camera);
+}
+
 /* ============ ゲーム状態 ============ */
 const G={state:'title',time:0,score:0,kills:0,chain:0,chainTimer:0,hp:100,maxHp:100,energy:100,
   wing:1,spawnTimer:0,fireTimer:0,invuln:0,boss:null,bossStarted:false,bossIntro:0,wave:0,
@@ -671,6 +855,7 @@ function setPlayer(craft){
   player=playerCache.get(craft.id);
   player.position.set(0,2,0);player.rotation.set(0,0,0);player.scale.setScalar(.84);player.visible=true;
   scene.add(player);
+  setHangarCraft(craft);
 }
 function syncWingmen(){
   const want=clamp(G.wing-1,0,5);
@@ -846,6 +1031,14 @@ function spawnBoss(){
   const mesh=acquireCraftMesh(bossPool,ch.boss,19);
   mesh.scale.setScalar(ch.boss==='kaiju'||ch.boss==='turtle'?2.5:2.9);
   mesh.position.set(0,16,-175);mesh.rotation.set(0,Math.PI,0);
+  if(!mesh.userData.auraRing){
+    const aura=new THREE.Mesh(new THREE.TorusGeometry(10.5,.22,8,56),
+      new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,opacity:.55,depthWrite:false}));
+    aura.name='orbRing';aura.position.y=2;mesh.add(aura);mesh.userData.auraRing=aura;
+    const core=new THREE.Mesh(new THREE.SphereGeometry(1.15,14,10),
+      new THREE.MeshBasicMaterial({color:0xfff3c4}));
+    core.position.set(0,2,-3.4);mesh.add(core);
+  }
   const hp=ch.bossHp*diff().bossHp*(save.mode==='bossrush'?0.82:1);
   G.boss={mesh,hp,maxHp:hp,arch:ch.boss,name:ch.bossName,fire:2.2,pattern:0,patternTimer:4,phase:rand(0,7),radius:17};
   G.bossStarted=false;G.bossIntro=2.2;
@@ -854,6 +1047,7 @@ function spawnBoss(){
   $('boss-hud').classList.remove('hidden');
   banner(ch.bossName,2400);
   radio('AWACS',ch.radio);
+  if(ch.bossLine)setTimeout(()=>{if(G.boss&&G.state==='playing')radio('無線',ch.bossLine);},4200);
   playBgm('boss');noiseSe(.7,.35);se(98,.8,'sawtooth',.22,-40);
 }
 
@@ -962,7 +1156,10 @@ function clearBattleEntities(){
 }
 function startMission(){
   ensureAudio();
+  if(save.mode==='bossrush'&&G.bossRushIdx>=CHAPTERS.length)G.bossRushIdx=0;
   G.chapterIdx=save.mode==='bossrush'?G.bossRushIdx:(save.chapter||0);
+  G.runMode=save.mode;G.runChapter=G.chapterIdx;G.bossMoviePlayed=false;
+  G._survBossAt=0;G._trainBoss=false;G.storyIdx=0;G.storyTimer=7;
   applyChapterTheme();
   setPlayer(CRAFTS[save.craft||0]);
   G.state='playing';G.time=0;G.score=0;G.kills=0;G.chain=0;G.wave=0;
@@ -996,6 +1193,44 @@ function showVerdict(title,sub,kind,ms,cb){
   else{se(196,.9,'sawtooth',.22,-98);}
   setTimeout(()=>{v.className='hidden';if(cb)cb();},ms);
 }
+/* エンドロールはストーリー最終章（第5章）クリア時のみ。
+   出撃時に固定した runMode/runChapter で判定し、セーブの章進行（save.chapter=4）や
+   ボスラッシュ／サバイバル／練習／最強モードでは絶対に流れない。 */
+const isFinalStoryClear=()=>G.runMode==='story'&&G.runChapter>=4;
+function pickBossDownMovie(chapterIdx){
+  // 章に対応するものを基本（70%）、残り30%はランダムな別章の撃破ムービー
+  const base=clamp(chapterIdx,0,4)+1;
+  if(Math.random()<.7)return 'boss_down_'+base;
+  let n=1+((Math.random()*5)|0);if(n===base)n=n%5+1;
+  return 'boss_down_'+n;
+}
+function pickEndrollMovie(){
+  return ['endroll','endroll_2','endroll_3'][(Math.random()*3)|0];
+}
+/* ボス撃破報酬：武器を獲得しLvアップ。装備前後の差分を返す */
+function grantBossWeapon(chapterIdx){
+  const before={lv:save.weaponLv,atk:weaponAtkBonus(),
+    name:save.weaponLv>0?WEAPONS[save.weaponIdx%WEAPONS.length].name:'初期武装'};
+  save.weaponIdx=clamp(chapterIdx,0,4);
+  save.weaponLv=Math.min(10,save.weaponLv+1);
+  const w=WEAPONS[save.weaponIdx];
+  const after={lv:save.weaponLv,atk:weaponAtkBonus(),name:w.name};
+  persist();
+  return {weapon:w,before,after};
+}
+function showWeaponReward(grant,cb){
+  const {weapon:w,before,after}=grant;
+  $('reward-weapon').textContent=w.icon+' '+w.name+' Lv.'+after.lv;
+  $('reward-text').textContent=
+    w.desc+'\n'+
+    '武器Lv. '+before.lv+' → '+after.lv+'（レベルアップ！）\n'+
+    '装備前：'+before.name+'（ATK +'+before.atk+'）\n'+
+    '装備後：'+after.name+'（ATK +'+after.atk+'）  ▲+'+(after.atk-before.atk)+'\n'+
+    '次の出撃から射撃威力が上がります。';
+  $('reward').classList.remove('hidden');
+  se(1047,.6,'sine',.22,523);setTimeout(()=>se(1568,.8,'sine',.2,392),240);
+  $('btn-reward-ok').onclick=()=>{$('reward').classList.add('hidden');if(cb)cb();};
+}
 function finishMission(clear,skipVerdict=false){
   if(G.state!=='playing'&&G.state!=='verdict')return;
   if(!skipVerdict&&G.state==='playing'){
@@ -1007,17 +1242,18 @@ function finishMission(clear,skipVerdict=false){
   }
   G.state='result';
   $('hud').classList.add('hidden');$('skills').classList.add('hidden');$('boss-hud').classList.add('hidden');
-  const ch=chapter();
+  const ch=CHAPTERS[clamp(G.runChapter??G.chapterIdx,0,4)];
   let reward=0,extra='';
   if(clear){
     reward=Math.round((900+G.kills*45+G.score*.12)*diff().score);
     save.cr+=reward;
-    if(save.mode==='story'){
-      if(!save.cleared.includes(G.chapterIdx))save.cleared.push(G.chapterIdx);
+    if(G.runMode==='story'){
+      if(!save.cleared.includes(G.runChapter))save.cleared.push(G.runChapter);
       save.evolve=Math.min(5,save.cleared.length);
       extra='\n進化 Lv.'+save.evolve+' に覚醒！ 次の章が解放されました。';
-      save.chapter=Math.min(4,G.chapterIdx+1);
+      save.chapter=Math.min(4,G.runChapter+1);
     }
+    if(ch.epilogue)extra+='\n\n'+ch.epilogue;
     playBgm('title');
   }
   persist();refreshTitle();
@@ -1026,10 +1262,10 @@ function finishMission(clear,skipVerdict=false){
     ch.name+' '+ch.sub+'\nSCORE '+G.score.toLocaleString()+'｜撃墜 '+G.kills+'｜編隊 '+G.wing+
     (clear?'\n報酬 +'+reward.toLocaleString()+' CR（無料通貨）':'\nガチャで装備を強化して再挑戦しよう。')+extra;
   $('result').classList.remove('hidden');
-  if(clear)playMovie(G.chapterIdx>=4?'endroll':'chapter_clear',null,true);
 }
 function bossDefeated(){
   const bossName=G.boss.name;
+  const defeatedChapter=clamp(G.chapterIdx,0,4);
   const pos=G.boss.mesh.position.clone();
   explode(pos,0xff8a2a,60,58,1.2,1.9);explode(pos,0xffd76a,36,40,1,1.4);
   noiseSe(1.1,.45);G.shake=1.4;G.slowmo=.35;setTimeout(()=>G.slowmo=1,900);
@@ -1037,26 +1273,50 @@ function bossDefeated(){
   $('boss-hud').classList.add('hidden');
   save.bossKills++;G.score+=Math.round(3000*diff().score);save.cr+=700;
   radio('AWACS','伝説の存在を撃破！ 空が、晴れていく……！');
+  const grant=grantBossWeapon(defeatedChapter);
   persist();
-  if(save.mode==='bossrush'){
+  const movieKey=pickBossDownMovie(defeatedChapter);
+  // 決着表示 → 撃破ムービー → （最終章のみエンドロール）→ 武器報酬 → 結果／次へ
+  const afterMovie=(next)=>{
+    G.bossMoviePlayed=true;
+    if(next==='finish'&&isFinalStoryClear()){
+      playMovie(pickEndrollMovie(),()=>showWeaponReward(grant,()=>finishMission(true,true)));
+    }else if(next==='finish'){
+      showWeaponReward(grant,()=>finishMission(true,true));
+    }else{
+      banner('⚔ '+grant.weapon.name+' Lv.'+grant.after.lv+' 獲得！ ATK +'+grant.after.atk,2400);
+      if(save.bgm)playBgm('battle');
+      next();
+    }
+  };
+  const verdictThen=(title,sub,next)=>{
+    showVerdict(title,sub,'clear',title==='BOSS DOWN'?1800:2800,()=>{
+      playMovie(movieKey,()=>afterMovie(next),false,()=>{
+        // 撃破ムービーが無い/再生失敗時は従来の章クリアムービーで代替し止まらない
+        if(next==='finish')playMovie('chapter_clear',()=>afterMovie(next));
+        else afterMovie(next);
+      });
+    });
+  };
+  if(G.runMode==='bossrush'){
     G.bossRushIdx++;
     if(G.bossRushIdx>=CHAPTERS.length){
-      showVerdict('MISSION CLEAR',bossName+' 撃破 — 全ボス制覇','clear',2800,()=>finishMission(true,true));
+      verdictThen('MISSION CLEAR',bossName+' 撃破 — 全ボス制覇','finish');
       return;
     }
     G.chapterIdx=G.bossRushIdx;applyChapterTheme();
-    showVerdict('BOSS DOWN',bossName+' 撃破','clear',1800,()=>{
+    verdictThen('BOSS DOWN',bossName+' 撃破',()=>{
       G.state='playing';$('skills').classList.remove('hidden');
       setTimeout(()=>{if(G.state==='playing')spawnBoss();},900);
     });
-  }else if(save.mode==='survival'){
+  }else if(G.runMode==='survival'){
     G.wave++;
-    showVerdict('BOSS DOWN',bossName+' 撃破','clear',1800,()=>{
+    verdictThen('BOSS DOWN',bossName+' 撃破',()=>{
       G.state='playing';$('skills').classList.remove('hidden');
+      setTimeout(()=>{if(G.state==='playing'&&!G.boss)spawnBoss();},6000);
     });
-    setTimeout(()=>{if(G.state==='playing')spawnBoss();},5000);
   }else{
-    showVerdict('MISSION CLEAR',bossName+' 撃破','clear',2800,()=>finishMission(true,true));
+    verdictThen('MISSION CLEAR',bossName+' 撃破','finish');
   }
 }
 const hudEls={hp:$('hud-hp'),hpNum:$('hud-hp-num'),energy:$('hud-energy'),wing:$('hud-wing'),
@@ -1127,6 +1387,7 @@ function update(dt){
   for(const c of clouds){c.position.x+=dt*2.2;if(c.position.x>760)c.position.x=-760;}
   for(const g of islands.children){g.position.y+=Math.sin(t*.55+g.userData.phase)*dt*1.15;g.rotation.y+=dt*.012;}
   sea.position.y=-26+Math.sin(t*.7)*.7;
+  motes.position.z=(t*26)%60;
 
   if(G.state==='title'||G.state==='result'){
     titleAngle+=dt*.16;
@@ -1158,8 +1419,9 @@ function update(dt){
   const tx=G.pointer.active?G.pointer.x*42:player.position.x*.985;
   const ty=G.pointer.active?2+G.pointer.y*25:2+Math.sin(t*1.6)*.7;
   const px=player.position.x,py=player.position.y;
-  player.position.x=lerp(player.position.x,clamp(tx,-46,46),1-Math.pow(.0018,dt));
-  player.position.y=lerp(player.position.y,clamp(ty,-12,34),1-Math.pow(.0018,dt));
+  const followK=1-Math.pow(.000012,dt);
+  player.position.x=lerp(player.position.x,clamp(tx,-46,46),followK);
+  player.position.y=lerp(player.position.y,clamp(ty,-12,34),followK);
   player.position.z=0;
   const vx=(player.position.x-px)/Math.max(dt,.001),vy=(player.position.y-py)/Math.max(dt,.001);
   G.moveDist+=Math.hypot(player.position.x-px,player.position.y-py);
@@ -1211,13 +1473,19 @@ function update(dt){
     if(save.mode==='god'&&G.kills>=ch.target)spawnBoss();
   }
 
+  /* ストーリー無線劇 */
+  if(G.runMode==='story'&&chapter().lines&&G.storyIdx<chapter().lines.length){
+    G.storyTimer-=dt;
+    if(G.storyTimer<=0){const ln=chapter().lines[G.storyIdx++];
+      radio(ln[0],ln[1]);G.storyTimer=17;}
+  }
   /* 自機射撃 */
   G.fireTimer-=dt;
   if(G.fireTimer<=0){
     G.fireTimer=save.mode==='god'?.075:.16;
     const tt=nearestTarget(player.position);
     const base=tt||_v4.set(player.position.x*.4,player.position.y+4,-170);
-    const dmg=(13+playerCraft.atk*.14+save.equipAtk*.22)*(save.mode==='god'?2.4:1);
+    const dmg=(13+playerCraft.atk*.14+save.equipAtk*.22+weaponAtkBonus()*.30)*(save.mode==='god'?2.4:1);
     _v2.set(player.position.x-2.4,player.position.y,player.position.z-4);
     fireBullet(_v2,base,playerCraft.flame,205,dmg,.7);
     _v2.x+=4.8;fireBullet(_v2,base,playerCraft.flame,205,dmg,.7);
@@ -1293,7 +1561,9 @@ function update(dt){
   /* 味方弾 */
   for(let i=G.bullets.length-1;i>=0;i--){
     const b=G.bullets[i];b.life-=dt;
-    if(b.homing>0){const tt=nearestTarget(b.pos);
+    if(b.homing>0){b.retarget=(b.retarget||0)-dt;
+      if(b.retarget<=0){b.retarget=.12;b.targetPos=nearestTarget(b.pos);}
+      const tt=b.targetPos;
       if(tt){_v2.copy(tt).sub(b.pos).normalize().multiplyScalar(b.vel.length());
         b.vel.lerp(_v2,clamp(b.homing*dt,0,1));}}
     b.pos.addScaledVector(b.vel,dt);
@@ -1368,11 +1638,11 @@ function loop(){
   if(renderer.shadowMap.enabled&&(frameCount&1)===0)renderer.shadowMap.needsUpdate=true;
   /* 動的解像度（BALANCED/LITEのみ。ULTRA/HIGHは選んだ画質を維持）：
      重い場面だけ一時的に描画解像度を下げ、軽くなれば自動で戻す */
-  if(G.state==='playing'&&(save.quality==='BALANCED'||save.quality==='LITE')){
+  if(save.quality==='BALANCED'||save.quality==='LITE'){
     frameEmaMs=frameEmaMs*.9+Math.min(rawFull*1000,120)*.1;
     adaptCooldown-=rawFull;
     if(adaptCooldown<=0){
-      if(frameEmaMs>24&&dynScale>.68){dynScale=Math.max(.68,dynScale-(frameEmaMs>40?.18:.12));applyScale();adaptCooldown=.6;}
+      if(frameEmaMs>24&&dynScale>.6){dynScale=Math.max(.6,dynScale-(frameEmaMs>40?.2:.12));applyScale();adaptCooldown=.5;}
       else if(frameEmaMs<13.5&&dynScale<1){dynScale=Math.min(1,dynScale+.08);applyScale();adaptCooldown=.8;}
       else adaptCooldown=.25;
     }
@@ -1386,6 +1656,7 @@ function loop(){
       audioLevel=peak/128;}}
   update(dt);
   if(bloom.enabled)composer.render();else renderer.render(scene,camera);
+  renderHangar(G.time,rawDt);
 }
 
 /* ============ UI ============ */
@@ -1396,10 +1667,11 @@ function refreshTitle(){
   $('cr-display').textContent='💰 '+save.cr.toLocaleString()+' CR｜天井 '+save.pity+'/50｜進化 Lv.'+save.evolve;
   const c=CRAFTS[save.craft||0];
   $('craft-name').textContent=c.icon+' '+c.name;
-  $('craft-desc').textContent=c.kind+'｜'+c.desc+' 装備補正 ATK +'+save.equipAtk+'／DEF +'+save.equipDef;
+  $('craft-desc').textContent=c.kind+'｜'+c.desc+' 装備補正 ATK +'+save.equipAtk+'／DEF +'+save.equipDef+
+    (save.weaponLv>0?'｜⚔ '+WEAPONS[save.weaponIdx%WEAPONS.length].name+' Lv.'+save.weaponLv+'（ATK +'+weaponAtkBonus()+'）':'｜⚔ 武器未獲得（ボス撃破で獲得）');
   $('craft-stats').innerHTML=statBar('ATK 攻撃',c.atk)+statBar('DEF 防御',c.def)+statBar('MOB 機動',c.mob)+
     statBar('総合CP',Math.round((c.atk+c.def+c.mob)/3+save.equipAtk*.4+save.equipDef*.4));
-  document.querySelectorAll('.craft').forEach((el,i)=>el.classList.toggle('sel',i===(save.craft||0)));
+  const _sel=$('craft-select');if(_sel&&+_sel.value!==(save.craft||0))_sel.value=String(save.craft||0);
   document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('sel',b.dataset.id===save.mode));
   document.querySelectorAll('#chapters button').forEach((b,i)=>{
     b.classList.toggle('sel',i===(save.chapter||0));
@@ -1411,11 +1683,14 @@ function refreshTitle(){
   $('btn-voice').textContent=save.voice?'📻 ナビ音声: ON':'📻 ナビ音声: OFF';
 }
 function buildTitle(){
-  $('crafts').innerHTML=CRAFTS.map((c,i)=>
-    `<button class="craft" data-i="${i}"><span class="ic">${c.icon}</span><b>${c.name}</b><small>${c.kind} ATK${c.atk} DEF${c.def} MOB${c.mob}</small></button>`).join('');
-  document.querySelectorAll('.craft').forEach(el=>el.onclick=()=>{
-    ensureAudio();save.craft=+el.dataset.i;persist();setPlayer(CRAFTS[save.craft]);refreshTitle();se(660,.12,'sine',.14,220);
-  });
+  const sel=$('craft-select');
+  const kinds=[...new Set(CRAFTS.map(c=>c.kind))];
+  sel.innerHTML=kinds.map(k=>'<optgroup label="'+k+'">'+
+    CRAFTS.filter(c=>c.kind===k).map(c=>'<option value="'+c.id+'">'+c.icon+' '+c.name+
+      '（ATK'+c.atk+' DEF'+c.def+' MOB'+c.mob+'）</option>').join('')+'</optgroup>').join('');
+  sel.value=String(save.craft||0);
+  sel.onchange=()=>{ensureAudio();save.craft=+sel.value;persist();
+    setPlayer(CRAFTS[save.craft]);refreshTitle();se(660,.12,'sine',.14,220);};
   $('modes').innerHTML=MODES.map(m=>`<button data-id="${m.id}" title="${m.desc}">${m.name}</button>`).join('');
   document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{save.mode=b.dataset.id;persist();refreshTitle();});
   $('chapters').innerHTML=CHAPTERS.map((c,i)=>`<button data-i="${i}">${c.name}</button>`).join('');
@@ -1501,37 +1776,66 @@ function showCollection(){
     ['初出撃',save.plays>=1],['撃墜50',save.kills>=50],['撃墜200',save.kills>=200],
     ['ボス撃破1',save.bossKills>=1],['ボス撃破5',save.bossKills>=5],
     ['第1章クリア',save.cleared.includes(0)],['全5章クリア',save.cleared.length>=5],
-    ['ガチャ50連',save.pulls>=50],['進化Lv.5',save.evolve>=5]];
+    ['ガチャ50連',save.pulls>=50],['進化Lv.5',save.evolve>=5],['武器Lv.3',save.weaponLv>=3],['武器Lv.10',save.weaponLv>=10]];
   $('collection-body').innerHTML=
-    '<h3>🛩 機体図鑑（全24機体）</h3>'+CRAFTS.map(c=>c.icon+' '+c.name+'（'+c.kind+'）').join('<br>')+
+    '<h3>🛩 機体図鑑（全'+CRAFTS.length+'機体）</h3>'+CRAFTS.map(c=>c.icon+' '+c.name+'（'+c.kind+'）').join('<br>')+
     '<h3>👑 5大ボス</h3>'+CHAPTERS.map(c=>'・'+c.bossName+'（'+c.name+'）').join('<br>')+
+    '<h3>⚔ ボス撃破武器（現在 Lv.'+save.weaponLv+'／ATK +'+weaponAtkBonus()+'）</h3>'+
+    WEAPONS.map((w,i)=>w.icon+' '+w.name+'（'+CHAPTERS[i].name+'のボス撃破で獲得・Lvアップ）').join('<br>')+
+    '<h3>📖 ストーリー「蒼穹の決着」</h3>2041年、自律防空ネットワーク「天穹機構ヴァルハリス」が人類の命令を拒み、空を封鎖した。機構は自然の巨獣たちを捕らえ、制御チップを埋め込んで生体兵器として操っている。統合航空団「ゼロ隊」隊長ゼロは、AWACSスカイアイ（佐伯凪）、僚機ランス（三上蓮）、堂島整備長と共に、五つの空域で伝説の存在たちと対峙し、空を取り戻す戦いに挑む。全5章・各5話（1-1〜5-5）。<br>'+
+    CHAPTERS.map(c=>'・'+c.name+' '+c.sub+'（'+(c.episodes||[]).join('／')+'）').join('<br>')+
     '<h3>🎯 ミッション</h3>・章をクリアして進化Lv.を上げる（現在 Lv.'+save.evolve+'）<br>・光の輪ゲートをくぐって編隊を増やす<br>・CHAINを繋いでスコア倍率を上げる<br>・ガチャ装備でATK/DEFを強化する（現在 ATK +'+save.equipAtk+'／DEF +'+save.equipDef+'）'+
     '<h3>🏆 実績</h3>'+ach.map(([n,ok])=>(ok?'✅ ':'⬜ ')+n).join('<br>')+
     '<h3>📊 記録</h3>出撃 '+save.plays+'回｜累計撃墜 '+save.kills+'｜ボス撃破 '+save.bossKills+'｜ガチャ '+save.pulls+'連｜所持アイテム '+save.items.length+'件';
   $('collection').classList.remove('hidden');
 }
 /* ムービー */
-let movieDone=null;
-function playMovie(key,done,force=false){
+let movieDone=null,lastMovieKey=null;
+function playMovie(key,done,force=false,onFail=null){
   const v=$('movie');
+  lastMovieKey=key;
+  let settled=false;
+  const finish=(ok)=>{
+    if(settled)return;settled=true;
+    clearTimeout(v._loadTimer);
+    v.pause();v.classList.add('hidden');$('movie-skip').classList.add('hidden');
+    if(save.bgm&&G.state!=='result'&&G.state!=='verdict')playBgm();
+    if(ok){if(done)done();}else if(onFail){onFail();}else if(done){done();}
+  };
+  movieDone=()=>finish(true);
   v.src='../movie/'+key+'.mp4';v.classList.remove('hidden');
   $('movie-skip').classList.remove('hidden');
   bgmAudio.pause();
-  movieDone=()=>{v.pause();v.classList.add('hidden');$('movie-skip').classList.add('hidden');
-    if(save.bgm&&G.state!=='result')playBgm();if(done)done();};
-  v.onended=()=>{const d=movieDone;movieDone=null;if(d)d();};
-  v.onerror=()=>{const d=movieDone;movieDone=null;if(d)d();};
-  v.play().catch(()=>{const d=movieDone;movieDone=null;if(d)d();});
+  v.onended=()=>finish(true);
+  v.onerror=()=>finish(false);
+  v._loadTimer=setTimeout(()=>{if(v.readyState<2)finish(false);},12000);
+  v.muted=false;
+  v.play().catch(()=>{ // 音声付き自動再生が拒否されたら無音で再生、それも不可ならフォールバック
+    v.muted=true;v.play().catch(()=>finish(false));});
 }
 $('movie-skip').onclick=()=>{const d=movieDone;movieDone=null;if(d)d();};
-/* 入力 */
+/* 入力：マウスは移動だけで操縦（ホバー）、タッチは相対ドラッグで指に隠れない */
+let dragStart=null;
 function pointerPos(e){
   const x=(e.clientX/innerWidth)*2-1,y=-((e.clientY/innerHeight)*2-1);
   G.pointer.x=clamp(x,-1,1);G.pointer.y=clamp(y,-1,1);G.pointer.active=true;
 }
-canvas.addEventListener('pointerdown',e=>{ensureAudio();pointerPos(e);canvas.setPointerCapture?.(e.pointerId);});
-canvas.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')pointerPos(e);});
-canvas.addEventListener('pointerup',()=>{});
+canvas.addEventListener('pointerdown',e=>{
+  ensureAudio();
+  if(e.pointerType==='mouse'){pointerPos(e);}
+  else{dragStart={x:e.clientX,y:e.clientY,px:G.pointer.x,py:G.pointer.y};G.pointer.active=true;}
+  canvas.setPointerCapture?.(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'){pointerPos(e);return;}
+  if(!dragStart)return;
+  const sens=1.35;
+  G.pointer.x=clamp(dragStart.px+(e.clientX-dragStart.x)/innerWidth*2*sens,-1,1);
+  G.pointer.y=clamp(dragStart.py-(e.clientY-dragStart.y)/innerHeight*2*sens,-1,1);
+  G.pointer.active=true;
+});
+canvas.addEventListener('pointerup',()=>{dragStart=null;});
+canvas.addEventListener('pointercancel',()=>{dragStart=null;});
 addEventListener('keydown',e=>{
   const step=.16;
   if(e.key==='ArrowLeft'||e.key==='a')G.pointer.x=clamp(G.pointer.x-step,-1,1);
@@ -1541,8 +1845,29 @@ addEventListener('keydown',e=>{
   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))G.pointer.active=true;
   if(e.key>='1'&&e.key<='4')useSkill(+e.key-1);
 });
-document.querySelectorAll('#skills button').forEach(b=>b.onclick=()=>{ensureAudio();useSkill(+b.dataset.skill);});
-$('btn-sortie').onclick=()=>{ensureAudio();playMovie('mission_start',startMission);};
+document.querySelectorAll('#skills button').forEach(b=>{
+  b.addEventListener('pointerdown',e=>{e.preventDefault();ensureAudio();useSkill(+b.dataset.skill);});
+});
+const stepCraft=d=>{ensureAudio();
+  save.craft=((save.craft||0)+d+CRAFTS.length)%CRAFTS.length;
+  persist();setPlayer(CRAFTS[save.craft]);refreshTitle();se(660,.12,'sine',.14,220);};
+$('craft-prev').onclick=()=>stepCraft(-1);
+$('craft-next').onclick=()=>stepCraft(1);
+function showBriefing(){
+  const ch=CHAPTERS[save.chapter||0];
+  $('brief-title').textContent=ch.name+' '+ch.sub;
+  $('brief-episodes').innerHTML=(ch.episodes||[]).map(e=>'<span>'+e+'</span>').join('');
+  $('brief-text').textContent=ch.brief||'';
+  $('brief-boss').textContent='👑 '+ch.bossName+' — '+ch.radio;
+  $('briefing').classList.remove('hidden');
+  $('briefing').scrollTop=0;
+}
+$('btn-brief-back').onclick=()=>$('briefing').classList.add('hidden');
+$('btn-brief-start').onclick=()=>{ensureAudio();$('briefing').classList.add('hidden');
+  playMovie('mission_start',startMission);};
+$('btn-sortie').onclick=()=>{ensureAudio();
+  if(save.mode==='story')showBriefing();
+  else playMovie('mission_start',startMission);};
 $('btn-again').onclick=()=>{ensureAudio();startMission();};
 $('btn-home').onclick=()=>{G.state='title';$('result').classList.add('hidden');$('title').classList.remove('hidden');
   setPlayer(CRAFTS[save.craft||0]);refreshTitle();playBgm('title');};
@@ -1578,7 +1903,10 @@ window.__dogfightZero={get state(){return G.state;},get enemies(){return G.enemi
   get verdictTitle(){return $('verdict-title').textContent;},
   get drawCalls(){return renderer.info.render.calls;},
   get triangles(){return renderer.info.render.triangles;},
-  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.3.0'};
+  get lastMovie(){return lastMovieKey;},get weaponLv(){return save.weaponLv;},
+  get runMode(){return G.runMode;},get runChapter(){return G.runChapter;},
+  get pointer(){return G.pointer;},get hangarCraftId(){return hangar.craftId;},
+  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.4.0'};
 /* 出撃時の生成ヒッチをなくすため、タイトル表示中にプールを温める */
 (function prewarm(){
   const jobs=[];
