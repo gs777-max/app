@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   SEAT WARS ― 満員電車椅子取合戦 (単一ファイル版)
-  Version: 1.5.10
+  Version: 1.5.11
   Created: 20261107
   Three.js (CDN) によるブラウザ3D FPS。音楽は Internet Archive API から情景に合うクラシックをランダム再生。
   v1.1.0 (20261107): 路線・乗車駅セレクト、十字キー/Enter操作、スマホのタッチ操作（ジョイスティック/視点ドラッグ/ボタン）を復活。
@@ -26,6 +26,7 @@
   v1.5.8 (20261215): おみくじ結果の空白修正 — スタート画面でおみくじを引くと「？」の枠が空白のままになり、運勢の結果（大吉など）と効果文が出勤前に読めなかった（結果はプレイ中HUDにだけ表示されていた）。引いた直後に枠へ運勢の大字と効果文を表示するようにした。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.9 (20261219): ノッチ端末のsafe-area対応 — viewport-fit=cover を付け、HUD（現在駅・目的・実況・スキルバー・天気/おみくじチップ）・タッチボタン・スタート/結果画面の余白を safe-area-inset 分だけ内側へ寄せた。ノッチやホームインジケータのある端末で表示やボタンが欠けたり重なったりしない。safe-areaのない端末では従来と完全同一。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.10 (20261223): 横向きスマホのHUD重なり解消 — 高さ500px以下の画面（スマホ横向き）では、目的ストリップと実況がタッチボタン群の裏に隠れて読めなかった。低高さ専用にHUDを再配置（目的は上部中央へ、実況・スキルバーは左下へ幅を絞り、ボタン群は右下へ詰めて高さを圧縮。タップ領域は44px以上を維持）し、駅名・天気・おみくじも小型化した。縦向き・デスクトップでは従来と完全同一。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
+  v1.5.11 (20261227): アクセシビリティ改善 — 中央の警告表示（パリィ・譲席・眠気）は毎フレーム同じ文を書き直していたため、画面読み上げが同じ警告を繰り返し読み上げ続け、無駄なDOM更新も発生していた。文が変わったときだけ更新するようにし、実況・目的も同じ文の再設定を止めた。選択中のスキルボタンは色だけで示していたのを下線バーでも示し、スキル／育成タイプの選択状態を aria-pressed で読み上げにも伝え、おみくじ結果も読み上げ対象にした。Windowsの強制カラー（ハイコントラスト）ではHUD・ボタンの枠と選択表示が消えないよう専用指定を追加。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
 -->
 <html lang="ja">
 <head>
@@ -90,7 +91,7 @@
   #touchBtns #tbQ,#touchBtns #tbE,#touchBtns #tbF,#touchBtns #tbR2{font-size:13.5px;padding:10px 2px;white-space:nowrap;}
   #touchBtns #tbAction{min-height:56px;background:var(--yel);color:#111;border:1px solid #000;border-bottom:3px solid var(--yel-dk);font-weight:900;font-size:17px;padding:12px 8px;box-shadow:4px 4px 0 rgba(0,0,0,.5);}
   /* v1.5.0: 選択中のスキルをボタン自体で示す（スキルバー文字だけでは分かりにくい）＋クールダウン中は暗く */
-  #touchBtns button.sel{border-color:var(--yel);color:var(--yel);background:#241f08;}
+  #touchBtns button.sel{border-color:var(--yel);color:var(--yel);background:#241f08;box-shadow:inset 0 -4px 0 var(--yel);text-decoration:underline;text-underline-offset:3px;}
   #touchBtns button.cd{opacity:.55;}
   @media (max-width:640px){
     #station{top:calc(8px + var(--sat));left:calc(8px + var(--sal));padding:6px 10px 7px;min-width:0;max-width:44vw;}
@@ -205,6 +206,16 @@
     #vignette,#fadeblack,#halo{transition:none;}
     #touchBtns button:active{transform:none;}
   }
+  /* v1.5.11: Windows強制カラー（ハイコントラスト）では背景色が置き換わるため、
+     HUD・ボタンの枠線と選択状態が色に頼らず残るよう明示する */
+  @media (forced-colors: active){
+    #station,#objective,#announce,#skillbar,#omikuji,#weather,.step,.shrine,.ctl-card,.sens-row{border:1px solid CanvasText;}
+    #prompt{border:2px solid CanvasText;}
+    #touchBtns button,.screen button,.field select{border:1px solid ButtonText;}
+    #touchBtns button.sel,#buildBtns button.sel{outline:3px solid Highlight;outline-offset:-3px;}
+    #touchBtns button:focus-visible,.screen button:focus-visible,.field select:focus{outline:3px solid Highlight;outline-offset:2px;}
+    #crosshair{border-color:CanvasText;box-shadow:none;}
+  }
 </style>
 </head>
 <body>
@@ -219,7 +230,7 @@
   <div id="skillbar"></div>
   <div id="touchBtns" style="display:none">
     <div style="display:flex;gap:8px"><button id="tbWake" style="flex:1">起きる</button><button id="tbYield" style="flex:1">席を譲る</button></div>
-    <div style="display:flex;gap:8px"><button id="tbQ" style="flex:1">すり抜け</button><button id="tbE" style="flex:1">加速</button><button id="tbF" style="flex:1">結界</button><button id="tbR2" style="flex:1">心眼</button></div>
+    <div style="display:flex;gap:8px"><button id="tbQ" style="flex:1" aria-pressed="true">すり抜け</button><button id="tbE" style="flex:1" aria-pressed="false">加速</button><button id="tbF" style="flex:1" aria-pressed="false">結界</button><button id="tbR2" style="flex:1" aria-pressed="false">心眼</button></div>
     <div style="display:flex;gap:8px"><button id="tbL" style="width:74px">◀ 避ける</button><button id="tbAction" style="flex:1">決定</button><button id="tbR" style="width:74px">避ける ▶</button></div>
   </div>
   <div id="joyBase" style="display:none;position:fixed;width:128px;height:128px;border:2px solid rgba(255,200,0,.55);border-radius:50%;z-index:24;pointer-events:none;transform:translate(-50%,-50%);background:rgba(255,200,0,.05);box-shadow:0 0 0 6px rgba(255,200,0,.06)"></div>
@@ -231,7 +242,7 @@
     <header class="mast">
       <div class="eyebrow">TOKYO COMMUTER BATTLE<span class="eyebrow-ja">通勤サバイバル</span></div>
       <h1>SEAT WARS</h1>
-      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.10</span></div>
+      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.11</span></div>
       <p class="lede">朝の首都圏。座席は、戦場だ。一人称視点でホームの陣取りから乗車ダッシュ、下車予測の心理戦、そして着席防衛戦を戦い抜き、目的地まで生き延びろ。画面にゲージはない。視界の揺れ・心音・赤い視界が、あなたの状態を物語る。</p>
     </header>
     <section class="howto">
@@ -244,7 +255,7 @@
     </section>
     <section class="setup">
       <div class="sec-label"><span class="sec-no">01</span>おみくじ — 今日の運勢</div>
-      <div id="shrineBox" class="shrine"><div class="shrine-head">⛩ 駅前神社</div><div class="fortune" id="fortuneTxt">？</div>
+      <div id="shrineBox" class="shrine"><div class="shrine-head">⛩ 駅前神社</div><div class="fortune" id="fortuneTxt" aria-live="polite">？</div>
       <button id="btnFortune">おみくじを引く</button></div>
     </section>
     <section class="setup">
@@ -259,9 +270,9 @@
     <section class="setup">
       <div class="sec-label"><span class="sec-no">03</span>通勤武術の型 — 育成パラメータ</div>
       <div id="buildBtns">
-        <button data-build="leg">脚力型<small>移動速度・ダッシュ強化</small></button>
-        <button data-build="core">体幹型<small>接触・圧迫に強い</small></button>
-        <button data-build="eye">慧眼型<small>下車予測・見破り強化</small></button>
+        <button data-build="leg" aria-pressed="true">脚力型<small>移動速度・ダッシュ強化</small></button>
+        <button data-build="core" aria-pressed="false">体幹型<small>接触・圧迫に強い</small></button>
+        <button data-build="eye" aria-pressed="false">慧眼型<small>下車予測・見破り強化</small></button>
       </div>
     </section>
     <section class="setup">
@@ -326,9 +337,12 @@ const G={started:false,phase:0,over:false,won:false,time:0,stationIdx:0,doorsOpe
  gaveSeat:0,miracles:0,parries:0,feintsSeen:0,contactCd:0,boost:0,shield:0,lockon:0,
  slotWin:false,dayScore:0,announceT:0,leanEvent:null,sleepEvent:0,elderEvent:null,miracleCd:0};
 const $=id=>document.getElementById(id);
-function announce(t,sec){$("announce").textContent=t;G.announceT=sec||4;}
-function setObjective(t){$("objective").textContent=t;}
-function showPrompt(t){const p=$("prompt");if(t){p.textContent=t;p.style.display="block";}else p.style.display="none";}
+/* v1.5.11: 同じ文の再設定を止める。showPromptは毎フレーム呼ばれるため、
+   書き直すたびにaria-liveの読み上げが繰り返され、DOM更新も無駄になっていた */
+let _promptCur=null,_objCur=null;
+function announce(t,sec){const el=$("announce");if(el.textContent!==t)el.textContent=t;G.announceT=sec||4;}
+function setObjective(t){if(t===_objCur)return;_objCur=t;$("objective").textContent=t;}
+function showPrompt(t){if(t===_promptCur)return;_promptCur=t;const p=$("prompt");if(t){p.textContent=t;p.style.display="block";}else{p.textContent="";p.style.display="none";}}
 /* ================= Free API: Open-Meteo weather (no key) ================= */
 let weatherInfo={label:"取得失敗（平常運行）",rain:false};
 fetch("https://api.open-meteo.com/v1/forecast?latitude=35.6812&longitude=139.7671&current=temperature_2m,weather_code,wind_speed_10m&timezone=Asia%2FTokyo")
@@ -1264,7 +1278,7 @@ if(_sb!==_dom.sb){_dom.sb=_sb;$("skillbar").textContent=_sb;}
    itself and skills on cooldown are dimmed (was only visible in the text strip) */
 ["tbQ","tbE","tbF","tbR2"].forEach((id,i)=>{const el=$(id);if(!el)return;
  const s=(i===selSkill?"s":"")+(SKILLCDS[i]>0?"c":"");
- if(el.dataset.v15!==s){el.dataset.v15=s;el.classList.toggle("sel",i===selSkill);el.classList.toggle("cd",SKILLCDS[i]>0);}});
+ if(el.dataset.v15!==s){el.dataset.v15=s;el.classList.toggle("sel",i===selSkill);el.classList.toggle("cd",SKILLCDS[i]>0);el.setAttribute("aria-pressed",i===selSkill?"true":"false");}});
 }
 renderer.render(scene,camera);}
 animate();
@@ -1278,7 +1292,7 @@ selLine.addEventListener("change",()=>{lineIdx=+selLine.value;fillStations();});
 selStation.addEventListener("change",()=>{boardingIdx=+selStation.value;});
 fillStations();
 document.querySelectorAll("#buildBtns button").forEach(b=>{if(b.dataset.build==="leg")b.classList.add("sel");
-b.onclick=()=>{buildType=b.dataset.build;document.querySelectorAll("#buildBtns button").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");};});
+b.onclick=()=>{buildType=b.dataset.build;document.querySelectorAll("#buildBtns button").forEach(x=>{x.classList.remove("sel");x.setAttribute("aria-pressed","false");});b.classList.add("sel");b.setAttribute("aria-pressed","true");};});
 $("btnFortune").onclick=()=>{fortune=FORTUNES[Math.floor(Math.random()*FORTUNES.length)];
 $("fortuneTxt").innerHTML=fortune.n+'<div class="fortune-msg">'+fortune.msg+'</div>';announce("",0);
 $("btnFortune").textContent="引き直し不可（一日一回）";$("btnFortune").disabled=true;
