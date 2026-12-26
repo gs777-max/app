@@ -46,17 +46,23 @@
   }
   if(!reduced) seedAmbient();
 
-  var last=performance.now(), slowFrames=0, degraded=false;
+  var last=performance.now(), slowFrames=0, degraded=false, tick=0;
   function frame(now){
     requestAnimationFrame(frame);
     if(document.hidden) { last=now; return; }
     var dt=now-last; last=now;
+    /* perf: 常駐モートのみの間は半分の頻度で描く（速度はstepで補償し見た目は同一） */
+    var hasBurst=false;
+    for(var bi=0;bi<parts.length;bi++){ if(!parts[bi].amb){ hasBurst=true; break; } }
+    tick++;
+    if(!hasBurst && tick%2===0) return;
+    var step=hasBurst?1:2;
     if(dt>34 && !degraded){ if(++slowFrames>45){ degraded=true; MAX=28; ambient=0;
       parts=parts.filter(function(p){return !p.amb;}).slice(0,MAX); } }
     else if(slowFrames>0) slowFrames--;
     ctx.clearRect(0,0,W,H);
-    for(var i=parts.length-1;i>=0;i--){ var p=parts[i]; p.age++;
-      p.x+=p.vx; p.y+=p.vy; if(!p.amb) p.vy+=0.045;
+    for(var i=parts.length-1;i>=0;i--){ var p=parts[i]; p.age+=step;
+      p.x+=p.vx*step; p.y+=p.vy*step; if(!p.amb) p.vy+=0.045*step;
       if(p.amb){ if(p.y<-4){p.y=H+4;p.x=Math.random()*W;} if(p.x<-4)p.x=W+4; if(p.x>W+4)p.x=-4; }
       else if(p.age>p.life){ parts.splice(i,1); continue; }
       var a=p.amb?0.35:Math.max(0,1-p.age/p.life);
@@ -68,8 +74,8 @@
   if(!reduced) requestAnimationFrame(frame);
 
   /* React to existing visual events only: cut-in appearance + score text change. */
-  function visible(node){ if(!node) return false;
-    var s=getComputedStyle(node); return s.display!=='none'&&s.visibility!=='hidden'&&+s.opacity>0.05; }
+  function visible(node){ /* perf: getComputedStyleを避けクラスで判定 */
+    return !!node && !node.classList.contains('hidden') && node.classList.contains('show'); }
   var cutins=['cutin','cutin-banner','cutin-container'].map(function(id){return document.getElementById(id);}).filter(Boolean);
   var wasCut=false;
   setInterval(function(){ var on=cutins.some(visible);
@@ -92,14 +98,12 @@
   var seen=new WeakSet(), tries=0;
   function polish(){
     var scene=window.__v2scene, THREE=window.__v2THREE, renderer=window.__v2renderer;
-    if(renderer && renderer.getPixelRatio && renderer.getPixelRatio()>1.75){
-      renderer.setPixelRatio(1.75); /* smoothness cap for iPhone/iPad */
-    }
+    /* perf: pixelRatioは本体のapplyPerf/動的解像度が管理する（ここでは触らない） */
     if(!scene||!THREE) return;
     if(!scene.__v2lit){ scene.__v2lit=true;
       try{ var hemi=new THREE.HemisphereLight(0xdfeaff,0x1a2030,0.22); scene.add(hemi); }catch(e){}
     }
-    var maxAniso=renderer&&renderer.capabilities?Math.min(8,renderer.capabilities.getMaxAnisotropy()):4;
+    var maxAniso=renderer&&renderer.capabilities?Math.min(4,renderer.capabilities.getMaxAnisotropy()):4;
     scene.traverse(function(o){
       if(!o.isMesh||seen.has(o)) return; seen.add(o);
       var mats=Array.isArray(o.material)?o.material:[o.material];

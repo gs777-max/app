@@ -2,11 +2,13 @@
 // always win online; cache-first static assets; stale-while-revalidate
 // for CDN/fonts. Old caches with this game's prefix are deleted on
 // activate. Range requests (audio streaming) bypass the cache.
-const CACHE = 'sports-v2-tn-2';
+const CACHE = 'sports-v2-tn-3';
 const PREFIX = 'sports-v2-tn-';
 const PRECACHE = ['./', './index.html', './manifest.json', './v2-visual.css', './v2-visual.js',
   './icons/icon-192.png', './icons/icon-512.png',
-  './icons/apple-touch-icon.png'];
+  './icons/apple-touch-icon.png',
+  'https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js',
+  'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE)
     .then((c) => Promise.all(PRECACHE.map((u) => c.add(u).catch(() => {}))))

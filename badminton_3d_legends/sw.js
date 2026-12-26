@@ -2,7 +2,7 @@
 // always win online; cache-first static assets; stale-while-revalidate
 // for CDN/fonts. Old caches with this game's prefix are deleted on
 // activate. Range requests (audio streaming) bypass the cache.
-const CACHE = 'bd-legends-v1.3.10';
+const CACHE = 'bd-legends-v1.3.11';
 const PREFIX = 'bd-legends-';
 const PRECACHE = ['./', './index.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png',
