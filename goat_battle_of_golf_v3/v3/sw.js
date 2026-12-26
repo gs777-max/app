@@ -33,17 +33,22 @@ self.addEventListener("activate", (e) => {
       } catch { /* migration is best-effort */ }
       await caches.delete(k);
     }
+    // Phase 53 perf: the manifest URL and keep-version below were
+    // stale (?v=51 / keep "50" while the shell used ?v=52), so the
+    // manifest was fetched twice on first load (2 x 7,035 bytes,
+    // server-measured) and pruning used the previous phase's
+    // keep-set. Bump both with the phase version.
     // Prune stale hashed JS chunks (previous phases) using the
     // current prefetch manifest as the keep-set. Best-effort: if the
     // manifest cannot be fetched, nothing is pruned.
     try {
-      // Phase 46 perf: the manifest is versioned (?v=51, immutable
+      // Phase 46 perf: the manifest is versioned (?v=53, immutable
       // per phase) and shared with the boot shell through the asset
       // cache. Before, activate fetched it no-store and the shell
       // fetched it again network-first: 2 x 5,900 bytes on first
       // load (server-measured). Check the cache first; on a miss
       // fetch once and store it for the shell.
-      const manUrl = new URL("assets/prefetch-manifest.json?v=51", self.registration.scope).href;
+      const manUrl = new URL("assets/prefetch-manifest.json?v=53", self.registration.scope).href;
       let manRes = await cache.match(manUrl);
       if (!manRes) {
         manRes = await fetch(manUrl);
@@ -65,7 +70,7 @@ self.addEventListener("activate", (e) => {
         const ver = u.searchParams.get("v");
         if ((stale.test(u.pathname) || /\/assets\/main\.js$/.test(u.pathname))
           && !keep.has(req.url)) await cache.delete(req);
-        else if (ver !== null && ver !== "50") await cache.delete(req);
+        else if (ver !== null && ver !== "53") await cache.delete(req);
       }
     } catch { /* prune is best-effort */ }
     await self.clients.claim();
