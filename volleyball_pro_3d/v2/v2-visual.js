@@ -206,13 +206,17 @@
   var engine=null; /* custom engine fn(text, opts) -> true if handled */
   /* pre-generated natural voice (VOICEVOX) for fixed lines; dynamic lines fall back */
   var voiceLines=null, voiceCredit=null, curAudio=null;
-  try{ fetch('./voice/manifest.json').then(function(r){return r.json();}).then(function(m){
+  function loadVoiceManifest(){ try{ fetch('./voice/manifest.json').then(function(r){return r.json();}).then(function(m){
     voiceLines=m.lines||{}; voiceCredit=m.credit||null;
     if(voiceCredit){ var c=document.createElement('div'); c.id='v2-voice-credit';
       c.textContent=voiceCredit; c.setAttribute('aria-hidden','true');
       c.style.cssText='position:fixed;right:6px;bottom:4px;z-index:60;font-size:9px;color:rgba(255,255,255,.55);pointer-events:none;text-shadow:0 1px 2px #000';
       document.body.appendChild(c); }
-  }).catch(function(){}); }catch(e){}
+  }).catch(function(){}); }catch(e){} }
+  /* perf: voice manifest is only needed at the first spoken line; fetch it
+     during idle time instead of competing with startup. */
+  if(window.requestIdleCallback) requestIdleCallback(loadVoiceManifest,{timeout:4000});
+  else setTimeout(loadVoiceManifest,1200);
   function playLine(text){
     if(!voiceLines||!voiceLines[text]) return false;
     try{ if(curAudio){curAudio.pause();} curAudio=new Audio('./voice/'+voiceLines[text]);

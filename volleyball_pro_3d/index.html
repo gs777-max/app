@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  VOLLEYBALL LEGENDS — 構成マップ（v2.1.12 時点。商業級キャラクター造形＆慣性・しなりモーション刷新＋0.2秒視認性＋390px最適化＋濃密神話シネマ強化＋全モードリアルタイム自動保存＆アプリ再起動後即再開対応＋陰陽道×気功道×波紋道 三道伝承オープンワールドRPG完全統合版（立体3D地形・パーティ追従・6感情シネマ劇場・全18章開幕＆決戦前＆撃破エピローグ・仲間会話24本・人物相関図・物語回想・統合終章「史上最強の三道伝承者」全12END）＋72必殺超演出＋v1.7.1即時ロールバック対応）
+  VOLLEYBALL LEGENDS — 構成マップ（v2.1.13 時点。商業級キャラクター造形＆慣性・しなりモーション刷新＋0.2秒視認性＋390px最適化＋濃密神話シネマ強化＋全モードリアルタイム自動保存＆アプリ再起動後即再開対応＋陰陽道×気功道×波紋道 三道伝承オープンワールドRPG完全統合版（立体3D地形・パーティ追従・6感情シネマ劇場・全18章開幕＆決戦前＆撃破エピローグ・仲間会話24本・人物相関図・物語回想・統合終章「史上最強の三道伝承者」全12END）＋72必殺超演出＋v1.7.1即時ロールバック対応）
   単一HTMLファイル。機能・コンテンツの改善はこの1ファイルを直す。
   詳細は HANDOFF.md、他AIへの依頼文は HANDOFF_TO_OTHER_AI.md を参照。
 
@@ -35,8 +35,7 @@
   <meta name="description" content="VOLLEYBALL LEGENDS: ROAD TO OLYMPIC — ワンハンド操作の本格3Dバレーボールゲーム。キャリア育成、オンライン対戦、6人制プロルール、デイリーチャレンジ。" />
   <title>VOLLEYBALL LEGENDS: ROAD TO OLYMPIC — COMMERCIAL MASTER EDITION</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- perf: canvas-confetti / PeerJS are lazy-loaded on demand (see __lazyScript) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Noto+Sans+JP:wght@500;700;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
@@ -1245,7 +1244,7 @@ body.v215-light #v215-vignette { display: none; }
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="text-[10px] font-black tracking-[0.18em] text-[#ff8570] text-outline-dark">ROAD TO OLYMPIC</span>
-            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v2.1.12</span>
+            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v2.1.13</span>
           </div>
           <div class="font-sport text-[11px] sm:text-xs font-bold text-[#f6efe0] truncate text-outline-dark">3Dアリーナ中継<span class="hidden sm:inline"> ／ スローリプレイ ／ AI実況</span></div>
         </div>
@@ -2575,19 +2574,22 @@ body.v215-light #v215-vignette { display: none; }
     // Lazy, failure-proof loader factories. Dynamic import() is used so a
     // missing/blocked add-on can never prevent the game from booting: the
     // existing static `three` import is the only hard dependency (as before).
-    let __gltfLoader = null, __gltfLoaderTried = false;
+    let __gltfLoader = null, __gltfLoaderPromise = null;
     let __rgbeLoader = null, __rgbeLoaderTried = false;
     let __skeletonUtils = null;
-    async function getGltfLoader() {
-      if (__gltfLoaderTried) return __gltfLoader;
-      __gltfLoaderTried = true;
-      try {
-        const mod = await import('three/addons/loaders/GLTFLoader.js');
-        __gltfLoader = new mod.GLTFLoader();
-        const su = await import('three/addons/utils/SkeletonUtils.js');
-        __skeletonUtils = su;
-      } catch (e) { __gltfLoader = null; }
-      return __gltfLoader;
+    function getGltfLoader() {
+      if (!__gltfLoaderPromise) {
+        __gltfLoaderPromise = (async () => {
+          try {
+            const mod = await import('three/addons/loaders/GLTFLoader.js');
+            __gltfLoader = new mod.GLTFLoader();
+            const su = await import('three/addons/utils/SkeletonUtils.js');
+            __skeletonUtils = su;
+          } catch (e) { __gltfLoader = null; }
+          return __gltfLoader;
+        })();
+      }
+      return __gltfLoaderPromise;
     }
     async function getRgbeLoader() {
       if (__rgbeLoaderTried) return __rgbeLoader;
@@ -2599,6 +2601,36 @@ body.v215-light #v215-vignette { display: none; }
       return __rgbeLoader;
     }
     const GLB_CACHE = new Map();
+    const GLB_PROMISE_CACHE = new Map(); // perf: dedupe concurrent GLB loads + remember 404s
+    // perf: on-demand loader for libraries only needed in rare flows
+    // (PeerJS = online VS panel, canvas-confetti = victory celebration).
+    // Same URLs/versions as the former blocking <head> scripts.
+    const __lazyScriptCache = {};
+    function __lazyScript(url) {
+      if (!__lazyScriptCache[url]) {
+        __lazyScriptCache[url] = new Promise((resolve) => {
+          const el = document.createElement('script');
+          el.src = url; el.async = true;
+          el.onload = () => resolve(true);
+          el.onerror = () => resolve(false);
+          document.head.appendChild(el);
+        });
+      }
+      return __lazyScriptCache[url];
+    }
+    const __loadPeerJs = () => (typeof Peer !== 'undefined')
+      ? Promise.resolve(true)
+      : __lazyScript('https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js');
+    function __fireConfetti(opts) {
+      if (typeof window.confetti === 'function') { window.confetti(opts); return; }
+      __lazyScript('https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js')
+        .then((ok) => { if (ok && typeof window.confetti === 'function') window.confetti(opts); });
+    }
+    // Warm confetti during idle time so the victory moment is not delayed,
+    // without blocking title/startup.
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(() => { __lazyScript('https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js'); }, { timeout: 6000 });
+    }
     const HDRI_CACHE = {};
 
     // Studio Fresnel rim-light treatment injected into character materials via
@@ -2891,10 +2923,17 @@ body.v215-light #v215-vignette { display: none; }
       },
       openPanel() {
         document.getElementById('online-modal').classList.remove('hidden');
-        if (typeof Peer === 'undefined') this.setStatus('PeerJSを読み込めませんでした。通信環境を確認してから再度お試しください（オフラインではキャリアモードで遊べます）。');
+        if (typeof Peer === 'undefined') {
+          this.setStatus('PeerJSを読み込み中…');
+          __loadPeerJs().then((ok) => {
+            if (!ok || typeof Peer === 'undefined') this.setStatus('PeerJSを読み込めませんでした。通信環境を確認してから再度お試しください（オフラインではキャリアモードで遊べます）。');
+            else if (!this.peer) this.setStatus('ルームを作成するか、コードを入力して入室してください。');
+          });
+        }
       },
       makeCode() { return 'VB-' + String(Math.floor(1000 + Math.random() * 9000)); },
-      createHost() {
+      async createHost() {
+        if (typeof Peer === 'undefined') { this.setStatus('PeerJSを読み込み中…'); await __loadPeerJs(); }
         if (typeof Peer === 'undefined') { this.setStatus('PeerJSを読み込めませんでした。'); return; }
         this._disposeConnOnly();
         this._guestStageSynced = -1; this._guestModeSynced = ''; this._guestEndedShown = false;
@@ -2911,7 +2950,8 @@ body.v215-light #v215-vignette { display: none; }
           this.peer.on('error', (err) => this.setStatus('接続エラー：' + (err && err.type ? err.type : 'peer-error') + '（もう一度作成をお試しください）'));
         } catch (e) { this.setStatus('ルーム作成に失敗しました。'); }
       },
-      joinGuest() {
+      async joinGuest() {
+        if (typeof Peer === 'undefined') { this.setStatus('PeerJSを読み込み中…'); await __loadPeerJs(); }
         if (typeof Peer === 'undefined') { this.setStatus('PeerJSを読み込めませんでした。'); return; }
         let code = (document.getElementById('online-room-input').value || '').trim().toUpperCase();
         if (/^\d{4}$/.test(code)) code = 'VB-' + code;
@@ -3508,7 +3548,7 @@ body.v215-light #v215-vignette { display: none; }
     }
 
 
-    const APP_VERSION = 'v2.1.12';
+    const APP_VERSION = 'v2.1.13';
     const SAVE_KEY = 'vb_legends_commercial_master_v3';
     const SAVE_SLOTS_KEY = 'vb_legends_slots_v1';
     const ACTIVE_SLOT_KEY = 'vb_legends_active_slot_v1';
@@ -3630,8 +3670,8 @@ body.v215-light #v215-vignette { display: none; }
       } catch (e) { return '保存済'; }
     }
 
-    function buildSlotEntry(sd) {
-      const clean = JSON.parse(JSON.stringify(sd));
+    function buildSlotEntry(sd, preStringified) {
+      const clean = JSON.parse(preStringified || JSON.stringify(sd));
       const st = CAREER_STAGES[clean.currentStageIdx] || CAREER_STAGES[0];
       return {
         updatedAt: clean.updatedAt || new Date().toISOString(),
@@ -3696,8 +3736,9 @@ body.v215-light #v215-vignette { display: none; }
       try {
         saveData.difficulty = currentDifficultyId;
         saveData.updatedAt = new Date().toISOString();
-        localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
-        saveSlots[activeSlotIdx] = buildSlotEntry(saveData);
+        const __saveStr = JSON.stringify(saveData);
+        localStorage.setItem(SAVE_KEY, __saveStr);
+        saveSlots[activeSlotIdx] = buildSlotEntry(saveData, __saveStr);
         localStorage.setItem(SAVE_SLOTS_KEY, JSON.stringify(saveSlots));
         localStorage.setItem(ACTIVE_SLOT_KEY, String(activeSlotIdx));
         if (!silentToast) showAutosaveToast(activeSlotIdx);
@@ -4877,6 +4918,8 @@ body.v215-light #v215-vignette { display: none; }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false; // perf: refreshed on alternate frames in animate()
+    renderer.shadowMap.needsUpdate = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
@@ -4916,6 +4959,10 @@ body.v215-light #v215-vignette { display: none; }
       isMobileViewport() ? 0.14 : 0.30, 0.52, 0.85
     );
     composer.addPass(bloomPass);
+    // perf: bloom is a blurred glow; rendering its mip chain at half
+    // resolution is visually indistinguishable and cuts its fill cost ~75%.
+    const __bloomSetSize = bloomPass.setSize.bind(bloomPass);
+    bloomPass.setSize = (w, h) => __bloomSetSize(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2)));
 
     let adaptiveBloomLevel = isMobileViewport() ? 1 : 2; // 2: full(0.30), 1: light(0.14), 0: off(0)
     let fpsFrameCounter = 0;
@@ -4946,6 +4993,14 @@ body.v215-light #v215-vignette { display: none; }
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       } else {
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      }
+      // perf: EffectComposer captured the renderer's initial pixel ratio (2)
+      // and never followed the caps above, so bloom mode rendered ~78% more
+      // pixels than intended on phones. Sync it to the same cap.
+      if (composer.getPixelRatio && composer.getPixelRatio() !== renderer.getPixelRatio()) {
+        composer.setPixelRatio(renderer.getPixelRatio());
+      } else if (!composer.getPixelRatio && composer._pixelRatio !== renderer.getPixelRatio()) {
+        composer.setPixelRatio(renderer.getPixelRatio());
       }
       if (mainLight) {
         const wantSize = (mobile || lightActive) ? 1024 : 2048;
@@ -5140,6 +5195,7 @@ body.v215-light #v215-vignette { display: none; }
     flashGeo.setAttribute('position', new THREE.BufferAttribute(flashPositions, 3));
     const flashMat = new THREE.PointsMaterial({ map: SHARED_ORB_TEX, color: 0xffffff, size: 0.92, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
     const flashPoints = new THREE.Points(flashGeo, flashMat);
+    flashPoints.visible = false;
     scene.add(flashPoints);
 
     function randomizeCameraFlashes() {
@@ -5662,6 +5718,7 @@ body.v215-light #v215-vignette { display: none; }
     const shockMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0 });
     const shockMesh = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.45, 32), shockMat);
     shockMesh.rotation.x = -Math.PI / 2;
+    shockMesh.visible = false;
     scene.add(shockMesh);
     let shockTimer = 0;
 
@@ -5670,12 +5727,14 @@ body.v215-light #v215-vignette { display: none; }
     const moveRippleMesh = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.32, 32), moveRippleMat);
     moveRippleMesh.rotation.x = -Math.PI / 2;
     moveRippleMesh.position.y = 0.03;
+    moveRippleMesh.visible = false;
     scene.add(moveRippleMesh);
     let moveRippleTimer = 0;
 
     function triggerMoveRipple(x, z) {
       moveRippleMesh.position.set(x, 0.03, z);
       moveRippleMesh.scale.set(0.4, 0.4, 1);
+      moveRippleMesh.visible = true;
       moveRippleMat.opacity = 0.9;
       moveRippleTimer = 0.42;
     }
@@ -5696,6 +5755,7 @@ body.v215-light #v215-vignette { display: none; }
     sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPosArr, 3));
     const sparkMat = new THREE.PointsMaterial({ map: SHARED_ORB_TEX, color: 0xfde047, size: 0.36, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
     const sparkPoints = new THREE.Points(sparkGeo, sparkMat);
+    sparkPoints.visible = false;
     scene.add(sparkPoints);
     let sparkTimer = 0;
 
@@ -5719,6 +5779,7 @@ body.v215-light #v215-vignette { display: none; }
 
     function triggerImpactSparks(pos, colorHex = 0xfde047) {
       sparkMat.color.setHex(colorHex);
+      sparkPoints.visible = true;
       sparkMat.opacity = 1.0;
       const arr = sparkGeo.attributes.position.array;
       for (let i = 0; i < SPARK_COUNT; i++) {
@@ -6392,9 +6453,17 @@ body.v215-light #v215-vignette { display: none; }
             if (token === this._glbLoadToken) this.attachExternalModel(GLB_CACHE.get(this.profile.id));
             return;
           }
-          const gltf = await loader.loadAsync(entry.glb);
-          GLB_CACHE.set(this.profile.id, gltf);
-          if (token === this._glbLoadToken) this.attachExternalModel(gltf);
+          // perf: share one in-flight load per athlete; a 404 is remembered
+          // instead of re-requested on every roster sync (fallback unchanged).
+          let pending = GLB_PROMISE_CACHE.get(this.profile.id);
+          if (!pending) {
+            pending = loader.loadAsync(entry.glb)
+              .then((g) => { GLB_CACHE.set(this.profile.id, g); return g; })
+              .catch(() => null);
+            GLB_PROMISE_CACHE.set(this.profile.id, pending);
+          }
+          const gltf = await pending;
+          if (gltf && token === this._glbLoadToken) this.attachExternalModel(gltf);
         } catch (e) { /* silent fallback to procedural model */ }
       }
       attachExternalModel(gltf) {
@@ -8445,9 +8514,17 @@ const t = V140_TACTICS.find(x => x.id === proposal.tacticId);
 txt.innerHTML = `🧠 AI参謀：<b>${t.name}</b> を提案 — ${proposal.reason}`;
 chip.classList.remove('hidden');
 }
+let __v140PreMatchSig = '';
 function v140RenderPreMatch() {
 const panel = document.getElementById('v140-prematch-panel');
 if (!panel) return;
+// perf: rebuilding this panel (hundreds of buttons + Tailwind rescan) on
+// every hub open dominated button reaction time. Its contents depend only
+// on v140 settings (rev), tactic and the auto-special set.
+const __pmSig = [__v140SettingsRev, gameState.tacticIdx, gameState.overdriveGauge >= 100 ? 1 : 0, gameState.zoneTimer > 0 ? 1 : 0,
+  gameState.v147AutoSpecialSet ? gameState.v147AutoSpecialSet.ids.join(',') : ''].join('|');
+if (__pmSig === __v140PreMatchSig && panel.querySelector('[data-v141-count]')) return;
+__v140PreMatchSig = __pmSig;
 const s = v140Settings();
 const catalog = v140Catalog();
 const summary = document.getElementById('v140-summary');
@@ -8857,21 +8934,43 @@ updateComboDockUI();
     }
 
     function recordReplaySnapshot() {
-      const snap = {
-        ballPos: gameState.ballPos.clone(),
-        ballRotZ: ballMesh.rotation.z,
-        isPowerSpike: gameState.isPowerSpike,
-        trailColorHex: gameState.trailColorHex,
-        players: getAllActivePlayers().map(p => ({
-          pos: p.pos.clone(),
-          rotY: p.root.rotation.y,
-          actionType: p.actionType,
-          actionTimer: p.actionTimer,
-          isJumping: p.isJumping
-        }))
-      };
-      gameState.replayBuffer.push(snap);
-      if (gameState.replayBuffer.length > REPLAY_BUFFER_MAX) gameState.replayBuffer.shift();
+      // perf: ring-buffer pool — reuse the oldest snapshot object (identical
+      // recorded values, no per-frame allocation/GC churn).
+      const buf = gameState.replayBuffer;
+      const snap = buf.length >= REPLAY_BUFFER_MAX ? buf.shift() : null;
+      const active = getAllActivePlayers();
+      if (!snap) {
+        buf.push({
+          ballPos: gameState.ballPos.clone(),
+          ballRotZ: ballMesh.rotation.z,
+          isPowerSpike: gameState.isPowerSpike,
+          trailColorHex: gameState.trailColorHex,
+          players: active.map(p => ({
+            pos: p.pos.clone(),
+            rotY: p.root.rotation.y,
+            actionType: p.actionType,
+            actionTimer: p.actionTimer,
+            isJumping: p.isJumping
+          }))
+        });
+        return;
+      }
+      snap.ballPos.copy(gameState.ballPos);
+      snap.ballRotZ = ballMesh.rotation.z;
+      snap.isPowerSpike = gameState.isPowerSpike;
+      snap.trailColorHex = gameState.trailColorHex;
+      for (let i = 0; i < active.length; i++) {
+        const p = active[i];
+        let ps = snap.players[i];
+        if (!ps) { ps = { pos: p.pos.clone() }; snap.players[i] = ps; }
+        else ps.pos.copy(p.pos);
+        ps.rotY = p.root.rotation.y;
+        ps.actionType = p.actionType;
+        ps.actionTimer = p.actionTimer;
+        ps.isJumping = p.isJumping;
+      }
+      snap.players.length = active.length;
+      buf.push(snap);
     }
 
     const raycaster = new THREE.Raycaster();
@@ -9089,7 +9188,7 @@ updateComboDockUI();
       shockMesh.position.set(pos.x, Math.max(0.03, pos.y), pos.z);
       shockMesh.rotation.x = pos.y < 0.2 ? -Math.PI / 2 : 0;
       shockMesh.rotation.y = pos.y < 0.2 ? 0 : Math.PI / 2;
-      shockMat.color.setHex(color); shockMat.opacity = 0.95;
+      shockMesh.visible = true; shockMat.color.setHex(color); shockMat.opacity = 0.95;
       shockMesh.scale.set(0.3, 0.3, 0.3);
       shockTimer = 0.45;
     }
@@ -9236,11 +9335,18 @@ gameState.v142MarkTier = v145MarkTierOf(move, taps);
 gameState.v142MarkTaps = taps || 1;
 v142ApplyMark();
 }
+let __v142MarkSig = '';
 function v142ApplyMark() {
 const dockEl = document.getElementById('combo-dock');
 if (!dockEl) return;
-dockEl.setAttribute('data-feedback', v140Settings().feedbackStyle);
 const mark = gameState.v142MarkSlot || 0;
+const feedback = v140Settings().feedbackStyle;
+// perf: called every frame via updateComboDockUI; DOM state only depends on
+// (mark, feedback), so skip the 10-chip scan when neither changed.
+const __sig = mark + '|' + feedback;
+if (__sig === __v142MarkSig) return;
+__v142MarkSig = __sig;
+dockEl.setAttribute('data-feedback', feedback);
 dockEl.classList.toggle('v142-has-sel', mark > 0);
 for (let i = 1; i <= 10; i++) {
 const chip = document.getElementById(`combo-chip-${i}`);
@@ -9255,6 +9361,10 @@ if (i !== mark && ribbon) ribbon.remove();
 const autoKey = getCurrentComboPhaseKey();
 const key = gameState.v140ManualContext || autoKey;
 gameState.comboPhaseKey = key;
+const __sig = [key, gameState.v140ManualContext || '', Math.round(gameState.overdriveGauge), gameState.zoneTimer > 0 ? 1 : 0, gameState.refereeWatching ? 1 : 0, gameState.v140PendingSlot, gameState.v142MarkSlot || 0, gameState.v142MarkPhase || '', gameState.comboTaps || 0, gameState.v147AutoSpecialSet ? gameState.v147AutoSpecialSet.ids.join(',') : '', gameState.tacticIdx, gameState.scorePlayer, gameState.scoreCpu, v140HeatLevel(), Math.floor(gameState.refereeAlert / 15), __v140SettingsRev].join('|');
+// perf: signature first — building the move list allocates a fresh set of
+// move objects, which used to happen every frame even when nothing changed.
+if (gameState.__v140DockSig === __sig && document.getElementById('combo-name-1') && document.getElementById('combo-name-1').textContent) { v142ApplyMark(); return; }
 const moves = v140DockMoves(key);
 if (gameState.v142MarkSlot && gameState.v142MarkPhase && gameState.v142MarkPhase !== key && gameState.v142MarkTier) {
 if (v140Settings().allSpecial || v140Settings().specialAutoRandom) {
@@ -9265,8 +9375,6 @@ gameState.v142MarkSlot = v145SlotForTier(moves, gameState.v142MarkTier, gameStat
 }
 gameState.v142MarkPhase = key;
 }
-const __sig = [key, gameState.v140ManualContext || '', Math.round(gameState.overdriveGauge), gameState.zoneTimer > 0 ? 1 : 0, gameState.refereeWatching ? 1 : 0, gameState.v140PendingSlot, gameState.v142MarkSlot || 0, gameState.comboTaps || 0, gameState.v147AutoSpecialSet ? gameState.v147AutoSpecialSet.ids.join(',') : '', gameState.tacticIdx, gameState.scorePlayer, gameState.scoreCpu, v140HeatLevel(), Math.floor(gameState.refereeAlert / 15), __v140SettingsRev].join('|');
-if (gameState.__v140DockSig === __sig && document.getElementById('combo-name-1') && document.getElementById('combo-name-1').textContent) { v142ApplyMark(); return; }
 gameState.__v140DockSig = __sig;
 const dockCount = v141Count();
 const dockEl = document.getElementById('combo-dock');
@@ -10410,9 +10518,7 @@ body.innerHTML = `
           persistSaveData();
         }
       }
-      if (typeof window.confetti === 'function') {
-        window.confetti({ particleCount: 150, spread: 95, origin: { y: 0.45 }, colors: ['#facc15', '#38bdf8', '#fb7185', '#ffffff'] });
-      }
+      __fireConfetti({ particleCount: 150, spread: 95, origin: { y: 0.45 }, colors: ['#facc15', '#38bdf8', '#fb7185', '#ffffff'] });
       openStoryModal({
         stageIdx: 99,
         tag: endDef.badge,
@@ -11035,14 +11141,12 @@ body.innerHTML = `
 
         if (isWin) {
           audio.speak(wonChampionshipGold ? `優勝おめでとう！${getHeroName()}、見事頂点に輝きました！` : `試合終了！${getHeroName()}率いるレジェンズの見事な勝利です！`, true);
-          if (typeof window.confetti === 'function') {
-            window.confetti({
+          __fireConfetti({
               particleCount: wonChampionshipGold ? 160 : 80,
               spread: 85,
               origin: { y: 0.55 },
               colors: ['#facc15', '#38bdf8', '#fb7185', '#ffffff']
             });
-          }
         }
 
         const skillBox = document.getElementById('unlocked-skills-box');
@@ -12396,10 +12500,12 @@ return result;
       for (let i = 0; i < TRAIL_COUNT; i++) {
         const tm = trailMeshes[i];
         if (i < gameState.ballTrailHistory.length) {
+          tm.visible = true;
           tm.position.copy(gameState.ballTrailHistory[i]);
           tm.material.opacity = (1 - i / TRAIL_COUNT) * 0.82;
           tm.material.color.setHex(gameState.trailColorHex);
         } else {
+          tm.visible = false;
           tm.material.opacity = 0;
         }
       }
@@ -12513,9 +12619,11 @@ return result;
           }
           inst.instanceMatrix.needsUpdate = true;
         });
+        flashPoints.visible = true;
         flashMat.opacity = Math.random() < 0.45 ? 0.95 : 0.15;
         if (Math.random() < 0.3) randomizeCameraFlashes();
       } else {
+        flashPoints.visible = false;
         flashMat.opacity = 0;
       }
 
@@ -12535,6 +12643,7 @@ return result;
         const s = 1 + (0.45 - shockTimer) * 9.5;
         shockMesh.scale.set(s, s, s);
         shockMat.opacity = Math.max(0, (shockTimer / 0.45) * 0.85);
+        shockMesh.visible = shockMat.opacity > 0;
       }
 
       if (moveRippleTimer > 0) {
@@ -12542,6 +12651,7 @@ return result;
         const s = 0.4 + (0.42 - moveRippleTimer) * 5.2;
         moveRippleMesh.scale.set(s, s, 1);
         moveRippleMat.opacity = Math.max(0, (moveRippleTimer / 0.42) * 0.9);
+        moveRippleMesh.visible = moveRippleMat.opacity > 0;
       }
 
       // 3D Impact Sparks Animation
@@ -12556,6 +12666,7 @@ return result;
         }
         sparkGeo.attributes.position.needsUpdate = true;
         sparkMat.opacity = Math.max(0, sparkTimer / 0.55);
+        sparkPoints.visible = sparkMat.opacity > 0;
       }
 
       // 3D Super Laser Beam Fade
@@ -12663,8 +12774,11 @@ return result;
       if (__useDirectRender) renderer.render(scene, camera);
       else composer.render();
     }
+    let __shadowFrameFlip = false;
     function animate() {
       requestAnimationFrame(animate);
+      __shadowFrameFlip = !__shadowFrameFlip;
+      if (__shadowFrameFlip) renderer.shadowMap.needsUpdate = true;
       const rawDt = Math.min(clock.getDelta(), 0.05);
       const time = clock.getElapsedTime();
 
@@ -13114,6 +13228,10 @@ return result;
         });
       });
 
+      // perf: hidden hub tabs are built when first shown (tab click calls
+      // renderHubTabs again), not on every hub open. Visible content identical.
+      const __tabVisible = (id) => { const el = document.getElementById(id); return !!el && !el.classList.contains('hidden'); };
+      if (__tabVisible('tab-roster')) {
       // Bug #3 Fixed: Selectable Starting Slots + Individual Athlete Level-Up UI!
       const synBox = document.getElementById('active-pair-synergies-box');
       if (synBox) {
@@ -13269,6 +13387,8 @@ return result;
         });
       });
 
+      } // end tab-roster (deferred while hidden)
+      if (__tabVisible('tab-skills')) {
       // Skills Deck
       const allSkills = getAllSkillDefinitions();
       document.getElementById('skill-bonus-summary').innerHTML = `
@@ -13286,11 +13406,13 @@ return result;
           </div>
         `;
       }).join('');
-      renderCollectionAndUniforms();
+      } // end tab-skills (deferred while hidden)
+      if (__tabVisible('tab-collection')) renderCollectionAndUniforms();
       renderDailyUI();
       renderModePicker();
       syncHeroNameUI();
       document.querySelectorAll('[data-v150-open-rename]').forEach(btn => {
+        if (btn.__renameWired) return; btn.__renameWired = true;
         btn.addEventListener('click', (e) => { e.stopPropagation(); openHeroNameModal(); });
       });
     }
@@ -13523,6 +13645,7 @@ return result;
         document.getElementById('tab-roster').classList.toggle('hidden', target !== 'roster');
         document.getElementById('tab-skills').classList.toggle('hidden', target !== 'skills');
         document.getElementById('tab-collection').classList.toggle('hidden', target !== 'collection');
+        renderHubTabs(); // perf: build the shown tab (hidden tabs stay deferred)
       });
     });
 
@@ -18172,6 +18295,7 @@ updateComboDockUI();
       return __v203StoreCache;
     }
 
+    let __v203RawCache = { masterRaw: null, master: null, slotsRaw: null, slots: null };
     function v203WriteStore(store) {
       __v203StoreCache = v203NormalizeStore(store);
       __v203CacheSlotIdx = activeSlotIdx;
@@ -18188,20 +18312,24 @@ updateComboDockUI();
         let master = null;
         try {
           const masterRaw = localStorage.getItem(SAVE_KEY);
-          master = masterRaw ? JSON.parse(masterRaw) : null;
+          if (masterRaw && masterRaw === __v203RawCache.masterRaw) master = __v203RawCache.master;
+          else master = masterRaw ? JSON.parse(masterRaw) : null;
         } catch (e) {}
         if (!master || typeof master !== 'object') {
           master = target ? JSON.parse(JSON.stringify(target)) : {};
         }
         if (!master.v140 || typeof master.v140 !== 'object') master.v140 = {};
         master.v140.liveSessionV203 = JSON.parse(JSON.stringify(snapshot));
-        localStorage.setItem(SAVE_KEY, JSON.stringify(master));
+        const __masterStr = JSON.stringify(master);
+        localStorage.setItem(SAVE_KEY, __masterStr);
+        __v203RawCache.masterRaw = __masterStr; __v203RawCache.master = master;
 
         // Mirror the same additive field into the active slot without replacing its career data.
         let slots = null;
         try {
           const slotsRaw = localStorage.getItem(SAVE_SLOTS_KEY);
-          slots = slotsRaw ? JSON.parse(slotsRaw) : null;
+          if (slotsRaw && slotsRaw === __v203RawCache.slotsRaw) slots = __v203RawCache.slots;
+          else slots = slotsRaw ? JSON.parse(slotsRaw) : null;
         } catch (e) {}
         if (!Array.isArray(slots)) slots = JSON.parse(JSON.stringify(saveSlots || []));
         while (slots.length < MAX_SAVE_SLOTS) slots.push(null);
@@ -18212,7 +18340,9 @@ updateComboDockUI();
           slots[activeSlotIdx].data.v140 = {};
         }
         slots[activeSlotIdx].data.v140.liveSessionV203 = JSON.parse(JSON.stringify(snapshot));
-        localStorage.setItem(SAVE_SLOTS_KEY, JSON.stringify(slots));
+        const __slotsStr = JSON.stringify(slots);
+        localStorage.setItem(SAVE_SLOTS_KEY, __slotsStr);
+        __v203RawCache.slotsRaw = __slotsStr; __v203RawCache.slots = slots;
         saveSlots = slots;
 
         // Migration complete: do not leave the return's separate save key behind.
