@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>dogfight zero 壱 V1 — v1.7.2 | 3D空中戦</title>
+  <title>dogfight zero 壱 V1 — v1.7.3 | 3D空中戦</title>
   <link rel="icon" type="image/png" sizes="64x64" href="../favicon.png" />
   <link rel="manifest" href="../manifest.json" />
   <link rel="apple-touch-icon" href="../icon-180.png" />
@@ -308,6 +308,18 @@
     #scene-banner.show { opacity: 1; }
     #impact-flash { position: fixed; inset: 0; z-index: 38; pointer-events: none; opacity: 0;
       background: radial-gradient(circle at 50% 45%, rgba(255,255,255,0.95), rgba(255,190,90,0.45) 42%, rgba(255,90,30,0) 72%); }
+    #verdict { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+      z-index:120; pointer-events:none; padding:20px; }
+    #verdict.hidden { display:none; }
+    #verdict-inner { text-align:center; animation:verdict-pop .55s cubic-bezier(.16,1.4,.3,1) both; }
+    #verdict-title { font-size:clamp(42px,12vw,96px); font-weight:900; letter-spacing:.08em; line-height:1.05; }
+    #verdict-sub { margin-top:14px; font-size:clamp(16px,4.5vw,24px); font-weight:900; color:#eef4ff;
+      text-shadow:0 3px 18px #000,0 0 24px rgba(0,0,0,.8); }
+    #verdict.clear { background:radial-gradient(ellipse at center,rgba(245,158,11,.20),rgba(2,6,20,.55) 72%); }
+    #verdict.clear #verdict-title { color:#ffd76a; text-shadow:0 6px 50px #000,0 0 46px rgba(245,158,11,.85); }
+    #verdict.failed { background:radial-gradient(ellipse at center,rgba(220,38,38,.24),rgba(10,2,6,.66) 72%); }
+    #verdict.failed #verdict-title { color:#ff4d4d; text-shadow:0 6px 50px #000,0 0 46px rgba(220,38,38,.9); }
+    @keyframes verdict-pop { 0%{transform:scale(2.1);opacity:0} 55%{transform:scale(.96);opacity:1} 100%{transform:scale(1);opacity:1} }
     #drama-box { position: fixed; left: 50%; bottom: 6%; transform: translateX(-50%) translateY(24px); z-index: 60;
       width: min(680px, 92vw); padding: 18px 22px 14px; border-radius: 16px; cursor: pointer;
       background: linear-gradient(180deg, rgba(2,8,20,0.94), rgba(2,8,20,0.97)); border: 1px solid rgba(125,211,252,0.45);
@@ -796,6 +808,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
   <div id="damage-flash"></div>
   <div id="reticle" class="hidden"></div>
   <div id="gate-popup">+2 編隊増強!</div>
+  <div id="verdict" class="hidden"><div id="verdict-inner"><div id="verdict-title">MISSION CLEAR</div><div id="verdict-sub"></div></div></div>
   <div id="combo-popup"><div class="combo-num">2</div><div class="combo-label">CHAIN DOWN!</div></div>
   <div id="scene-banner"></div>
   <div id="impact-flash"></div>
@@ -818,7 +831,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
       <h1 class="title-main">dogfight zero <span class="title-ichi">壱</span></h1>
       <div class="title-sub">蒼穹戦線クロニクル — 次元亀裂ゼロ・ポイント</div>
       <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:6px;">
-        <div class="version-badge" style="margin-top:0;">V1 v1.7.2</div>
+        <div class="version-badge" style="margin-top:0;">V1 v1.7.3</div>
         <div id="title-currency-bar" class="currency-bar"></div>
       </div>
       <div id="title-slot-summary" class="title-slot-info">SLOT 1 | 日本 vs アメリカ | F-22A ラプター</div>
@@ -1023,7 +1036,7 @@ box-shadow:0 0 14px rgba(52,211,153,0.7); }
     </div>
     <div id="trailer-caption">伝説の翼が、再び蒼穹へ。</div>
     <div class="letterbox">
-      <span>dogfight zero 壱 V1 — v1.7.2</span>
+      <span>dogfight zero 壱 V1 — v1.7.3</span>
       <span id="trailer-timer">00:00</span>
     </div>
   </div>
@@ -1681,7 +1694,14 @@ const AIRCRAFT_CATS = [
       mission_start: { src: '../movie/mission_start.mp4', label: 'MISSION START' },
       mission_clear: { src: '../movie/mission_clear.mp4', label: 'MISSION CLEAR' },
       chapter_clear: { src: '../movie/chapter_clear.mp4', label: 'CHAPTER CLEAR' },
-      endroll: { src: '../movie/endroll.mp4', label: 'ENDROLL' }
+      endroll: { src: '../movie/endroll.mp4', label: 'ENDROLL' },
+      endroll_2: { src: '../movie/endroll_2.mp4', label: 'ENDROLL' },
+      endroll_3: { src: '../movie/endroll_3.mp4', label: 'ENDROLL' },
+      boss_down_1: { src: '../movie/boss_down_1.mp4', label: 'BOSS DOWN' },
+      boss_down_2: { src: '../movie/boss_down_2.mp4', label: 'BOSS DOWN' },
+      boss_down_3: { src: '../movie/boss_down_3.mp4', label: 'BOSS DOWN' },
+      boss_down_4: { src: '../movie/boss_down_4.mp4', label: 'BOSS DOWN' },
+      boss_down_5: { src: '../movie/boss_down_5.mp4', label: 'BOSS DOWN' }
     };
     const DZ_BGM_CREDIT = 'Music: Kevin MacLeod (incompetech.com), licensed under CC BY 4.0';
     class SoundEngine {
@@ -6252,6 +6272,7 @@ list.querySelectorAll('[data-reset-slot]').forEach(b => b.onclick = () => {
         const video = document.getElementById('movie-video');
         const loading = document.getElementById('movie-loading');
         document.getElementById('movie-label').textContent = mv.label;
+        this._lastMovieKey = key;
         this._movie = { key, onDone, startedAt: performance.now(), finished: false, tapToPlay: !!opts.tapToPlay, waitingTap: false };
         this.state = 'movie';
         // BGM・ジェット音・ナビ音声を抑制
@@ -6351,6 +6372,32 @@ list.querySelectorAll('[data-reset-slot]').forEach(b => b.onclick = () => {
         document.getElementById('trailer-overlay').classList.remove('hidden');
         this.syncWingmen(12);
       }
+      pickBossDownMovie() {
+        // 章に対応するものを基本（70%）、残り30%はランダムな別章の撃破ムービー
+        const base = Math.max(0, Math.min(4, this._runMission ?? this.saves.current.selectedMission)) + 1;
+        if (Math.random() < 0.7) return 'boss_down_' + base;
+        let n = 1 + ((Math.random() * 5) | 0); if (n === base) n = n % 5 + 1;
+        return 'boss_down_' + n;
+      }
+      pickEndrollMovie() {
+        return ['endroll', 'endroll_2', 'endroll_3'][(Math.random() * 3) | 0];
+      }
+      // 決着表示：画面中央に大きく表示してから遷移する
+      showVerdict(title, sub, kind, ms, cb) {
+        const v = document.getElementById('verdict');
+        document.getElementById('verdict-title').textContent = title;
+        document.getElementById('verdict-sub').textContent = sub || '';
+        v.className = kind;
+        this._verdictShown = true;
+        const prevState = this.state;
+        this.state = 'verdict';
+        document.getElementById('hud').classList.add('hidden');
+        // 決着表示中に残弾で死なないよう敵弾を消す
+        (this.enemyBullets || []).forEach(b => this.scene.remove(b.mesh));
+        if (this.enemyBullets) this.enemyBullets.length = 0;
+        if (this.sound && this.sound.playSe) this.sound.playSe(kind === 'clear' ? 'clear' : 'bigexp');
+        setTimeout(() => { v.className = 'hidden'; if (cb) cb(); }, ms);
+      }
       playMovieSequence(keys, onDone) {
         const next = (i) => {
           if (i >= keys.length) { if (onDone) onDone(); return; }
@@ -6374,7 +6421,7 @@ list.querySelectorAll('[data-reset-slot]').forEach(b => b.onclick = () => {
         this.applyMissionTheme(m.id);
         this.clearBattleEntities();
 
-         this.state = 'launch'; this._victoryMoviesPlayed = false; this.bossIntroTimer = 0; this.bossBattleStarted = false; this.baseFov = 64; this.refreshBossCamUi();
+         this.state = 'launch'; this._victoryMoviesPlayed = false; this._runMode = this.gameMode || 'story'; this._runMission = s.selectedMission; this._verdictShown = false; this._bossMoviePlayed = false; this.bossIntroTimer = 0; this.bossBattleStarted = false; this.baseFov = 64; this.refreshBossCamUi();
 this.launchTimer = 3.4;
 this.radioFlags = {}; this.gateStreak = 0;
 this.recalcCombatStats();
@@ -7288,22 +7335,30 @@ for (let k = 0; k < 6; k++) this.spawnPickup(this._bossLastPos.clone().add(new T
 const nextDragon = (this.legendBossQueue && this.legendBossQueue[0]) || null;
 setTimeout(() => {
   this.timeScale = 1.0; this.slowmoCam = 0;
-  if (this.gameMode === 'bossrush' && this.state === 'playing') {
-    this.bossRushIdx++;
-    this.spawnBossRushNext();
-    return;
-  }
-  if (this.gameMode === 'survival' && this.state === 'playing') {
-    this.openRogueModal();
-    return;
-  }
-  if (nextDragon && this.state === 'playing') {
-    this.showRadio('AWACS スカイアイ', 'まだ終わりじゃない——次の伝説反応、接近中！', false);
-    this.applyScene((this.sceneIdx || 0) + 3, true);
-    this.spawnDragonBoss(nextDragon);
-  } else if (this.state === 'playing') {
-    this.startDrama(bossName, wasDragon, () => this.finishMission(true));
-  }
+  if (this.state !== 'playing') return;
+  const isFinalBoss = !(this.gameMode === 'bossrush' && this.bossRushIdx < 5)
+    && this.gameMode !== 'survival' && !nextDragon;
+  const verdictTitle = isFinalBoss ? 'MISSION CLEAR' : 'BOSS DOWN';
+  this.showVerdict(verdictTitle, bossName + ' 撃破', 'clear', isFinalBoss ? 2800 : 1800, () => {
+    this.playMovie(this.pickBossDownMovie(), () => {
+      this._bossMoviePlayed = true;
+      if (this.gameMode === 'bossrush') {
+        this.bossRushIdx++;
+        if (this.bossRushIdx >= 6) { this.finishMission(true); return; }
+        this.state = 'playing'; this.spawnBossRushNext(); return;
+      }
+      if (this.gameMode === 'survival') { this.openRogueModal(); return; }
+      if (nextDragon) {
+        this.state = 'playing';
+        document.getElementById('hud').classList.remove('hidden');
+        this.showRadio('AWACS スカイアイ', 'まだ終わりじゃない——次の伝説反応、接近中！', false);
+        this.applyScene((this.sceneIdx || 0) + 3, true);
+        this.spawnDragonBoss(nextDragon);
+      } else {
+        this.startDrama(bossName, wasDragon, () => this.finishMission(true));
+      }
+    });
+  });
 }, 1500);
       }
 
@@ -7353,11 +7408,20 @@ this.showRadio('AWACS スカイアイ', this.kills === 5? `${allyK.callsign}、�
       }
 
       finishMission(victory) {
-        if (victory && !this._victoryMoviesPlayed && (this.gameMode === 'story' || !this.gameMode)) {
-          // ④ ドラマ→ミッションクリア→章クリア→（最終章のみ）エンドロール→戦果
+        if (!this._verdictShown && (this.state === 'playing' || this.state === 'drama' || this.state === 'movie')) {
+          // ボス撃破を経ないクリア／敗北でも決着表示を出してから遷移する
+          const mName = MISSIONS[this._runMission ?? this.saves.current.selectedMission].name;
+          this.showVerdict(victory ? 'MISSION CLEAR' : 'MISSION FAILED',
+            victory ? mName + ' 制圧' : '自機大破 — ' + mName,
+            victory ? 'clear' : 'failed', 2600, () => this.finishMission(victory));
+          return;
+        }
+        if (victory && !this._victoryMoviesPlayed && ((this._runMode || this.gameMode) === 'story' || !this.gameMode)) {
+          // 撃破ムービーが主役。再生済みならミッションクリアは重ねない。
+          // エンドロールは出撃時に固定したストーリー最終章クリア時のみ（ランダム3本）。
           this._victoryMoviesPlayed = true;
-          const keys = ['mission_clear', 'chapter_clear'];
-          if (this.saves.current.selectedMission === 4) keys.push('endroll');
+          const keys = this._bossMoviePlayed ? ['chapter_clear'] : ['mission_clear', 'chapter_clear'];
+          if ((this._runMode || 'story') === 'story' && this._runMission === 4) keys.push(this.pickEndrollMovie());
           document.getElementById('hud').classList.add('hidden');
           document.getElementById('reticle').classList.add('hidden');
           this.playMovieSequence(keys, () => this.finishMission(true));
@@ -7388,7 +7452,7 @@ this.showRadio('AWACS スカイアイ', this.kills === 5? `${allyK.callsign}、�
           this.rebuildPlayerMesh();
           document.getElementById('res-title').textContent = '作戦成功！';
           document.getElementById('res-title').style.color = '#6ee7b7';
-          const isFinale = s.selectedMission === 4;
+          const isFinale = (this._runMode || 'story') === 'story' && this._runMission === 4;
 document.getElementById('res-desc').textContent = isFinale
 ? '天穹要塞は崩れ、白金聖竜は光輪を残して空へ還った。蒼穹に朝日が戻り、境界線の向こうで、かつての敵が敬礼を送る——dogfight zero 壱、完結。'
 : `${MISSIONS[s.selectedMission].name} を制圧！`;
@@ -8655,7 +8719,7 @@ this.showGatePopup('バレルロール＆フレア！');
     window.onload = () => {
       const app = new DogfightZeroGame();
       window.__dogfightZero = app;
-      window.__DZ_VERSION = '1.7.2';
+      window.__DZ_VERSION = '1.7.3';
       app.animate();
     };
   </script>
