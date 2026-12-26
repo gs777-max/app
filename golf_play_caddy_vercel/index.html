@@ -1253,6 +1253,7 @@
       background: #0e7490; /* v24.46: 完了番号の比3.17是正 */
       color: #fff;
     }
+    .wizard-step-node:focus-visible { outline: 2px solid var(--accent, #b23a17); outline-offset: 1px; } /* v24.76 キーボードフォーカス枠 */
     .wizard-step-arrow {
       color: var(--text-muted);
       font-size: 10px;
@@ -1901,17 +1902,17 @@
 
       <!-- ステップインジケーター -->
       <div class="wizard-steps-indicator">
-        <div class="wizard-step-node active" id="wizard-node-1" onclick="gotoWizardStep(1)">
+        <div class="wizard-step-node active" id="wizard-node-1" role="button" tabindex="0" aria-current="step" aria-label="ステップ1 ゴルフ場へ移動" onclick="gotoWizardStep(1)" onkeydown="onWizardNodeKeydown(event, 1)">
           <span class="step-num">1</span>
           <span class="step-txt">ゴルフ場</span>
         </div>
         <div class="wizard-step-arrow">➔</div>
-        <div class="wizard-step-node" id="wizard-node-2" onclick="gotoWizardStep(2)">
+        <div class="wizard-step-node" id="wizard-node-2" role="button" tabindex="0" aria-label="ステップ2 コースへ移動" onclick="gotoWizardStep(2)" onkeydown="onWizardNodeKeydown(event, 2)">
           <span class="step-num">2</span>
           <span class="step-txt">コース</span>
         </div>
         <div class="wizard-step-arrow">➔</div>
-        <div class="wizard-step-node" id="wizard-node-3" onclick="gotoWizardStep(3)">
+        <div class="wizard-step-node" id="wizard-node-3" role="button" tabindex="0" aria-label="ステップ3 ティーへ移動" onclick="gotoWizardStep(3)" onkeydown="onWizardNodeKeydown(event, 3)">
           <span class="step-num">3</span>
           <span class="step-txt">ティー</span>
         </div>
@@ -4544,6 +4545,10 @@
       document.getElementById('round-wizard-modal').style.display = 'none';
     }
 
+    function onWizardNodeKeydown(event, stepNum) { /* v24.76 Enter/Spaceでステップ移動 */
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); gotoWizardStep(stepNum); }
+    }
+
     function gotoWizardStep(stepNum) {
       for (let i = 1; i <= 3; i++) {
         const node = document.getElementById(`wizard-node-${i}`);
@@ -4551,6 +4556,7 @@
         if (node) {
           node.classList.toggle('active', i === stepNum);
           node.classList.toggle('completed', i < stepNum);
+          if (i === stepNum) node.setAttribute('aria-current', 'step'); else node.removeAttribute('aria-current'); /* v24.76 現在ステップを読み上げへ */
         }
         if (panel) {
           panel.classList.toggle('active', i === stepNum);
