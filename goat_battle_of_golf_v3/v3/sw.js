@@ -37,13 +37,13 @@ self.addEventListener("activate", (e) => {
     // current prefetch manifest as the keep-set. Best-effort: if the
     // manifest cannot be fetched, nothing is pruned.
     try {
-      // Phase 46 perf: the manifest is versioned (?v=46, immutable
+      // Phase 46 perf: the manifest is versioned (?v=47, immutable
       // per phase) and shared with the boot shell through the asset
       // cache. Before, activate fetched it no-store and the shell
       // fetched it again network-first: 2 x 5,900 bytes on first
       // load (server-measured). Check the cache first; on a miss
       // fetch once and store it for the shell.
-      const manUrl = new URL("assets/prefetch-manifest.json?v=46", self.registration.scope).href;
+      const manUrl = new URL("assets/prefetch-manifest.json?v=47", self.registration.scope).href;
       let manRes = await cache.match(manUrl);
       if (!manRes) {
         manRes = await fetch(manUrl);
@@ -87,7 +87,8 @@ self.addEventListener("fetch", (e) => {
       const cache = await caches.open(ASSET_CACHE);
       try {
         const res = await fetch(e.request);
-        if (res.ok) cache.put(e.request, res.clone());
+        // Phase 47 perf: await the cache store (see below).
+        if (res.ok) await cache.put(e.request, res.clone());
         return res;
       } catch {
         const hit = await cache.match(e.request);
@@ -103,8 +104,13 @@ self.addEventListener("fetch", (e) => {
     const key = e.request.url;
     let pending = inflight.get(key);
     if (!pending) {
-      pending = fetch(e.request).then((res) => {
-        if (res.ok) cache.put(e.request, res.clone());
+      // Phase 47 perf: await cache.put before resolving. Before, the
+      // store raced the next fetch for the same URL (prefetch ->
+      // import/texture), which could miss the cache and re-download
+      // over the network (transcoder.js fetched twice, server-
+      // measured). Same bytes/quality; only the race is removed.
+      pending = fetch(e.request).then(async (res) => {
+        if (res.ok) await cache.put(e.request, res.clone());
         return res;
       }).finally(() => { inflight.delete(key); });
       inflight.set(key, pending);
