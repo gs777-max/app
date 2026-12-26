@@ -37,13 +37,13 @@ self.addEventListener("activate", (e) => {
     // current prefetch manifest as the keep-set. Best-effort: if the
     // manifest cannot be fetched, nothing is pruned.
     try {
-      // Phase 46 perf: the manifest is versioned (?v=50, immutable
+      // Phase 46 perf: the manifest is versioned (?v=51, immutable
       // per phase) and shared with the boot shell through the asset
       // cache. Before, activate fetched it no-store and the shell
       // fetched it again network-first: 2 x 5,900 bytes on first
       // load (server-measured). Check the cache first; on a miss
       // fetch once and store it for the shell.
-      const manUrl = new URL("assets/prefetch-manifest.json?v=50", self.registration.scope).href;
+      const manUrl = new URL("assets/prefetch-manifest.json?v=51", self.registration.scope).href;
       let manRes = await cache.match(manUrl);
       if (!manRes) {
         manRes = await fetch(manUrl);
