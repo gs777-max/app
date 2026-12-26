@@ -1,7 +1,7 @@
-<!-- V2 VISUAL OVERHAUL (2026-12-26): visual only; function/content/save identical to V1 v1.3.9 (md5 d0b46c1e37e1548f0961f73436cd7436). -->
+<!-- V2 VISUAL OVERHAUL (2026-12-26): visual only; function/content/save identical to V1 v1.3.10 (md5 d0b46c1e37e1548f0961f73436cd7436). -->
 <!DOCTYPE html>
 <!--
-  TENNIS 3D LEGENDS v1.3.9 — ワンハンド操作の3Dテニスゲーム（単一HTML）
+  TENNIS 3D LEGENDS v1.3.10 — ワンハンド操作の3Dテニスゲーム（単一HTML）
   VOLLEYBALL LEGENDS v2.1.2 の基本機能・品質（NEO-BROADCAST UI／技ドック／選択マーカー／
   ゲージ必殺／イレギュラー／セーブ・自動保存／safe-area／Wake Lock）を流用。
   キャラクターは実在の名プレーヤーへのオマージュ（実名・肖像は不使用、独自名＋
@@ -25,13 +25,26 @@
 <meta name="description" content="TENNIS 3D LEGENDS — ワンハンド操作の本格3Dテニスゲーム。蒼天サーキットを巡るオリジナルストーリー、必殺ショット、15/30/40の本格スコア。" />
 <title>TENNIS 3D LEGENDS — 蒼天サーキット — V2</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+/* perf: confetti/PeerJS are not needed for the title; load on first use. */
+window.__lazyLibs={};
+window.__loadLib=function(key,url){ if(window.__lazyLibs[key]) return window.__lazyLibs[key];
+  return window.__lazyLibs[key]=new Promise(function(res,rej){ var s=document.createElement('script');
+    s.src=url; s.async=true; s.onload=function(){res(true)};
+    s.onerror=function(){ delete window.__lazyLibs[key]; rej(new Error(key)); };
+    document.head.appendChild(s); }); };
+window.__ensureConfetti=function(){ return window.confetti?Promise.resolve(true)
+  :window.__loadLib('confetti','https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js')
+    .catch(function(){ return false; }); };
+window.__ensurePeer=function(){ return (typeof Peer!=='undefined')?Promise.resolve(true)
+  :window.__loadLib('peer','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js')
+    .then(function(){ return typeof Peer!=='undefined'; }).catch(function(){ return false; }); };
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Noto+Sans+JP:wght@500;700;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
 <script type="importmap">
-{ "imports": { "three": "https://esm.sh/three@0.164.1" } }
+{ "imports": { "three": "https://esm.sh/three@0.164.1?exports=ACESFilmicToneMapping,AdditiveBlending,BackSide,BoxGeometry,BufferAttribute,BufferGeometry,CanvasTexture,CapsuleGeometry,CatmullRomCurve3,CircleGeometry,Clock,Color,ConeGeometry,CylinderGeometry,DirectionalLight,DoubleSide,Float32BufferAttribute,Fog,Group,HemisphereLight,InstancedMesh,LatheGeometry,Line,LineBasicMaterial,Matrix3,Mesh,MeshBasicMaterial,MeshPhysicalMaterial,MeshStandardMaterial,NoColorSpace,Object3D,PCFSoftShadowMap,PMREMGenerator,PerspectiveCamera,PlaneGeometry,Points,PointsMaterial,Raycaster,RepeatWrapping,RingGeometry,SRGBColorSpace,Scene,ShaderMaterial,SphereGeometry,Sprite,SpriteMaterial,TorusGeometry,TubeGeometry,Vector2,Vector3,WebGLRenderer" } }
 </script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -63,7 +76,7 @@
     background: linear-gradient(160deg, rgba(16,23,40,.93) 0%, rgba(9,13,24,.96) 100%);
     border: 1px solid rgba(148,163,184,.30); border-top-color: rgba(255,255,255,.34);
     box-shadow: 0 10px 30px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.12);
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    /* perf: no backdrop-filter (panel alpha .93+; blur over animated canvas is costly) */
     border-radius: 16px;
   }
   .gold-text { background: linear-gradient(180deg,#fff7d6 0%,#f5d76e 45%,#c9930a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -197,7 +210,7 @@
       <div class="font-sport font-bold tracking-widest text-[11px] text-amber-200/90">SOUTEN CIRCUIT&nbsp;・&nbsp;3D ARENA LIVE</div>
       <div class="text-[11px] text-slate-300/90 truncate">ワンハンド操作の本格3Dテニス</div>
     </div>
-    <span id="app-version-badge" class="flex-none text-[11px] font-black bg-amber-400 text-amber-950 rounded-full px-2.5 py-1">v1.3.9</span>
+    <span id="app-version-badge" class="flex-none text-[11px] font-black bg-amber-400 text-amber-950 rounded-full px-2.5 py-1">v1.3.10</span>
   </div>
   <div class="flex-1 flex flex-col items-center justify-center text-center px-2 min-h-0">
     <div class="font-sport text-amber-200 font-bold tracking-[.35em] text-xs sm:text-sm mb-1">🎾 TENNIS</div>
@@ -465,7 +478,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-const APP_VERSION = 'v1.3.9';
+const APP_VERSION = 'v1.3.10';
 /* ================= データ =================
    キャラクターは実在の名プレーヤーへのオマージュ。実名・肖像は使わず、
    独自名＋プレースタイル／得意ショット／シルエット／ギア色／決めポーズで表現する。 */
@@ -674,18 +687,20 @@ let strongestMode=false; /* ランタイムのみ。通常セーブへは一切�
 function heroStats(){ if(strongestMode) return {pow:100,tec:100,spd:100,sta:100};
   const b=heroChar().stats, lv=Math.min(20,(saveData.heroLv||1)-1);
   return {pow:Math.min(100,b.pow+lv),tec:Math.min(100,b.tec+lv),spd:Math.min(100,b.spd+lv),sta:Math.min(100,b.sta+lv)}; }
+let _slotsCache=null;
 function persistSave(){
   if(strongestMode) return; /* 最強モードは通常セーブを汚さない */
-  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
-    const slots = loadSlots(); const idx = activeSlot();
-    if(slots[idx]){ slots[idx].data = JSON.parse(JSON.stringify(saveData)); slots[idx].updatedAt = Date.now(); localStorage.setItem(SLOTS_KEY, JSON.stringify(slots)); }
+  try{ const saveStr=JSON.stringify(saveData);
+    localStorage.setItem(SAVE_KEY, saveStr);
+    const slots = _slotsCache||loadSlots(); const idx = activeSlot();
+    if(slots[idx]){ slots[idx].data = JSON.parse(saveStr); slots[idx].updatedAt = Date.now(); localStorage.setItem(SLOTS_KEY, JSON.stringify(slots)); }
   }catch(e){}
 }
 const SLOT_COUNT=5;
-function loadSlots(){ let s=null; try{ s = JSON.parse(localStorage.getItem(SLOTS_KEY)||'null'); }catch(e){}
+function loadSlots(){ if(_slotsCache) return _slotsCache; let s=null; try{ s = JSON.parse(localStorage.getItem(SLOTS_KEY)||'null'); }catch(e){}
   const out=[]; for(let i=0;i<SLOT_COUNT;i++){ const old=Array.isArray(s)?s[i]:null;
     out.push(old&&typeof old==='object'?{name:'スロット'+(i+1),data:old.data||null,updatedAt:old.updatedAt||0}
-      :{name:'スロット'+(i+1),data:null,updatedAt:0}); } return out; }
+      :{name:'スロット'+(i+1),data:null,updatedAt:0}); } _slotsCache=out; return out; }
 function activeSlot(){ const v = parseInt(localStorage.getItem(ACTIVE_SLOT_KEY)||'0',10); return (v>=0&&v<SLOT_COUNT)?v:0; }
 function heroChar(){ return CHARACTERS.find(c=>c.id===saveData.heroId) || CHARACTERS[0]; }
 function heroName(){ return (saveData.heroName||'').trim() || heroChar().name; }
@@ -995,11 +1010,15 @@ const COURT = { halfDouble:5.485, halfSingle:4.115, baseline:11.885, service:6.4
 let renderer, scene, camera, clock;
 let courtMats = {}, crowdMesh = null, ledMats = [];
 const GRAV = 19;
+const _textTexCache=new Map();
 function makeTextTexture(text, w=1024, h=96, bg='#0b1226', fg='#f5d76e'){
+  const key=[text,w,h,bg,fg].join('|');
+  if(_textTexCache.has(key)) return _textTexCache.get(key);
   const cv=document.createElement('canvas'); cv.width=w; cv.height=h; const g=cv.getContext('2d');
   g.fillStyle=bg; g.fillRect(0,0,w,h); g.fillStyle=fg; g.font=`900 ${Math.floor(h*0.52)}px Oswald, sans-serif`;
   g.textAlign='center'; g.textBaseline='middle'; g.fillText(text, w/2, h/2+2);
-  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace; return t;
+  const t=new THREE.CanvasTexture(cv); t.colorSpace=THREE.SRGBColorSpace;
+  _textTexCache.set(key,t); return t;
 }
 function netTexture(){
   const cv=document.createElement('canvas'); cv.width=256; cv.height=128; const g=cv.getContext('2d');
@@ -1423,9 +1442,12 @@ function buildArena(){
 /* 大型ビジョン描画（表示専用） */
 function updateScoreboardVision(force){
   if(!VIS.board) return;
-  const key=force?'':[M.games,M.points,M.server,heroName(),oppDisplayName()].join('|');
-  if(!force&&key===VIS.boardKey) return;
-  VIS.boardKey=key||'init';
+  const hn=heroName(), on=oppDisplayName();
+  const t=VIS._sbTuple;
+  if(!force&&t&&t[0]===M.games[0]&&t[1]===M.games[1]&&t[2]===M.points[0]&&t[3]===M.points[1]
+     &&t[4]===M.server&&t[5]===(M.tiebreak?1:0)&&t[6]===hn&&t[7]===on) return;
+  VIS._sbTuple=[M.games[0],M.games[1],M.points[0],M.points[1],M.server,M.tiebreak?1:0,hn,on];
+  VIS.boardKey='set';
   const g=VIS.board.getContext('2d'), W=1024,H=384;
   const grad=g.createLinearGradient(0,0,0,H);
   grad.addColorStop(0,'#0b2a5b'); grad.addColorStop(1,'#061733');
@@ -1531,6 +1553,109 @@ function hairTexture(){
   },{repeat:[2,1]});
   _texCache.hair=_t; return _t;
 }
+
+/* ===== perf: static/rigid geometry merge (draw-call cut, visuals identical) =====
+   Meshes sharing a material signature + shadow flags inside one rigid parent
+   (arena buckets / one player joint group) are baked into a single mesh.
+   No geometry, material, colour or transform changes. */
+function _matSig(m){
+  const c=m.color?m.color.getHexString():'', e=m.emissive?m.emissive.getHexString():'';
+  return [m.type,c,e,m.roughness,m.metalness,m.emissiveIntensity,
+    m.map?m.map.uuid:'',m.bumpMap?m.bumpMap.uuid:'',m.roughnessMap?m.roughnessMap.uuid:'',
+    m.transparent?1:0,m.opacity,m.side,m.depthWrite?1:0,m.alphaTest,
+    m.envMapIntensity,m.flatShading?1:0,m.wireframe?1:0,
+    m.clearcoat,m.clearcoatRoughness,m.vertexColors?1:0].join('|');
+}
+function _mergeMeshItems(items,parent,useWorld){
+  let vTotal=0,iTotal=0;
+  items.forEach(o=>{ vTotal+=o.geometry.attributes.position.count; iTotal+=o.geometry.index.count; });
+  const pos=new Float32Array(vTotal*3), nor=new Float32Array(vTotal*3), uv=new Float32Array(vTotal*2);
+  const idx=vTotal>65535?new Uint32Array(iTotal):new Uint16Array(iTotal);
+  const nm=new THREE.Matrix3(), v=new THREE.Vector3();
+  let vo=0, io=0;
+  items.forEach(o=>{
+    if(!useWorld) o.updateMatrix();
+    const mat=useWorld?o.matrixWorld:o.matrix;
+    const g=o.geometry, p=g.attributes.position, n=g.attributes.normal, t=g.attributes.uv;
+    nm.getNormalMatrix(mat);
+    for(let i=0;i<p.count;i++){
+      v.fromBufferAttribute(p,i).applyMatrix4(mat);
+      pos[(vo+i)*3]=v.x; pos[(vo+i)*3+1]=v.y; pos[(vo+i)*3+2]=v.z;
+      v.fromBufferAttribute(n,i).applyMatrix3(nm).normalize();
+      nor[(vo+i)*3]=v.x; nor[(vo+i)*3+1]=v.y; nor[(vo+i)*3+2]=v.z;
+      uv[(vo+i)*2]=t.getX(i); uv[(vo+i)*2+1]=t.getY(i);
+    }
+    const gi=g.index.array;
+    for(let i=0;i<gi.length;i++) idx[io+i]=gi[i]+vo;
+    vo+=p.count; io+=gi.length;
+  });
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));
+  geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  geo.setIndex(new THREE.BufferAttribute(idx,1));
+  geo.computeBoundingSphere();
+  const mesh=new THREE.Mesh(geo,items[0].material);
+  mesh.castShadow=items[0].castShadow; mesh.receiveShadow=items[0].receiveShadow;
+  items.forEach(o=>{ if(o.parent) o.parent.remove(o); });
+  parent.add(mesh);
+  return mesh;
+}
+function _mergeable(o){
+  return o.isMesh&&!o.isInstancedMesh&&!Array.isArray(o.material)&&o.geometry
+    &&o.geometry.attributes.position&&o.geometry.attributes.normal
+    &&o.geometry.attributes.uv&&o.geometry.index;
+}
+function mergeRigid(root){
+  try{
+    const parents=[]; root.traverse(o=>{ if(!o.isMesh) parents.push(o); });
+    const canon=new Map();
+    parents.forEach(parent=>{
+      const groups=new Map();
+      parent.children.filter(_mergeable).forEach(o=>{
+        const sig=_matSig(o.material);
+        if(!canon.has(sig)) canon.set(sig,o.material); else o.material=canon.get(sig);
+        const key=sig+'|'+(o.castShadow?1:0)+'|'+(o.receiveShadow?1:0);
+        if(!groups.has(key)) groups.set(key,[]);
+        groups.get(key).push(o);
+      });
+      groups.forEach(items=>{ if(items.length>=2) _mergeMeshItems(items,parent,false); });
+    });
+  }catch(e){ /* merge is an optimisation only; original meshes stay valid */ }
+}
+function mergeStaticArena(){
+  try{
+    scene.updateMatrixWorld(true);
+    const skip=new Set();
+    (VIS.extras||[]).forEach(o=>{ if(o&&o.traverse) o.traverse(x=>skip.add(x)); });
+    if(crowdMesh) skip.add(crowdMesh);
+    if(VIS.crowdHeads) skip.add(VIS.crowdHeads);
+    /* materials mutated later keep their own instance (court colour / LED / board) */
+    const keepMat=new Set([courtMats.inner,courtMats.outer,...ledMats].filter(Boolean));
+    const canon=new Map(), groups=new Map();
+    const wp=new THREE.Vector3();
+    scene.traverse(o=>{
+      if(!_mergeable(o)||skip.has(o)) return;
+      let sig;
+      if(keepMat.has(o.material)) sig='keep:'+o.material.uuid;
+      else { sig=_matSig(o.material);
+        if(!canon.has(sig)) canon.set(sig,o.material); else o.material=canon.get(sig); }
+      wp.setFromMatrixPosition(o.matrixWorld);
+      const bucket=((wp.x>=0)?1:0)|((wp.z>=0)?2:0)|((Math.hypot(wp.x,wp.z)>40)?4:0);
+      const key=sig+'|'+(o.castShadow?1:0)+'|'+(o.receiveShadow?1:0)+'|'+bucket;
+      if(!groups.has(key)) groups.set(key,[]);
+      groups.get(key).push(o);
+    });
+    let merged=0, removed=0;
+    groups.forEach(items=>{
+      if(items.length<2) return;
+      const m=_mergeMeshItems(items,scene,true);
+      m.matrixAutoUpdate=false; merged++; removed+=items.length;
+    });
+    window.__mergeStats={mergedMeshes:merged,removedMeshes:removed};
+  }catch(e){ window.__mergeStats={error:String(e)}; }
+}
+
 function makeRacket(accent){
   const g=new THREE.Group();
   const frameMat=new THREE.MeshPhysicalMaterial({color:accent,roughness:0.28,metalness:0.35,
@@ -1546,13 +1671,16 @@ function makeRacket(accent){
     new THREE.CatmullRomCurve3(pts2,true),36,0.006,5,true),darkMat);
   g.add(pin);
   /* ストリング（細密格子＋ステンシル） */
-  const cv=document.createElement('canvas'); cv.width=cv.height=128; const c2=cv.getContext('2d');
-  c2.clearRect(0,0,128,128); c2.strokeStyle='rgba(255,255,255,0.88)'; c2.lineWidth=1;
-  for(let i=0;i<=128;i+=6){ c2.beginPath();c2.moveTo(i,0);c2.lineTo(i,128);c2.stroke();
-    c2.beginPath();c2.moveTo(0,i);c2.lineTo(128,i);c2.stroke(); }
-  c2.fillStyle='rgba(245,197,66,0.95)'; c2.beginPath(); c2.arc(64,64,9,0,Math.PI*2); c2.fill();
+  if(!makeRacket._stringsTex){
+    const cv=document.createElement('canvas'); cv.width=cv.height=128; const c2=cv.getContext('2d');
+    c2.clearRect(0,0,128,128); c2.strokeStyle='rgba(255,255,255,0.88)'; c2.lineWidth=1;
+    for(let i=0;i<=128;i+=6){ c2.beginPath();c2.moveTo(i,0);c2.lineTo(i,128);c2.stroke();
+      c2.beginPath();c2.moveTo(0,i);c2.lineTo(128,i);c2.stroke(); }
+    c2.fillStyle='rgba(245,197,66,0.95)'; c2.beginPath(); c2.arc(64,64,9,0,Math.PI*2); c2.fill();
+    makeRacket._stringsTex=new THREE.CanvasTexture(cv);
+  }
   const strings=new THREE.Mesh(new THREE.CircleGeometry(0.2,24),
-    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv), transparent:true,
+    new THREE.MeshBasicMaterial({map:makeRacket._stringsTex, transparent:true,
       side:THREE.DoubleSide, alphaTest:0.04}));
   strings.scale.y=1.32; strings.position.y=0.44; g.add(strings);
   /* フレーム二色塗装（上部アクセント帯）＋グロメット */
@@ -1568,11 +1696,11 @@ function makeRacket(accent){
   cylBetween(new THREE.Vector3(0.075,0.2,0),new THREE.Vector3(0.012,0.06,0),0.013,frameMat,g);
   cylBetween(new THREE.Vector3(-0.045,0.145,0),new THREE.Vector3(0.045,0.145,0),0.009,darkMat,g);
   /* グリップ（斜め巻きテクスチャ・八角形）＋バットキャップ */
-  const gripTex=canvasTex(64,128,(gg,w,h)=>{
+  const gripTex=makeRacket._gripTex||(makeRacket._gripTex=canvasTex(64,128,(gg,w,h)=>{
     gg.fillStyle='#26221f'; gg.fillRect(0,0,w,h);
     gg.strokeStyle='rgba(255,255,255,0.28)'; gg.lineWidth=3;
     for(let y=-h;y<h*2;y+=11){ gg.beginPath(); gg.moveTo(0,y); gg.lineTo(w,y+w*0.7); gg.stroke(); }
-  },{repeat:[1,2]});
+  },{repeat:[1,2]}));
   const handle=new THREE.Mesh(new THREE.CylinderGeometry(0.023,0.025,0.3,8),
     std({map:gripTex,roughness:0.92}));
   handle.position.y=0.0; handle.castShadow=true; g.add(handle);
@@ -1859,6 +1987,7 @@ function makePlayerMesh(ch, detail){
   racket.position.set(0,-0.05,0.02); racket.rotation.x=Math.PI/2.4; racketArm.hand.add(racket);
   torso.userData.shadow=true; head.userData.shadow=true;
   root.traverse(o=>{ if(o.isMesh) o.castShadow=!!o.userData.shadow; });
+  mergeRigid(root); /* perf: same look, fewer draw calls */
   return { root, body, headG, legL, legR, armL, armR, racketArm, otherArm: ch.lefty?armR:armL, ch,
     racket, ponytailG, torso, detail:detail||'high',
     pos:new THREE.Vector3(), targetPos:new THREE.Vector3(), facing:0, speed:0, pose:'idle', poseT:0, runPhase:0,
@@ -1981,6 +2110,7 @@ function setPose(p, name){ if(p.pose!==name){ p.pose=name; p.poseT=0; } }
 /* ボール＋軌跡＋バウンド痕 */
 let ballMesh, ballTrail, trailPts=[], bounceMark, targetMark;
 let ballGlow, trailPoints, landingBeacon, landingTether, hitMark, hitRing;
+let trailHead=0, _spdEl=null, _spdTxt='';
 const BALL_R=0.16;
 function buildBall(){
   /* フェルト質感＋曲線シームのCanvasテクスチャ（バンプ兼用） */
@@ -2129,7 +2259,9 @@ const OnlineNet = {
   send(msg){ if(this.connOpen()){ try{ this.conn.send(msg); }catch(e){} } },
   setStatus(msg){ const el=$('online-status'); if(el) el.textContent=msg; },
   openPanel(){ $('online-modal').classList.add('show');
-    if(typeof Peer==='undefined') this.setStatus('PeerJSを読み込めませんでした。通信環境を確認してから再度お試しください（オフラインでは通常モードで遊べます）。'); },
+    if(typeof Peer==='undefined'){ this.setStatus('オンライン対戦ライブラリを読み込み中…');
+      window.__ensurePeer().then(ok=>{ if(ok) this.setStatus('');
+        else this.setStatus('PeerJSを読み込めませんでした。通信環境を確認してから再度お試しください（オフラインでは通常モードで遊べます）。'); }); } },
   closePanel(){ $('online-modal').classList.remove('show'); },
   showDisconnect(text){
     $('online-disconnect-text').textContent=text;
@@ -2156,7 +2288,9 @@ const OnlineNet = {
     },1000);
   },
   createHost(){
-    if(typeof Peer==='undefined'){ this.setStatus('PeerJSを読み込めませんでした。'); return; }
+    if(typeof Peer==='undefined'){ this.setStatus('オンライン対戦ライブラリを読み込み中…');
+      window.__ensurePeer().then(ok=>{ if(ok) this.createHost();
+        else this.setStatus('PeerJSを読み込めませんでした。'); }); return; }
     this._disposePeer(); this._leaving=false;
     this.role='host'; this.matchStarted=false; this.waitingReconnect=false; this._hostRetries=0;
     this.roomCode=this.makeCode();
@@ -2183,7 +2317,9 @@ const OnlineNet = {
     });
   },
   joinGuest(codeOverride){
-    if(typeof Peer==='undefined'){ this.setStatus('PeerJSを読み込めませんでした。'); return; }
+    if(typeof Peer==='undefined'){ this.setStatus('オンライン対戦ライブラリを読み込み中…');
+      window.__ensurePeer().then(ok=>{ if(ok) this.joinGuest(codeOverride);
+        else this.setStatus('PeerJSを読み込めませんでした。'); }); return; }
     let code=(codeOverride||$('online-room-input').value||'').trim().toUpperCase();
     if(/^\d{4}$/.test(code)) code='TN-'+code;
     if(!/^TN-\d{4}$/.test(code)){ this.setStatus('コードは「TN-1234」または4桁数字で入力してください。'); return; }
@@ -2359,7 +2495,7 @@ const OnlineNet = {
     M.ball.bounces=s.bounces; M.ball.isServe=!!s.isServe;
     M.ball.heldBy=s.heldBy<0?-1:1-s.heldBy; M.ball.spin=s.spin||'flat';
     const bx=-s.ball[0], by=s.ball[1], bz=-s.ball[2];
-    if(M.ball.pos.distanceTo(new THREE.Vector3(bx,by,bz))>3.2) M.ball.pos.set(bx,by,bz);
+    if((bx-M.ball.pos.x)**2+(by-M.ball.pos.y)**2+(bz-M.ball.pos.z)**2>10.24) M.ball.pos.set(bx,by,bz);
     else { M.ball.pos.x+=(bx-M.ball.pos.x)*k; M.ball.pos.y+=(by-M.ball.pos.y)*k;
       M.ball.pos.z+=(bz-M.ball.pos.z)*k; }
     M.ball.vel.set(-s.vel[0],s.vel[1],-s.vel[2]);
@@ -2377,15 +2513,17 @@ const OnlineNet = {
     /* ボール描画・軌跡・速度表示 */
     ballMesh.position.copy(M.ball.pos);
     ballMesh.rotation.x+=dt*9; ballMesh.rotation.z+=dt*5;
-    trailPts.unshift(M.ball.pos.clone()); if(trailPts.length>26) trailPts.pop();
+    if(trailPts.length!==26) trailPts=Array.from({length:26},()=>M.ball.pos.clone());
+    trailHead=(trailHead+1)%26; trailPts[trailHead].copy(M.ball.pos);
     const attr=ballTrail.geometry.attributes.position;
     const pattr=trailPoints.geometry.attributes.position;
-    for(let i=0;i<26;i++){ const tp=trailPts[Math.min(i,trailPts.length-1)]||M.ball.pos;
+    for(let i=0;i<26;i++){ const tp=trailPts[(trailHead-i+26)%26];
       attr.setXYZ(i,tp.x,tp.y,tp.z); pattr.setXYZ(i,tp.x,tp.y,tp.z); }
     attr.needsUpdate=true; pattr.needsUpdate=true;
     updateBallMarkers(time);
-    const spd=$('sb-speed');
-    if(spd) spd.textContent=M.ball.live?('球速 '+Math.round(M.ball.vel.length()*3.6)+'km/h'):'';
+    const spdTxt=M.ball.live?('球速 '+Math.round(M.ball.vel.length()*3.6)+'km/h'):'';
+    if(spdTxt!==_spdTxt){ _spdTxt=spdTxt;
+      if(!_spdEl) _spdEl=$('sb-speed'); if(_spdEl) _spdEl.textContent=spdTxt; }
     updateScoreboard();
     /* ステータス：ホスト側で変化したときだけ反映（自分の選択表示を消さない） */
     if(s.paused){ if(this.lastHostStatus!=='__paused'){ this.lastHostStatus='__paused';
@@ -2495,8 +2633,11 @@ function showCutin(name, sub, theme){
   setTimeout(()=>b.classList.remove('show'), (reducedMotion||saveData.fx!=='full')?650:1250);
 }
 function addGauge(n){ if(!OnlineNet.isOnline()&&(saveData.irregular.gaugeMax||strongestMode)){ M.gauge=100; } else M.gauge=clamp(M.gauge+n,0,100); updateGaugeUI(); }
+let _gaugeShownKey='';
 function updateGaugeUI(){
   if(!OnlineNet.isOnline()&&(saveData.irregular.gaugeMax||strongestMode)) M.gauge=100;
+  const key=M.gauge+'|'+(M.active?1:0)+'|'+(M.zone?1:0);
+  if(key===_gaugeShownKey) return; _gaugeShownKey=key;
   const zb=$('btn-zone'); if(zb) zb.classList.toggle('hidden', !(M.active&&M.gauge>=100&&!M.zone));
   $('gauge-fill').style.width=M.gauge+'%';
   $('gauge-label').textContent = M.gauge>=100?'MAX 超必殺':M.gauge>=50?Math.floor(M.gauge)+' 必殺可':String(Math.floor(M.gauge));
@@ -2507,7 +2648,12 @@ function pointLabel(i){
   if(a>=3&&b>=3){ if(a===b) return '40'; return (i===0?a>b:a<b)?'AD':'-'; }
   return ['0','15','30','40'][M.points[i]];
 }
+let _sbShownKey='';
 function updateScoreboard(){
+  const _k=[M.games[0],M.games[1],M.points[0],M.points[1],M.server,M.serveCount,M.rally,
+    M.phase,M.tiebreak?1:0,M.gauge,heroName(),oppDisplayName(),
+    strongestMode?1:0,saveData.doubles?1:0].join('|');
+  if(_k===_sbShownKey) return; _sbShownKey=_k;
   $('sb-p-name').textContent=heroName();
   $('sb-c-name').textContent=oppDisplayName();
   $('sb-p-games').textContent=M.games[0]; $('sb-c-games').textContent=M.games[1];
@@ -2557,10 +2703,20 @@ function setupPoint(){
   else { setStatus(`${oppDisplayName()}のサーブ ― リターンのショットを選んでおこう`); M.cpuServeTimer=1.5; }
   updateScoreboard(); autosaveLive();
 }
+let _landCache=null;
 function predictLanding(){
-  const b=M.ball; let p=b.pos.clone(), v=b.vel.clone(); const g=GRAV*(b.spin==='top'?1.25:b.spin==='slice'?0.82:b.spin==='kick'?1.15:1);
-  for(let t=0;t<3;t+=0.03){ v.y-=g*0.03; p.addScaledVector(v,0.03); if(p.y<=BALL_R&&v.y<0) return {x:p.x,z:p.z,t}; }
-  return {x:p.x,z:p.z,t:3};
+  const b=M.ball;
+  const c=_landCache;
+  if(c&&c.px===b.pos.x&&c.py===b.pos.y&&c.pz===b.pos.z
+     &&c.vx===b.vel.x&&c.vy===b.vel.y&&c.vz===b.vel.z&&c.spin===b.spin) return c.r;
+  let px=b.pos.x,py=b.pos.y,pz=b.pos.z,vx=b.vel.x,vy=b.vel.y,vz=b.vel.z;
+  const g=GRAV*(b.spin==='top'?1.25:b.spin==='slice'?0.82:b.spin==='kick'?1.15:1);
+  let r=null;
+  for(let t=0;t<3;t+=0.03){ vy-=g*0.03; px+=vx*0.03; py+=vy*0.03; pz+=vz*0.03;
+    if(py<=BALL_R&&vy<0){ r={x:px,z:pz,t}; break; } }
+  if(!r) r={x:px,z:pz,t:3};
+  _landCache={px:b.pos.x,py:b.pos.y,pz:b.pos.z,vx:b.vel.x,vy:b.vel.y,vz:b.vel.z,spin:b.spin,r};
+  return r;
 }
 /* ショット実行：目標地点へ物理的に届く初速を解く */
 function hitBall(hitter, slot, meshOverride){
@@ -2688,7 +2844,7 @@ function awardPoint(winner, reason, opts={}){
     else { M.gameServer=1-M.gameServer;
       if(M.games[0]===2&&M.games[1]===2){ M.tiebreak=true; setStatus('2-2！ 次はタイブレーク（5点先取）'); showToast('TIEBREAK'); }
       else { setStatus(`ゲーム！ ${winner===0?heroName():oppDisplayName()}がゲームを取った（${M.games[0]}-${M.games[1]}）`); showToast('GAME!'); }
-      if(winner===0 && !reducedMotion && saveData.fx==='full' && window.confetti) confetti({particleCount:70,spread:75,origin:{y:0.35}});
+      if(winner===0 && !reducedMotion && saveData.fx==='full') window.__ensureConfetti().then(ok=>{ if(ok&&window.confetti) confetti({particleCount:70,spread:75,origin:{y:0.35}}); });
     }
   } else if(!M.tiebreak && M.points[0]>=3 && M.points[1]>=3){
     setStatus(M.points[0]===M.points[1]?`${reason} デュース！`:`${reason} アドバンテージ ${M.points[0]>M.points[1]?heroName():oppDisplayName()}！`);
@@ -2784,21 +2940,24 @@ function updateBall(dt){
   }
   ballMesh.position.copy(b.pos);
   ballMesh.rotation.x+=dt*9; ballMesh.rotation.z+=dt*5;
-  trailPts.unshift(b.pos.clone()); if(trailPts.length>26) trailPts.pop();
+  if(trailPts.length!==26) trailPts=Array.from({length:26},()=>b.pos.clone());
+  trailHead=(trailHead+1)%26; trailPts[trailHead].copy(b.pos);
   const attr=ballTrail.geometry.attributes.position;
-  for(let i=0;i<26;i++){ const p=trailPts[Math.min(i,trailPts.length-1)]||b.pos; attr.setXYZ(i,p.x,p.y,p.z); }
-  attr.needsUpdate=true;
   const pattr=trailPoints.geometry.attributes.position;
-  for(let i=0;i<26;i++){ const p2=trailPts[Math.min(i,trailPts.length-1)]||b.pos; pattr.setXYZ(i,p2.x,p2.y,p2.z); }
-  pattr.needsUpdate=true;
+  for(let i=0;i<26;i++){ const p=trailPts[(trailHead-i+26)%26];
+    attr.setXYZ(i,p.x,p.y,p.z); pattr.setXYZ(i,p.x,p.y,p.z); }
+  attr.needsUpdate=true; pattr.needsUpdate=true;
   updateBallMarkers(performance.now()/1000);
-  const spd=$('sb-speed'); if(spd) spd.textContent=b.live?('球速 '+Math.round(b.vel.length()*3.6)+'km/h'):'';
+  const spdTxt=b.live?('球速 '+Math.round(b.vel.length()*3.6)+'km/h'):'';
+  if(spdTxt!==_spdTxt){ _spdTxt=spdTxt;
+    if(!_spdEl) _spdEl=$('sb-speed'); if(_spdEl) _spdEl.textContent=spdTxt; }
   if(bounceMark.material.opacity>0) bounceMark.material.opacity=Math.max(0,bounceMark.material.opacity-dt*0.7);
   if(targetMark.material.opacity>0) targetMark.material.opacity=Math.max(0,targetMark.material.opacity-dt*0.55);
 }
 /* ================= 選手移動・CPU ================= */
+const _moveTmp=new THREE.Vector3();
 function moveMesh(mesh, dt, maxSpeed){
-  const d=new THREE.Vector3().subVectors(mesh.targetPos, mesh.pos); d.y=0;
+  const d=_moveTmp.subVectors(mesh.targetPos, mesh.pos); d.y=0;
   const dist=d.length();
   if(dist>0.05){ const step=Math.min(dist, maxSpeed*dt);
     mesh.pos.addScaledVector(d.normalize(), step); mesh.speed=step/Math.max(dt,0.001);
@@ -3348,12 +3507,14 @@ function refreshPlayerModels(){
   if(UNIFORM_COLORS[saveData.uniformId]) heroDef.color=UNIFORM_COLORS[saveData.uniformId];
   P=makePlayerMesh(heroDef);
   C=makePlayerMesh(M.opp||CHARACTERS[1]);
-  const partnerDef=CHARACTERS.find(c=>c.id!==heroChar().id&&c.id!==(M.opp||{}).id)||CHARACTERS[4];
-  P2=makePlayerMesh(partnerDef,'mid');
-  const cpuPartnerDef=CHARACTERS.find(c=>c.id!==partnerDef.id&&c.id!==heroChar().id&&c.id!==(M.opp||{}).id)||CHARACTERS[5];
-  C2=makePlayerMesh(cpuPartnerDef,'mid');
-  scene.add(P2.root); scene.add(C2.root);
-  setPose(P2,'ready'); setPose(C2,'ready');
+  if(saveData.doubles){
+    const partnerDef=CHARACTERS.find(c=>c.id!==heroChar().id&&c.id!==(M.opp||{}).id)||CHARACTERS[4];
+    P2=makePlayerMesh(partnerDef,'mid');
+    const cpuPartnerDef=CHARACTERS.find(c=>c.id!==partnerDef.id&&c.id!==heroChar().id&&c.id!==(M.opp||{}).id)||CHARACTERS[5];
+    C2=makePlayerMesh(cpuPartnerDef,'mid');
+    scene.add(P2.root); scene.add(C2.root);
+    setPose(P2,'ready'); setPose(C2,'ready');
+  } else { P2=null; C2=null; } /* perf: partners are invisible in singles */
   P.pos.set(0,0,COURT.baseline+0.7); P.targetPos.copy(P.pos);
   C.pos.set(0,0,-(COURT.baseline+0.7)); C.targetPos.copy(C.pos);
   P.root.position.copy(P.pos); C.root.position.copy(C.pos);
@@ -3363,6 +3524,7 @@ function refreshPlayerModels(){
   positionPartners();
 }
 function beginMatch(chapter, resume, oppChar){
+  if(window.__ensureConfetti) window.__ensureConfetti(); /* perf: preload during story/serve */
   if(OnlineNet.role&&!OnlineNet.matchStarted) OnlineNet.leave(false);
   M.chapter=chapter; M.opp=oppChar||CHARACTERS.find(c=>c.id===chapter.opponent);
   M.onlineWinner=undefined; if(!OnlineNet.isOnline()) M.onlineConverted=false;
@@ -3418,10 +3580,12 @@ function endMatch(winner){
     <div class="text-[12px] text-slate-300 mt-2">${OnlineNet.isOnline()?(winner===0?'オンライン対戦に勝利！ 再戦ボタンで同じ相手と再戦できます。':'惜敗… 再戦ボタンで同じ相手にリベンジしよう。'):(winner===0?'蒼天サーキットを制した！ 次の舞台が待っている。':'惜敗… 流派・戦術を変えて再戦しよう。')}</div>`;
   $('result-stats').innerHTML=`ウィナー ${M.stats.winners}／エース ${M.stats.aces}／ミス ${M.stats.errors}／最大ラリー ${M.stats.maxRally}／獲得ポイント ${M.stats.pointsWon}`;
   showScreen('result');
-  if(winner===0&&!reducedMotion&&saveData.fx==='full'&&window.confetti){
-    confetti({particleCount:160,spread:100,origin:{y:0.4}});
-    setTimeout(()=>confetti({particleCount:90,angle:60,spread:70,origin:{x:0,y:0.6}}),350);
-    setTimeout(()=>confetti({particleCount:90,angle:120,spread:70,origin:{x:1,y:0.6}}),550);
+  if(winner===0&&!reducedMotion&&saveData.fx==='full'){
+    window.__ensureConfetti().then(ok=>{ if(!ok||!window.confetti) return;
+      confetti({particleCount:160,spread:100,origin:{y:0.4}});
+      setTimeout(()=>confetti({particleCount:90,angle:60,spread:70,origin:{x:0,y:0.6}}),350);
+      setTimeout(()=>confetti({particleCount:90,angle:120,spread:70,origin:{x:1,y:0.6}}),550);
+    });
   }
 }
 
@@ -3771,10 +3935,13 @@ function applyPerf(){
   if(!renderer) return;
   const perf=saveData.perf;
   const dpr=window.devicePixelRatio||1;
-  renderer.setPixelRatio(perf==='high'?Math.min(dpr,2):perf==='light'?1:Math.min(dpr,1.6));
+  renderer.setPixelRatio(perf==='high'?Math.min(dpr,2):perf==='light'?1:Math.min(dpr,1.5));
   const shadows=perf!=='light';
   renderer.shadowMap.enabled=shadows;
-  if(scene&&scene.userData.sun) scene.userData.sun.castShadow=shadows;
+  if(scene&&scene.userData.sun){ const sun=scene.userData.sun; sun.castShadow=shadows;
+    const want=perf==='high'?2048:1024;
+    if(sun.shadow.mapSize.x!==want){ sun.shadow.mapSize.set(want,want);
+      if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } }
   if(crowdMesh) crowdMesh.visible=perf!=='light';
   if(typeof VIS!=='undefined'){ if(VIS.crowdHeads) VIS.crowdHeads.visible=perf!=='light';
     VIS.extras.forEach(o=>{ o.visible=perf!=='light'; }); }
@@ -3791,12 +3958,21 @@ function onResize(){
   camera.updateProjectionMatrix();
 }
 let fpsAcc=0,fpsN=0,fpsChecked=false;
+let _lastRenderAt=0,_pendingDt=0;
+const _camTarget=new THREE.Vector3();
 function animate(){
   requestAnimationFrame(animate);
-  const dt=Math.min(clock.getDelta(),0.05);
+  _pendingDt+=clock.getDelta();
+  /* perf: menus/title/pause render at 30fps (slow orbit/LED only);
+     match & open-world always render every frame, timing unchanged. */
+  const inPlay=(M.active&&!M.paused)||owActive;
+  const nowMs=performance.now();
+  if(!inPlay&&nowMs-_lastRenderAt<33) return;
+  _lastRenderAt=nowMs;
+  const dt=Math.min(_pendingDt,0.05); _pendingDt=0;
   const time=clock.elapsedTime;
-  if(saveData.perf==='auto'&&!fpsChecked&&dt>0){ fpsAcc+=dt; fpsN++;
-    if(fpsN>=150){ fpsChecked=true; if(fpsAcc/fpsN>1/34){ renderer.setPixelRatio(1); if(crowdMesh)crowdMesh.visible=false; if(VIS.crowdHeads)VIS.crowdHeads.visible=false; VIS.extras.forEach(o=>{o.visible=false;}); } } }
+  if(inPlay&&saveData.perf==='auto'&&!fpsChecked&&dt>0){ fpsAcc+=dt; fpsN++;
+    if(fpsN>=90){ fpsChecked=true; if(fpsAcc/fpsN>1/34){ renderer.setPixelRatio(1); if(crowdMesh)crowdMesh.visible=false; if(VIS.crowdHeads)VIS.crowdHeads.visible=false; VIS.extras.forEach(o=>{o.visible=false;}); } } }
   if(OnlineNet.isGuest()&&M.active){ OnlineNet.applySnapshot(dt,time); }
   else if(!M.paused){
     if(M.active){
@@ -3850,18 +4026,18 @@ if(M.phase==='serveWait'&&M.server===1&&OnlineNet.isHost()){
   const portrait=camera.aspect<1;
   if(owActive&&owAvatar){
     const a=owAvatar.pos;
-    camera.position.lerp(new THREE.Vector3(a.x, portrait?15:12, a.z+(portrait?16:13)), 1-Math.pow(0.001,dt));
+    camera.position.lerp(_camTarget.set(a.x, portrait?15:12, a.z+(portrait?16:13)), 1-Math.pow(0.001,dt));
     camera.lookAt(a.x,1.0,a.z-2);
   } else if(M.active){
     const tx=M.ball.pos.x*0.28;
     const cam=saveData.cameraMode||'broadcast';
     const cy=cam==='top'?(portrait?24:19):cam==='close'?(portrait?8.5:6.5):(portrait?13.2:9.6);
     const cz=cam==='top'?(portrait?15:13):cam==='close'?(portrait?19:16.5):(portrait?26.5:22.8);
-    camera.position.lerp(new THREE.Vector3(tx, cy, cz), 1-Math.pow(0.001,dt));
+    camera.position.lerp(_camTarget.set(tx, cy, cz), 1-Math.pow(0.001,dt));
     camera.lookAt(M.ball.pos.x*0.35, 1.0, portrait?-2.5:-0.8);
   } else {
     const a=reducedMotion?0.5:time*0.07;
-    camera.position.lerp(new THREE.Vector3(Math.sin(a)*17, 8.5, Math.cos(a)*17+4), 1-Math.pow(0.01,dt));
+    camera.position.lerp(_camTarget.set(Math.sin(a)*17, 8.5, Math.cos(a)*17+4), 1-Math.pow(0.01,dt));
     camera.lookAt(0,1.2,0);
   }
   updateVisuals(dt,time);
@@ -3879,7 +4055,7 @@ function initThree(){
   window.__v2camera=camera;
   camera.position.set(0,9,22);
   clock=new THREE.Clock();
-  buildArena(); buildBall(); refreshPlayerModels();
+  buildArena(); mergeStaticArena(); buildBall(); refreshPlayerModels();
   applyPerf(); onResize();
   window.addEventListener('resize',onResize);
   animate();

@@ -2,11 +2,12 @@
 // always win online; cache-first static assets; stale-while-revalidate
 // for CDN/fonts. Old caches with this game's prefix are deleted on
 // activate. Range requests (audio streaming) bypass the cache.
-const CACHE = 'tn-legends-v1.3.9';
+const CACHE = 'tn-legends-v1.3.9-perf1';
 const PREFIX = 'tn-legends-';
 const PRECACHE = ['./', './index.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png',
-  './icons/apple-touch-icon.png'];
+  './icons/apple-touch-icon.png',
+  'https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE)
     .then((c) => Promise.all(PRECACHE.map((u) => c.add(u).catch(() => {}))))
