@@ -599,6 +599,35 @@
     body.tools-open #replay-panel, body.tools-open #plan-panel, body.tools-open #study-panel { bottom: calc(var(--safe-bottom) + 262px) !important; }
     body.tools-open #btn-undo-shot { bottom: calc(var(--safe-bottom) + 326px) !important; }
     #tool-grid.closed { display: none; }
+    /* v24.77: 予習/学習/リプレイパネルは .top-nav(pointer-events:none) の中にあるため、
+       明示的に auto にしないと終了・消去ボタンへのタップが地図へ透過して
+       点が増え続け、終了も消去もできなかった（ユーザー報告の根本原因） */
+    #plan-panel, #study-panel, #replay-panel, #shot-tracking-banner { pointer-events: auto; }
+    /* v24.77: パネル下端が下部ドック（約114px）に隠れて最下段ボタンが押せなかったため、
+       ドックの上へ逃がす。ツール表示中は上の body.tools-open ルール（262px）が優先される */
+    #plan-panel, #study-panel, #replay-panel, #shot-tracking-banner { bottom: calc(var(--safe-bottom) + 122px) !important; }
+    /* v24.77: 予習プロットの点マーカーと区間距離ラベル（衛星写真上でも読めるよう白縁） */
+    .plan-marker {
+      background: #e4572e; color: #fff; border: 2.5px solid #fff; border-radius: 50%;
+      font-size: 15px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,.55); cursor: grab;
+    }
+    .plan-seg-label {
+      background: rgba(23,24,15,.88); color: #fff; border: 1.5px solid #fff; border-radius: 999px;
+      font-size: 12px; font-weight: 800; padding: 1px 7px; white-space: nowrap;
+      transform: translate(-50%, -50%); box-shadow: 0 2px 6px rgba(0,0,0,.45); pointer-events: none;
+    }
+    .plan-row { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 5px 0; border-bottom: 1px dashed rgba(23,24,15,.25); }
+    .plan-row .plan-row-main { flex: 1; min-width: 0; }
+    .plan-row .plan-row-dist { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .plan-del {
+      flex-shrink: 0; width: 36px; height: 36px; border-radius: 9px; cursor: pointer;
+      border: 1px solid rgba(180,35,24,.55); background: #fff5f2; color: #b42318;
+      font-size: 15px; font-weight: 900; line-height: 1;
+    }
+    #plan-panel button:disabled { opacity: .45; cursor: default; }
+    /* v24.77: 計測を常時表示ドックへ移したため、計測中の強調表示をドックにも効かせる */
+    .dock-btn.active-amber { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); border-color: rgba(245,158,11,.6); color: #fff; }
     .tool-btn { width: 100%; height: 48px; flex-direction: column; gap: 1px; border-radius: 10px; }
     .tool-label { font-size: 9px; font-weight: 700; line-height: 1.1; color: var(--text-sub); }
     .tool-cell {
@@ -1736,17 +1765,19 @@
   </div>
 
   <!-- ★ 予習プロットパネル -->
-  <div id="plan-panel" style="display:none; position:fixed; bottom:calc(var(--safe-bottom) + 68px); left:50%; transform:translateX(-50%); z-index:1450; width:calc(100% - 20px); max-width:480px; background:#f1ede1; border:1.5px solid #e4572e; border-radius:14px; padding:10px 14px; box-shadow:0 10px 30px rgba(23,24,15,0.3); max-height:46vh; overflow-y:auto;">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <span id="plan-title" style="font-weight:800; font-size:14px;">🎯 予習プロット</span>
-      <button class="btn-sub" style="padding:4px 10px;" onclick="togglePlanMode()">終了</button>
+  <div id="plan-panel" style="display:none; position:fixed; bottom:calc(var(--safe-bottom) + 68px); left:50%; transform:translateX(-50%); z-index:1450; width:calc(100% - 20px); max-width:480px; background:#f1ede1; border:2px solid #e4572e; border-radius:14px; padding:10px 14px; box-shadow:0 10px 30px rgba(23,24,15,0.35); max-height:56vh; overflow:hidden;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <span id="plan-title" style="font-weight:900; font-size:15px;">🎯 予習プロット</span>
+      <button id="btn-plan-exit" class="btn-danger" style="min-height:44px; padding:8px 18px; font-size:14px; font-weight:800; flex-shrink:0;" onclick="togglePlanMode()">✕ 終了</button>
     </div>
-    <div style="font-size:11.5px; color:#6b6b58; margin-top:4px;">地図をタップして落下地点を順に置く。点はドラッグで調整できます。自動で保存されます。</div>
-    <div id="plan-list" style="margin-top:6px;"></div>
+    <div style="font-size:12.5px; color:#4a4a3c; margin-top:4px; line-height:1.5;">地図タップで落下地点を置く。点はドラッグ移動、行の✕で消去。自動保存。</div>
+    <div id="plan-summary" style="font-size:13.5px; font-weight:800; margin-top:5px;"></div>
+    <div id="plan-list" style="margin-top:4px; overflow-y:auto; max-height:20vh; -webkit-overflow-scrolling:touch;"></div>
     <div style="display:flex; gap:8px; margin-top:8px;">
-      <button class="btn-sub" style="flex:1; padding:9px;" onclick="planUndo()">↩ 1つ戻す</button>
-      <button class="btn-danger" style="flex:1; padding:9px;" onclick="planClear()">全て消去</button>
+      <button id="btn-plan-undo" class="btn-sub" style="flex:1; min-height:44px; padding:9px; font-size:13.5px; font-weight:800;" onclick="planUndo()">↩ 最後の点を消す</button>
+      <button id="btn-plan-clear" class="btn-danger" style="flex:1; min-height:44px; padding:9px; font-size:13.5px; font-weight:800;" onclick="planClear()">🗑 線を全て消す</button>
     </div>
+    <button id="btn-plan-overlay-toggle" class="btn-sub" style="width:100%; min-height:40px; margin-top:8px; padding:7px; font-size:12.5px; font-weight:700;" onclick="togglePlanOverlay()">終了後も線を表示: ON</button>
   </div>
 
   <!-- 📚 予習モード パネル -->
@@ -1847,7 +1878,7 @@
         <button class="icon-btn tool-btn" id="btn-touch-lock" onclick="toggleTouchLock()" title="🔒 ポケット誤タッチロック">🔒<span class="tool-label">ロック</span></button>
         <button class="icon-btn tool-btn" id="btn-layer-menu" onclick="toggleLayerMenu()" title="地図レイヤー切替">🗺️<span class="tool-label">レイヤー</span></button>
         <button class="icon-btn tool-btn" id="btn-radar-toggle" onclick="toggleRainRadar()" title="雨雲レーダー">🌧️<span class="tool-label">雨雲</span></button>
-        <button class="icon-btn tool-btn" id="btn-floating-measure" onclick="toggleDirectWidthMeasurement()" title="コース幅計測">📏<span class="tool-label">計測</span></button>
+        <button class="icon-btn tool-btn" id="btn-sns-card-tool" onclick="openSnsShareModal()" title="📸 SNSカード画像生成" style="background:linear-gradient(135deg,#7c3aed 0%,#6d28d9 100%); border-color:rgba(168,85,247,.5); color:#fff;">📸<span class="tool-label" style="color:#fff;">SNSカード</span></button>
         <button class="icon-btn tool-btn" onclick="resetCurrentHoleIpRoute()" title="中間点(IP)推奨ルートを初期化">🔄<span class="tool-label">IP初期化</span></button>
         <div class="tool-cell"><select class="hole-quick-select" id="hole-quick-select" aria-label="ホール選択" onchange="onHoleSelectChange(this.value)"><!-- 1H〜18H JS生成 --></select><span class="tool-label">ホール</span></div>
       </div>
@@ -1869,9 +1900,9 @@
         <span class="dock-icon">📝</span>
         <span>スコア(4人)</span>
       </button>
-      <button class="dock-btn purple" onclick="openSnsShareModal()">
-        <span class="dock-icon">📸</span>
-        <span>SNSカード</span>
+      <button class="dock-btn" id="btn-floating-measure" onclick="toggleDirectWidthMeasurement()" title="コース幅計測">
+        <span class="dock-icon">📏</span>
+        <span>計測</span>
       </button>
       <button class="dock-btn" onclick="openGuideModal()">
         <span class="dock-icon">ℹ️</span>
@@ -8366,6 +8397,7 @@
           window.__planEndedNotice = true; // ★ v24.44: コンボ切替時はラウンド開始トーストへ合流させる
           planMode = false;
           planPoints = [];
+          if (typeof restorePlanHud === 'function') restorePlanHud(); // v24.77
           const planBtnP = document.getElementById('btn-plan-plot');
           if (planBtnP) planBtnP.classList.remove('active-amber');
           const planPanelP = document.getElementById('plan-panel');
@@ -9841,6 +9873,7 @@
     let planMode = false;
     let planPoints = [];
     let planLayer = null;
+    let planPrevHudCollapsed = null; // v24.77: 予習中だけHUDを畳み、終了時に戻す
 
     // ★ v24.33: 27Hコースでは h がコンボで別物理ホールを指すため、
     //   プロット/メモの保存キーに物理ホール識別（sub+no）を含める。
@@ -9905,12 +9938,28 @@
       if (!planMode && studyMode) refreshStudyMode();
       if (planLayer && map) { try { map.removeLayer(planLayer); } catch (e) {} planLayer = null; }
       if (planMode) {
+        // v24.77: プロット中はツールグリッドを畳み、パネルを下へ寄せて地図を広く見せる
+        //   （保存済みの開閉設定は変えない。終了はパネルの「✕ 終了」でできる）
+        if (document.body.classList.contains('tools-open') && typeof applyToolGridState === 'function') applyToolGridState(false);
+        // v24.77: 上部の情報帯も畳んで地図を広く見せる（終了時に元の状態へ戻す）
+        const strip = document.querySelector('.hud-strip');
+        planPrevHudCollapsed = strip ? strip.classList.contains('collapsed') : null;
+        if (strip && !planPrevHudCollapsed && typeof setHudCollapsed === 'function') setHudCollapsed(true);
+        setTimeout(() => { try { if (planMode && typeof focusCurrentHole === 'function') focusCurrentHole({ animate: true }); } catch (e) {} }, 160);
+        updatePlanOverlayToggleLabel();
         planPoints = loadPlanPoints(currentCourse.id, hole.h, hole);
         renderPlanGraphics();
-        showCalibrationToast('🎯 予習プロット: 地図をタップして落下地点を順に置いてください (ティーから自動でつながります)', 3400);
+        // v24.77: 案内はパネル内に常時表示するため、パネルに重なるトーストは出さない
       } else {
+        restorePlanHud();
         renderSavedPlanOverlay();
       }
+    }
+
+    // v24.77: 予習開始時に畳んだHUDを元の状態へ戻す
+    function restorePlanHud() {
+      if (planPrevHudCollapsed === false && typeof setHudCollapsed === 'function') setHudCollapsed(false);
+      planPrevHudCollapsed = null;
     }
 
     function handlePlanTap(latlng) {
@@ -9943,11 +9992,22 @@
       if (!hole) return;
       const tee = resolveTeeCoordinate(hole, currentTeeType);
       const chain = [tee, ...planPoints];
+      const segs = planSegments();
       if (chain.length >= 2) {
-        L.polyline(chain, { color: '#e4572e', weight: 3, dashArray: '8 6', opacity: 0.95 }).addTo(planLayer);
+        // v24.77: 白い縁取り＋太い橙破線で衛星写真上でも線を追えるようにする
+        L.polyline(chain, { color: '#ffffff', weight: 8, opacity: 0.85, lineCap: 'round' }).addTo(planLayer);
+        L.polyline(chain, { color: '#e4572e', weight: 4, dashArray: '10 7', opacity: 1, lineCap: 'round' }).addTo(planLayer);
+        // 区間ごとの距離ラベル（線の中点）
+        segs.forEach(sg => {
+          const mid = [(sg.from[0] + sg.to[0]) / 2, (sg.from[1] + sg.to[1]) / 2];
+          L.marker(mid, {
+            icon: L.divIcon({ className: '', html: `<div class="plan-seg-label">${sg.dist}y</div>`, iconSize: [0, 0] }),
+            interactive: false
+          }).addTo(planLayer);
+        });
       }
       planPoints.forEach((p, i) => {
-        const icon = L.divIcon({ className: 'overview-hole-num', html: `${i + 1}`, iconSize: [28, 28], iconAnchor: [14, 14] });
+        const icon = L.divIcon({ className: 'plan-marker', html: `${i + 1}`, iconSize: [32, 32], iconAnchor: [16, 16] });
         const m = L.marker(p, { icon, draggable: true }).addTo(planLayer);
         m.on('dragend', () => {
           const ll = m.getLatLng();
@@ -9958,21 +10018,36 @@
       });
       // パネル一覧
       const list = document.getElementById('plan-list');
-      const segs = planSegments();
       const pin = currentPinCoord;
       if (list) {
         if (segs.length === 0) {
-          list.innerHTML = '<div style="font-size:12px; color:#5b6152;">まだプロットがありません。地図をタップしてください。</div>';
+          list.innerHTML = '<div style="font-size:13.5px; color:#4a4a3c; padding:6px 0;">まだ点がありません。地図をタップして1打目の落下地点を置いてください。</div>';
         } else {
           list.innerHTML = segs.map(sg => {
             const remain = isValidCoord(pin) ? calcDistanceYards(sg.to, pin) : null;
-            return `<div style="display:flex; justify-content:space-between; font-size:12.5px; padding:3px 0; border-bottom:1px dashed rgba(241,237,225,.15);">
-              <span>第${sg.n}打 <b>${escapeHtmlStr(sg.club)}</b>想定</span>
-              <span>${sg.dist}y${remain != null ? ` <span style="color:#5b6152;">/ 残り ${remain}y</span>` : ''}</span>
+            return `<div class="plan-row">
+              <span class="plan-row-main">第${sg.n}打 <b>${escapeHtmlStr(sg.club)}</b>想定</span>
+              <span class="plan-row-dist">${sg.dist}y${remain != null ? ` <span style="color:#5b6152; font-weight:700;">/ 残り ${remain}y</span>` : ''}</span>
+              <button type="button" class="plan-del" onclick="planDeletePoint(${sg.n - 1})" aria-label="第${sg.n}打の点を消す" title="この点を消す">✕</button>
             </div>`;
           }).join('');
         }
       }
+      // 合計と残り（常に見える要約行）
+      const summary = document.getElementById('plan-summary');
+      if (summary) {
+        if (segs.length === 0) {
+          summary.textContent = '';
+        } else {
+          const total = segs.reduce((a, sg) => a + sg.dist, 0);
+          const lastRemain = isValidCoord(pin) ? calcDistanceYards(planPoints[planPoints.length - 1], pin) : null;
+          summary.textContent = `合計 ${total}y${lastRemain != null ? ` ／ ピンまで残り ${lastRemain}y` : ''}`;
+        }
+      }
+      const undoBtn = document.getElementById('btn-plan-undo');
+      if (undoBtn) undoBtn.disabled = planPoints.length === 0;
+      const clearBtn = document.getElementById('btn-plan-clear');
+      if (clearBtn) clearBtn.disabled = planPoints.length === 0;
       const title = document.getElementById('plan-title');
       // ★ v24.15: 取込中はプリセットParを出さない（ヘッダーと同一の扱い）。
       //   取込完了後は公式Parを優先する。
@@ -9980,17 +10055,42 @@
     }
 
     function planUndo() {
+      if (planPoints.length === 0) return;
       planPoints.pop();
+      savePlanPoints();
+      renderPlanGraphics();
+    }
+
+    // v24.77: 行の✕でその点だけ消す
+    function planDeletePoint(i) {
+      if (i < 0 || i >= planPoints.length) return;
+      planPoints.splice(i, 1);
       savePlanPoints();
       renderPlanGraphics();
     }
 
     function planClear() {
       if (planPoints.length === 0) return;
-      if (!confirm('このホールのプロットを全て消去しますか？')) return;
+      if (!confirm('このホールの予習の線を全て消しますか？')) return;
       planPoints = [];
       savePlanPoints();
       renderPlanGraphics();
+      showCalibrationToast('🗑 予習の線を全て消しました', 2600);
+    }
+
+    // v24.77: 終了後も保存済みの線を薄く重ねるかどうか（消さずに隠せる）
+    function planOverlayEnabled() {
+      try { return (localStorage.getItem('smart_plan_overlay') || '1') === '1'; } catch (e) { return true; }
+    }
+    function updatePlanOverlayToggleLabel() {
+      const btn = document.getElementById('btn-plan-overlay-toggle');
+      if (btn) btn.textContent = `終了後も線を表示: ${planOverlayEnabled() ? 'ON' : 'OFF'}`;
+    }
+    function togglePlanOverlay() {
+      const next = !planOverlayEnabled();
+      try { localStorage.setItem('smart_plan_overlay', next ? '1' : '0'); } catch (e) {}
+      updatePlanOverlayToggleLabel();
+      showCalibrationToast(next ? '🎯 終了後も予習の線を表示します' : '🎯 終了したら予習の線を隠します（線自体は保存されています）', 3000);
     }
 
     // プレー画面に保存済みプロットを薄く重ねる (実績の軌跡と見比べるため)
@@ -10006,9 +10106,11 @@
       if (pts.length === 0) return;
       const tee = resolveTeeCoordinate(hole, currentTeeType);
       planLayer = L.layerGroup().addTo(map);
-      L.polyline([tee, ...pts], { color: '#e4572e', weight: 2, dashArray: '4 6', opacity: 0.55 }).addTo(planLayer);
+      // v24.77: 保存済み線も白縁で追えるように（編集中よりは控えめに）
+      L.polyline([tee, ...pts], { color: '#ffffff', weight: 5, opacity: 0.6, lineCap: 'round' }).addTo(planLayer);
+      L.polyline([tee, ...pts], { color: '#e4572e', weight: 2.5, dashArray: '6 6', opacity: 0.75, lineCap: 'round' }).addTo(planLayer);
       pts.forEach(p => {
-        L.circleMarker(p, { radius: 4, color: '#e4572e', weight: 1.5, opacity: 0.7, fillOpacity: 0.4 }).addTo(planLayer);
+        L.circleMarker(p, { radius: 5, color: '#ffffff', weight: 2, opacity: 0.9, fillColor: '#e4572e', fillOpacity: 0.85 }).addTo(planLayer);
       });
     }
 
