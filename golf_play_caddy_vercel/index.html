@@ -923,6 +923,8 @@
       border-color: #0e7490;
       color: #0e7490;
     }
+    /* v24.80: グリーン傾斜チップのキーボードフォーカス表示 */
+    .toggle-chip:focus-visible { outline: 2px solid #0e7490; outline-offset: 2px; }
 
     /* 下部ボトムコントロールバー (v16: スクリムなし、紙カードのみ) */
     .bottom-dock {
@@ -1858,10 +1860,10 @@
       </div>
     </div>
     <div class="green-toggles">
-      <div class="toggle-chip active" id="chip-toggle-heatmap" onclick="toggleGreenFeature('heatmap')">🎨 ヒートマップ</div>
-      <div class="toggle-chip active" id="chip-toggle-arrows" onclick="toggleGreenFeature('arrows')">➡️ 傾斜矢印</div>
-      <div class="toggle-chip active" id="chip-toggle-contours" onclick="toggleGreenFeature('contours')">〰️ 等高線</div>
-      <div class="toggle-chip" id="chip-toggle-cup" onclick="resetCupPosition()">⛳ ピン位置リセット</div>
+      <div class="toggle-chip active" id="chip-toggle-heatmap" role="button" tabindex="0" aria-pressed="true" aria-label="ヒートマップ表示の切替" onclick="toggleGreenFeature('heatmap')" onkeydown="onGreenChipKeydown(event)">🎨 ヒートマップ</div>
+      <div class="toggle-chip active" id="chip-toggle-arrows" role="button" tabindex="0" aria-pressed="true" aria-label="傾斜矢印表示の切替" onclick="toggleGreenFeature('arrows')" onkeydown="onGreenChipKeydown(event)">➡️ 傾斜矢印</div>
+      <div class="toggle-chip active" id="chip-toggle-contours" role="button" tabindex="0" aria-pressed="true" aria-label="等高線表示の切替" onclick="toggleGreenFeature('contours')" onkeydown="onGreenChipKeydown(event)">〰️ 等高線</div>
+      <div class="toggle-chip" id="chip-toggle-cup" role="button" tabindex="0" aria-label="ピン位置を中央にリセット" onclick="resetCupPosition()" onkeydown="onGreenChipKeydown(event)">⛳ ピン位置リセット</div>
     </div>
     <div id="green-contour-status" style="display:none; font-size:11px; font-weight:700; color:#9a3412; padding:2px 2px 0;"></div>
   </div>
@@ -5547,10 +5549,15 @@
       if (greenLayerGroup) greenLayerGroup.clearLayers();
     }
 
+    // v24.80: グリーン傾斜チップを Enter/Space でも操作できるようにする
+    function onGreenChipKeydown(event) {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.currentTarget.click(); }
+    }
+
     function toggleGreenFeature(feature) {
       greenContourSettings[feature] = !greenContourSettings[feature];
       const chip = document.getElementById(`chip-toggle-${feature}`);
-      if (chip) chip.classList.toggle('active', greenContourSettings[feature]);
+      if (chip) { chip.classList.toggle('active', greenContourSettings[feature]); chip.setAttribute('aria-pressed', String(greenContourSettings[feature])); }
       renderGreenContourCanvas();
     }
 
