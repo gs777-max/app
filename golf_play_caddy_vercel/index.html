@@ -3430,7 +3430,9 @@
         const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 10000) : null;
         let res;
         try {
-          const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&timezone=Asia%2FTokyo`;
+          // v24.81: Open-Meteoの風速既定単位はkm/h。指定しないと時速をm/s表示し3.6倍に
+          //   見えていた（8.4m表示の実態は8.4km/h=2.3m/s）。必ずms指定で取得する。
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms&timezone=Asia%2FTokyo`;
           res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
         } finally {
           if (timer) clearTimeout(timer);
@@ -4941,20 +4943,7 @@
         ? `第${hole.h}ホール、パー${parForVoice}、${officialYardVoice != null ? `公式${officialYardVoice}ヤード、ピンまで直線${currentYard}ヤード。` : `ピンまで直線${currentYard}ヤード。`}`
         : `第${hole.h}ホール、ピンまで直線${currentYard}ヤード。`;
 
-      if (isAtTee) {
-        if (currentIpCoords.length === 1) {
-          const d1 = calcDistanceYards(currentTeeCoord, currentIpCoords[0]);
-          const dPin = calcDistanceYards(currentIpCoords[0], currentPinCoord);
-          text += `1打目は中間1まで${d1}ヤード、そこからピンまで残り${dPin}ヤードです。`;
-        } else if (currentIpCoords.length >= 2) {
-          const d1 = calcDistanceYards(currentTeeCoord, currentIpCoords[0]);
-          const d2 = calcDistanceYards(currentIpCoords[0], currentIpCoords[1]);
-          const dPin = calcDistanceYards(currentIpCoords[currentIpCoords.length - 1], currentPinCoord);
-          text += `1打目は中間1まで${d1}ヤード、2打目は中間2まで${d2}ヤード、ピンまで残り${dPin}ヤードのレイアップ推奨です。`;
-        } else {
-          text += `ピンまでダイレクトに${currentYard}ヤードです。`;
-        }
-      } else {
+      if (!isAtTee) {
         const rawDist = calcDistanceYards(userCoord, currentPinCoord);
         text += `ピンまで残り${rawDist}ヤード。`;
       }
@@ -4973,11 +4962,16 @@
         text += (relWind && relWind !== '—') ? `風は${relWind.replace(/[()]/g, '')}、PlaysLike推奨${playsLikeNum}ヤードです。` : `PlaysLike推奨${playsLikeNum}ヤードです。`;
       }
 
-      const targetDist = Number.isFinite(playsLikeNum) ? playsLikeNum
-        : (isAtTee ? currentYard : calcDistanceYards(userCoord, currentPinCoord));
-      const recClub = recommendClubForDistance(targetDist);
-      if (recClub) {
-        text += `おすすめ番手は${recClub.name}です。`;
+      // v24.81: ピンまでの全距離で番手を選ぶとロングホールでは常にドライバーになる。
+      //   1打目・2打目・3打目…と区間ごとに、登録距離が最も近い番手を報告する。
+      //   打順はこのホールの記録済みショット数の次から数える。
+      const plan = buildShotPlan();
+      if (plan.length) {
+        const doneShots = (typeof shotHistoryData !== 'undefined' && Array.isArray(shotHistoryData))
+          ? shotHistoryData.filter(s => s.holeNum === hole.h).length : 0;
+        const parts = plan.map((s, i) =>
+          `${doneShots + i + 1}打目${s.dist}ヤード、${s.club.name}、登録${s.club.dist}ヤード`);
+        text += `番手プランは、${parts.join('。')}です。`;
       }
 
       const ut = new SpeechSynthesisUtterance(text);
@@ -5433,9 +5427,11 @@
       if (plEl) plEl.innerText = `${playsLike}y`;
 
       // ★ 推奨クラブを目でも確認できるよう HUD に出す (ボイスと同じ判定ロジック)
+      // v24.81: ピン全距離ではなく次の1打（区間）に対する推奨を出す。
       const recEl = document.getElementById('hud-recommended-club');
       if (recEl) {
-        const rec = recommendClubForDistance(playsLike);
+        const plan = (typeof buildShotPlan === 'function') ? buildShotPlan() : [];
+        const rec = plan.length ? plan[0].club : recommendClubForDistance(playsLike);
         recEl.innerText = rec ? `推奨: ${rec.name} (${rec.dist}y)` : '推奨: —';
       }
 
@@ -9941,9 +9937,42 @@
       if (targetYards < 30) return userClubs.find(c => c.id === 'PT') || userClubs[userClubs.length - 1];
       const candidates = userClubs.filter(c => c.id !== 'PT' && Number.isFinite(c.dist));
       if (!candidates.length) return null;
-      const sorted = [...candidates].sort((a, b) => a.dist - b.dist);
-      const reach = sorted.find(c => c.dist >= targetYards - 4);
-      return reach || sorted[sorted.length - 1];
+      // v24.81: 「届く最短」だと登録が粗い場合に200yでもドライバーになる。
+      //   登録距離が目標に最も近い番手を選ぶ（同差なら長い方）。
+      let best = null, bestDiff = Infinity;
+      candidates.forEach(c => {
+        const diff = Math.abs(c.dist - targetYards);
+        if (diff < bestDiff || (diff === bestDiff && best && c.dist > best.dist)) { best = c; bestDiff = diff; }
+      });
+      return best;
+    }
+
+    // v24.81: 現在地からピンまでの打順プラン（1打目・2打目…）。
+    //   前方のIPを経由点とし、各区間の距離に登録距離が最も近い番手を付ける。
+    //   IPがなく1打で届かない距離は、登録最長番手のフルショットで分割する。
+    function buildShotPlan() {
+      if (!currentPinCoord || !userCoord) return [];
+      const atTee = currentTeeCoord && calcDistanceYards(userCoord, currentTeeCoord) < 35;
+      const start = atTee ? currentTeeCoord : userCoord;
+      const userRem = calcDistanceYards(start, currentPinCoord);
+      const ahead = (currentIpCoords || [])
+        .filter(p => isValidCoord(p) && calcDistanceYards(p, currentPinCoord) < userRem - 5)
+        .sort((a, b) => calcDistanceYards(b, currentPinCoord) - calcDistanceYards(a, currentPinCoord));
+      const pts = [start, ...ahead, currentPinCoord];
+      let segs = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const d = calcDistanceYards(pts[i], pts[i + 1]);
+        if (d >= 15 || i === pts.length - 2) segs.push(d);
+      }
+      if (segs.length === 1) {
+        const longest = Math.max(...userClubs.filter(c => c.id !== 'PT' && Number.isFinite(c.dist)).map(c => c.dist), 0);
+        if (longest > 0 && segs[0] > longest + 40) {
+          let rem = segs[0]; segs = [];
+          while (rem > longest + 30) { segs.push(longest); rem -= longest; }
+          segs.push(rem);
+        }
+      }
+      return segs.map(d => ({ dist: d, club: recommendClubForDistance(d) })).filter(s => s.club);
     }
 
     function suggestClubForDistance(distYards) {
