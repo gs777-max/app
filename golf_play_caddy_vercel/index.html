@@ -1027,6 +1027,23 @@
       transform: scale(0.9);
     }
 
+    /* v24.78: 保存済み予習線（橙破線）が出ている間だけ出す、その場で消せるボタン */
+    #btn-clear-saved-plan {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      background: linear-gradient(135deg, #e4572e 0%, #b42318 100%);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1.5px solid #fff;
+      box-shadow: 0 6px 18px rgba(180, 35, 24, 0.55);
+      cursor: pointer;
+      z-index: 1200;
+    }
     #btn-direct-clear-width {
       display: none;
       align-items: center;
@@ -1851,6 +1868,7 @@
 
   <!-- 右側フローティングアクションボタン群 -->
   <div class="floating-fab-group">
+    <button id="btn-clear-saved-plan" onclick="clearSavedPlan()" title="このホールの予習の線（橙の破線）を消す">🗑 予習の線を消す</button>
     <div id="btn-direct-clear-width" onclick="clearWidthLines()" title="計測した幅ラインをすべて即効消去">
       <span>🗑️</span>
       <span>幅消去 (<strong id="direct-clear-count">0</strong>)</span>
@@ -9938,6 +9956,7 @@
       if (!planMode && studyMode) refreshStudyMode();
       if (planLayer && map) { try { map.removeLayer(planLayer); } catch (e) {} planLayer = null; }
       if (planMode) {
+        updateSavedPlanClearButton(false); // v24.78: 編集中はパネル内の消去ボタンを使う
         // v24.77: プロット中はツールグリッドを畳み、パネルを下へ寄せて地図を広く見せる
         //   （保存済みの開閉設定は変えない。終了はパネルの「✕ 終了」でできる）
         if (document.body.classList.contains('tools-open') && typeof applyToolGridState === 'function') applyToolGridState(false);
@@ -10094,7 +10113,24 @@
     }
 
     // プレー画面に保存済みプロットを薄く重ねる (実績の軌跡と見比べるため)
+    // v24.78: 橙破線が出ている間だけ「予習の線を消す」ボタンを出す
+    function updateSavedPlanClearButton(show) {
+      const btn = document.getElementById('btn-clear-saved-plan');
+      if (btn) btn.style.display = show ? 'flex' : 'none';
+    }
+    function clearSavedPlan() {
+      const hole = holeList[currentHoleIndex];
+      if (!hole) return;
+      if (!confirm('このホールの予習の線（橙の破線）を消しますか？')) return;
+      try { localStorage.removeItem(planStorageKey(currentCourse.id, hole.h, hole)); } catch (e) {}
+      planPoints = [];
+      if (planLayer && map) { try { map.removeLayer(planLayer); } catch (e) {} planLayer = null; }
+      updateSavedPlanClearButton(false);
+      showCalibrationToast('🗑 予習の線を消しました', 2600);
+    }
+
     function renderSavedPlanOverlay() {
+      updateSavedPlanClearButton(false);
       if (planMode || !map) return;
       if (planLayer) { try { map.removeLayer(planLayer); } catch (e) {} planLayer = null; }
       let showOv = '1';
@@ -10112,6 +10148,7 @@
       pts.forEach(p => {
         L.circleMarker(p, { radius: 5, color: '#ffffff', weight: 2, opacity: 0.9, fillColor: '#e4572e', fillOpacity: 0.85 }).addTo(planLayer);
       });
+      updateSavedPlanClearButton(true);
     }
 
     /* ==========================================================
