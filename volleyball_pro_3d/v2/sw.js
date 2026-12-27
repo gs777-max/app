@@ -1,8 +1,8 @@
-// Offline support (v2.1.14, 2026-12-26): network-first HTML so updates
+// Offline support (v2.1.15, 2026-12-28): network-first HTML so updates
 // always win online; cache-first static assets; stale-while-revalidate
 // for CDN/fonts. Old caches with this game's prefix are deleted on
 // activate. Range requests (audio streaming) bypass the cache.
-const CACHE = 'sports-v2-vb-3';
+const CACHE = 'sports-v2-vb-4';
 const PREFIX = 'sports-v2-vb-';
 const PRECACHE = ['./', './index.html', './manifest.json', './v2-visual.css', './v2-visual.js',
   './icons/icon-192.png', './icons/icon-512.png',
