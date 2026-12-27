@@ -7,7 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-window.__DZ_VERSION = '3.4.0';
+window.__DZ_VERSION = '3.5.0';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp = (a,b,t)=>a+(b-a)*t;
@@ -189,7 +189,7 @@ renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate=false;
 const scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0xc96a38,760,1900);
+scene.fog=new THREE.Fog(0xc96a38,560,1500); /* v3.5.0 大気遠近：遠景を地平線ヘイズへ溶かす（敵・ボス距離は影響外） */
 const camera=new THREE.PerspectiveCamera(72,1,.1,2400);
 camera.position.set(0,14,34);
 
@@ -210,13 +210,17 @@ new RGBELoader().load('assets/hdri/qwantani_sunset_puresky_1k.hdr',tex=>{
 
 /* 空ドーム（グラデーション＋太陽） */
 const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
-  uniforms:{top:{value:new THREE.Color(0x1d3468)},mid:{value:new THREE.Color(0xc65a28)},bot:{value:new THREE.Color(0xffc98a)},sunDir:{value:V3(-.4,.45,-.8).normalize()}},
+  uniforms:{top:{value:new THREE.Color(0x1d3468)},mid:{value:new THREE.Color(0xc65a28)},bot:{value:new THREE.Color(0xffc98a)},haze:{value:new THREE.Color(0xd8b28c)},sunDir:{value:V3(-.4,.45,-.8).normalize()}},
   vertexShader:'varying vec3 vW;void main(){vW=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`varying vec3 vW;uniform vec3 top,mid,bot,sunDir;
+  fragmentShader:`varying vec3 vW;uniform vec3 top,mid,bot,haze,sunDir;
     void main(){float h=clamp(vW.y,-1.,1.);
       vec3 c=h>0.12?mix(mid,top,smoothstep(.12,.75,h)):mix(bot,mid,smoothstep(-.25,.12,h));
       float s=max(dot(vW,sunDir),0.);
       c+=vec3(1.,.72,.42)*pow(s,220.)*1.6+vec3(1.,.6,.3)*pow(s,10.)*.32;
+      /* v3.5.0 地平線ヘイズ帯：空・山・海の境界の硬い線を大気で溶かす */
+      float hz=exp(-abs(h)*9.);
+      c=mix(c,haze,hz*.36);
+      c=mix(c,haze*.82,smoothstep(0.,-.35,h)*.45);
       gl_FragColor=vec4(c,1.);}`});
 const skyMesh=new THREE.Mesh(new THREE.SphereGeometry(1150,32,18),skyMat);
 skyMesh.matrixAutoUpdate=false;skyMesh.frustumCulled=false;scene.add(skyMesh);
@@ -229,9 +233,9 @@ function noise(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
 function fbm(x,y){return noise(x,y)*.55+noise(x*2.1,y*2.1)*.28+noise(x*4.3,y*4.3)*.17;}
 
 /* 立体山脈リング（ピラミッド廃止：断面プロファイル＋支尾根ノイズ＋雪線） */
-function mountainRing(radius,height,seed,tint){
+function mountainRing(radius,height,seed,tint,tintAmt,hazeAmt){
   const seg=180,rows=14,pos=[],col=[],idx=[];
-  const cLow=new THREE.Color(0x27334d),cMid=new THREE.Color(0x42506e),cRock=new THREE.Color(0x6d7a92),cSnow=new THREE.Color(0xf4f8ff);
+  const cLow=new THREE.Color(0x1e2b47),cMid=new THREE.Color(0x384b6e),cRock=new THREE.Color(0x62738f),cSnow=new THREE.Color(0xf4f8ff),cHaze=new THREE.Color(0xc4a888);
   for(let i=0;i<=seg;i++){
     const a=i/seg*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
     const peak=.45+fbm(Math.cos(a)*2.4+seed,Math.sin(a)*2.4+seed)*1.15;
@@ -246,7 +250,9 @@ function mountainRing(radius,height,seed,tint){
       let c=cLow.clone().lerp(cMid,clamp(hn*1.8,0,1)).lerp(cRock,clamp((hn-.45)*2,0,1));
       const snowLine=.68+fbm(a*14+seed,3.3)*.16;
       if(hn>snowLine)c.lerp(cSnow,clamp((hn-snowLine)*5,0,1));
-      c.lerp(new THREE.Color(tint),.16);
+      c.lerp(new THREE.Color(tint),tintAmt);
+      /* v3.5.0 大気遠近：裾野ほどヘイズ色へ溶け、遠層ほど全体が淡くなる */
+      c.lerp(cHaze,Math.pow(1-hn,1.6)*hazeAmt);
       col.push(c.r,c.g,c.b);
     }
   }
@@ -260,14 +266,38 @@ function mountainRing(radius,height,seed,tint){
   m.receiveShadow=true;return m;
 }
 const mountains=new THREE.Group();
-mountains.add(mountainRing(760,250,3.7,0xe08a52));
-mountains.add(mountainRing(560,165,9.2,0xd97a44));
+mountains.add(mountainRing(760,250,3.7,0xe08a52,.24,.32));
+mountains.add(mountainRing(560,165,9.2,0xd97a44,.10,.16));
 mountains.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix();});scene.add(mountains);
 
-/* 海面 */
-const seaMat=new THREE.MeshStandardMaterial({color:0x17507e,roughness:.24,metalness:.6});
+/* 海面（v3.5.0：波の法線・フレネル・太陽グリッター・地平線ヘイズのシェーダー。
+   従来は平坦な単色円盤で氷面のように見え、地平線が硬い直線になっていた） */
+const seaMat=new THREE.ShaderMaterial({fog:false,
+  uniforms:{uTime:{value:0},uDeep:{value:new THREE.Color(0x1d4266)},uShallow:{value:new THREE.Color(0x6f9cc0)},
+    uHaze:{value:new THREE.Color(0xc7a07d)},uSunCol:{value:new THREE.Color(0xffd9a8)}},
+  vertexShader:`varying vec3 vW;void main(){vec4 wp=modelMatrix*vec4(position,1.);vW=wp.xyz;
+    gl_Position=projectionMatrix*viewMatrix*wp;}`,
+  fragmentShader:`varying vec3 vW;uniform float uTime;uniform vec3 uDeep,uShallow,uHaze,uSunCol;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    void main(){
+      vec2 p=vW.xz;float t=uTime;
+      vec3 n=normalize(vec3(
+        sin(p.x*.11+t*1.25)*.075+sin(p.x*.031-p.y*.047+t*.7)*.11+sin((p.x+p.y)*.23-t*1.7)*.035,
+        1.,
+        cos(p.y*.13-t*1.05)*.075+cos(p.y*.037+p.x*.021+t*.6)*.11+cos((p.x-p.y)*.19+t*1.4)*.035));
+      vec3 vdir=normalize(cameraPosition-vW);
+      float dist=length(cameraPosition-vW);
+      float fres=pow(1.-max(dot(vdir,n),0.),3.);
+      vec3 c=mix(uDeep,uShallow,clamp(fres*.52+.04,0.,1.));
+      c+=sin(p.x*.045+p.y*.07+t*.8)*.012;              /* うねりの明暗 */
+      vec3 r=reflect(-vdir,n);
+      float sd=max(dot(r,normalize(vec3(-.4,.45,-.8))),0.);
+      float sparkle=step(.965,hash(floor(p*1.7)+floor(t*2.5)));
+      c+=uSunCol*(pow(sd,90.)*.45+pow(sd,420.)*(.9+sparkle*1.4)); /* 太陽の反射路と煌めき */
+      c=mix(c,uHaze,smoothstep(280.,1050.,dist)*.78);   /* 地平線ヘイズへ溶ける */
+      gl_FragColor=vec4(c,1.);}`});
 const sea=new THREE.Mesh(new THREE.CircleGeometry(1100,48),seaMat);
-sea.rotation.x=-Math.PI/2;sea.position.y=-26;sea.receiveShadow=true;scene.add(sea);
+sea.rotation.x=-Math.PI/2;sea.position.y=-26;scene.add(sea);
 
 /* 雲海シェーダープレーン */
 const cloudMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
@@ -278,9 +308,10 @@ const cloudMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
     float n(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
       return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x),u.y);}
     float fbm(vec2 p){return n(p)*.55+n(p*2.1)*.28+n(p*4.3)*.17;}
-    void main(){vec2 p=vUv*22.+vec2(uTime*.018,uTime*.006);
+    void main(){vec2 p=vUv*30.+vec2(uTime*.018,uTime*.006);
       float d=fbm(p);float d2=n(p+vec2(.55,.25))*.7+n(p*2.1+vec2(.3,.2))*.3;
-      float a=smoothstep(.46,.82,d)*.62;
+      d=d*.82+fbm(p*3.7+vec2(-uTime*.03,0.))*.18; /* v3.5.0 細部のちぎれ雲 */
+      float a=smoothstep(.44,.85,d)*.58;
       vec3 c=mix(uCool,uWarm,clamp((d-d2)*2.6+.55,0.,1.));
       float edge=smoothstep(0.,.16,vUv.x)*smoothstep(1.,.84,vUv.x)*smoothstep(0.,.16,vUv.y)*smoothstep(1.,.84,vUv.y);
       gl_FragColor=vec4(c,a*edge);}`});
@@ -333,8 +364,12 @@ const moteGeo=new THREE.BufferGeometry();
 {const N=340,pos=new Float32Array(N*3);
  for(let i=0;i<N;i++){pos[i*3]=rand(-90,90);pos[i*3+1]=rand(-16,48);pos[i*3+2]=rand(-260,40);}
  moteGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));}
-const motes=new THREE.Points(moteGeo,new THREE.PointsMaterial({color:0xffe9c4,size:1.15,
-  transparent:true,opacity:.5,depthWrite:false,sizeAttenuation:true}));
+const moteTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;
+  const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,30);
+  g.addColorStop(0,'rgba(255,240,214,1)');g.addColorStop(.4,'rgba(255,230,190,.45)');g.addColorStop(1,'rgba(255,230,190,0)');
+  x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
+const motes=new THREE.Points(moteGeo,new THREE.PointsMaterial({color:0xffe9c4,size:1.7,map:moteTex,
+  transparent:true,opacity:.4,depthWrite:false,sizeAttenuation:true})); /* v3.5.0 四角い塵→柔らかい円形 */
 motes.frustumCulled=false;scene.add(motes);
 
 /* ポストプロセス */
@@ -1140,7 +1175,11 @@ function applyChapterTheme(){
   scene.fog.color.set(ch.fog);
   skyMat.uniforms.mid.value.set(ch.sky);
   skyMat.uniforms.bot.value.set(ch.sky).lerp(new THREE.Color(0xffffff),.22);
-  seaMat.color.set(ch.sea);
+  seaMat.uniforms.uDeep.value.set(ch.sea);
+  seaMat.uniforms.uShallow.value.set(ch.sea).lerp(new THREE.Color(0xffffff),.30);
+  seaMat.uniforms.uHaze.value.set(ch.fog).lerp(new THREE.Color(0xffffff),.05);
+  seaMat.uniforms.uSunCol.value.set(ch.sky).lerp(new THREE.Color(0xffffff),.5);
+  skyMat.uniforms.haze.value.set(ch.fog).lerp(new THREE.Color(0xffffff),.10);
   cloudMat.uniforms.uWarm.value.set(ch.sky).lerp(new THREE.Color(0xffffff),.35);
   sun.color.set(ch.sky).lerp(new THREE.Color(0xffffff),.55);
 }
@@ -1386,7 +1425,7 @@ function update(dt){
   cloudMat.uniforms.uTime.value=t;
   for(const c of clouds){c.position.x+=dt*2.2;if(c.position.x>760)c.position.x=-760;}
   for(const g of islands.children){g.position.y+=Math.sin(t*.55+g.userData.phase)*dt*1.15;g.rotation.y+=dt*.012;}
-  sea.position.y=-26+Math.sin(t*.7)*.7;
+  sea.position.y=-26+Math.sin(t*.7)*.7;seaMat.uniforms.uTime.value=t;
   motes.position.z=(t*26)%60;
 
   if(G.state==='title'||G.state==='result'){
@@ -1906,7 +1945,7 @@ window.__dogfightZero={get state(){return G.state;},get enemies(){return G.enemi
   get lastMovie(){return lastMovieKey;},get weaponLv(){return save.weaponLv;},
   get runMode(){return G.runMode;},get runChapter(){return G.runChapter;},
   get pointer(){return G.pointer;},get hangarCraftId(){return hangar.craftId;},
-  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.4.0'};
+  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.5.0'};
 /* 出撃時の生成ヒッチをなくすため、タイトル表示中にプールを温める */
 (function prewarm(){
   const jobs=[];
