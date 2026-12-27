@@ -317,6 +317,8 @@
     #quick-bar { display: none; }
     .quick-club-chip { flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 9px; background: #18191c; border: 1px solid #383b43; color: #e5e7eb; font-size: 13px; font-weight: 800; }
     .quick-club-chip.quick-active { background: #f26522; color: #fff; border-color: #f26522; }
+    /* サイドバーの画像1/画像2プリセット選択中表示 (2026-12-28) */
+    .sidebar-preset-btn[aria-pressed="true"] { background: #3a3e47; outline: 2px solid #f9fafb; outline-offset: -2px; }
     .quick-step-btn { flex: none; min-width: 44px; min-height: 44px; border-radius: 9px; background: #18191c; border: 1px solid #383b43; color: #e5e7eb; font-size: 16px; font-weight: 800; }
     /* Floating fire button: hidden on desktop, shown on mobile (<=768px) */
     #btn-fire-fab { display: none; }
@@ -546,11 +548,11 @@
           </div>
           <!-- Preset Buttons inside Sidebar -->
           <div class="grid grid-cols-2 gap-1 pt-1">
-            <button data-preset="screen1" class="text-left px-2 py-1 rounded bg-[#2d3038] hover:bg-[#383c46] border border-[#f26522]/70 text-[10px]">
+            <button data-preset="screen1" aria-pressed="false" class="sidebar-preset-btn text-left px-2 py-1 rounded bg-[#2d3038] hover:bg-[#383c46] border border-[#f26522]/70 text-[10px]">
               <div class="font-bold text-[#ff8547]">① 画像1 完全再現</div>
               <div class="text-gray-300 font-num">44.4m/s・ヒール-3/下-6</div>
             </button>
-            <button data-preset="screen2" class="text-left px-2 py-1 rounded bg-[#2d3038] hover:bg-[#383c46] border border-[#3b9eff]/60 text-[10px]">
+            <button data-preset="screen2" aria-pressed="false" class="sidebar-preset-btn text-left px-2 py-1 rounded bg-[#2d3038] hover:bg-[#383c46] border border-[#3b9eff]/60 text-[10px]">
               <div class="font-bold text-[#60a5fa]">② 画像2 完全再現</div>
               <div class="text-gray-300 font-num">34.6m/s・144.2yds</div>
             </button>
@@ -3122,6 +3124,19 @@
     // 外れたらピルのハイライトを消す。従来は数値を変えても・履歴を復元
     // してもプリセット選択中の表示が残り、現在の値と食い違っていた
     let activePresetSnapshot = null;
+    // プリセット選択表示をヘッダーピルとサイドバーの画像1/画像2ボタンで
+    // 共通同期する (2026-12-28。従来はサイドバー側に選択状態がなかった)
+    function syncPresetButtons(activeKey) {
+      document.querySelectorAll('.preset-pill').forEach(p => {
+        p.setAttribute('aria-pressed', String(p.dataset.preset === activeKey));
+        p.className = p.dataset.preset === activeKey
+          ? 'preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#f26522] text-white shadow transition'
+          : 'preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-gray-200 border border-[#383b43] transition';
+      });
+      document.querySelectorAll('.sidebar-preset-btn').forEach(p => {
+        p.setAttribute('aria-pressed', String(p.dataset.preset === activeKey));
+      });
+    }
     function scheduleLightRefresh() {
       if (pendingLightRaf) return;
       pendingLightRaf = requestAnimationFrame(() => {
@@ -3255,10 +3270,7 @@
       if (activePresetSnapshot
         && Object.keys(activePresetSnapshot).some((k) => state[k] !== activePresetSnapshot[k])) {
         activePresetSnapshot = null;
-        document.querySelectorAll('.preset-pill').forEach(p => {
-          p.setAttribute('aria-pressed', 'false');
-          p.className = 'preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-gray-200 border border-[#383b43] transition';
-        });
+        syncPresetButtons(null);
       }
 
       const shot = calculateShotPhysics(state);
@@ -4021,12 +4033,7 @@
         const chkPill = document.getElementById('chk-auto-loft');
         if (chkPill) chkPill.checked = !!state.autoCoupleLoft;
 
-        document.querySelectorAll('.preset-pill').forEach(p => {
-          p.setAttribute('aria-pressed', String(p.dataset.preset === btn.dataset.preset));
-          p.className = p.dataset.preset === btn.dataset.preset
-            ? 'preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#f26522] text-white shadow transition'
-            : 'preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-gray-200 border border-[#383b43] transition';
-        });
+        syncPresetButtons(btn.dataset.preset);
 
         recalculateAndRefreshUI(false);
         update3DTrajectoryInRange(state.currentShot, true);
@@ -4043,10 +4050,7 @@
       clearIdealUndo(); // プリセット適用後は理想値 undo を無効化 (2026-12-18)
       const chk = document.getElementById('chk-auto-loft');
       if (chk) chk.checked = !!state.autoCoupleLoft;
-      document.querySelectorAll('.preset-pill').forEach(p => {
-        p.setAttribute('aria-pressed', 'false');
-        p.className = 'preset-pill px-2 py-1 rounded text-[11px] font-bold bg-[#25282e] hover:bg-[#32363e] text-gray-200 border border-[#383b43] transition';
-      });
+      syncPresetButtons(null);
       recalculateAndRefreshUI(false);
       update3DTrajectoryInRange(state.currentShot, true);
       // 適用後は選択を戻す (2026-12-17: 値が残ると同じ選手を再選択しても
@@ -4278,7 +4282,8 @@
       nEl.addEventListener('change', () => {
         const val = parseFloat(nEl.value);
         if (!isNaN(val)) {
-          state[key] = Math.max(minV, Math.min(maxV, val));
+          // 表示は0.1刻みのため、隠れ精度（例44.44）を残さず丸める (2026-12-28)
+          state[key] = Math.max(minV, Math.min(maxV, +val.toFixed(1)));
         }
         // 空欄・不正値は state の値に戻す (2026-12-17: 従来は空欄のまま
         // 残り、表示と計算値が食い違っていた。風入力と同じ扱い)
@@ -4467,7 +4472,7 @@
 
     // Shot-result copy: TrackMan-style text summary for sharing (clipboard API + textarea fallback)
     function buildShotResultText(shot) {
-      const side = shot.carrySideYards < 0 ? `${Math.abs(shot.carrySideYards).toFixed(1)}y左` : shot.carrySideYards > 0 ? `${shot.carrySideYards.toFixed(1)}y右` : '直進';
+      const side = shot.carrySideYards < -0.05 ? `${Math.abs(shot.carrySideYards).toFixed(1)}y左` : shot.carrySideYards > 0.05 ? `${shot.carrySideYards.toFixed(1)}y右` : '直進'; // ±0.05y以内は直進 (2026-12-28。従来は0.0y右と出ていた)
       const shape = classifyShotShapeJP(shot.launchH, shot.spinAxis);
       return [
         `【GOLF MIRROR RANGE】${shot.clubName}`,
