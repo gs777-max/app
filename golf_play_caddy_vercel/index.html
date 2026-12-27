@@ -2062,6 +2062,17 @@
         </div>
         <div id="paywall-plans" style="display:flex; flex-direction:column; gap:6px; margin-top:10px;"></div>
         <div id="paywall-status" style="font-size:11.5px; color:var(--text-sub); margin-top:8px; line-height:1.6;"></div>
+        <!-- v24.79: パスワードでPro解除（予習モード等が使えるようになる） -->
+        <div style="margin-top:12px; border-top:1px dashed rgba(23,24,15,.3); padding-top:10px;">
+          <div style="font-size:12.5px; font-weight:800;">🔑 パスワードで解除</div>
+          <div style="display:flex; gap:6px; margin-top:6px;">
+            <input id="paywall-password" type="password" autocomplete="off" placeholder="パスワードを入力"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();unlockProWithPassword();}"
+              style="flex:1; min-width:0; min-height:44px; box-sizing:border-box; background:#ffffff; border:1px solid var(--border-subtle); color:#17180f; border-radius:9px; padding:9px 11px; font-size:16px;">
+            <button class="btn-main" style="min-height:44px; padding:9px 16px; font-weight:800; flex-shrink:0;" onclick="unlockProWithPassword()">解除する</button>
+          </div>
+          <div id="paywall-password-msg" style="font-size:12px; font-weight:700; margin-top:5px; min-height:16px;"></div>
+        </div>
         <button class="btn-sub" style="width:100%; padding:9px; margin-top:6px;" onclick="restorePurchases()">購入を復元する</button>
         <details style="margin-top:10px;">
           <summary style="font-size:11px; color:var(--text-muted); cursor:pointer;">開発者向け（決済接続前の動作確認用）</summary>
@@ -10207,8 +10218,10 @@
     function isPro() { return getEntitlement().plan === 'pro'; }
 
     // Pro機能の入口ガード: Freeならペイウォールを開いて false を返す
+    let pendingProFeature = null; // v24.79: PW解除後に元の機能をそのまま開くため
     function requirePro(featureLabel) {
       if (isPro()) return true;
+      pendingProFeature = featureLabel || null;
       openPaywall(featureLabel);
       return false;
     }
@@ -10242,7 +10255,7 @@
       const cur = document.getElementById('paywall-current-plan');
       if (cur) {
         cur.textContent = ent.plan === 'pro'
-          ? `Pro（${ent.source === 'development' ? '開発用' : '有効'}${ent.expiresAt ? ` / ${new Date(ent.expiresAt).toLocaleDateString('ja-JP')}まで` : ''}）`
+          ? `Pro（${ent.source === 'development' ? '開発用' : ent.source === 'password' ? 'パスワード解除' : '有効'}${ent.expiresAt ? ` / ${new Date(ent.expiresAt).toLocaleDateString('ja-JP')}まで` : ''}）`
           : 'Free';
       }
       const plansEl = document.getElementById('paywall-plans');
@@ -10289,6 +10302,40 @@
     }
 
     // 開発・動作確認用: 決済を通さずにProを有効化する (出典を 'development' と明示して保存)
+    // v24.79: パスワードでPro解除。照合はSHA-256ハッシュのみ（平文はコードに置かない）。
+    //   端末内判定の簡易ロックであり、サーバー側の権利管理ではない点は課金基盤の前提どおり。
+    const PRO_PASSWORD_SHA256 = 'd6bafad88bf2163301213b6d738a0cfc49fb373cc3db53b4c409b2791fe5ba71';
+    async function unlockProWithPassword() {
+      const input = document.getElementById('paywall-password');
+      const msg = document.getElementById('paywall-password-msg');
+      const pw = input ? input.value : '';
+      if (!pw) { if (msg) { msg.textContent = 'パスワードを入力してください'; msg.style.color = '#b42318'; } return; }
+      let ok = false;
+      try {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw));
+        const hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+        ok = (hex === PRO_PASSWORD_SHA256);
+      } catch (e) { ok = false; }
+      if (!ok) {
+        if (msg) { msg.textContent = 'パスワードが違います'; msg.style.color = '#b42318'; }
+        if (input) { input.value = ''; input.focus(); }
+        return;
+      }
+      setEntitlement({ plan: 'pro', source: 'password', expiresAt: null });
+      if (input) input.value = '';
+      if (msg) { msg.textContent = '解除しました。予習モードが使えます。'; msg.style.color = '#1e7a4c'; }
+      renderPaywall();
+      showCalibrationToast('🔓 解除しました。予習モードが使えます', 3200);
+      const pf = pendingProFeature; pendingProFeature = null;
+      setTimeout(() => {
+        closePaywall();
+        // v24.79: 予習モードから来た場合は解除後そのまま予習を開く
+        if (pf === '予習モード' && !studyMode && typeof toggleStudyMode === 'function') {
+          setTimeout(() => toggleStudyMode(), 250);
+        }
+      }, 700);
+    }
+
     function activateProForDevelopment() {
       const expires = new Date(Date.now() + 30 * 86400000).toISOString();
       setEntitlement({ plan: 'pro', source: 'development', expiresAt: expires });
