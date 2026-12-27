@@ -638,3 +638,10 @@
 - 検証：node --check（2スクリプト）OK。jsdom 423 checks ALL PASS（Section BA 12チェック：強制カラーブロック・選択リング・進捗・下線・ロック枠・SVGのCSSと対象要素の存在、10カード／4ロック、実エラー0）。CDP 390px＋1280px（docW 390/1265、横スクロールなし、footer v4.0.88・旧版表示なし、3プリセット10カード／4ロック、隠しselect 13個すべて幅0、実エラーは Google Fonts トンネル失敗のみ）。強制カラー再現では両幅とも、選択中セグメント／季節タブ／球の高さカードの computed outline が solid 3px Highlight（offset -3px）で未選択は none、進捗現在セグメントは Highlight 塗り＋1px枠、現在ステップ名は下線、ロック画面は2px枠、Proカードは3px Highlight 枠を確認。スクリーンショット目視確認済み（390px：通常表示のマストヘッド・キッカーとも v4.0.88、強制カラー表示で進捗バーと下線が見える）。実機のWindowsハイコントラストでの表示は未実施。
 - renew_v1 同期（ユーザー指示 2026-12-10）：renew_v1/index.html を main/index.html（v4.0.88）とバイト単位で同一にした（`cmp` で確認）。リリースには main と renew_v1 の両方を含める。
 - 次回候補：仕様書マスターテーブルの Diamana RB「先中」表記（DB との不一致は残るが、仕様書の変更は親の判断待ち）。共有画像（og:image）の用意も候補。
+## v4.0.89 (2026-12-27) — iPhoneホーム画面アイコンを設定した（ユーザー選択デザイン）
+- これまで apple-touch-icon がなく、iPhoneのホーム画面に追加すると画面の縮小画像がアイコンになっていた。ユーザー依頼で6案を提案し、選ばれた案3（生成り地に深緑セリフ「FL」＋真鍮ボール）にゴルフクラブ（ドライバーでボールを構える形）を追加した改訂Aを採用した。
+- `icons/apple-touch-icon.png`（180×180、iPhone用）・`icons/icon-192.png`・`icons/icon-512.png` を追加し、main／renew_v1／入口 index.html の head に apple-touch-icon・PNG icon・apple-mobile-web-app-title「FIT LAB」を設定した。あわせて同じ絵を og:image／twitter:image（icon-512）に設定し、共有時の画像も出るようにした（v4.0.80で見送っていた共有画像の用意が完了）。
+- 見た目（ページ本体）・エンジン・ギア・スコア・診断結果に変更なし（3プリセット第1位：ハード TOUR B X、平均 Pro V1、軽 TOUR B RXS）。
+- 検証：node --check（2スクリプト）OK。jsdom 429 checks ALL PASS（Section BB 6チェック：apple-touch-icon・PNG icon・ホーム画面タイトル・og:image・twitter:image、10カード／4ロック、実エラー0。旧Section AR/ASの「iconは1件のみ」「og:imageなし」は新仕様に合わせて更新）。CDP 390px＋1280px（docW 390/1265、横スクロールなし、footer v4.0.89・旧版表示なし、実エラーは Google Fonts トンネル失敗のみ）。スクリーンショット目視確認済み（390px）。実機iPhoneでのホーム画面表示は未実施（追加済みの場合は一度削除して再追加が必要）。
+- renew_v1 同期（ユーザー指示 2026-12-10）：renew_v1/index.html を main/index.html（v4.0.89）とバイト単位で同一にした（`cmp` で確認）。リリースには main と renew_v1 の両方と icons/ を含める。
+- 次回候補：仕様書マスターテーブルの Diamana RB「先中」表記（DB との不一致は残るが、仕様書の変更は親の判断待ち）。
