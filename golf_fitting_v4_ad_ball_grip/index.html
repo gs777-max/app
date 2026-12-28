@@ -22,7 +22,54 @@ h1{font-family:"Noto Serif JP",serif;font-size:clamp(34px,9vw,46px);text-align:c
 .stop .t{font-size:15px;font-weight:900;margin-top:3px;line-height:1.35}
 .stop .d{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.5}
 footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px}
+
+/* v4.0.91: first-login password gate (GitHub Pages client-side gate;
+   the Vercel copy enforces the same password server-side). */
+.gate-overlay{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:24px;background:#F6F1E7}
+.gate-overlay[hidden]{display:none!important}
+.gate-card{width:min(400px,100%);background:#fffdf7;border:1px solid #e3d9c2;border-radius:18px;padding:36px 30px 30px;box-shadow:0 18px 44px rgba(11,53,42,.14);text-align:center;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;color:#14201B}
+.gate-card img{width:76px;height:76px;border-radius:18px}
+.gate-card h2{font-family:Georgia,"Hiragino Mincho ProN",serif;font-size:30px;letter-spacing:.14em;color:#0B352A;margin:16px 0 4px}
+.gate-sub{font-size:13px;color:#5a6b60;margin:0 0 24px}
+.gate-card label{display:block;text-align:left;font-size:12px;font-weight:700;letter-spacing:.12em;color:#7A5F22;margin-bottom:8px}
+.gate-card input{width:100%;font-size:17px;padding:13px 14px;border:1.5px solid #cfc4a6;border-radius:10px;background:#fff;color:#14201B;box-sizing:border-box}
+.gate-card input:focus{outline:3px solid #B9975B;outline-offset:2px;border-color:#0B352A}
+.gate-btn{width:100%;margin-top:16px;font-size:16px;font-weight:700;letter-spacing:.2em;padding:14px;border:0;border-radius:10px;background:#0B352A;color:#F6F1E7;cursor:pointer}
+.gate-btn.alt{background:#fff;color:#0B352A;border:1.5px solid #0B352A}
+.gate-btn:disabled{opacity:.55;cursor:wait}
+.gate-err{min-height:20px;margin:12px 0 0;font-size:13px;color:#a33b2e}
+.gate-note{margin:18px 0 0;font-size:11.5px;line-height:1.6;color:#7a857c}
+.gate-link{margin-top:14px;background:none;border:0;color:#5a6b60;font-size:12.5px;text-decoration:underline;cursor:pointer;padding:6px}
 </style></head><body>
+
+<div class="gate-overlay" id="gate-host" hidden role="dialog" aria-modal="true" aria-labelledby="gate-host-title">
+  <div class="gate-card">
+    <img src="icons/icon-192.png" alt="">
+    <h2 id="gate-host-title">FIT LAB</h2>
+    <p class="gate-sub">どちらで開きますか</p>
+    <button class="gate-btn" id="gate-host-vercel" type="button">Vercel版</button>
+    <button class="gate-btn alt" id="gate-host-git" type="button">Git版</button>
+    <p class="gate-err" id="gate-host-note" role="alert"></p>
+    <p class="gate-note">選んだ接続先はこの端末に覚えます。あとから変更できます。</p>
+  </div>
+</div>
+
+<div class="gate-overlay" id="gate-login" hidden role="dialog" aria-modal="true" aria-labelledby="gate-title">
+  <div class="gate-card">
+    <img src="icons/icon-192.png" alt="">
+    <h2 id="gate-title">FIT LAB</h2>
+    <p class="gate-sub">パスワードを入力してください</p>
+    <form id="gate-form">
+      <label for="gate-pw">PASSWORD</label>
+      <input id="gate-pw" type="password" autocomplete="current-password" required>
+      <button class="gate-btn" id="gate-submit" type="submit">入る</button>
+      <p class="gate-err" id="gate-err" role="alert"></p>
+    </form>
+    <p class="gate-note">一度入ると、この端末では7日間入力不要です。</p>
+    <button type="button" id="gate-change-host" class="gate-link">接続先を変更</button>
+  </div>
+</div>
+
 <div class="wrap">
 <div class="k">BALL FLIGHT — 3 STOPS</div>
 <h1>FIT LAB</h1>
@@ -52,6 +99,87 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px}
 <div class="d">ゴルフ情報サイトの目次です</div></a>
 </div>
 <p style="text-align:center;margin-top:30px"><a href="../golf_portal/index.html" style="color:var(--green);font-size:13px;text-decoration:underline">← ゴルフサイト目次へ</a></p>
-<footer>© 2026 FIT LAB</footer>
+<footer>© 2026 FIT LAB<br><button type="button" id="gate-change-host2" class="gate-link">接続先を変更</button><button type="button" id="gate-logout" class="gate-link">ログアウト</button></footer>
 </div>
+
+<script>
+/* v4.0.91 first-login gate. Only the SHA-256 hash is embedded;
+   the Vercel copy checks the same password on the server. */
+(function(){
+  var HASH='625fe74cad4600b5e8b76a9283333eb79052ae50d6af7f660feb4831d87af5d2';
+  var KEY='fitlab_gate_until';
+  var HOST_KEY='fitlab_host';
+  var VERCEL_URL='';
+  function $(id){return document.getElementById(id);}
+  function loggedIn(){try{return (+localStorage.getItem(KEY)||0)>Date.now();}catch(e){return false;}}
+  function show(id){var e=$(id);if(e)e.hidden=false;}
+  function hide(id){var e=$(id);if(e)e.hidden=true;}
+  function focusPw(){var p=$('gate-pw');if(p)p.focus();}
+  function start(){
+    if(loggedIn())return;
+    if($('gate-host')){
+      var host=null;
+      try{host=localStorage.getItem(HOST_KEY);}catch(e){}
+      if(host==='vercel'&&VERCEL_URL){location.replace(VERCEL_URL);return;}
+      if(host!=='git'){show('gate-host');return;}
+    }
+    show('gate-login');focusPw();
+  }
+  function hex(buf){
+    return Array.prototype.map.call(new Uint8Array(buf),function(b){
+      return ('0'+b.toString(16)).slice(-2);}).join('');
+  }
+  var form=$('gate-form');
+  if(form)form.addEventListener('submit',function(e){
+    e.preventDefault();
+    var btn=$('gate-submit'),err=$('gate-err'),pw=$('gate-pw');
+    err.textContent='';btn.disabled=true;
+    crypto.subtle.digest('SHA-256',new TextEncoder().encode(pw.value))
+    .then(function(buf){
+      btn.disabled=false;
+      if(hex(buf)===HASH){
+        try{localStorage.setItem(KEY,String(Date.now()+7*24*60*60*1000));}catch(e2){}
+        hide('gate-login');pw.value='';
+      }else{
+        err.textContent='パスワードが違います。';pw.select();
+      }
+    })
+    .catch(function(){btn.disabled=false;err.textContent='確認できませんでした。もう一度試してください。';});
+  });
+  var gitBtn=$('gate-host-git');
+  if(gitBtn)gitBtn.addEventListener('click',function(){
+    try{localStorage.setItem(HOST_KEY,'git');}catch(e){}
+    hide('gate-host');
+    if(!loggedIn()){show('gate-login');focusPw();}
+  });
+  var vercelBtn=$('gate-host-vercel');
+  if(vercelBtn)vercelBtn.addEventListener('click',function(){
+    if(VERCEL_URL){
+      try{localStorage.setItem(HOST_KEY,'vercel');}catch(e){}
+      location.replace(VERCEL_URL);
+    }else{
+      var n=$('gate-host-note');
+      if(n)n.textContent='Vercel版は準備中です。今はGit版を選んでください。';
+    }
+  });
+  function changeHost(){
+    try{localStorage.removeItem(HOST_KEY);}catch(e){}
+    hide('gate-login');show('gate-host');
+  }
+  var ch=$('gate-change-host');
+  if(ch)ch.addEventListener('click',changeHost);
+  var ch2=$('gate-change-host2');
+  if(ch2)ch2.addEventListener('click',function(){
+    try{localStorage.removeItem(HOST_KEY);}catch(e){}
+    location.reload();
+  });
+  var lo=$('gate-logout');
+  if(lo)lo.addEventListener('click',function(){
+    try{localStorage.removeItem(KEY);}catch(e){}
+    location.reload();
+  });
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);
+  else start();
+})();
+</script>
 </body></html>
