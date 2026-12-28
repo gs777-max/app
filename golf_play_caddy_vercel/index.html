@@ -1646,6 +1646,92 @@
   </style>
 </head>
 <body>
+  <!-- v24.82 初回ログインパスワード（API利用のためログイン必須） -->
+  <div id="login-overlay" role="dialog" aria-modal="true" aria-label="ログイン" style="position:fixed;inset:0;z-index:99999;background:#10160f;color:#f1ede1;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;">
+    <form id="login-form" style="width:100%;max-width:320px;text-align:center;">
+      <div style="font-size:40px;margin-bottom:8px;">⛳</div>
+      <div style="font-size:20px;font-weight:800;margin-bottom:6px;">SmartCaddie Pro</div>
+      <p style="font-size:13px;opacity:.8;margin:0 0 18px;">パスワードを入力してください</p>
+      <input id="login-pw" type="password" autocomplete="current-password" required placeholder="パスワード" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid rgba(241,237,225,.35);background:rgba(255,255,255,.08);color:#f1ede1;font-size:16px;margin-bottom:12px;">
+      <button id="login-btn" type="submit" style="width:100%;padding:12px;border:0;border-radius:10px;background:#e4572e;color:#fff;font-size:16px;font-weight:700;cursor:pointer;">ログイン</button>
+      <p id="login-error" role="alert" style="display:none;color:#fca5a5;font-size:13px;margin:12px 0 0;"></p>
+      <p id="login-checking" style="font-size:13px;opacity:.7;margin:12px 0 0;">ログイン状態を確認中…</p>
+    </form>
+  </div>
+  <button id="logout-btn" type="button" style="display:none;position:fixed;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:9000;padding:6px 10px;border:1px solid rgba(23,24,15,.3);border-radius:999px;background:rgba(241,237,225,.9);color:#17180f;font-size:11px;cursor:pointer;">ログアウト</button>
+  <script>
+    // v24.82 ログインゲート: 状態確認→未ログインなら入力画面、APIの401で再表示
+    (function () {
+      var overlay = document.getElementById('login-overlay');
+      var form = document.getElementById('login-form');
+      var pw = document.getElementById('login-pw');
+      var btn = document.getElementById('login-btn');
+      var err = document.getElementById('login-error');
+      var checking = document.getElementById('login-checking');
+      var logoutBtn = document.getElementById('logout-btn');
+      function showLogin(message) {
+        overlay.style.display = 'flex';
+        logoutBtn.style.display = 'none';
+        checking.style.display = 'none';
+        if (message) { err.textContent = message; err.style.display = 'block'; }
+        else { err.style.display = 'none'; }
+      }
+      function hideLogin() {
+        overlay.style.display = 'none';
+        logoutBtn.style.display = 'block';
+        pw.value = '';
+      }
+      // APIが401を返したらログイン画面に戻す（ログインAPI自体は除く）
+      var origFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        return origFetch(input, init).then(function (res) {
+          try {
+            var url = typeof input === 'string' ? input : (input && input.url) || '';
+            if (res.status === 401 && url.indexOf('/api/') !== -1 && url.indexOf('/api/login') === -1) {
+              showLogin('ログインが必要です。');
+            }
+          } catch (e) {}
+          return res;
+        });
+      };
+      function checkAuth() {
+        return origFetch('api/login', { method: 'GET', credentials: 'same-origin', cache: 'no-store' })
+          .then(function (res) { return res.json().catch(function () { return {}; }).then(function (data) { return { res: res, data: data }; }); })
+          .then(function (r) {
+            if (r.res.ok && r.data && r.data.authenticated) { hideLogin(); return; }
+            if (r.res.status === 503) { showLogin('ログイン設定が未完了です。管理者が環境変数を設定してください。'); return; }
+            showLogin('');
+          })
+          .catch(function () { showLogin('ログイン状態を確認できませんでした。通信を確認して再読み込みしてください。'); });
+      }
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        btn.disabled = true;
+        err.style.display = 'none';
+        origFetch('api/login', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: pw.value })
+        }).then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) { return { res: res, data: data }; });
+        }).then(function (r) {
+          btn.disabled = false;
+          if (r.res.ok && r.data && r.data.success) { hideLogin(); }
+          else { showLogin((r.data && r.data.error) || 'ログインに失敗しました。'); }
+        }).catch(function () {
+          btn.disabled = false;
+          showLogin('ログインに失敗しました。通信を確認してください。');
+        });
+      });
+      logoutBtn.addEventListener('click', function () {
+        origFetch('api/login', { method: 'DELETE', credentials: 'same-origin' })
+          .catch(function () {})
+          .then(function () { showLogin(''); });
+      });
+      checkAuth();
+    })();
+  </script>
   <a class="skip-link" href="#map-wrapper">地図へスキップ</a> <!-- v24.66 -->
 
   <!-- マップラッパー -->

@@ -1,4 +1,5 @@
 import { Redis } from '@upstash/redis';
+import { isAuthenticated } from './_auth.js'; // v24.82 ログイン必須
 
 // Redis 接続用環境変数の解決。
 // 標準名 (UPSTASH_REDIS_REST_URL / KV_REST_API_URL) を最優先し、無ければ
@@ -243,6 +244,11 @@ export default async function handler(req, res) {
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
+  }
+
+  // v24.82: ログイン必須。未ログイン・期限切れ・署名不正は 401。
+  if (!isAuthenticated(req)) {
+    return res.status(401).json({ success: false, code: 'AUTH_REQUIRED', error: 'ログインが必要です。' });
   }
 
   let redis = null;
