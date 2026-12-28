@@ -1,0 +1,2484 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ボイスキャディー潮來カントリークラブ</title>
+  <meta name="description" content="ボイスキャディー潮來カントリークラブ — 若い女性キャディーの声で18ホール攻略案内と、音声・ボタンでスコア登録。" />
+  <meta name="theme-color" content="#071a12" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ボイスキャディー潮來" />
+  <script src="vendor/tailwind.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              950: '#071a12',
+              900: '#0c261a',
+              800: '#143d2a',
+              700: '#1c543a'
+            },
+            gold: {
+              300: '#e8d089',
+              400: '#d9bc68',
+              500: '#c9a84c',
+              600: '#a8862e'
+            },
+            ivory: '#f8f6f0',
+            crimson: '#c83e2b',
+            navy: '#1e4b85',
+            emeraldGolf: '#1f7a4c'
+          },
+          fontFamily: {
+            sans: ['"Hiragino Sans"', '"Noto Sans JP"', '"Yu Gothic"', 'sans-serif'],
+            serif: ['"Hiragino Mincho ProN"', '"Yu Mincho"', '"Noto Serif JP"', 'serif'],
+            num: ['"Inter"', '"Noto Sans JP"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: #f8f6f0;
+      color: #1e293b;
+      font-family: "Noto Sans JP", "Inter", sans-serif;
+    }
+
+    .thumb-card {
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .thumb-card:hover {
+      transform: translateY(-2px);
+      border-color: #c9a84c;
+      box-shadow: 0 8px 18px -4px rgba(12, 38, 26, 0.18);
+    }
+
+    /* Active speaking step highlight */
+    .step-speaking {
+      border-color: #c9a84c !important;
+      background-color: #fffdf5 !important;
+      box-shadow: 0 0 0 2px rgba(201, 168, 76, 0.45), 0 8px 16px -4px rgba(201, 168, 76, 0.25) !important;
+      transform: translateY(-1px);
+    }
+
+    /* Equalizer animation for live audio indicator */
+    @keyframes eqBar {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+    .eq-bar {
+      width: 3px;
+      background-color: #c9a84c;
+      border-radius: 9999px;
+      animation: eqBar 0.7s ease-in-out infinite;
+    }
+    .eq-bar:nth-child(2) { animation-delay: 0.18s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.35s; }
+    .eq-paused .eq-bar {
+      animation: none;
+      height: 5px;
+      opacity: 0.5;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        padding-bottom: 0 !important;
+      }
+      .hole-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      textarea.memo-input {
+        border: 1px dashed #94a3b8 !important;
+        min-height: 36px !important;
+      }
+    }
+    /* ===== ボイスキャディー潮來 v1.0 additions ===== */
+    :root { --vc-gold:#d9bc68; --vc-forest:#071a12; }
+    .vc-hero { position:relative; overflow:hidden; border-radius:1.75rem; isolation:isolate;
+      background:
+        linear-gradient(90deg, rgba(7,26,18,.88) 0%, rgba(7,26,18,.62) 46%, rgba(7,26,18,.18) 78%, rgba(7,26,18,.30) 100%),
+        linear-gradient(0deg, rgba(7,26,18,.82) 0%, transparent 42%),
+        url('hero.webp') center 42% / cover no-repeat,
+        linear-gradient(135deg,#0c261a,#071a12);
+      border:1px solid rgba(217,188,104,.55);
+      box-shadow:0 30px 64px -20px rgba(7,26,18,.65), inset 0 1px 0 rgba(255,255,255,.14); }
+    .vc-hero::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+      background:radial-gradient(70% 55% at 88% 8%, rgba(243,226,167,.28), transparent 60%); }
+    .vc-hero::after { content:""; position:absolute; inset:0; pointer-events:none;
+      background:repeating-linear-gradient(115deg, rgba(255,255,255,.018) 0 14px, transparent 14px 28px); }
+    .vc-hero .app-card { background:linear-gradient(150deg, rgba(7,26,18,.78), rgba(12,38,26,.55));
+      backdrop-filter:blur(10px) saturate(1.25); -webkit-backdrop-filter:blur(10px) saturate(1.25);
+      box-shadow:0 18px 36px -16px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.16); }
+    .vc-hero .app-card.active { background:linear-gradient(150deg, rgba(88,64,14,.82), rgba(12,38,26,.62)); }
+    .vc-fairway { position:absolute; right:-40px; bottom:-30px; width:min(520px,80%); opacity:.5; pointer-events:none; }
+    .vc-title { font-family:"Noto Serif JP",serif; letter-spacing:.04em;
+      text-shadow:0 2px 18px rgba(0,0,0,.45); }
+    .vc-gold-text { background:linear-gradient(92deg,#f3e2a7,#d9bc68 45%,#b98f3e);
+      -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .app-switch { display:grid; grid-template-columns:1fr 1fr; gap:.9rem; }
+    .app-switch .app-card { min-height:118px; padding:1.15rem 1.1rem; }
+    .app-switch .app-ico { width:58px; height:58px; flex-basis:58px; font-size:28px; border-radius:18px; }
+    .app-card { position:relative; display:flex; gap:.8rem; align-items:center; text-align:left;
+      border-radius:1.25rem; padding:.95rem 1rem; border:1.5px solid rgba(217,188,104,.35);
+      background:linear-gradient(150deg,rgba(255,255,255,.10),rgba(255,255,255,.03));
+      color:#fff; transition:transform .18s ease, border-color .18s ease, background .18s ease;
+      min-height:76px; cursor:pointer; text-decoration:none; backdrop-filter:blur(4px); }
+    .app-card:hover { transform:translateY(-2px); border-color:rgba(217,188,104,.8); }
+    .app-card.active { background:linear-gradient(150deg,rgba(217,188,104,.28),rgba(217,188,104,.08));
+      border-color:#d9bc68; box-shadow:0 10px 26px -12px rgba(217,188,104,.65); }
+    .app-card .app-ico { width:46px; height:46px; flex:0 0 46px; border-radius:14px;
+      display:flex; align-items:center; justify-content:center; font-size:22px;
+      background:radial-gradient(circle at 30% 25%,#2c7a4f,#0c261a 75%);
+      border:1px solid rgba(217,188,104,.55); box-shadow:inset 0 1px 0 rgba(255,255,255,.25); }
+    .app-card.active .app-ico { background:radial-gradient(circle at 30% 25%,#f3e2a7,#c9a84c 75%); }
+    .vc-chip { display:inline-flex; align-items:center; gap:.35rem; border-radius:999px;
+      padding:.28rem .7rem; font-size:11px; font-weight:700;
+      background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.16); color:#e7f0e9; }
+    .vc-btn-gold { background:linear-gradient(160deg,#ecd48c,#c9a84c); color:#071a12;
+      font-weight:900; border-radius:1rem; box-shadow:0 12px 24px -10px rgba(201,168,76,.8);
+      transition:transform .15s ease, filter .15s ease; }
+    .vc-btn-gold:hover { filter:brightness(1.06); transform:translateY(-1px); }
+    .vc-btn-gold:active { transform:translateY(0) scale(.99); }
+    .score-panel { border-radius:1.75rem; border:1px solid #e3ddc8;
+      background:linear-gradient(180deg,#fffdf6,#f8f6f0);
+      box-shadow:0 20px 44px -22px rgba(7,26,18,.35); }
+    .hole-chip { position:relative; min-height:46px; border-radius:.9rem; font-weight:800;
+      border:1.5px solid #d8d2bd; background:#fff; color:#143d2a; transition:all .15s ease; cursor:pointer; }
+    .hole-chip:hover { border-color:#c9a84c; transform:translateY(-1px); }
+    .hole-chip.current { background:linear-gradient(160deg,#143d2a,#071a12); color:#f3e2a7;
+      border-color:#c9a84c; box-shadow:0 10px 20px -10px rgba(7,26,18,.7); }
+    .hole-chip .hc-score { display:block; font-size:10px; font-weight:700; opacity:.85; line-height:1; }
+    .hole-chip.filled:not(.current) { background:#eef6ee; border-color:#7fb08c; }
+    .num-btn { min-height:52px; min-width:52px; border-radius:1rem; font-size:1.15rem; font-weight:900;
+      border:1.5px solid #d8d2bd; background:#fff; color:#143d2a; cursor:pointer; transition:all .13s ease; }
+    .num-btn:hover { border-color:#c9a84c; }
+    .num-btn.sel { background:linear-gradient(160deg,#ecd48c,#c9a84c); color:#071a12; border-color:#a8862e;
+      box-shadow:0 10px 20px -10px rgba(201,168,76,.9); transform:scale(1.05); }
+    .num-btn.putt.sel { background:linear-gradient(160deg,#7fc8a9,#1f7a4c); color:#fff; border-color:#14532d; }
+    .shot-chip { min-height:40px; padding:.45rem .8rem; border-radius:999px; font-size:.82rem; font-weight:800;
+      border:1.5px solid #d8d2bd; background:#fff; color:#334155; cursor:pointer; transition:all .13s ease; }
+    .shot-chip.sel { background:#143d2a; color:#f3e2a7; border-color:#c9a84c; }
+    .shot-chip.result.sel { background:#1e4b85; color:#fff; border-color:#1e4b85; }
+    .mic-btn { position:relative; }
+    .mic-btn.listening { animation:vcPulse 1.1s ease-in-out infinite; }
+    @keyframes vcPulse { 0%,100%{ box-shadow:0 0 0 0 rgba(200,62,43,.45);} 50%{ box-shadow:0 0 0 16px rgba(200,62,43,0);} }
+    .scorecard { width:100%; border-collapse:separate; border-spacing:0; font-size:.8rem; overflow:hidden;
+      border-radius:1rem; border:1px solid #e3ddc8; background:#fff; }
+    .scorecard th,.scorecard td { padding:.42rem .2rem; text-align:center; border-bottom:1px solid #f0ead6; }
+    .scorecard th { background:#0c261a; color:#f3e2a7; font-weight:800; }
+    .scorecard td.hole-cell { cursor:pointer; font-weight:700; }
+    .scorecard td.hole-cell:hover { background:#fff8e1; }
+    .scorecard .under { color:#c83e2b; font-weight:900; }
+    .scorecard .over { color:#1e4b85; font-weight:900; }
+    .vc-toast { position:fixed; left:50%; bottom:118px; transform:translate(-50%,16px); z-index:60;
+      background:#071a12; color:#f3e2a7; border:1px solid rgba(217,188,104,.6); border-radius:1rem;
+      padding:.7rem 1.1rem; font-weight:800; font-size:.9rem; opacity:0; pointer-events:none;
+      transition:all .25s ease; box-shadow:0 18px 36px -14px rgba(0,0,0,.6); max-width:92vw; text-align:center; }
+    .vc-toast.show { opacity:1; transform:translate(-50%,0); }
+    button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible {
+      outline:3px solid rgba(201,168,76,.75); outline-offset:2px; }
+    @media (prefers-reduced-motion: reduce) {
+      .mic-btn.listening { animation:none; }
+      .app-card,.hole-chip,.num-btn { transition:none; }
+    }
+    @media (max-width:480px) {
+      .app-switch { grid-template-columns:1fr; }
+      .num-btn { min-width:46px; min-height:48px; }
+    }
+    .vc-login-modal { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center;
+      padding:1rem; background:rgba(4,14,10,.72); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+    .vc-login-modal[hidden] { display:none; }
+    .vc-login-card { width:100%; max-width:22rem; text-align:center; border-radius:1.5rem; padding:1.5rem;
+      background:linear-gradient(160deg, rgba(20,61,42,.97), rgba(7,26,18,.97));
+      border:1px solid rgba(217,188,104,.55); box-shadow:0 30px 60px -20px rgba(0,0,0,.7); color:#f8fafc; }
+    .vc-login-input { width:100%; margin-top:.35rem; padding:.8rem 1rem; border-radius:1rem; font-size:1rem; font-weight:700;
+      background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.3); color:#fff; outline:none; }
+    .vc-login-input:focus { border-color:#d9bc68; box-shadow:0 0 0 3px rgba(217,188,104,.35); }
+    .vc-login-input[aria-invalid="true"] { border-color:#f87171; }
+  </style>
+</head>
+<body class="bg-ivory text-slate-800 min-h-screen flex flex-col pb-28 sm:pb-24">
+
+  <!-- =========================================================
+       STICKY HEADER & CONTROL BAR
+  ========================================================== -->
+  <header class="sticky top-0 z-40 bg-forest-950/95 backdrop-blur-md text-white border-b-2 border-gold-500/60 shadow-xl no-print">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 space-y-2.5">
+      <!-- Top Row: Title, Tee Selector, Print -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 text-forest-950 flex items-center justify-center font-serif font-black text-lg shadow">
+            潮
+          </div>
+          <div>
+            <h1 class="font-serif font-bold text-sm sm:text-lg tracking-wide text-white leading-tight">
+              ボイスキャディー<span class="text-gold-400">潮來CC</span>
+            </h1>
+            <div class="text-[11px] text-slate-300 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span id="header-tee-badge" class="font-bold text-gold-300">BLACK TEE</span>
+              <span>OUT <strong id="header-out-yd" class="font-num text-white">3,545</strong>yd</span>
+              <span>/</span>
+              <span>IN <strong id="header-in-yd" class="font-num text-white">3,505</strong>yd</span>
+              <span>/</span>
+              <span>TOTAL <strong id="header-total-yd" class="font-num text-gold-400">7,050</strong>yd</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tee Switcher + Print -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="inline-flex rounded-xl bg-forest-900 p-1 border border-gold-500/30">
+            <button id="btn-tee-black" onclick="setTee('black')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer">
+              Black
+            </button>
+            <button id="btn-tee-blue" onclick="setTee('blue')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer">
+              Blue
+            </button>
+            <button id="btn-tee-white" onclick="setTee('white')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer">
+              White
+            </button>
+          </div>
+          <button onclick="window.print()" class="px-3 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-forest-950 text-xs font-bold shadow transition-colors cursor-pointer">
+            🖨️ 印刷 / PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Course Tabs & Strategy Filters -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10">
+        <!-- Course Tabs -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button id="tab-all" onclick="setTab('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer">
+            全18H一覧
+          </button>
+          <button id="tab-out" onclick="setTab('out')" class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer">
+            OUT (1-9)
+          </button>
+          <button id="tab-in" onclick="setTab('in')" class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer">
+            IN (10-18)
+          </button>
+        </div>
+
+        <!-- Strategy Filter Chips -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button id="filter-all" onclick="setFilter('all')" class="filter-chip px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border transition-all cursor-pointer">
+            すべて
+          </button>
+          <button id="filter-driver" onclick="setFilter('driver')" class="filter-chip px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border transition-all cursor-pointer">
+            🔥 マン振り (7H)
+          </button>
+          <button id="filter-ut" onclick="setFilter('ut')" class="filter-chip px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border transition-all cursor-pointer">
+            🎯 UT抑えめ (7H)
+          </button>
+          <button id="filter-par3" onclick="setFilter('par3')" class="filter-chip px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border transition-all cursor-pointer">
+            ⛳ Par3 (4H)
+          </button>
+          <button id="filter-water" onclick="setFilter('water')" class="filter-chip px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border transition-all cursor-pointer">
+            💧 池絡み (15H)
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       MAIN CONTENT
+  ========================================================== -->
+  <main class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-6 space-y-8 flex-1">
+    <!-- ===== アプリ選択 + ヒーロー ===== -->
+    <section class="vc-hero text-white p-5 sm:p-8 no-print" aria-label="ボイスキャディー潮來カントリークラブ">
+      <svg class="vc-fairway" viewBox="0 0 520 260" aria-hidden="true">
+        <path d="M-20 240 C120 150 180 230 300 140 C390 72 450 90 540 20 L540 280 L-20 280 Z" fill="rgba(47,140,84,.35)"/>
+        <path d="M-20 252 C130 168 200 238 315 152 C400 88 460 104 540 38" fill="none" stroke="rgba(243,226,167,.75)" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>
+        <ellipse cx="452" cy="86" rx="52" ry="20" fill="rgba(84,190,120,.5)"/>
+        <line x1="452" y1="86" x2="452" y2="38" stroke="#f8f6f0" stroke-width="3"/>
+        <path d="M452 38 L486 47 L452 58 Z" fill="#c83e2b"/>
+        <circle cx="120" cy="206" r="7" fill="#f8f6f0"/>
+        <circle cx="300" cy="140" r="6" fill="#d9bc68"/>
+      </svg>
+      <div class="relative space-y-5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="vc-chip">🎙️ 音声キャディー</span>
+          <span class="vc-chip">18ホール攻略</span>
+          <span class="vc-chip">スコア音声入力</span>
+          <span class="vc-chip">池絡み 15H</span>
+          <span class="vc-chip">Par 72</span>
+        </div>
+        <div>
+          <div class="text-[11px] sm:text-xs font-bold tracking-[.3em] text-gold-300">VOICE CADDIE — ITAKO COUNTRY CLUB</div>
+          <h2 class="vc-title text-3xl sm:text-5xl font-black leading-tight mt-2">
+            ボイスキャディー<br class="sm:hidden" /><span class="vc-gold-text">潮來カントリークラブ</span>
+          </h2>
+          <p class="mt-3 text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
+            若い女性キャディーの声で、1打目からグリーンまでホールごとに案内します。
+            スコアは「5打、パット2」と話すだけで登録。SmartCaddie Pro と切り替えて使えます。
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2.5">
+          <button type="button" class="vc-btn-gold px-5 py-3 text-sm sm:text-base" onclick="vcWelcome()">
+            🔊 キャディーの挨拶を聞く
+          </button>
+          <button type="button" class="px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/25 font-bold text-sm sm:text-base transition-colors" onclick="playHoleAudio(vcState.current)">
+            ▶ <span id="vc-hero-hole">1</span>番ホールの案内を聞く
+          </button>
+          <label class="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/10 border border-white/25 text-sm font-bold cursor-pointer">
+            声：
+            <select id="vc-voice-mode" class="bg-forest-900 rounded-lg px-2 py-1 text-sm font-bold text-gold-300" onchange="vcSetVoiceMode(this.value)" aria-label="キャディーの声の種類">
+              <option value="metan">めたん（若い女性）</option>
+              <option value="device">端末の女性の声</option>
+            </select>
+          </label>
+        </div>
+        <p class="text-[11px] text-slate-400">音声：VOICEVOX:四国めたん（事前生成して同梱。電波が弱くても再生できます）</p>
+      </div>
+    </section>
+
+    <!-- ===== スコア登録 ===== -->
+    <section id="score-section" class="score-panel p-4 sm:p-7 no-print" aria-label="スコア登録">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-black tracking-[.25em] text-gold-600">SCORE ENTRY</div>
+          <h2 class="font-serif text-2xl sm:text-3xl font-black text-forest-950 mt-1">スコア登録</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">音声でもボタンでもOK。入力はこの端末に自動保存されます。</p>
+        </div>
+        <div class="flex gap-2 text-center">
+          <div class="rounded-2xl bg-forest-950 text-white px-4 py-2 min-w-[76px]">
+            <div class="text-[10px] font-bold text-gold-300">TOTAL</div>
+            <div id="vc-total" class="font-num text-2xl font-black leading-none">—</div>
+          </div>
+          <div class="rounded-2xl bg-white border border-slate-200 px-4 py-2 min-w-[76px]">
+            <div class="text-[10px] font-bold text-slate-500">PUTT</div>
+            <div id="vc-total-putt" class="font-num text-2xl font-black leading-none text-forest-900">—</div>
+          </div>
+          <div class="rounded-2xl bg-white border border-slate-200 px-4 py-2 min-w-[76px]">
+            <div class="text-[10px] font-bold text-slate-500">対パー</div>
+            <div id="vc-total-vspar" class="font-num text-2xl font-black leading-none text-forest-900">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ホール選択 -->
+      <div id="vc-hole-chips" class="grid grid-cols-6 sm:grid-cols-9 gap-1.5 sm:gap-2 mt-5" role="group" aria-label="ホール選択"></div>
+
+      <!-- 現在ホール -->
+      <div class="mt-5 rounded-3xl bg-gradient-to-br from-forest-900 to-forest-950 text-white p-4 sm:p-6 border border-gold-500/40 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <button type="button" class="w-11 h-11 rounded-2xl bg-white/10 hover:bg-white/20 text-lg font-black" onclick="vcMoveHole(-1)" aria-label="前のホール">‹</button>
+            <div>
+              <div class="text-[11px] font-bold tracking-widest text-gold-300"><span id="vc-hole-course">OUT</span> COURSE</div>
+              <div class="font-serif text-3xl sm:text-4xl font-black leading-none">HOLE <span id="vc-hole-no">1</span>
+                <span class="text-lg sm:text-xl text-gold-300">Par <span id="vc-hole-par">5</span></span>
+              </div>
+              <div class="text-xs text-slate-300 mt-1">HDCP <span id="vc-hole-hdcp">4</span> ・ <span id="vc-hole-yd">524</span>yd（<span id="vc-hole-tee">Blue</span>）</div>
+            </div>
+            <button type="button" class="w-11 h-11 rounded-2xl bg-white/10 hover:bg-white/20 text-lg font-black" onclick="vcMoveHole(1)" aria-label="次のホール">›</button>
+          </div>
+          <button type="button" class="px-4 py-3 rounded-2xl bg-gold-500 hover:bg-gold-400 text-forest-950 font-black text-sm shadow" onclick="playHoleAudio(vcState.current)">
+            🔊 このホールの案内
+          </button>
+        </div>
+
+        <!-- 音声入力 -->
+        <button type="button" id="vc-mic-btn" class="mic-btn vc-btn-gold w-full mt-5 py-4 text-base sm:text-lg" onclick="vcVoiceInput()">
+          🎤 音声でスコア入力（例：「5打、パット2」）
+        </button>
+        <div id="vc-voice-status" class="text-center text-sm text-gold-300 font-bold mt-2 min-h-[1.4em]" aria-live="polite"></div>
+        <label class="flex items-center justify-center gap-2 text-xs text-slate-300 font-bold cursor-pointer select-none">
+          <input type="checkbox" id="vc-auto-next" class="w-4 h-4 accent-yellow-500" checked onchange="vcSavePrefs()" />
+          登録したら次のホールへ自動で進む
+        </label>
+      </div>
+
+      <!-- スコア / パット ボタン -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+        <div class="rounded-3xl bg-white border border-slate-200 p-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-forest-950">打数（スコア）</h3>
+            <span id="vc-score-label" class="text-sm font-black text-gold-600"></span>
+          </div>
+          <div id="vc-score-btns" class="flex flex-wrap gap-2 mt-3" role="group" aria-label="打数"></div>
+        </div>
+        <div class="rounded-3xl bg-white border border-slate-200 p-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-forest-950">パット数</h3>
+            <span id="vc-putt-label" class="text-sm font-black text-emerald-700"></span>
+          </div>
+          <div id="vc-putt-btns" class="flex flex-wrap gap-2 mt-3" role="group" aria-label="パット数"></div>
+        </div>
+      </div>
+
+      <!-- 1打ごとの記録（任意） -->
+      <details class="mt-4 rounded-3xl bg-white border border-slate-200 p-4">
+        <summary class="font-black text-forest-950 cursor-pointer text-base py-1">🏌️ 1打ごとに記録する（任意：クラブと結果）</summary>
+        <div id="vc-shots" class="mt-3 space-y-3"></div>
+        <button type="button" class="mt-3 px-4 py-2.5 rounded-xl bg-forest-900 text-gold-300 font-bold text-sm" onclick="vcAddShot()">＋ 打数を追加</button>
+        <p class="text-[11px] text-slate-500 mt-2">1打目・2打目・3打目…と、打ったクラブと結果をボタンで選べます。スコア登録だけでも十分です。</p>
+      </details>
+
+      <!-- スコアカード -->
+      <div class="mt-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-serif text-lg font-black text-forest-950">スコアカード</h3>
+          <div class="flex gap-2">
+            <button type="button" class="px-3.5 py-2 rounded-xl bg-forest-900 text-gold-300 text-xs font-bold" onclick="vcCopyResult()">📋 結果をコピー</button>
+            <button type="button" class="px-3.5 py-2 rounded-xl bg-white border border-red-200 text-red-700 text-xs font-bold" onclick="vcClearAll()">全消去</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto mt-3"><table class="scorecard" id="vc-scorecard" aria-label="スコアカード"></table></div>
+        <p class="text-[11px] text-slate-500 mt-2">表のホール番号をタップするとそのホールへ移動します。OUT <strong id="vc-out-total">—</strong> ／ IN <strong id="vc-in-total">—</strong></p>
+      </div>
+    </section>
+    <div id="vc-toast" class="vc-toast" role="status" aria-live="polite"></div>
+
+
+    <!-- Executive Summary & Difficulty Banner -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <!-- Course Strategy Core -->
+      <div class="lg:col-span-2 bg-gradient-to-br from-forest-900 to-forest-950 text-white rounded-2xl p-5 border border-gold-500/40 shadow-lg flex flex-col justify-between gap-4">
+        <div class="space-y-2">
+          <div class="inline-flex items-center gap-2 text-xs font-bold text-gold-400 tracking-wider uppercase">
+            <span>ITAKO COUNTRY CLUB — MASTER GAME PLAN</span>
+          </div>
+          <h2 class="font-serif text-lg sm:text-xl font-bold leading-snug">
+            「7ホールのマン振り」と「7ホールのUT抑えめ」で15ホールの池を制す
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            潮来CCは全18ホール中15ホールに池が絡む戦略コース。飛距離を活かして攻めるホール（290-300yd）と、池・OBの手前にUTで確実に刻むホール（230-250yd）を明確に分離することで、大叩きをゼロにしベストスコアを狙います。
+          </p>
+        </div>
+
+        <!-- Winter / Wind Condition Tips -->
+        <div class="bg-white/5 border border-white/10 rounded-xl p-3 text-xs text-slate-200 flex flex-col sm:flex-row sm:items-center gap-2">
+          <span class="font-bold text-gold-300 whitespace-nowrap">❄️ 冬・強風対策：</span>
+          <span>北西の風と冬芝の薄いライに注意。池越えは1〜2番手上げ、グリーン周りは無理に上げず転がし（PW/9I）を優先。</span>
+        </div>
+      </div>
+
+      <!-- Top Difficulty Holes -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm text-forest-900">⚠️ 最難関ホール TOP4</h3>
+            <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">HDCP 1-2</span>
+          </div>
+          <div id="top-difficulty-list" class="space-y-2"></div>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-3 pt-2 border-t border-slate-100">
+          タップで該当ホールの詳細攻略へジャンプします。
+        </p>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         3x3 THUMBNAIL OVERVIEW MAPS (OUT & IN)
+    ========================================================== -->
+    <section id="overview-section" class="space-y-6">
+      <!-- OUT 3x3 -->
+      <div id="thumb-wrap-out" class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-serif text-lg sm:text-xl font-bold text-forest-900 flex items-center gap-2">
+            <span class="w-2 h-6 bg-gold-500 rounded-full"></span>
+            OUT コース サムネイル一覧（Hole 1〜9）
+          </h2>
+          <button onclick="startContinuousPlay('out')" class="no-print px-3 py-1.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-gold-300 text-xs font-bold shadow-sm transition-colors cursor-pointer">
+            ▶ OUT連続音声予習
+          </button>
+        </div>
+        <div id="thumb-grid-out" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- IN 3x3 -->
+      <div id="thumb-wrap-in" class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-serif text-lg sm:text-xl font-bold text-forest-900 flex items-center gap-2">
+            <span class="w-2 h-6 bg-navy rounded-full"></span>
+            IN コース サムネイル一覧（Hole 10〜18）
+          </h2>
+          <button onclick="startContinuousPlay('in')" class="no-print px-3 py-1.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-gold-300 text-xs font-bold shadow-sm transition-colors cursor-pointer">
+            ▶ IN連続音声予習
+          </button>
+        </div>
+        <div id="thumb-grid-in" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         DETAILED 18 HOLES STRATEGY CARDS
+    ========================================================== -->
+    <section id="details-section" class="space-y-4">
+      <div class="flex items-center justify-between border-b-2 border-forest-900/15 pb-2">
+        <h2 class="font-serif text-lg sm:text-2xl font-bold text-forest-900">
+          全ホール詳細攻略（5ステップ完全ガイド）
+        </h2>
+        <span id="visible-count-badge" class="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-3 py-1 rounded-full">
+          18ホール表示中
+        </span>
+      </div>
+      <div id="detailed-cards-container" class="space-y-6"></div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       FOOTER
+  ========================================================== -->
+  <footer class="bg-forest-950 text-slate-400 text-xs py-6 mt-12 border-t border-gold-500/30 no-print">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="font-serif text-gold-400 font-bold">潮来カントリー倶楽部 18H完全攻略ガイド</div>
+      <div>ラウンドメモはお使いの端末（ブラウザ）に自動保存されます。安全で最高のラウンドを！</div>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       FLOATING CADDY AUDIO BAR & SETTINGS DRAWER
+  ========================================================== -->
+  <div id="caddy-audio-wrapper" class="fixed bottom-0 inset-x-0 z-50 no-print pointer-events-none">
+    <div class="max-w-5xl mx-auto px-2 sm:px-4 pb-2 sm:pb-3 pointer-events-auto">
+      <!-- Expandable Settings & Continuous Play Panel -->
+      <div id="caddy-settings-panel" class="hidden mb-2 bg-forest-950/95 backdrop-blur-md text-white rounded-2xl border border-gold-500/50 shadow-2xl p-3.5 sm:p-4 space-y-3">
+        <div class="flex items-center justify-between border-b border-white/10 pb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-gold-400 font-bold text-xs sm:text-sm">🎙️ 音声キャディー設定 &amp; 連続予習モード</span>
+            <span id="speech-support-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-bold">音声合成対応</span>
+          </div>
+          <button onclick="toggleCaddySettings()" class="text-slate-400 hover:text-white text-xs font-bold px-2 py-1 rounded-lg bg-white/5 cursor-pointer">✕ 閉じる</button>
+        </div>
+
+        <!-- Row 1: Style & Continuous Play -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <div class="text-[10px] text-gold-300 font-bold mb-1.5">キャディースタイル</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="btn-style-detail" onclick="setCaddyStyle('detail')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-gold-500 text-forest-950 transition-all cursor-pointer">
+                🎧 プロ詳細（5ステップ）
+              </button>
+              <button id="btn-style-quick" onclick="setCaddyStyle('quick')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200 hover:bg-white/20 transition-all cursor-pointer">
+                ⚡ 実戦クイック（約15秒）
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-[10px] text-gold-300 font-bold mb-1.5">連続予習モード（ラジオ聞き流し）</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="startContinuousPlay('out')" class="px-2 py-1.5 rounded-xl text-xs font-bold bg-forest-800 hover:bg-forest-700 border border-gold-500/30 text-gold-300 transition-all cursor-pointer">
+                ▶ OUT (1-9)
+              </button>
+              <button onclick="startContinuousPlay('in')" class="px-2 py-1.5 rounded-xl text-xs font-bold bg-forest-800 hover:bg-forest-700 border border-gold-500/30 text-gold-300 transition-all cursor-pointer">
+                ▶ IN (10-18)
+              </button>
+              <button onclick="startContinuousPlay('all')" class="px-2 py-1.5 rounded-xl text-xs font-bold bg-crimson/90 hover:bg-crimson text-white transition-all cursor-pointer">
+                ▶ 全18H通し
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Voice, Speed, Pitch -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+          <div>
+            <label for="caddy-voice-select" class="block text-[10px] text-slate-300 font-bold mb-1">端末の声（めたん未使用時の予備）</label>
+            <select id="caddy-voice-select" onchange="setCaddyVoice(this.value)" class="w-full bg-forest-900 border border-white/20 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-gold-400">
+              <option value="">自動選択（高品質日本語）</option>
+            </select>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-300 font-bold mb-1">再生速度</div>
+            <div class="grid grid-cols-4 gap-1">
+              <button onclick="setCaddyRate(0.85)" data-rate="0.85" class="rate-btn py-1 rounded-lg text-[11px] font-num font-bold bg-white/10 text-slate-200 cursor-pointer">0.85x</button>
+              <button onclick="setCaddyRate(1.0)" data-rate="1.0" class="rate-btn py-1 rounded-lg text-[11px] font-num font-bold bg-gold-500 text-forest-950 cursor-pointer">1.0x</button>
+              <button onclick="setCaddyRate(1.15)" data-rate="1.15" class="rate-btn py-1 rounded-lg text-[11px] font-num font-bold bg-white/10 text-slate-200 cursor-pointer">1.15x</button>
+              <button onclick="setCaddyRate(1.3)" data-rate="1.3" class="rate-btn py-1 rounded-lg text-[11px] font-num font-bold bg-white/10 text-slate-200 cursor-pointer">1.3x</button>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-[10px] text-slate-300 font-bold mb-1">
+              <span>声の高さ（ピッチ）</span>
+              <span id="caddy-pitch-val" class="font-num text-gold-300">1.00</span>
+            </div>
+            <input id="caddy-pitch-slider" type="range" min="0.8" max="1.2" step="0.05" value="1.0" oninput="setCaddyPitch(this.value)" class="w-full accent-gold-500 cursor-pointer" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Compact Floating Bar -->
+      <div class="bg-forest-950/95 backdrop-blur-md text-white rounded-2xl border-2 border-gold-500/70 shadow-2xl px-3 sm:px-4 py-2.5">
+        <div class="flex items-center justify-between gap-2 sm:gap-3">
+          <!-- Left: Status + Live Teleprompter -->
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <div id="caddy-eq" class="eq-paused flex items-end gap-0.5 h-4 shrink-0 px-1" aria-hidden="true">
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+              <span class="eq-bar"></span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 text-[11px] font-bold text-gold-400 leading-none mb-1">
+                <span id="caddy-bar-hole">音声キャディー待機中</span>
+                <span id="caddy-bar-mode" class="text-[10px] bg-white/10 text-slate-200 px-1.5 py-0.5 rounded font-normal">プロ詳細</span>
+              </div>
+              <div id="caddy-bar-subtitle" class="text-xs text-slate-100 truncate">
+                各ホールの「🔊」ボタンまたは「▶」でティー別音声案内を開始します
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Transport Controls -->
+          <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <button onclick="caddyPrevHole()" title="前のホールへ" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs font-bold transition-colors cursor-pointer">⏮</button>
+            <button id="caddy-play-pause-btn" onclick="caddyTogglePlayPause()" title="再生 / 一時停止" class="w-9 h-9 rounded-xl bg-gold-500 hover:bg-gold-400 text-forest-950 flex items-center justify-center text-sm font-black shadow transition-colors cursor-pointer">▶</button>
+            <button onclick="caddyStop()" title="停止" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-crimson/80 flex items-center justify-center text-xs font-bold transition-colors cursor-pointer">⏹</button>
+            <button onclick="caddyNextHole()" title="次のホールへ" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs font-bold transition-colors cursor-pointer">⏭</button>
+            <button onclick="toggleCaddySettings()" title="音声設定・連続予習" class="px-2.5 h-8 rounded-xl bg-forest-800 hover:bg-forest-700 border border-gold-500/40 text-gold-300 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer">
+              <span>⚙️</span>
+              <span class="hidden sm:inline">設定</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio-manifest.js"></script>
+  <!-- =========================================================
+       JAVASCRIPT: DATA, SVG ENGINE, UI CONTROLLER, VOICE CADDY
+  ========================================================== -->
+  <script>
+    // =========================================================
+    // 1. ALL 18 HOLES MASTER DATA
+    // =========================================================
+    const HOLES_DATA = [
+      // ---------------- OUT COURSE (1-9) ----------------
+      {
+        id: 1, course: 'OUT', par: 5, hdcp: 4, black: 560, blue: 524, white: 496,
+        strategy: 'driver', tagText: 'マン振り', tagSub: '290-300yd', water: false,
+        teeCarry: 290,
+        whiteAlert: 'White 496yd：2オン圏内！マン振りで残り約206yd',
+        summary: 'ストレートなロングホール。両サイドOBに注意しつつ思い切り振って好スタートを切る。',
+        svg: {
+          shape: 'straight',
+          obTop: true, obBottom: true,
+          ponds: [],
+          bunkers: [{ x: 145, y: 26, rx: 14, ry: 4 }, { x: 140, y: 74, rx: 14, ry: 4 }],
+          route: [[265, 50], [150, 50], [45, 50]]
+        },
+        steps: {
+          shot1: 'フェアウェイ中央〜やや右狙いでドライバーをマン振り（290-300yd）。両サイドOBだが中盤バンカー越えで一気に距離を稼ぐ。',
+          shot2: '無理に2オンを狙わず、得意なウェッジ距離（80〜100yd）が残るフェアウェイ中央へUTやアイアンで確実にレイアップ。',
+          shot3: 'フルショットできる距離からピン手前へ。グリーン奥は難しいので突っ込みすぎないこと。',
+          around: '大きなバンカーは少ないが、奥にこぼすと下りの速いアプローチになる。手前花道から転がし寄せが安全。',
+          green: '奥から手前への傾斜が基本。手前からの上りパットを残せばバーディチャンス。'
+        }
+      },
+      {
+        id: 2, course: 'OUT', par: 4, hdcp: 2, black: 454, blue: 426, white: 392,
+        strategy: 'driver', tagText: 'マン振り', tagSub: '290-300yd', water: false,
+        teeCarry: 290,
+        whiteAlert: 'White 392yd：中盤バンカー到達・突き抜け注意',
+        summary: 'OUT最難関クラスの長いミドル。飛距離を活かして中盤バンカーを越え、セカンドを楽にしたい。',
+        svg: {
+          shape: 'straight',
+          obTop: true, obBottom: true,
+          ponds: [],
+          bunkers: [
+            { x: 170, y: 27, rx: 12, ry: 4 },
+            { x: 140, y: 74, rx: 12, ry: 4 },
+            { x: 64, y: 29, rx: 10, ry: 5 },
+            { x: 64, y: 72, rx: 10, ry: 5 }
+          ],
+          route: [[265, 50], [148, 48], [45, 50]]
+        },
+        steps: {
+          shot1: '距離が長いのでドライバーでマン振り。右のOBと中盤左右のフェアウェイバンカーを避け、中央ラインを突き抜ける。',
+          shot2: 'グリーン手前左右のガードバンカーが効いている。花道中央から少し大きめの番手でしっかりキャリーさせる。',
+          shot3: '【外した際のリカバリー】バンカーに入れたら無理にピンを狙わず、まずは確実に出してボギー以内で抑える。',
+          around: 'グリーン手前両サイドのバンカーが深い。花道からのアプローチは転がしで寄せるのがベスト。',
+          green: '縦長でアンジュレーションあり。2パット死守を優先し、距離感を合わせる。'
+        }
+      },
+      {
+        id: 3, course: 'OUT', par: 4, hdcp: 7, black: 408, blue: 395, white: 370,
+        strategy: 'ut', tagText: 'UT抑えめ', tagSub: '230-250yd', water: true,
+        teeCarry: 240,
+        whiteAlert: 'White 370yd：左の池到達注意。UTで右サイドへ',
+        summary: '左に大きな池が待ち構えるミドル。ドライバー厳禁、UTで右サイドへ確実に刻む。',
+        svg: {
+          shape: 'dogleg-left',
+          obTop: true, obBottom: true,
+          ponds: [{ d: 'M85,72 C100,56 135,58 148,76 C135,92 92,94 85,72 Z' }],
+          bunkers: [{ x: 80, y: 31, rx: 10, ry: 4 }, { x: 74, y: 69, rx: 10, ry: 4 }],
+          route: [[265, 45], [160, 42], [50, 52]]
+        },
+        steps: {
+          shot1: 'UTで230-250ydに抑え、右サイド（図の上〜中央）へ。左の池に入れないことが絶対条件。',
+          shot2: '左の池と手前バンカーを完全に無視し、グリーン右半分を狙ってミドル〜ショートアイアンで乗せる。',
+          shot3: '【外した際のリカバリー】右ラフに外しても問題なし。池方向へ打つアプローチはトップ厳禁、手前から転がす。',
+          around: '左サイドは池＋バンカーで即大叩き。外すなら絶対に右サイドの安全地帯。',
+          green: '左の池に向かって速くなるラインに注意。右からのパットはタッチを合わせやすい。'
+        }
+      },
+      {
+        id: 4, course: 'OUT', par: 3, hdcp: 8, black: 198, blue: 170, white: 150,
+        strategy: 'par3', tagText: 'Par3', tagSub: '池絡み', water: true,
+        teeCarry: 0,
+        whiteAlert: null,
+        summary: '左手前に池、グリーン左右をバンカーが守るショート。大きめ番手でセンター狙い。',
+        svg: {
+          shape: 'par3',
+          obTop: true, obBottom: false,
+          ponds: [{ d: 'M95,78 C115,62 155,60 172,76 C160,92 108,94 95,78 Z' }],
+          bunkers: [{ x: 96, y: 30, rx: 11, ry: 5 }, { x: 96, y: 70, rx: 11, ry: 5 }],
+          route: [[235, 50], [72, 50]]
+        },
+        steps: {
+          shot1: '左の池を嫌がって力まない。1番手大きめのアイアンでグリーン中央〜やや右奥を狙い、確実に1オン。',
+          shot2: '1オンできればバーディパット。バンカーに捕まった場合は、ピンではなく広い面へ確実に出す。',
+          shot3: '【外した際のリカバリー】手前ショートが最悪。奥や右に外れた場合はパターやランニングアプローチで寄せる。',
+          around: '左手前の池とバンカーは絶対に避ける。右サイドに外れても寄せやすいスペースがある。',
+          green: '比較的素直だが、池側への下りは速い。ファーストパットはしっかり距離感を合わせる。'
+        }
+      },
+      {
+        id: 5, course: 'OUT', par: 4, hdcp: 1, black: 434, blue: 409, white: 382,
+        strategy: 'driver', tagText: 'マン振り', tagSub: '290-300yd', water: true,
+        teeCarry: 290,
+        whiteAlert: 'White 382yd：左の池が近づくため右サイド狙い徹底',
+        summary: 'OUT最大の難関（HDCP 1）。左に長い池が続くタフなミドル。右サイドを恐れずマン振り。',
+        svg: {
+          shape: 'straight',
+          obTop: true, obBottom: true,
+          ponds: [{ d: 'M85,78 C105,60 155,62 175,78 C158,94 100,94 85,78 Z' }],
+          bunkers: [{ x: 70, y: 29, rx: 10, ry: 4 }],
+          route: [[265, 50], [150, 42], [48, 50]]
+        },
+        steps: {
+          shot1: '距離があるためドライバーでマン振り。ただし左の大きな池は絶対NGなので、右フェアウェイ（図の上〜中央）狙い。',
+          shot2: '左の池がグリーン手前まで迫る。右奥バンカーを恐れすぎず、グリーン中央〜右サイドへ確実にオン。',
+          shot3: '【外した際のリカバリー】ここはボギーでも大成功のHDCP1。池を避けて手前花道から3オン1パット狙いも有効。',
+          around: '左サイドはすべて池の危険地帯。外すなら必ず右サイド。',
+          green: '池側（左）へ流れる傾斜あり。右から攻めた方がパットも読みやすい。'
+        }
+      },
+      {
+        id: 6, course: 'OUT', par: 4, hdcp: 6, black: 371, blue: 351, white: 330,
+        strategy: 'ut', tagText: 'UT抑えめ', tagSub: '230-250yd', water: true,
+        teeCarry: 235,
+        whiteAlert: 'White 330yd：右の池突き抜け厳禁！UT/アイアン刻み徹底',
+        summary: '右に大きな池が食い込む短いミドル。飛ばすメリットゼロ、UTで左〜中央へ刻めばバーディチャンス。',
+        svg: {
+          shape: 'straight',
+          obTop: true, obBottom: true,
+          ponds: [{ d: 'M125,22 C145,38 182,38 198,22 C180,8 140,8 125,22 Z' }],
+          bunkers: [{ x: 74, y: 31, rx: 10, ry: 4 }, { x: 74, y: 69, rx: 10, ry: 4 }],
+          route: [[265, 50], [160, 58], [48, 50]]
+        },
+        steps: {
+          shot1: 'UTまたはアイアンで230yd前後に抑え、左フェアウェイ（図の下〜中央）へ。右の池だけは絶対に避ける。',
+          shot2: '残り100〜130ydの絶好ポジションからウェッジ〜ショートアイアンでピンデッドに狙う。',
+          shot3: '【外した際のリカバリー】グリーン左右のバンカーに入ったら、距離が短いので落ち着いてエクスプロージョン。',
+          around: 'グリーン手前左右にバンカーあり。花道からシンプルに攻めるのがスコアメイクの鍵。',
+          green: '距離が短い分、ピン位置が厳しいことが多い。手前から上りのラインを残す。'
+        }
+      },
+      {
+        id: 7, course: 'OUT', par: 3, hdcp: 9, black: 174, blue: 149, white: 132,
+        strategy: 'par3', tagText: 'Par3', tagSub: '池絡み', water: true,
+        teeCarry: 0,
+        whiteAlert: null,
+        summary: '距離は短めだが左の池がプレッシャーになるショート。風を読んで右サイドから確実にパー。',
+        svg: {
+          shape: 'par3',
+          obTop: true, obBottom: false,
+          ponds: [{ d: 'M92,78 C112,62 155,60 175,78 C160,94 105,94 92,78 Z' }],
+          bunkers: [{ x: 96, y: 30, rx: 11, ry: 5 }, { x: 96, y: 70, rx: 11, ry: 5 }],
+          route: [[235, 50], [72, 50]]
+        },
+        steps: {
+          shot1: '左の池を視界から消し、グリーン中央〜やや右狙いで正確なアイアンショット。風の影響を受けやすいので番手確認。',
+          shot2: '1オンしたら確実に2パット以内で収める。ショートして池に入れるのが最悪のミス。',
+          shot3: '【外した際のリカバリー】右奥に外した場合は池に向かってのアプローチになるため、ザックリせず手前に落とす。',
+          around: '左サイドの池とバンカーは厳禁。右のラフからならパーセーブ率が高い。',
+          green: '比較的フラットだが、池側へわずかに傾いている。強気のタッチで狙える。'
+        }
+      },
+      {
+        id: 8, course: 'OUT', par: 4, hdcp: 3, black: 427, blue: 412, white: 390,
+        strategy: 'ut', tagText: 'UT抑えめ', tagSub: '230-250yd', water: false,
+        teeCarry: 245,
+        whiteAlert: 'White 390yd：右バンカー到達注意。左〜中央へ',
+        summary: '両サイドOBが迫るタイトなミドル。距離はあるが曲がりは禁物、UTで確実にフェアウェイキープ。',
+        svg: {
+          shape: 'straight',
+          obTop: true, obBottom: true,
+          ponds: [],
+          bunkers: [{ x: 155, y: 29, rx: 14, ry: 4 }, { x: 75, y: 29, rx: 11, ry: 4 }],
+          route: [[265, 50], [160, 56], [48, 50]]
+        },
+        steps: {
+          shot1: '両サイドOBが浅いため、UTで230-250ydに抑えてフェアウェイ左〜中央へ確実に置く。',
+          shot2: '距離は残るがフェアウェイからなら十分に狙える。右手前バンカーを避け、グリーン左サイドから攻める。',
+          shot3: '【外した際のリカバリー】乗らなくても花道手前に置けば寄せワンでパーが拾える。OBだけ絶対に打たない。',
+          around: '右サイドのガードバンカーが効いている。左からのアプローチはグリーン面が広く使いやすい。',
+          green: '受けていて素直なグリーン。手前からしっかり打って2パットでまとめる。'
+        }
+      },
+      {
+        id: 9, course: 'OUT', par: 5, hdcp: 5, black: 519, blue: 500, white: 475,
+        strategy: 'driver', tagText: 'マン振り', tagSub: '290-300yd', water: true,
+        teeCarry: 290,
+        whiteAlert: 'White 475yd：2オン圏内！左の池だけ徹底回避',
+        summary: 'OUT最終のロング。左に長い池があるが右は広い。右サイドへマン振りしてバーディ締めを狙う。',
+        svg: {
+          shape: 'straight',
+          obTop: true, obBottom: true,
+          ponds: [{ d: 'M95,78 C120,64 175,64 205,78 C185,92 110,92 95,78 Z' }],
+          bunkers: [
+            { x: 150, y: 28, rx: 12, ry: 4 },
+            { x: 70, y: 31, rx: 10, ry: 4 },
+            { x: 70, y: 69, rx: 10, ry: 4 }
+          ],
+          route: [[265, 50], [150, 40], [48, 50]]
+        },
+        steps: {
+          shot1: '左の池を避け、右サイド（図の上〜中央）へドライバーでマン振り。距離を稼げば2オンも視野に入る。',
+          shot2: '左の池が続くため、2オンを狙うならフェード系か右狙い。レイアップするなら確実に右フェアウェイへ刻む。',
+          shot3: '左右のガードバンカーを越えてピンそばへ。ウェッジの距離感を合わせてバーディを狙う。',
+          around: 'グリーン手前左右にバンカーあり。左は池も近いので、花道中央から攻めるのが王道。',
+          green: '前半の締めくくり。上りラインを残して強気に沈めたい。'
+        }
+      },
+
+      // ---------------- IN COURSE (10-18) ----------------
+      {
+        id: 10, course: 'IN', par: 4, hdcp: 6, black: 405, blue: 384, white: 360,
+        strategy: 'ut', tagText: 'UT抑えめ', tagSub: '230-250yd', water: true,
+        teeCarry: 240,
+        whiteAlert: 'White 360yd：左の池到達注意。UTで右寄りキープ',
+        summary: 'INスタートのミドル。左に池、両サイドOB。昼食後の1打目はUTで安全に右〜中央へ。',
+        svg: {
+          shape: 'straight',
+          obTop: true, obBottom: true,
+          ponds: [{ d: 'M115,78 C130,64 158,64 170,78 C155,92 125,92 115,78 Z' }],
+          bunkers: [{ x: 74, y: 30, rx: 10, ry: 4 }, { x: 74, y: 70, rx: 10, ry: 4 }],
+          route: [[265, 50], [160, 44], [48, 50]]
+        },
+        steps: {
+          shot1: '後半の入りは慎重に。UTで230-250ydに抑え、左の池を避けて右寄り（図の上〜中央）をキープ。',
+          shot2: '残り140〜160yd前後。グリーン左右のバンカーに注意し、センター狙いで確実にパーオン。',
+          shot3: '【外した際のリカバリー】手前花道は広いので、ショートしても転がしアプローチで寄せやすい。',
+          around: '両サイドのガードバンカーは避け、手前からシンプルに寄せる。',
+          green: '後半1ホール目でグリーンの速さを再確認。無理せず2パットパーで流れを作る。'
+        }
+      },
+      {
+        id: 11, course: 'IN', par: 5, hdcp: 3, black: 537, blue: 503, white: 478,
+        strategy: 'driver', tagText: 'マン振り', tagSub: '290-300yd', water: true,
+        teeCarry: 290,
+        whiteAlert: 'White 478yd：2オン絶好機！左池・バンカー避け右へ',
+        summary: '左に池とバンカーが並ぶロング。右サイドへ思い切りマン振りできれば一気にチャンスが広がる。',
+        svg: {
+          shape: 'straight',
+          obTop: false, obBottom: true,
+          ponds: [{ d: 'M125,78 C148,64 190,62 208,76 C192,92 138,94 125,78 Z' }],
+          bunkers: [
+            { x: 155, y: 27, rx: 12, ry: 4 },
+            { x: 115, y: 72, rx: 11, ry: 4 },
+            { x: 72, y: 69, rx: 10, ry: 4 }
+          ],
+          route: [[265, 50], [150, 44], [48, 50]]
+        },
+        steps: {
+          shot1: '左の池とバンカーを避け、右サイド狙いでドライバーをマン振り（290-300yd）。右は比較的広く振り切れる。',
+          shot2: '距離が残れば迷わずレイアップ。左のバンカーを避け、花道が開ける右サイドから3打目を打てる位置へ。',
+          shot3: '左手前のバンカーを越えてグリーン中央へ。ウェッジでスピンを効かせてチャンスを作る。',
+          around: '左サイドのバンカーとOBに注意。外すなら右サイドが鉄則。',
+          green: '奥からの下りが速いので、手前からの上りパットを徹底。'
+        }
+      },
+      {
+        id: 12, course: 'IN', par: 4, hdcp: 1, black: 444, blue: 399, white: 374,
+        strategy: 'ut', tagText: 'UT抑えめ', tagSub: '230-250yd', water: true,
+        teeCarry: 240,
+        whiteAlert: 'White 374yd：左右の池に届きやすい。UTで安全地帯へ',
+        summary: 'IN最難関（HDCP 1）。左右両方から池が迫る名物ホール。UTで絶対に池を避ける冷静さがすべて。',
+        svg: {
+          shape: 'straight',
+          obTop: false, obBottom: true,
+          ponds: [
+            { d: 'M125,22 C145,36 190,36 212,22 C192,8 140,8 125,22 Z' },
+            { d: 'M90,78 C110,60 158,60 175,78 C160,94 105,94 90,78 Z' }
+          ],
+          bunkers: [],
+          route: [[265, 50], [165, 48], [48, 50]]
+        },
+        steps: {
+          shot1: '左右の池が最も狭いエリアを避けるため、UTで230-250ydに抑えてフェアウェイ中央の最も広い場所へ。',
+          shot2: '左の大きな池がグリーン手前まで迫る。無理にピンを狙わず、グリーン右サイド〜花道狙いで手堅く攻める。',
+          shot3: '【外した際のリカバリー】ここはボギーでOKのHDCP1。池ポチャのダボ・トリを絶対に防ぐマネジメント。',
+          around: '左はすべて池。右サイドに外してアプローチで寄せるのが最も安全なルート。',
+          green: '池へのプレッシャーを乗り越えたら、落ち着いて2パットで収める。'
+        }
+      },
+      {
+        id: 13, course: 'IN', par: 5, hdcp: 5, black: 546, blue: 521, white: 494,
+        strategy: 'driver', tagText: 'マン振り', tagSub: '290-300yd', water: true,
+        teeCarry: 290,
+        whiteAlert: 'White 494yd：2オン圏内！右の池を避け左〜中央へ',
+        summary: '右に池があるロングホール。左サイド狙いでマン振りし、3打目勝負で確実にバーディを狙う。',
+        svg: {
+          shape: 'straight',
+          obTop: true, obBottom: true,
+          ponds: [{ d: 'M125,23 C145,38 182,38 196,23 C180,10 140,10 125,23 Z' }],
+          bunkers: [{ x: 74, y: 31, rx: 10, ry: 4 }, { x: 74, y: 69, rx: 10, ry: 4 }],
+          route: [[265, 48], [150, 56], [48, 50]]
+        },
+        steps: {
+          shot1: '右中盤の池を避け、フェアウェイ左〜中央（図の下〜中央）へドライバーでマン振り。',
+          shot2: '右の池を越えた先の広いフェアウェイへ、UTやアイアンで確実に前進。得意距離を残す。',
+          shot3: 'グリーン左右のガードバンカーを避け、センター狙いのウェッジショットでバーディチャンス。',
+          around: '左右バンカーに注意。手前花道は広いので転がしアプローチが有効。',
+          green: 'しっかり距離を合わせて2パット以内。チャンスなら強気に狙う。'
+        }
+      },
+      {
+        id: 14, course: 'IN', par: 3, hdcp: 9, black: 180, blue: 166, white: 148,
+        strategy: 'par3', tagText: 'Par3', tagSub: '池絡み', water: true,
+        teeCarry: 0,
+        whiteAlert: null,
+        summary: '左に大きな池が口を開ける美しいショート。右サイドから確実にオンさせてパーを拾う。',
+        svg: {
+          shape: 'par3',
+          obTop: true, obBottom: false,
+          ponds: [{ d: 'M95,78 C115,62 155,62 172,78 C158,94 108,94 95,78 Z' }],
+          bunkers: [{ x: 96, y: 30, rx: 11, ry: 5 }, { x: 96, y: 70, rx: 11, ry: 5 }],
+          route: [[235, 50], [72, 50]]
+        },
+        steps: {
+          shot1: '左の池は絶対NG。ピンが左でも無視してグリーン中央〜やや右狙いでしっかりキャリーさせる。',
+          shot2: 'オンしたらファーストパットの距離感に集中。右バンカーに入った場合は池に向かって打つためオーバー注意。',
+          shot3: '【外した際のリカバリー】右奥・右手前に外した場合は、落ち着いてアプローチで寄せワン狙い。',
+          around: '左は池＋バンカー。外すなら絶対に右サイドのラフ。',
+          green: '左の池方向にやや下るラインあり。読みすぎず素直に打つ。'
+        }
+      },
+      {
+        id: 15, course: 'IN', par: 4, hdcp: 4, black: 350, blue: 335, white: 315,
+        strategy: 'ut', tagText: 'UT抑えめ', tagSub: '230-250yd', water: true,
+        teeCarry: 235,
+        whiteAlert: 'White 315yd：超短い！左池突き抜け厳禁、UT/アイアン刻み徹底',
+        summary: '距離の短いミドルだが左グリーン手前の池が罠。UTで右サイドに刻めばウェッジで楽々パーオン。',
+        svg: {
+          shape: 'straight',
+          obTop: true, obBottom: true,
+          ponds: [{ d: 'M88,78 C105,60 138,60 150,78 C138,94 98,94 88,78 Z' }],
+          bunkers: [{ x: 165, y: 29, rx: 12, ry: 4 }, { x: 74, y: 31, rx: 9, ry: 4 }],
+          route: [[265, 50], [168, 52], [48, 50]]
+        },
+        steps: {
+          shot1: '距離が短いのでドライバー不要。UTまたはアイアンで220-240ydに抑え、右バンカーと左池の間の安全地帯へ。',
+          shot2: '残り100yd前後の絶好距離。左手前の池を完全に越える番手で、グリーン中央〜右奥へビタ止め。',
+          shot3: '【外した際のリカバリー】右サイドに外してもアプローチは易しい。池方向へトップさせないことだけ注意。',
+          around: '左手前はすぐ池。グリーン右サイドと奥にはスペースがある。',
+          green: 'バーディチャンスホール。手前からの上りを残してしっかり狙いに行く。'
+        }
+      },
+      {
+        id: 16, course: 'IN', par: 4, hdcp: 2, black: 460, blue: 426, white: 398,
+        strategy: 'driver', tagText: 'マン振り', tagSub: '290-300yd', water: true,
+        teeCarry: 290,
+        whiteAlert: 'White 398yd：左の池・右バンカー到達注意',
+        summary: 'IN屈指の長いタフなミドル（HDCP 2）。左の池を避けつつドライバーで飛距離を稼ぐ勝負所。',
+        svg: {
+          shape: 'straight',
+          obTop: true, obBottom: true,
+          ponds: [{ d: 'M105,78 C120,64 148,64 162,78 C148,92 115,92 105,78 Z' }],
+          bunkers: [{ x: 100, y: 29, rx: 11, ry: 4 }, { x: 215, y: 31, rx: 10, ry: 4 }],
+          route: [[265, 50], [148, 44], [48, 50]]
+        },
+        steps: {
+          shot1: '距離が長いためドライバーでマン振り。左の池とOBを避け、フェアウェイ右〜中央を狙って豪快に飛ばす。',
+          shot2: '長い番手が残る。右手前のバンカーを避け、グリーン左手前花道からランを使って乗せるイメージも有効。',
+          shot3: '【外した際のリカバリー】無理にピンを攻めてOBや池に入れるのは厳禁。ボギーで耐えれば上出来の難関ホール。',
+          around: 'グリーン右サイドのバンカーに注意。花道手前からの寄せが一番安全。',
+          green: 'パーオンできたら2パットパーは価値が高い。慎重な距離合わせを。'
+        }
+      },
+      {
+        id: 17, course: 'IN', par: 3, hdcp: 8, black: 194, blue: 174, white: 155,
+        strategy: 'par3', tagText: 'Par3', tagSub: '左全域池', water: true,
+        teeCarry: 0,
+        whiteAlert: null,
+        summary: 'ティーからグリーンまで左全域が池の名物ショート。心理的プレッシャーに負けず右サイド狙い。',
+        svg: {
+          shape: 'par3',
+          obTop: false, obBottom: false,
+          ponds: [{ d: 'M78,80 C110,68 180,68 215,80 C195,94 98,94 78,80 Z' }],
+          bunkers: [{ x: 96, y: 30, rx: 11, ry: 5 }, { x: 96, y: 70, rx: 11, ry: 5 }],
+          route: [[235, 50], [72, 48]]
+        },
+        steps: {
+          shot1: '左全域が池のため、フック・引っ掛けは即ペナルティ。少し大きめの番手でグリーン右半分を目標に振り切る。',
+          shot2: '右に外れても大怪我はない。落ち着いてアプローチで寄せてパーセーブを狙う。',
+          shot3: '【外した際のリカバリー】右バンカーから池方向へ打つ際は、ホームラン厳禁。確実にグリーン面へ乗せる。',
+          around: '左サイドはすべて池。右の安全地帯を広く使うマネジメントが必須。',
+          green: '池のプレッシャーから解放されたら、ラインを丁寧に読んで2パット。'
+        }
+      },
+      {
+        id: 18, course: 'IN', par: 4, hdcp: 7, black: 389, blue: 368, white: 346,
+        strategy: 'ut', tagText: 'UT抑えめ', tagSub: '230-250yd', water: true,
+        teeCarry: 240,
+        whiteAlert: 'White 346yd：右の大きな池に届きやすい。左〜中央へ刻む',
+        summary: 'フィニッシングホール。右に大きな池が広がる。最後は欲張らずUTで左〜中央へ刻み、笑顔でホールアウト。',
+        svg: {
+          shape: 'straight',
+          obTop: false, obBottom: true,
+          ponds: [{ d: 'M140,22 C165,38 205,38 225,22 C205,8 158,8 140,22 Z' }],
+          bunkers: [{ x: 138, y: 72, rx: 11, ry: 4 }, { x: 74, y: 31, rx: 10, ry: 4 }],
+          route: [[265, 50], [160, 56], [48, 50]]
+        },
+        steps: {
+          shot1: '最終ホールで右の大きな池に入れるのは最悪。UTで230-250ydに抑え、左〜中央（図の下〜中央）へ確実に置く。',
+          shot2: '残り120〜150yd。クラブハウスを背後に見ながら、右手前バンカーを避けてグリーン中央へしっかりオン。',
+          shot3: '【外した際のリカバリー】左サイドからなら寄せやすい。丁寧にアプローチしてパーで締めくくる。',
+          around: '右の池とバンカーを避け、左〜手前花道から攻めるのが安全。',
+          green: '最終パットはしっかりカップまで届かせる。良いイメージで18ホールを締めくくろう！'
+        }
+      }
+    ];
+
+    // Calculate accurate totals dynamically from HOLES_DATA
+    function computeTeeTotals() {
+      const calc = (tee) => {
+        const out = HOLES_DATA.filter(h => h.course === 'OUT').reduce((s, h) => s + h[tee], 0);
+        const inn = HOLES_DATA.filter(h => h.course === 'IN').reduce((s, h) => s + h[tee], 0);
+        return { out, in: inn, total: out + inn };
+      };
+      return {
+        black: { label: 'BLACK TEE', ...calc('black') },
+        blue: { label: 'BLUE TEE', ...calc('blue') },
+        white: { label: 'WHITE TEE', ...calc('white') }
+      };
+    }
+
+    const TEE_TOTALS = computeTeeTotals();
+
+    const STRATEGY_STYLE = {
+      driver: { bg: 'bg-crimson', text: 'text-white', border: 'border-crimson/30' },
+      ut: { bg: 'bg-navy', text: 'text-white', border: 'border-navy/30' },
+      par3: { bg: 'bg-emeraldGolf', text: 'text-white', border: 'border-emeraldGolf/30' }
+    };
+
+    // App State
+    let currentTee = 'black';
+    let currentTab = 'all';
+    let currentFilter = 'all';
+
+    // =========================================================
+    // 2. PRECISION SVG COURSE MAP ENGINE
+    // =========================================================
+    function buildHoleSVG(hole, compact = false) {
+      const s = hole.svg;
+      const hClass = compact ? 'w-full h-24' : 'w-full h-36 sm:h-44';
+
+      // Fairway & Rough paths by shape
+      let roughPath = 'M25,22 C90,14 200,16 275,32 C286,42 286,58 275,68 C200,84 90,86 25,78 C12,68 12,32 25,22 Z';
+      let fwPath = 'M68,36 C125,28 195,30 248,42 C254,46 254,54 248,58 C195,70 125,72 68,64 C60,56 60,44 68,36 Z';
+      let greenPos = { cx: 46, cy: 50 };
+      let teePos = { x: 256, y: 45 };
+
+      if (s.shape === 'dogleg-left') {
+        roughPath = 'M25,26 C85,12 195,18 275,30 C286,40 286,56 275,66 C205,74 140,88 30,82 C12,72 12,38 25,26 Z';
+        fwPath = 'M72,38 C125,24 195,28 248,40 C254,45 254,53 248,56 C195,64 135,72 72,66 C64,58 64,46 72,38 Z';
+        greenPos = { cx: 48, cy: 52 };
+      } else if (s.shape === 'par3') {
+        roughPath = 'M45,22 C105,12 185,22 250,36 C260,44 260,56 250,64 C185,78 105,88 45,78 C28,66 28,34 45,22 Z';
+        fwPath = 'M96,38 C135,34 175,38 215,44 C220,48 220,52 215,56 C175,62 135,66 96,62 C90,56 90,44 96,38 Z';
+        greenPos = { cx: 70, cy: 50 };
+        teePos = { x: 228, y: 45 };
+      }
+
+      const pondsMarkup = s.ponds.map(p =>
+        `<path d="${p.d}" fill="#2b95d6" stroke="#1b6fa3" stroke-width="1.5" opacity="0.92" />`
+      ).join('');
+
+      const bunkersMarkup = s.bunkers.map(b =>
+        `<ellipse cx="${b.x}" cy="${b.y}" rx="${b.rx}" ry="${b.ry}" fill="#f3e5c2" stroke="#c8b07b" stroke-width="1.2" />`
+      ).join('');
+
+      const routePoints = s.route.map(pt => pt.join(',')).join(' ');
+      const routeColor = hole.strategy === 'driver' ? '#dc2626' : (hole.strategy === 'ut' ? '#1d4ed8' : '#15803d');
+
+      const obTopMarkup = s.obTop
+        ? `<text x="150" y="13" text-anchor="middle" font-size="9" font-weight="800" fill="#991b1b">OB</text>`
+        : '';
+      const obBottomMarkup = s.obBottom
+        ? `<text x="150" y="96" text-anchor="middle" font-size="9" font-weight="800" fill="#991b1b">OB</text>`
+        : '';
+
+      return `
+        <svg viewBox="0 0 300 100" class="${hClass} select-none" role="img" aria-label="Hole ${hole.id} コース図">
+          <defs>
+            <linearGradient id="roughGrad-${hole.id}-${compact ? 'c' : 'd'}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#4d9f2d" />
+              <stop offset="100%" stop-color="#357a1e" />
+            </linearGradient>
+            <linearGradient id="fwGrad-${hole.id}-${compact ? 'c' : 'd'}" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#8cd147" />
+              <stop offset="100%" stop-color="#76bf36" />
+            </linearGradient>
+          </defs>
+
+          <!-- Outer Rough -->
+          <path d="${roughPath}" fill="url(#roughGrad-${hole.id}-${compact ? 'c' : 'd'})" stroke="#1e4613" stroke-width="1.6" />
+          <!-- Fairway -->
+          <path d="${fwPath}" fill="url(#fwGrad-${hole.id}-${compact ? 'c' : 'd'})" opacity="0.95" />
+          <!-- Water Hazards -->
+          ${pondsMarkup}
+          <!-- Bunkers -->
+          ${bunkersMarkup}
+          <!-- Green -->
+          <ellipse cx="${greenPos.cx}" cy="${greenPos.cy}" rx="16" ry="12" fill="#1b6b3a" stroke="#0f4223" stroke-width="1.4" />
+          <!-- Flag -->
+          <line x1="${greenPos.cx}" y1="${greenPos.cy}" x2="${greenPos.cx}" y2="${greenPos.cy - 13}" stroke="#ffffff" stroke-width="1.4" />
+          <polygon points="${greenPos.cx},${greenPos.cy - 13} ${greenPos.cx + 8},${greenPos.cy - 10} ${greenPos.cx},${greenPos.cy - 7}" fill="#ef4444" />
+          <!-- Tee Box -->
+          <rect x="${teePos.x}" y="${teePos.y}" width="16" height="10" rx="2.5" fill="#9ae053" stroke="#1e4613" stroke-width="1.2" />
+          <!-- Strategy Route Line -->
+          <polyline points="${routePoints}" fill="none" stroke="${routeColor}" stroke-width="2" stroke-dasharray="4 3" opacity="0.9" />
+          ${s.route.length === 3 ? `<circle cx="${s.route[1][0]}" cy="${s.route[1][1]}" r="3.5" fill="${routeColor}" stroke="#ffffff" stroke-width="1.2" />` : ''}
+          <!-- OB Labels -->
+          ${obTopMarkup}
+          ${obBottomMarkup}
+        </svg>
+      `;
+    }
+
+    // =========================================================
+    // 3. HELPER FUNCTIONS
+    // =========================================================
+    function getRemainingText(hole, tee) {
+      const dist = hole[tee];
+      if (hole.par === 3) {
+        return `1オン目標：${dist}yd`;
+      }
+      const rem = Math.max(0, dist - hole.teeCarry);
+      return `1打目後 想定残り：約 ${rem}yd`;
+    }
+
+    function jumpToHole(holeId) {
+      // Ensure tab & filter allow seeing the hole
+      const hole = HOLES_DATA.find(h => h.id === holeId);
+      if (!hole) return;
+      if (currentTab === 'out' && hole.course === 'IN') setTab('all');
+      if (currentTab === 'in' && hole.course === 'OUT') setTab('all');
+      if (currentFilter !== 'all') setFilter('all');
+
+      const el = document.getElementById(`hole-card-${holeId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    // =========================================================
+    // 4. RENDERING FUNCTIONS
+    // =========================================================
+    function renderTopDifficulty() {
+      const container = document.getElementById('top-difficulty-list');
+      if (!container) return;
+
+      const topHoles = [
+        HOLES_DATA.find(h => h.id === 5),
+        HOLES_DATA.find(h => h.id === 12),
+        HOLES_DATA.find(h => h.id === 2),
+        HOLES_DATA.find(h => h.id === 16)
+      ].filter(Boolean);
+
+      container.innerHTML = topHoles.map(h => {
+        const st = STRATEGY_STYLE[h.strategy];
+        return `
+          <button onclick="jumpToHole(${h.id})" class="w-full text-left flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 hover:bg-gold-300/20 border border-slate-200/80 transition-colors cursor-pointer">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-2 py-0.5 rounded-md bg-forest-900 text-gold-400 font-num font-bold text-xs shrink-0">H${h.id}</span>
+              <div class="truncate">
+                <span class="text-xs font-bold text-slate-800">Par ${h.par}</span>
+                <span class="text-[11px] text-slate-500 ml-1">HDCP ${h.hdcp}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="font-num text-xs font-bold text-forest-900">${h[currentTee]}yd</span>
+              <span class="${st.bg} ${st.text} text-[10px] font-bold px-1.5 py-0.5 rounded">${h.tagText}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderThumbnails() {
+      const outGrid = document.getElementById('thumb-grid-out');
+      const inGrid = document.getElementById('thumb-grid-in');
+      if (!outGrid || !inGrid) return;
+
+      const buildThumb = (h) => {
+        const st = STRATEGY_STYLE[h.strategy];
+        const activeYd = h[currentTee];
+        return `
+          <div onclick="jumpToHole(${h.id})" class="thumb-card bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm cursor-pointer flex flex-col">
+            <!-- Header Strip -->
+            <div class="bg-forest-950 text-white px-3 py-1.5 flex items-center justify-between text-xs">
+              <div class="flex items-center gap-1.5">
+                <span class="font-num font-black text-gold-400">Hole ${h.id}</span>
+                <span class="text-slate-300 font-bold">Par ${h.par}</span>
+                <span class="text-[10px] bg-white/15 px-1.5 py-0.5 rounded font-num">HDCP ${h.hdcp}</span>
+              </div>
+              <div class="font-num text-[10px] text-right leading-tight">
+                <span class="${currentTee === 'black' ? 'text-gold-400 font-bold' : 'text-slate-400'}">B:${h.black}</span>
+                <span class="text-slate-600 mx-0.5">/</span>
+                <span class="${currentTee === 'blue' ? 'text-sky-300 font-bold' : 'text-slate-400'}">Bl:${h.blue}</span>
+                <span class="text-slate-600 mx-0.5">/</span>
+                <span class="${currentTee === 'white' ? 'text-white font-bold' : 'text-slate-400'}">W:${h.white}</span>
+              </div>
+            </div>
+
+            <!-- SVG Map + Strategy Badge -->
+            <div class="p-2 relative bg-white flex-1 flex flex-col justify-between">
+              ${buildHoleSVG(h, true)}
+              <div class="mt-1.5 flex items-center justify-between gap-1.5">
+                <span class="text-[10px] font-bold text-slate-500">
+                  ${h.water ? '💧 池注意' : '⚠️ OB注意'} / <strong class="text-forest-900 font-num">${activeYd}yd</strong>
+                </span>
+                <div class="flex items-center gap-1">
+                  <button onclick="event.stopPropagation(); playHoleAudio(${h.id});" title="Hole ${h.id} 音声キャディー案内" class="thumb-audio-btn w-6 h-6 rounded-md bg-forest-900 hover:bg-gold-500 hover:text-forest-950 text-gold-400 flex items-center justify-center text-[11px] transition-colors shadow-sm cursor-pointer" data-hole="${h.id}">
+                    🔊
+                  </button>
+                  <span class="${st.bg} ${st.text} text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm whitespace-nowrap">
+                    ${h.tagText} ${h.par !== 3 ? h.tagSub : ''}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      outGrid.innerHTML = HOLES_DATA.filter(h => h.course === 'OUT').map(buildThumb).join('');
+      inGrid.innerHTML = HOLES_DATA.filter(h => h.course === 'IN').map(buildThumb).join('');
+    }
+
+    function renderDetailedCards() {
+      const container = document.getElementById('detailed-cards-container');
+      if (!container) return;
+
+      container.innerHTML = HOLES_DATA.map(h => {
+        const st = STRATEGY_STYLE[h.strategy];
+        const savedMemo = loadMemo(h.id);
+        const teeShort = TEE_TOTALS[currentTee].label.replace(' TEE', '');
+
+        return `
+          <article id="hole-card-${h.id}" data-course="${h.course.toLowerCase()}" data-strategy="${h.strategy}" data-water="${h.water}" class="hole-card scroll-mt-36 bg-white rounded-2xl border border-slate-200/90 shadow-md overflow-hidden">
+            <!-- Card Header -->
+            <div class="bg-gradient-to-r from-forest-950 via-forest-900 to-forest-800 text-white px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-gold-500 text-forest-950 flex flex-col items-center justify-center leading-none shadow">
+                  <span class="text-[9px] font-bold tracking-wider">HOLE</span>
+                  <span class="font-num font-black text-xl">${h.id}</span>
+                </div>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold px-2 py-0.5 rounded bg-white/15 text-gold-300">${h.course}</span>
+                    <span class="font-num font-bold text-sm sm:text-base">Par ${h.par}</span>
+                    <span class="text-xs text-slate-300 font-num">HDCP ${h.hdcp}</span>
+                    <span class="${st.bg} ${st.text} text-xs font-bold px-2.5 py-0.5 rounded-full shadow-sm">
+                      ${h.tagText} ${h.par !== 3 ? h.tagSub : ''}
+                    </span>
+                  </div>
+                  <p class="text-xs text-slate-300 mt-1">${h.summary}</p>
+                </div>
+              </div>
+
+              <!-- Yardage & Remaining Box -->
+              <div class="flex items-center gap-3 bg-black/25 px-3.5 py-2 rounded-xl border border-white/10">
+                <div class="text-right">
+                  <div class="text-[10px] text-gold-300 font-bold uppercase tracking-wider">選択ティー距離</div>
+                  <div class="font-num text-xl sm:text-2xl font-black text-white leading-none">
+                    <span class="hole-active-yd" data-hole="${h.id}">${h[currentTee]}</span><span class="text-xs font-normal text-slate-300 ml-0.5">yd</span>
+                  </div>
+                </div>
+                <div class="h-8 w-px bg-white/15"></div>
+                <div class="text-[11px] leading-snug">
+                  <div class="text-slate-300 font-num">B:${h.black} / Bl:${h.blue} / W:${h.white}</div>
+                  <div class="hole-rem-text text-gold-300 font-bold" data-hole="${h.id}">${getRemainingText(h, currentTee)}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card Body: Audio Bar, White Alert, SVG + 5-Step Strategy -->
+            <div class="p-4 sm:p-6 space-y-5">
+              <!-- Voice Caddy Action Bar inside Card -->
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-forest-900/5 border border-forest-900/15 rounded-xl px-3 py-2 no-print">
+                <div class="flex items-center gap-2 text-xs text-forest-900 font-bold">
+                  <span class="text-base">🎙️</span>
+                  <span>音声キャディー案内</span>
+                  <span class="text-[10px] font-normal text-slate-500 hidden sm:inline">（各ステップの🔊でピンポイント再生もOK）</span>
+                </div>
+                <button
+                  onclick="toggleHoleAudio(${h.id})"
+                  data-hole-audio-btn="${h.id}"
+                  class="px-3.5 py-1.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-gold-300 border border-gold-500/40 text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                >
+                  <span>🔊</span>
+                  <span class="hole-audio-btn-label" data-hole="${h.id}">キャディー音声案内（${teeShort}）</span>
+                </button>
+              </div>
+
+              <!-- White Tee Hazard / Overshoot Alert Chip -->
+              ${h.whiteAlert ? `
+                <div class="white-alert-chip hidden items-center gap-2 bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-3.5 py-2 text-xs font-bold" data-hole="${h.id}">
+                  <span>⚠️</span>
+                  <span>${h.whiteAlert}</span>
+                </div>
+              ` : ''}
+
+              <!-- Course Layout SVG -->
+              <div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-3 sm:p-4">
+                ${buildHoleSVG(h, false)}
+                <div class="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                  <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-red-600 inline-block"></span>マン振りルート</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-3 h-0.5 bg-blue-700 inline-block"></span>UT抑えめルート</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span>池ハザード</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-200 border border-amber-400 inline-block"></span>バンカー</span>
+                </div>
+              </div>
+
+              <!-- 5-Step Strategy Grid -->
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+                <!-- Step 1 -->
+                <div id="step-${h.id}-shot1" class="step-box rounded-xl p-3.5 bg-slate-50 border border-slate-200/80 flex flex-col transition-all">
+                  <div class="flex items-center justify-between gap-1.5 font-bold text-xs text-forest-900 mb-2 pb-1.5 border-b border-slate-200">
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-5 h-5 rounded-full bg-forest-900 text-gold-400 flex items-center justify-center text-[11px] font-num shrink-0">1</span>
+                      <span>1打目（ティー）</span>
+                    </div>
+                    <button onclick="playSingleStep(${h.id}, 'shot1')" title="1打目だけ聞く" class="no-print w-6 h-6 rounded-lg bg-white hover:bg-gold-500/20 border border-slate-200 flex items-center justify-center text-[11px] transition-colors cursor-pointer">🔊</button>
+                  </div>
+                  <p class="text-xs text-slate-700 leading-relaxed flex-1">${h.steps.shot1}</p>
+                </div>
+
+                <!-- Step 2 -->
+                <div id="step-${h.id}-shot2" class="step-box rounded-xl p-3.5 bg-slate-50 border border-slate-200/80 flex flex-col transition-all">
+                  <div class="flex items-center justify-between gap-1.5 font-bold text-xs text-forest-900 mb-2 pb-1.5 border-b border-slate-200">
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-5 h-5 rounded-full bg-navy text-white flex items-center justify-center text-[11px] font-num shrink-0">2</span>
+                      <span>2打目（セカンド）</span>
+                    </div>
+                    <button onclick="playSingleStep(${h.id}, 'shot2')" title="2打目だけ聞く" class="no-print w-6 h-6 rounded-lg bg-white hover:bg-gold-500/20 border border-slate-200 flex items-center justify-center text-[11px] transition-colors cursor-pointer">🔊</button>
+                  </div>
+                  <p class="text-xs text-slate-700 leading-relaxed flex-1">${h.steps.shot2}</p>
+                </div>
+
+                <!-- Step 3 -->
+                <div id="step-${h.id}-shot3" class="step-box rounded-xl p-3.5 bg-slate-50 border border-slate-200/80 flex flex-col transition-all">
+                  <div class="flex items-center justify-between gap-1.5 font-bold text-xs text-forest-900 mb-2 pb-1.5 border-b border-slate-200">
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-5 h-5 rounded-full bg-crimson text-white flex items-center justify-center text-[11px] font-num shrink-0">3</span>
+                      <span>3打目 / リカバリー</span>
+                    </div>
+                    <button onclick="playSingleStep(${h.id}, 'shot3')" title="3打目だけ聞く" class="no-print w-6 h-6 rounded-lg bg-white hover:bg-gold-500/20 border border-slate-200 flex items-center justify-center text-[11px] transition-colors cursor-pointer">🔊</button>
+                  </div>
+                  <p class="text-xs text-slate-700 leading-relaxed flex-1">${h.steps.shot3}</p>
+                </div>
+
+                <!-- Step 4 -->
+                <div id="step-${h.id}-around" class="step-box rounded-xl p-3.5 bg-slate-50 border border-slate-200/80 flex flex-col transition-all">
+                  <div class="flex items-center justify-between gap-1.5 font-bold text-xs text-forest-900 mb-2 pb-1.5 border-b border-slate-200">
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-5 h-5 rounded-full bg-emeraldGolf text-white flex items-center justify-center text-[11px] font-num shrink-0">4</span>
+                      <span>グリーン周り</span>
+                    </div>
+                    <button onclick="playSingleStep(${h.id}, 'around')" title="グリーン周りだけ聞く" class="no-print w-6 h-6 rounded-lg bg-white hover:bg-gold-500/20 border border-slate-200 flex items-center justify-center text-[11px] transition-colors cursor-pointer">🔊</button>
+                  </div>
+                  <p class="text-xs text-slate-700 leading-relaxed flex-1">${h.steps.around}</p>
+                </div>
+
+                <!-- Step 5 -->
+                <div id="step-${h.id}-green" class="step-box rounded-xl p-3.5 bg-slate-50 border border-slate-200/80 flex flex-col transition-all">
+                  <div class="flex items-center justify-between gap-1.5 font-bold text-xs text-forest-900 mb-2 pb-1.5 border-b border-slate-200">
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-5 h-5 rounded-full bg-gold-600 text-white flex items-center justify-center text-[11px] font-num shrink-0">5</span>
+                      <span>グリーン内（パット）</span>
+                    </div>
+                    <button onclick="playSingleStep(${h.id}, 'green')" title="グリーン内だけ聞く" class="no-print w-6 h-6 rounded-lg bg-white hover:bg-gold-500/20 border border-slate-200 flex items-center justify-center text-[11px] transition-colors cursor-pointer">🔊</button>
+                  </div>
+                  <p class="text-xs text-slate-700 leading-relaxed flex-1">${h.steps.green}</p>
+                </div>
+              </div>
+
+              <!-- Round Memo (Auto-saved to localStorage) -->
+              <div class="pt-1">
+                <label for="memo-${h.id}" class="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+                  <span>📝 Hole ${h.id} ラウンドメモ（風・ピン位置・使用番手など）</span>
+                  <span id="memo-status-${h.id}" class="text-emerald-600 font-normal"></span>
+                </label>
+                <textarea
+                  id="memo-${h.id}"
+                  rows="2"
+                  oninput="saveMemo(${h.id}, this.value)"
+                  placeholder="例：アゲンスト強め、2打目は7Iで手前オン..."
+                  class="memo-input w-full rounded-xl border border-slate-200 bg-ivory/60 px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-gold-500 focus:bg-white transition-colors"
+                >${savedMemo}</textarea>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // 5. TEE / TAB / FILTER CONTROLLERS
+    // =========================================================
+    function setTee(tee) {
+      currentTee = tee;
+      const info = TEE_TOTALS[tee];
+
+      // Update header totals
+      document.getElementById('header-tee-badge').textContent = info.label;
+      document.getElementById('header-out-yd').textContent = info.out.toLocaleString();
+      document.getElementById('header-in-yd').textContent = info.in.toLocaleString();
+      document.getElementById('header-total-yd').textContent = info.total.toLocaleString();
+
+      // Update Tee buttons style
+      ['black', 'blue', 'white'].forEach(t => {
+        const btn = document.getElementById(`btn-tee-${t}`);
+        if (!btn) return;
+        if (t === tee) {
+          if (t === 'black') btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold bg-gold-500 text-forest-950 shadow transition-all cursor-pointer';
+          else if (t === 'blue') btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-white shadow transition-all cursor-pointer';
+          else btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-forest-950 shadow transition-all cursor-pointer';
+        } else {
+          btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition-all cursor-pointer';
+        }
+      });
+
+      // Update all hole cards live yardages, remaining yardages, and White Tee alerts
+      HOLES_DATA.forEach(h => {
+        const ydEl = document.querySelector(`.hole-active-yd[data-hole="${h.id}"]`);
+        const remEl = document.querySelector(`.hole-rem-text[data-hole="${h.id}"]`);
+        const alertEl = document.querySelector(`.white-alert-chip[data-hole="${h.id}"]`);
+        const audioLabelEl = document.querySelector(`.hole-audio-btn-label[data-hole="${h.id}"]`);
+        if (ydEl) ydEl.textContent = h[tee];
+        if (remEl) remEl.textContent = getRemainingText(h, tee);
+        if (audioLabelEl && !(caddyState.isPlaying && caddyState.currentHoleId === h.id)) {
+          audioLabelEl.textContent = `キャディー音声案内（${info.label.replace(' TEE', '')}）`;
+        }
+        if (alertEl) {
+          if (tee === 'white' && h.whiteAlert) {
+            alertEl.classList.remove('hidden');
+            alertEl.classList.add('flex');
+          } else {
+            alertEl.classList.add('hidden');
+            alertEl.classList.remove('flex');
+          }
+        }
+      });
+
+      // Re-render thumbnails & top difficulty list
+      renderThumbnails();
+      renderTopDifficulty();
+
+      // If voice caddy is currently active, seamlessly switch guidance to the new tee
+      if (caddyState.isPlaying && caddyState.currentHoleId) {
+        playHoleAudio(caddyState.currentHoleId, caddyState.continuousList);
+      }
+    }
+
+    function setTab(tab) {
+      currentTab = tab;
+      ['all', 'out', 'in'].forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (!btn) return;
+        if (t === tab) {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-gold-500 text-forest-950 shadow transition-all cursor-pointer';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-white/10 text-slate-200 hover:bg-white/20 transition-all cursor-pointer';
+        }
+      });
+
+      const outWrap = document.getElementById('thumb-wrap-out');
+      const inWrap = document.getElementById('thumb-wrap-in');
+      if (outWrap) outWrap.classList.toggle('hidden', tab === 'in');
+      if (inWrap) inWrap.classList.toggle('hidden', tab === 'out');
+
+      applyCardVisibility();
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      ['all', 'driver', 'ut', 'par3', 'water'].forEach(f => {
+        const btn = document.getElementById(`filter-${f}`);
+        if (!btn) return;
+        if (f === filter) {
+          btn.className = 'filter-chip px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border bg-white text-forest-950 border-white shadow transition-all cursor-pointer';
+        } else {
+          btn.className = 'filter-chip px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap border bg-transparent text-slate-300 border-white/20 hover:border-gold-400 transition-all cursor-pointer';
+        }
+      });
+
+      applyCardVisibility();
+    }
+
+    function applyCardVisibility() {
+      let visibleCount = 0;
+      document.querySelectorAll('.hole-card').forEach(card => {
+        const course = card.dataset.course;
+        const strategy = card.dataset.strategy;
+        const water = card.dataset.water === 'true';
+
+        const matchTab = currentTab === 'all' || course === currentTab;
+        let matchFilter = true;
+        if (currentFilter === 'water') matchFilter = water;
+        else if (currentFilter !== 'all') matchFilter = strategy === currentFilter;
+
+        if (matchTab && matchFilter) {
+          card.classList.remove('hidden');
+          visibleCount++;
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+
+      const badge = document.getElementById('visible-count-badge');
+      if (badge) badge.textContent = `${visibleCount}ホール表示中`;
+    }
+
+    // =========================================================
+    // 6. LOCAL STORAGE MEMO PERSISTENCE
+    // =========================================================
+    function loadMemo(holeId) {
+      try {
+        return localStorage.getItem(`itako_memo_h${holeId}`) || '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function saveMemo(holeId, value) {
+      try {
+        localStorage.setItem(`itako_memo_h${holeId}`, value);
+        const status = document.getElementById(`memo-status-${holeId}`);
+        if (status) {
+          status.textContent = '自動保存済み ✓';
+          clearTimeout(status._timer);
+          status._timer = setTimeout(() => { status.textContent = ''; }, 1800);
+        }
+      } catch (e) {
+        // Ignore storage quota errors safely
+      }
+    }
+
+    // =========================================================
+    // 7. FLUENT VOICE CADDY GUIDANCE ENGINE (Web Speech API)
+    // =========================================================
+    const speechSupported = typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+
+    const caddyState = {
+      isPlaying: false,
+      isPaused: false,
+      currentHoleId: null,
+      currentStepKey: null,
+      style: 'detail',
+      rate: 1.0,
+      pitch: 1.0,
+      selectedVoiceURI: '',
+      voices: [],
+      queue: [],
+      queueIndex: 0,
+      continuousList: null,
+      pauseTimer: null,
+      fallbackTimer: null
+    };
+
+    const PREFERRED_VOICE_NAMES = [
+      'Kyoko', 'O-ren', 'Hattori', 'Google 日本語', 'Microsoft Nanami', 'Microsoft Haruka', 'Microsoft Ayumi', 'Otoya'
+    ];
+
+    function initSpeechVoices() {
+      const badge = document.getElementById('speech-support-badge');
+      if (!speechSupported) {
+        if (badge) {
+          badge.textContent = '字幕ガイドモード';
+          badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 font-bold';
+        }
+        return;
+      }
+
+      const load = () => {
+        const allVoices = window.speechSynthesis.getVoices() || [];
+        const jaVoices = allVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ja'));
+        caddyState.voices = jaVoices;
+
+        const select = document.getElementById('caddy-voice-select');
+        if (!select) return;
+
+        const sorted = [...jaVoices].sort((a, b) => {
+          const ia = PREFERRED_VOICE_NAMES.findIndex(n => a.name.includes(n));
+          const ib = PREFERRED_VOICE_NAMES.findIndex(n => b.name.includes(n));
+          const sa = ia === -1 ? 999 : ia;
+          const sb = ib === -1 ? 999 : ib;
+          return sa - sb;
+        });
+
+        select.innerHTML = '<option value="">自動選択（高品質日本語）</option>' +
+          sorted.map(v => `<option value="${v.voiceURI}">${v.name} (${v.lang})</option>`).join('');
+
+        if (caddyState.selectedVoiceURI) {
+          select.value = caddyState.selectedVoiceURI;
+        }
+      };
+
+      load();
+      if (window.speechSynthesis.onvoiceschanged !== undefined) {
+        window.speechSynthesis.onvoiceschanged = load;
+      }
+    }
+
+    function getActiveVoice() {
+      if (!caddyState.voices.length) return null;
+      if (caddyState.selectedVoiceURI) {
+        const found = caddyState.voices.find(v => v.voiceURI === caddyState.selectedVoiceURI);
+        if (found) return found;
+      }
+      for (const name of PREFERRED_VOICE_NAMES) {
+        const match = caddyState.voices.find(v => v.name.includes(name));
+        if (match) return match;
+      }
+      return caddyState.voices[0];
+    }
+
+    function normalizeForSpeech(text) {
+      if (!text) return '';
+      return text
+        .replace(/[🔥🎯⛳💧⚠️❄️📝🔊🎙️⚡🎧]/g, '')
+        .replace(/（図の上〜中央）/g, '、やや右から中央')
+        .replace(/（図の下〜中央）/g, '、やや左から中央')
+        .replace(/（図の上）/g, '')
+        .replace(/（図の下）/g, '')
+        .replace(/【外した際のリカバリー】/g, '外した際のリカバリーです。')
+        .replace(/Par\s*3/gi, 'パースリー')
+        .replace(/Par\s*4/gi, 'パーフォー')
+        .replace(/Par\s*5/gi, 'パーファイブ')
+        .replace(/HDCP\s*(\d+)/gi, 'ハンディキャップ$1')
+        .replace(/(\d+)\s*[-〜～]\s*(\d+)\s*yd/gi, '$1から$2ヤード')
+        .replace(/(\d+)\s*yd/gi, '$1ヤード')
+        .replace(/UT/g, 'ユーティリティ')
+        .replace(/OB/g, 'オービー')
+        .replace(/1打目/g, 'いちだめ')
+        .replace(/2打目/g, 'にだめ')
+        .replace(/3打目/g, 'さんだめ')
+        .replace(/1オン/g, 'ワンオン')
+        .replace(/2オン/g, 'ツーオン')
+        .replace(/1パット/g, 'ワンパット')
+        .replace(/2パット/g, 'ツーパット')
+        .replace(/3パット/g, 'スリーパット')
+        .replace(/3W/g, 'スリーウッド')
+        .replace(/5I/g, 'ごばんアイアン')
+        .replace(/9I/g, 'きゅうばんアイアン')
+        .replace(/PW/g, 'ピッチングウェッジ')
+        .replace(/H(\d+)/g, '$1番ホール')
+        .replace(/〜|～/g, 'から')
+        .replace(/・/g, '、')
+        .replace(/\//g, '、')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function buildHoleCaddyChunks(hole, tee, style) {
+      const dist = hole[tee];
+      const rem = hole.par === 3 ? dist : Math.max(0, dist - hole.teeCarry);
+      const teeNameJa = tee === 'black' ? 'バックティーのブラック' : (tee === 'blue' ? 'ブルーティー' : 'ホワイトティー');
+
+      let teeContext = '';
+      if (tee === 'black') {
+        teeContext = `距離がたっぷり${dist}ヤード。`;
+      } else if (tee === 'blue') {
+        teeContext = `${dist}ヤードです。`;
+      } else {
+        if (hole.whiteAlert) {
+          teeContext = `${dist}ヤードです。${hole.whiteAlert.replace(/^White\s*\d+yd：/, '')}。`;
+        } else {
+          teeContext = `${dist}ヤードです。`;
+        }
+      }
+
+      const stratIntro = hole.strategy === 'driver'
+        ? `ここはドライバーでマン振り推奨。しっかり飛ばせば、残りはおよそ${rem}ヤードになります。`
+        : (hole.strategy === 'ut'
+          ? `ここはユーティリティで230から250ヤードに抑えて刻むのが鉄則です。残りはおよそ${rem}ヤードになります。`
+          : `池が絡むショートホールです。番手選びが鍵になります。`);
+
+      const introText = `${hole.id}番ホール、パー${hole.par}、ハンディキャップ${hole.hdcp}。${teeNameJa}から、${teeContext}${stratIntro}`;
+
+      if (style === 'quick') {
+        return [
+          { stepKey: 'intro', label: 'クイック案内', display: `【${hole.id}番 ${teeNameJa} ${dist}yd】${hole.tagText}`, speech: normalizeForSpeech(introText) },
+          { stepKey: 'shot1', label: '1打目の狙い目', display: hole.steps.shot1, speech: normalizeForSpeech(`ティショットのポイントです。${hole.steps.shot1}`) }
+        ];
+      }
+
+      return [
+        { stepKey: 'intro', label: 'ホール概要', display: `【${hole.id}番 ${teeNameJa} ${dist}yd】${hole.summary}`, speech: normalizeForSpeech(introText) },
+        { stepKey: 'shot1', label: '1打目（ティー）', display: hole.steps.shot1, speech: normalizeForSpeech(`まず1打目です。${hole.steps.shot1}`) },
+        { stepKey: 'shot2', label: '2打目（セカンド）', display: hole.steps.shot2, speech: normalizeForSpeech(`続いて2打目です。${hole.steps.shot2}`) },
+        { stepKey: 'shot3', label: '3打目 / リカバリー', display: hole.steps.shot3, speech: normalizeForSpeech(`3打目、およびリカバリーです。${hole.steps.shot3}`) },
+        { stepKey: 'around', label: 'グリーン周り', display: hole.steps.around, speech: normalizeForSpeech(`グリーン周りの注意点です。${hole.steps.around}`) },
+        { stepKey: 'green', label: 'グリーン内（パット）', display: hole.steps.green, speech: normalizeForSpeech(`最後にグリーン内、パッティングです。${hole.steps.green}`) }
+      ];
+    }
+
+    function clearStepHighlights() {
+      document.querySelectorAll('.step-speaking').forEach(el => el.classList.remove('step-speaking'));
+    }
+
+    function updateCaddyUI() {
+      const eq = document.getElementById('caddy-eq');
+      const playPauseBtn = document.getElementById('caddy-play-pause-btn');
+      const barHole = document.getElementById('caddy-bar-hole');
+      const barMode = document.getElementById('caddy-bar-mode');
+
+      if (barMode) {
+        const contLabel = caddyState.continuousList ? '・連続予習' : '';
+        barMode.textContent = (caddyState.style === 'quick' ? 'クイック' : 'プロ詳細') + contLabel;
+      }
+
+      if (caddyState.isPlaying && !caddyState.isPaused) {
+        if (eq) eq.classList.remove('eq-paused');
+        if (playPauseBtn) playPauseBtn.textContent = '⏸';
+      } else {
+        if (eq) eq.classList.add('eq-paused');
+        if (playPauseBtn) playPauseBtn.textContent = '▶';
+      }
+
+      const teeShort = TEE_TOTALS[currentTee].label.replace(' TEE', '');
+      document.querySelectorAll('.hole-audio-btn-label').forEach(el => {
+        const hid = Number(el.dataset.hole);
+        if (caddyState.isPlaying && caddyState.currentHoleId === hid) {
+          el.textContent = caddyState.isPaused ? '一時停止中（再開）' : '案内中（タップで停止）';
+        } else {
+          el.textContent = `キャディー音声案内（${teeShort}）`;
+        }
+      });
+
+      if (!caddyState.isPlaying && barHole) {
+        barHole.textContent = '音声キャディー待機中';
+      }
+    }
+
+    function speakNextChunk() {
+      clearTimeout(caddyState.pauseTimer);
+      clearTimeout(caddyState.fallbackTimer);
+
+      if (!caddyState.isPlaying || caddyState.isPaused) return;
+
+      if (caddyState.queueIndex >= caddyState.queue.length) {
+        if (caddyState.continuousList && caddyState.continuousList.length > 0) {
+          const idx = caddyState.continuousList.indexOf(caddyState.currentHoleId);
+          if (idx !== -1 && idx + 1 < caddyState.continuousList.length) {
+            const nextId = caddyState.continuousList[idx + 1];
+            caddyState.pauseTimer = setTimeout(() => {
+              playHoleAudio(nextId, caddyState.continuousList);
+            }, 900);
+            return;
+          }
+        }
+        caddyStop();
+        return;
+      }
+
+      const chunk = caddyState.queue[caddyState.queueIndex];
+      caddyState.currentStepKey = chunk.stepKey;
+
+      const hole = HOLES_DATA.find(h => h.id === caddyState.currentHoleId);
+      const teeShort = TEE_TOTALS[currentTee].label.replace(' TEE', '');
+      document.getElementById('caddy-bar-hole').textContent = `HOLE ${hole.id} (${teeShort} ${hole[currentTee]}yd) - ${chunk.label}`;
+      document.getElementById('caddy-bar-subtitle').textContent = chunk.display;
+
+      clearStepHighlights();
+      if (chunk.stepKey && chunk.stepKey !== 'intro') {
+        const stepEl = document.getElementById(`step-${hole.id}-${chunk.stepKey}`);
+        if (stepEl) stepEl.classList.add('step-speaking');
+      }
+
+      updateCaddyUI();
+
+      // ボイスキャディー潮來: VOICEVOX:四国めたん 事前生成音声を優先再生
+      const metanSrc = window.METAN_AUDIO && window.METAN_AUDIO['chunk:' + chunk.speech];
+      if (metanSrc && window.__voiceMode !== 'device') {
+        try {
+          if (window.__metanAudio) { window.__metanAudio.pause(); }
+          const audio = new Audio(metanSrc);
+          window.__metanAudio = audio;
+          audio.playbackRate = caddyState.rate || 1;
+          let advanced = false;
+          const advance = () => {
+            if (advanced) return;
+            advanced = true;
+            if (!caddyState.isPlaying || caddyState.isPaused) return;
+            caddyState.queueIndex++;
+            caddyState.pauseTimer = setTimeout(speakNextChunk, 280);
+          };
+          audio.onended = advance;
+          audio.onerror = () => {
+            // 音声ファイルが読めない場合は端末の声へフォールバック
+            if (!advanced && caddyState.isPlaying && !caddyState.isPaused) {
+              advanced = true;
+              window.__voiceMode = 'device';
+              speakNextChunk();
+            }
+          };
+          audio.play().catch(() => audio.onerror());
+          return;
+        } catch (e) { /* fall through to device voice */ }
+      }
+
+      if (!speechSupported) {
+        const durationMs = Math.max(2500, Math.min(7000, chunk.speech.length * 85));
+        caddyState.fallbackTimer = setTimeout(() => {
+          caddyState.queueIndex++;
+          speakNextChunk();
+        }, durationMs);
+        return;
+      }
+
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(chunk.speech);
+        utter.lang = 'ja-JP';
+        utter.rate = caddyState.rate;
+        utter.pitch = caddyState.pitch;
+        const voice = getActiveVoice();
+        if (voice) utter.voice = voice;
+
+        utter.onend = () => {
+          if (!caddyState.isPlaying || caddyState.isPaused) return;
+          caddyState.queueIndex++;
+          caddyState.pauseTimer = setTimeout(speakNextChunk, 280);
+        };
+        utter.onerror = () => {
+          if (!caddyState.isPlaying) return;
+          caddyState.queueIndex++;
+          caddyState.pauseTimer = setTimeout(speakNextChunk, 200);
+        };
+
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        caddyStop();
+      }
+    }
+
+    function playHoleAudio(holeId, continuousList = null) {
+      const hole = HOLES_DATA.find(h => h.id === holeId);
+      if (!hole) return;
+
+      clearTimeout(caddyState.pauseTimer);
+      clearTimeout(caddyState.fallbackTimer);
+      if (speechSupported) window.speechSynthesis.cancel();
+
+      caddyState.isPlaying = true;
+      caddyState.isPaused = false;
+      caddyState.currentHoleId = holeId;
+      caddyState.continuousList = continuousList;
+      caddyState.queue = buildHoleCaddyChunks(hole, currentTee, caddyState.style);
+      caddyState.queueIndex = 0;
+
+      updateCaddyUI();
+      speakNextChunk();
+    }
+
+    function toggleHoleAudio(holeId) {
+      if (caddyState.isPlaying && caddyState.currentHoleId === holeId) {
+        caddyStop();
+      } else {
+        playHoleAudio(holeId, null);
+      }
+    }
+
+    function playSingleStep(holeId, stepKey) {
+      const hole = HOLES_DATA.find(h => h.id === holeId);
+      if (!hole) return;
+
+      const labelMap = {
+        shot1: '1打目（ティー）',
+        shot2: '2打目（セカンド）',
+        shot3: '3打目 / リカバリー',
+        around: 'グリーン周り',
+        green: 'グリーン内（パット）'
+      };
+
+      clearTimeout(caddyState.pauseTimer);
+      clearTimeout(caddyState.fallbackTimer);
+      if (speechSupported) window.speechSynthesis.cancel();
+
+      caddyState.isPlaying = true;
+      caddyState.isPaused = false;
+      caddyState.currentHoleId = holeId;
+      caddyState.continuousList = null;
+      caddyState.queue = [{
+        stepKey,
+        label: labelMap[stepKey] || stepKey,
+        display: hole.steps[stepKey],
+        speech: normalizeForSpeech(`${hole.id}番ホール、${labelMap[stepKey]}です。${hole.steps[stepKey]}`)
+      }];
+      caddyState.queueIndex = 0;
+
+      updateCaddyUI();
+      speakNextChunk();
+    }
+
+    function startContinuousPlay(mode) {
+      let list = [];
+      if (mode === 'out') list = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+      else if (mode === 'in') list = [10, 11, 12, 13, 14, 15, 16, 17, 18];
+      else list = Array.from({ length: 18 }, (_, i) => i + 1);
+
+      document.getElementById('caddy-settings-panel').classList.add('hidden');
+      playHoleAudio(list[0], list);
+    }
+
+    function caddyTogglePlayPause() {
+      if (!caddyState.isPlaying) {
+        playHoleAudio(caddyState.currentHoleId || 1, caddyState.continuousList);
+        return;
+      }
+      if (caddyState.isPaused) {
+        caddyState.isPaused = false;
+        if (window.__metanAudio && window.__metanAudio.paused && !window.__metanAudio.ended) {
+          window.__metanAudio.play().catch(() => speakNextChunk());
+        } else if (speechSupported && window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        } else {
+          speakNextChunk();
+        }
+      } else {
+        caddyState.isPaused = true;
+        clearTimeout(caddyState.pauseTimer);
+        clearTimeout(caddyState.fallbackTimer);
+        if (window.__metanAudio) window.__metanAudio.pause();
+        if (speechSupported) window.speechSynthesis.pause();
+      }
+      updateCaddyUI();
+    }
+
+    function caddyStop() {
+      clearTimeout(caddyState.pauseTimer);
+      clearTimeout(caddyState.fallbackTimer);
+      if (window.__metanAudio) { window.__metanAudio.pause(); window.__metanAudio = null; }
+      if (speechSupported) window.speechSynthesis.cancel();
+      caddyState.isPlaying = false;
+      caddyState.isPaused = false;
+      caddyState.currentStepKey = null;
+      caddyState.continuousList = null;
+      clearStepHighlights();
+      document.getElementById('caddy-bar-subtitle').textContent = '各ホールの「🔊」ボタンまたは「▶」でティー別音声案内を開始します';
+      updateCaddyUI();
+    }
+
+    function caddyPrevHole() {
+      const curr = caddyState.currentHoleId || 1;
+      const prev = curr <= 1 ? 18 : curr - 1;
+      playHoleAudio(prev, caddyState.continuousList);
+    }
+
+    function caddyNextHole() {
+      const curr = caddyState.currentHoleId || 0;
+      const next = curr >= 18 ? 1 : curr + 1;
+      playHoleAudio(next, caddyState.continuousList);
+    }
+
+    function toggleCaddySettings() {
+      document.getElementById('caddy-settings-panel').classList.toggle('hidden');
+    }
+
+    function setCaddyStyle(style) {
+      caddyState.style = style;
+      const btnDetail = document.getElementById('btn-style-detail');
+      const btnQuick = document.getElementById('btn-style-quick');
+      if (style === 'detail') {
+        btnDetail.className = 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-gold-500 text-forest-950 transition-all cursor-pointer';
+        btnQuick.className = 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200 hover:bg-white/20 transition-all cursor-pointer';
+      } else {
+        btnQuick.className = 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-gold-500 text-forest-950 transition-all cursor-pointer';
+        btnDetail.className = 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-slate-200 hover:bg-white/20 transition-all cursor-pointer';
+      }
+      updateCaddyUI();
+      if (caddyState.isPlaying && caddyState.currentHoleId) {
+        playHoleAudio(caddyState.currentHoleId, caddyState.continuousList);
+      }
+    }
+
+    function setCaddyVoice(uri) {
+      caddyState.selectedVoiceURI = uri;
+    }
+
+    function setCaddyRate(rate) {
+      caddyState.rate = rate;
+      document.querySelectorAll('.rate-btn').forEach(btn => {
+        if (Number(btn.dataset.rate) === rate) {
+          btn.className = 'rate-btn py-1 rounded-lg text-[11px] font-num font-bold bg-gold-500 text-forest-950 cursor-pointer';
+        } else {
+          btn.className = 'rate-btn py-1 rounded-lg text-[11px] font-num font-bold bg-white/10 text-slate-200 cursor-pointer';
+        }
+      });
+    }
+
+    function setCaddyPitch(val) {
+      caddyState.pitch = parseFloat(val);
+      document.getElementById('caddy-pitch-val').textContent = caddyState.pitch.toFixed(2);
+    }
+
+    // =========================================================
+    // 8. INITIALIZATION
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initSpeechVoices();
+      renderDetailedCards();
+      setTee('black');
+      setTab('all');
+      setFilter('all');
+    });
+  </script>
+  <script>
+    // =========================================================
+    // ボイスキャディー潮來 v1.0 — スコア登録 + めたん音声
+    // =========================================================
+    const VC_KEY = 'golf_cady_itako_score_v1';
+    const VC_CLUBS = ['1W','3W','5W','UT','4I','5I','6I','7I','8I','9I','PW','AW','SW','PT'];
+    const VC_RESULTS = ['フェアウェイ','ラフ','バンカー','池','OB','グリーン','寄せ成功','カップイン','その他'];
+    let vcState = { current: 1, holes: {}, voiceMode: 'metan', autoNext: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(VC_KEY) || 'null');
+      if (saved && saved.holes) vcState = Object.assign(vcState, saved);
+    } catch (e) { /* 破損データは無視して新規開始 */ }
+    window.__voiceMode = vcState.voiceMode || 'metan';
+
+    function vcHoleData(id) { return HOLES_DATA.find(h => h.id === id); }
+    function vcEntry(id) {
+      if (!vcState.holes[id]) vcState.holes[id] = { score: null, putt: null, shots: [] };
+      return vcState.holes[id];
+    }
+    function vcSave() {
+      try { localStorage.setItem(VC_KEY, JSON.stringify(vcState)); } catch (e) {}
+    }
+    function vcSavePrefs() {
+      vcState.autoNext = document.getElementById('vc-auto-next').checked;
+      vcSave();
+    }
+    function vcToast(msg) {
+      const t = document.getElementById('vc-toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(vcToast._timer);
+      vcToast._timer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    // ---- めたん音声（断片キュー） ----
+    let vcAudio = null;
+    function vcStopFragments() {
+      if (vcAudio) { try { vcAudio.pause(); } catch (e) {} vcAudio = null; }
+    }
+    function vcPlayFragments(keys, fallbackText) {
+      vcStopFragments();
+      if (window.__voiceMode === 'device' || !window.METAN_AUDIO) {
+        if (fallbackText) vcSpeakDevice(fallbackText);
+        return;
+      }
+      const srcs = keys.map(k => window.METAN_AUDIO['frag:' + k]).filter(Boolean);
+      if (!srcs.length) { if (fallbackText) vcSpeakDevice(fallbackText); return; }
+      let i = 0;
+      const next = () => {
+        if (i >= srcs.length) { vcAudio = null; return; }
+        vcAudio = new Audio(srcs[i++]);
+        vcAudio.playbackRate = (typeof caddyState !== 'undefined' && caddyState.rate) || 1;
+        vcAudio.onended = next;
+        vcAudio.onerror = next;
+        vcAudio.play().catch(next);
+      };
+      next();
+    }
+    function vcSpeakDevice(text) {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ja-JP'; u.rate = 1.02; u.pitch = 1.08;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const ja = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ja'));
+        const pref = ['Kyoko', 'O-ren', 'Google 日本語', 'Microsoft Nanami', 'Microsoft Haruka'];
+        for (const name of pref) {
+          const hit = ja.find(v => v.name.includes(name));
+          if (hit) { u.voice = hit; break; }
+        }
+        if (!u.voice && ja.length) u.voice = ja[0];
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+    function vcWelcome() {
+      if (typeof caddyStop === 'function' && caddyState.isPlaying) caddyStop();
+      vcPlayFragments(['welcome'],
+        'ボイスキャディー潮來カントリークラブへようこそ。今日も一緒に、いいゴルフにしましょうね。');
+    }
+    function vcSetVoiceMode(mode) {
+      vcState.voiceMode = mode;
+      window.__voiceMode = mode;
+      vcSave();
+      vcToast(mode === 'metan' ? '声：めたん（若い女性）' : '声：端末の女性の声');
+      vcWelcome();
+    }
+
+    // ---- 表示更新 ----
+    function vcScoreName(score, par) {
+      if (score == null) return '';
+      const d = score - par;
+      if (score === 1) return 'ホールインワン！';
+      return ({ '-3':'アルバトロス', '-2':'イーグル', '-1':'バーディー', '0':'パー',
+                '1':'ボギー', '2':'ダブルボギー', '3':'トリプルボギー' })[d] || ('+' + d);
+    }
+    function vcTotals() {
+      let out = 0, inn = 0, putt = 0, parSum = 0, filled = 0, puttFilled = 0;
+      for (const h of HOLES_DATA) {
+        const e = vcState.holes[h.id];
+        if (e && e.score != null) {
+          filled++; parSum += h.par;
+          if (h.id <= 9) out += e.score; else inn += e.score;
+        }
+        if (e && e.putt != null) { putt += e.putt; puttFilled++; }
+      }
+      return { out, inn, total: out + inn, putt, vsPar: (out + inn) - parSum, filled, puttFilled };
+    }
+    function vcRender() {
+      const cur = vcState.current;
+      const hole = vcHoleData(cur);
+      const entry = vcEntry(cur);
+      document.getElementById('vc-hero-hole').textContent = cur;
+      document.getElementById('vc-hole-no').textContent = cur;
+      document.getElementById('vc-hole-par').textContent = hole.par;
+      document.getElementById('vc-hole-hdcp').textContent = hole.hdcp;
+      document.getElementById('vc-hole-course').textContent = hole.course;
+      document.getElementById('vc-hole-yd').textContent = hole[currentTee];
+      document.getElementById('vc-hole-tee').textContent =
+        currentTee === 'black' ? 'Black' : currentTee === 'blue' ? 'Blue' : 'White';
+
+      // ホールチップ
+      const chips = document.getElementById('vc-hole-chips');
+      chips.innerHTML = HOLES_DATA.map(h => {
+        const e = vcState.holes[h.id];
+        const filled = e && e.score != null;
+        return `<button type="button" class="hole-chip ${h.id === cur ? 'current' : ''} ${filled ? 'filled' : ''}"
+          onclick="vcSelectHole(${h.id})" aria-label="${h.id}番ホール${filled ? ' スコア' + e.score : ''}">
+          ${h.id}<span class="hc-score">${filled ? e.score + '打' : 'Par' + h.par}</span></button>`;
+      }).join('');
+
+      // 打数ボタン（パー基準で並べる）
+      const scores = [];
+      for (let s = Math.max(1, hole.par - 2); s <= hole.par + 6; s++) scores.push(s);
+      document.getElementById('vc-score-btns').innerHTML = scores.map(s =>
+        `<button type="button" class="num-btn ${entry.score === s ? 'sel' : ''}"
+           onclick="vcSetScore(${s})" aria-label="${s}打">${s}</button>`).join('');
+      document.getElementById('vc-score-label').textContent =
+        entry.score != null ? `${entry.score}打（${vcScoreName(entry.score, hole.par)}）` : '未入力';
+
+      document.getElementById('vc-putt-btns').innerHTML = [0,1,2,3,4,5].map(p =>
+        `<button type="button" class="num-btn putt ${entry.putt === p ? 'sel' : ''}"
+           onclick="vcSetPutt(${p})" aria-label="パット${p}">${p}</button>`).join('');
+      document.getElementById('vc-putt-label').textContent =
+        entry.putt != null ? `${entry.putt}パット` : '未入力';
+
+      vcRenderShots(entry);
+      vcRenderCard();
+
+      const t = vcTotals();
+      document.getElementById('vc-total').textContent = t.filled ? t.total : '—';
+      document.getElementById('vc-total-putt').textContent = t.puttFilled ? t.putt : '—';
+      document.getElementById('vc-total-vspar').textContent =
+        t.filled ? (t.vsPar === 0 ? '±0' : (t.vsPar > 0 ? '+' + t.vsPar : String(t.vsPar))) : '—';
+      document.getElementById('vc-out-total').textContent =
+        HOLES_DATA.slice(0,9).some(h => vcState.holes[h.id]?.score != null) ? t.out : '—';
+      document.getElementById('vc-in-total').textContent =
+        HOLES_DATA.slice(9).some(h => vcState.holes[h.id]?.score != null) ? t.inn : '—';
+      const modeSel = document.getElementById('vc-voice-mode');
+      if (modeSel) modeSel.value = vcState.voiceMode || 'metan';
+      const auto = document.getElementById('vc-auto-next');
+      if (auto) auto.checked = vcState.autoNext !== false;
+    }
+    function vcRenderShots(entry) {
+      const wrap = document.getElementById('vc-shots');
+      if (!entry.shots.length) {
+        wrap.innerHTML = '<p class="text-sm text-slate-500">まだ記録がありません。「＋ 打数を追加」からどうぞ。</p>';
+        return;
+      }
+      wrap.innerHTML = entry.shots.map((shot, i) => `
+        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+          <div class="flex items-center justify-between">
+            <strong class="text-forest-950">${i + 1}打目</strong>
+            <button type="button" class="text-xs font-bold text-red-600 px-2 py-1" onclick="vcRemoveShot(${i})">削除</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 mt-2" role="group" aria-label="${i + 1}打目のクラブ">
+            ${VC_CLUBS.map(c => `<button type="button" class="shot-chip ${shot.club === c ? 'sel' : ''}"
+              onclick="vcSetShot(${i},'club','${c}')">${c}</button>`).join('')}
+          </div>
+          <div class="flex flex-wrap gap-1.5 mt-2" role="group" aria-label="${i + 1}打目の結果">
+            ${VC_RESULTS.map(r => `<button type="button" class="shot-chip result ${shot.result === r ? 'sel' : ''}"
+              onclick="vcSetShot(${i},'result','${r}')">${r}</button>`).join('')}
+          </div>
+        </div>`).join('');
+    }
+    function vcRenderCard() {
+      const row = (label, fn) => `<tr><th>${label}</th>${HOLES_DATA.map(fn).join('')}</tr>`;
+      const cell = (h, val, cls) =>
+        `<td class="hole-cell ${cls || ''}" onclick="vcSelectHole(${h.id})">${val}</td>`;
+      const sum = (holes, key) => {
+        const vals = holes.map(h => vcState.holes[h.id]?.[key]).filter(v => v != null);
+        return vals.length ? vals.reduce((a,b) => a+b, 0) : '—';
+      };
+      const outH = HOLES_DATA.slice(0,9), inH = HOLES_DATA.slice(9);
+      document.getElementById('vc-scorecard').innerHTML =
+        row('HOLE', h => cell(h, h.id)) +
+        row('PAR', h => cell(h, h.par)) +
+        row('SCORE', h => {
+          const s = vcState.holes[h.id]?.score;
+          return cell(h, s ?? '・', s == null ? '' : s < h.par ? 'under' : s > h.par ? 'over' : '');
+        }) +
+        row('PUTT', h => cell(h, vcState.holes[h.id]?.putt ?? '・')) +
+        `<tr><th>OUT</th><td colspan="9">スコア ${sum(outH,'score')} ／ パット ${sum(outH,'putt')}</td>
+             <th>IN</th><td colspan="8">スコア ${sum(inH,'score')} ／ パット ${sum(inH,'putt')}</td></tr>`;
+    }
+
+    // ---- 操作 ----
+    function vcSelectHole(id) {
+      vcState.current = Math.min(18, Math.max(1, id));
+      vcSave(); vcRender();
+    }
+    function vcMoveHole(delta) {
+      vcSelectHole(((vcState.current - 1 + delta + 18) % 18) + 1);
+    }
+    function vcAnnounceScore(holeId) {
+      const e = vcEntry(holeId);
+      if (e.score == null) return;
+      const keys = [`hole_${holeId}`, `score_${Math.min(15, e.score)}`];
+      if (e.putt != null) keys.push(`putt_${Math.min(6, e.putt)}`);
+      vcPlayFragments(keys,
+        `${holeId}番ホール、${e.score}打${e.putt != null ? '、パット' + e.putt : ''}で登録しました。`);
+    }
+    function vcMaybeAdvance() {
+      const e = vcEntry(vcState.current);
+      if (vcState.autoNext === false || e.score == null || e.putt == null) return;
+      if (vcState.current >= 18) {
+        vcPlayFragments(['round_done'], '18ホール、お疲れさまでした。スコアカードを確認してくださいね。');
+        vcToast('18ホール完了！お疲れさまでした');
+        return;
+      }
+      const from = vcState.current;
+      setTimeout(() => {
+        if (vcState.current !== from) return; // 手動移動していたら邪魔しない
+        vcState.current = from + 1;
+        vcSave(); vcRender();
+        vcToast(`${from + 1}番ホールへ進みました`);
+      }, 1600);
+    }
+    function vcSetScore(score) {
+      vcEntry(vcState.current).score = score;
+      vcSave(); vcRender();
+      if (vcEntry(vcState.current).putt != null) { vcAnnounceScore(vcState.current); vcMaybeAdvance(); }
+      else vcToast(`${vcState.current}番ホール ${score}打。パット数もどうぞ`);
+    }
+    function vcSetPutt(putt) {
+      vcEntry(vcState.current).putt = putt;
+      vcSave(); vcRender();
+      if (vcEntry(vcState.current).score != null) { vcAnnounceScore(vcState.current); vcMaybeAdvance(); }
+      else vcToast(`パット${putt}。打数もどうぞ`);
+    }
+    function vcAddShot() {
+      const e = vcEntry(vcState.current);
+      e.shots.push({ club: '', result: '' });
+      vcSave(); vcRender();
+    }
+    function vcRemoveShot(i) {
+      vcEntry(vcState.current).shots.splice(i, 1);
+      vcSave(); vcRender();
+    }
+    function vcSetShot(i, field, value) {
+      const shot = vcEntry(vcState.current).shots[i];
+      shot[field] = shot[field] === value ? '' : value;
+      vcSave(); vcRender();
+    }
+    function vcCopyResult() {
+      const t = vcTotals();
+      const lines = ['ボイスキャディー潮來カントリークラブ スコア',
+        `OUT ${t.out || '—'} / IN ${t.inn || '—'} / TOTAL ${t.filled ? t.total : '—'}（対パー ${t.filled ? (t.vsPar > 0 ? '+' + t.vsPar : t.vsPar) : '—'}） パット ${t.puttFilled ? t.putt : '—'}`];
+      for (const h of HOLES_DATA) {
+        const e = vcState.holes[h.id];
+        if (e && e.score != null) {
+          const shots = (e.shots || []).filter(s => s.club || s.result)
+            .map((s, i) => `${i+1}打目 ${s.club} ${s.result}`.trim()).join(' / ');
+          lines.push(`${h.id}H Par${h.par}: ${e.score}打 パット${e.putt ?? '—'}${shots ? '（' + shots + '）' : ''}`);
+        }
+      }
+      const text = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => vcToast('結果をコピーしました'),
+          () => vcToast('コピーできませんでした'));
+      } else {
+        window.prompt('結果をコピーしてください', text);
+      }
+    }
+    function vcClearAll() {
+      if (!window.confirm('スコアをすべて消去します。よろしいですか？')) return;
+      vcState.holes = {};
+      vcState.current = 1;
+      vcSave(); vcRender();
+      vcToast('スコアを消去しました');
+    }
+
+    // ---- 音声入力（スコア） ----
+    function vcParseScore(rawText, par) {
+      if (!rawText) return {};
+      let text = String(rawText)
+        .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+        .replace(/[一二三四五六七八九十]/g, c =>
+          ({'一':'1','二':'2','三':'3','四':'4','五':'5','六':'6','七':'7','八':'8','九':'9','十':'10'})[c])
+        .replace(/ご/g, '5').replace(/よん/g, '4').replace(/さん/g, '3')
+        .replace(/に/g, '2').replace(/いち/g, '1').replace(/ろく/g, '6')
+        .replace(/なな/g, '7').replace(/はち/g, '8').replace(/きゅう/g, '9');
+      const out = {};
+      const holeMatch = text.match(/(\d{1,2})\s*番\s*ホール/);
+      if (holeMatch) out.hole = Math.min(18, Math.max(1, parseInt(holeMatch[1], 10)));
+      const puttMatch = text.match(/パット\s*(\d{1,2})/) || text.match(/(\d{1,2})\s*パット/);
+      if (puttMatch) out.putt = Math.min(9, parseInt(puttMatch[1], 10));
+      else if (/パットなし|ノーパット/.test(text)) out.putt = 0;
+      const scoreMatch = text.match(/(\d{1,2})\s*(?:打|だ|た)(?![\d目])/) ||
+                         text.match(/スコア\s*(\d{1,2})/);
+      if (scoreMatch) out.score = Math.min(20, Math.max(1, parseInt(scoreMatch[1], 10)));
+      if (out.score == null && par != null) {
+        if (/アルバトロス/.test(text)) out.score = Math.max(1, par - 3);
+        else if (/イーグル/.test(text)) out.score = Math.max(1, par - 2);
+        else if (/バーディ/.test(text)) out.score = Math.max(1, par - 1);
+        else if (/トリプル/.test(text)) out.score = par + 3;
+        else if (/ダブルボギー|ダボ/.test(text)) out.score = par + 2;
+        else if (/ボギー/.test(text)) out.score = par + 1;
+        else if (/(^|[^ダ])パー(?!ット)/.test(text)) out.score = par;
+      }
+      if (out.score == null && out.putt == null) {
+        const nums = (text.match(/\d{1,2}/g) || []).map(n => parseInt(n, 10));
+        const rest = nums.filter(n => n !== out.hole);
+        if (rest.length >= 2) { out.score = rest[0]; out.putt = rest[1]; }
+        else if (rest.length === 1) out.score = rest[0];
+      }
+      return out;
+    }
+    window.vcParseScore = vcParseScore;
+
+    function vcApplyVoiceResult(transcript) {
+      const status = document.getElementById('vc-voice-status');
+      const parsed = vcParseScore(transcript, vcHoleData(vcState.current).par);
+      if (parsed.hole) vcState.current = parsed.hole;
+      if (parsed.score == null && parsed.putt == null) {
+        status.textContent = `「${transcript}」— 聞き取れませんでした。例：「5打、パット2」`;
+        vcPlayFragments(['retry'], '聞き取れませんでした。もう一度お願いします。');
+        vcRender();
+        return false;
+      }
+      const e = vcEntry(vcState.current);
+      if (parsed.score != null) e.score = parsed.score;
+      if (parsed.putt != null) e.putt = parsed.putt;
+      vcSave(); vcRender();
+      status.textContent = `「${transcript}」→ ${vcState.current}番ホール ${e.score ?? '—'}打 パット${e.putt ?? '—'} で登録`;
+      vcAnnounceScore(vcState.current);
+      vcMaybeAdvance();
+      return true;
+    }
+    window.vcApplyVoiceResult = vcApplyVoiceResult;
+
+    function vcVoiceInput() {
+      const status = document.getElementById('vc-voice-status');
+      const btn = document.getElementById('vc-mic-btn');
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (typeof caddyStop === 'function' && caddyState.isPlaying) caddyStop();
+      vcStopFragments();
+      if (!SR) {
+        status.textContent = 'このブラウザは音声入力に未対応です。文字で入力するか、ボタンでどうぞ。';
+        const typed = window.prompt('スコアを入力してください（例：5打、パット2）', '');
+        if (typed) vcApplyVoiceResult(typed);
+        return;
+      }
+      // 案内音声を流すとマイクが自分の声を拾うため、ここでは無音で聞き取り開始
+      const rec = new SR();
+      rec.lang = 'ja-JP';
+      rec.interimResults = true;
+      rec.maxAlternatives = 3;
+      let finalText = '';
+      btn.classList.add('listening');
+      btn.textContent = '🎤 聞いています…「5打、パット2」と話してください';
+      status.textContent = 'マイクの許可が出たら「許可」を押してください';
+      rec.onresult = (ev) => {
+        let interim = '';
+        for (const r of ev.results) {
+          if (r.isFinal) finalText += r[0].transcript;
+          else interim += r[0].transcript;
+        }
+        status.textContent = '聞き取り中：' + (finalText + interim);
+      };
+      rec.onerror = (ev) => {
+        btn.classList.remove('listening');
+        btn.textContent = '🎤 音声でスコア入力（例：「5打、パット2」）';
+        if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+          status.textContent = 'マイクが許可されていません。ブラウザの設定で許可するか、ボタンで入力してください。';
+        } else if (!finalText) {
+          status.textContent = '聞き取れませんでした。もう一度どうぞ（ボタン入力もできます）。';
+        }
+      };
+      rec.onend = () => {
+        btn.classList.remove('listening');
+        btn.textContent = '🎤 音声でスコア入力（例：「5打、パット2」）';
+        if (finalText) vcApplyVoiceResult(finalText);
+      };
+      try { rec.start(); } catch (e) {
+        btn.classList.remove('listening');
+        status.textContent = '音声入力を開始できませんでした。ボタンで入力してください。';
+      }
+    }
+
+    // ティー切替にスコア欄のヤーデージを追従させる
+    const vcOrigSetTee = setTee;
+    setTee = function (tee) { vcOrigSetTee(tee); vcRender(); };
+
+
+    window.addEventListener('DOMContentLoaded', () => { vcRender(); });
+    if (document.readyState !== 'loading') vcRender();
+  </script>
+</body>
+</html>

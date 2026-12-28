@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build golf_cady_itakoCC/index.html from the attached v1.0 guide HTML."""
+"""Build golf_cady_itakoCC: index.html=シンプルなトップ画面（遷移のみ）, itako.html=潮來サイト本体。"""
 import pathlib, re, sys
 
 ROOT = pathlib.Path.home() / 'workspace/golf_cady_itakoCC'
@@ -16,7 +16,7 @@ def rep(old, new, count=1):
 # 1. Title / meta / manifest
 rep('<title>潮来カントリー倶楽部 18H完全攻略ガイド＆ヤーデージブック</title>',
     '<title>ボイスキャディー潮來カントリークラブ</title>\n'
-    '  <meta name="description" content="ボイスキャディー潮來カントリークラブ — 若い女性キャディーの声で18ホール攻略案内と、音声・ボタンでスコア登録。SmartCaddie Proと切り替え可能。" />\n'
+    '  <meta name="description" content="ボイスキャディー潮來カントリークラブ — 若い女性キャディーの声で18ホール攻略案内と、音声・ボタンでスコア登録。" />\n'
     '  <meta name="theme-color" content="#071a12" />\n'
     '  <link rel="manifest" href="manifest.json" />\n'
     '  <link rel="icon" href="icon.svg" type="image/svg+xml" />\n'
@@ -46,7 +46,7 @@ rep('  </style>\n</head>', css + '  </style>\n</head>')
 rep('潮来カントリー倶楽部 <span class="text-gold-400">18H完全攻略ガイド</span>',
     'ボイスキャディー<span class="text-gold-400">潮來CC</span>')
 
-# 4. Hero + selector + score section at top of main
+# 4. Hero + score section at top of main（潮來サイト側に遷移カードは置かない）
 rep('  <main class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-6 space-y-8 flex-1">',
     '  <main class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-6 space-y-8 flex-1">\n' + inject_html)
 
@@ -127,6 +127,9 @@ rep('日本語音声（自動最適化）', '端末の声（めたん未使用�
 # 9. Score JS before </body>
 rep('</body>', inject_js + '</body>')
 
-out = ROOT / 'index.html'
+out = ROOT / 'itako.html'
 out.write_text(src)
 print(f'built {out} {len(src.encode())} bytes')
+top = (ROOT / 'src/top.html').read_text()
+(ROOT / 'index.html').write_text(top)
+print(f"built {ROOT / 'index.html'} {len(top.encode())} bytes")
