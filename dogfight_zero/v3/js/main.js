@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EPISODES, CHARACTERS, TIMELINE, RADIO_EXTRA, CHOICES, RESULT_VARIANTS, BOSS_INTRO } from './story.js';
 import { addDetail } from './detail.js';
 
-window.__DZ_VERSION = '3.6.0';
+window.__DZ_VERSION = '3.6.1';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp = (a,b,t)=>a+(b-a)*t;
@@ -1845,7 +1845,10 @@ function showCollection(){
     WEAPONS.map((w,i)=>w.icon+' '+w.name+'（'+CHAPTERS[i].name+'のボス撃破で獲得・Lvアップ）').join('<br>')+
     '<h3>📖 ストーリー「蒼穹の決着」</h3>2041年、自律防空ネットワーク「天穹機構ヴァルハリス」が人類の命令を拒み、空を封鎖した。機構は自然の巨獣たちを捕らえ、制御チップを埋め込んで生体兵器として操っている。統合航空団「ゼロ隊」隊長ゼロは、AWACSスカイアイ（佐伯凪）、僚機ランス（三上蓮）、堂島整備長と共に、五つの空域で伝説の存在たちと対峙し、空を取り戻す戦いに挑む。全5章・各5話（1-1〜5-5）。<br>'+
     CHAPTERS.map((c,i)=>'<b>'+c.name+' '+c.sub+'</b><br>'+(EPISODES[i]||[]).map(e=>'・'+e.title+'：'+e.synopsis).join('<br>')).join('<br>')+
-    '<h3>👥 登場人物</h3>'+CHARACTERS.map(c=>'<b>'+c.name+'</b>（'+c.role+'）<br>'+c.profile).join('<br>')+
+    '<h3>👥 登場人物</h3><figure class="brief-cast"><img src="assets/characters/hero-poster.webp" alt="ゼロ、佐伯凪、堂島整備長" loading="lazy"><figcaption>メインキャスト：ゼロ／佐伯凪（ショートカット美人）／堂島整備長（イケてるオヤジ）</figcaption></figure>'+
+    '<div class="cast-gallery">'+
+    [['hero-poster.webp','顔アップ（主役）'],['sunset-carrier.webp','夕焼けの空母'],['hero-walk.webp','英雄ウォーク'],['night-carrier.webp','夜の空母'],['carrier-deck.webp','空母デッキ'],['hangar-cast.webp','明るいハンガー'],['sunset-closeup.webp','夕焼けアップ'],['select-cast.webp','キャラ選択風'],['cast-09-last-wing.webp','夕焼けの翼'],['cast-10-hangar-laugh.webp','ハンガーの笑顔'],['cast-11-steel-wings.webp','鋼の翼'],['cast-12-last-sky.webp','最後の空へ'],['cast-13-afterburn.webp','アフターバーナー'],['cast-14-hangar-smile.webp','整備庫の三人'],['cast-15-souten.webp','蒼天の翼'],['cast-16-stealth.webp','ステルス夜行'],['cast-17-wings-dusk.webp','黄昏の翼'],['cast-18-summer.webp','夏の基地'],['cast-19-night-carrier2.webp','夜の空母II']].map(g=>'<figure><img src="assets/characters/'+g[0]+'" alt="'+g[1]+'" loading="lazy"><figcaption>'+g[1]+'</figcaption></figure>').join('')+'</div>'+
+    CHARACTERS.map(c=>(c.img?'<div class="char-card"><img src="'+c.img+'" alt="'+c.name+'" loading="lazy"><div><b>'+c.name+'</b>（'+c.role+'）<br>'+c.profile+'</div></div>':'<b>'+c.name+'</b>（'+c.role+'）<br>'+c.profile)).join('<br>')+
     '<h3>🕰 年表</h3>'+TIMELINE.map(t=>'・'+t.when+'：'+t.event).join('<br>')+
     '<h3>🎯 ミッション</h3>・章をクリアして進化Lv.を上げる（現在 Lv.'+save.evolve+'）<br>・光の輪ゲートをくぐって編隊を増やす<br>・CHAINを繋いでスコア倍率を上げる<br>・ガチャ装備でATK/DEFを強化する（現在 ATK +'+save.equipAtk+'／DEF +'+save.equipDef+'）'+
     '<h3>🏆 実績</h3>'+ach.map(([n,ok])=>(ok?'✅ ':'⬜ ')+n).join('<br>')+
@@ -1919,6 +1922,8 @@ $('craft-next').onclick=()=>stepCraft(1);
 function showBriefing(){
   const ci=save.chapter||0,ch=CHAPTERS[ci];
   $('brief-title').textContent=ch.name+' '+ch.sub;
+  {const casts=['night-carrier.webp','hero-walk.webp','sunset-carrier.webp','hero-poster.webp','carrier-deck.webp','hangar-cast.webp','sunset-closeup.webp','select-cast.webp','cast-09-last-wing.webp','cast-10-hangar-laugh.webp','cast-11-steel-wings.webp','cast-12-last-sky.webp','cast-13-afterburn.webp','cast-14-hangar-smile.webp','cast-15-souten.webp','cast-16-stealth.webp','cast-17-wings-dusk.webp','cast-18-summer.webp','cast-19-night-carrier2.webp'];
+   const im=$('brief-cast-img'); if(im)im.src='assets/characters/'+casts[(ci*4+Math.floor(Math.random()*4))%casts.length];}
   $('brief-episodes').innerHTML=(EPISODES[ci]||[]).map(e=>'<div class="brief-ep"><b>'+e.title+'</b><p>'+e.synopsis+'</p></div>').join('');
   $('brief-text').textContent=ch.brief||'';
   $('brief-boss').textContent='👑 '+ch.bossName+' — '+ch.radio;
@@ -1933,7 +1938,7 @@ function showBriefing(){
 }
 $('btn-brief-back').onclick=()=>$('briefing').classList.add('hidden');
 $('btn-brief-start').onclick=()=>{ensureAudio();$('briefing').classList.add('hidden');
-  playMovie('mission_start',startMission);};
+  playMovie('story_ch'+((save.chapter||0)+1),startMission,false,()=>playMovie('mission_start',startMission));};
 $('btn-sortie').onclick=()=>{ensureAudio();
   if(save.mode==='story')showBriefing();
   else playMovie('mission_start',startMission);};
@@ -1943,7 +1948,7 @@ $('btn-home').onclick=()=>{G.state='title';$('result').classList.add('hidden');$
 $('btn-gacha').onclick=()=>{ensureAudio();gachaInfo();$('gacha').classList.remove('hidden');};
 $('btn-collection').onclick=showCollection;
 $('btn-collection-close').onclick=()=>$('collection').classList.add('hidden');
-$('btn-trailer').onclick=()=>{ensureAudio();playMovie('trailer',null,true);};
+$('btn-trailer').onclick=()=>{ensureAudio();playMovie('intro_cast',null,true,()=>playMovie('trailer',null,true));};
 $('btn-bgm').onclick=()=>{save.bgm=!save.bgm;persist();refreshTitle();
   if(save.bgm){ensureAudio();playBgm('title');}else bgmAudio.pause();};
 $('btn-voice').onclick=()=>{save.voice=!save.voice;persist();refreshTitle();
@@ -1975,7 +1980,7 @@ window.__dogfightZero={get state(){return G.state;},get enemies(){return G.enemi
   get lastMovie(){return lastMovieKey;},get weaponLv(){return save.weaponLv;},
   get runMode(){return G.runMode;},get runChapter(){return G.runChapter;},
   get pointer(){return G.pointer;},get hangarCraftId(){return hangar.craftId;},
-  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.6.0'};
+  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.6.1'};
 /* 出撃時の生成ヒッチをなくすため、タイトル表示中にプールを温める */
 (function prewarm(){
   const jobs=[];
@@ -1991,7 +1996,7 @@ window.__dogfightZero={get state(){return G.state;},get enemies(){return G.enemi
 setTimeout(()=>{
   $('loading').classList.add('hidden');
   if(!save.seenTrailer){save.seenTrailer=true;persist();
-    playMovie('trailer',()=>{if(save.bgm)playBgm('title');},true);}
+    playMovie('intro_cast',()=>{if(save.bgm)playBgm('title');},true,()=>playMovie('trailer',()=>{if(save.bgm)playBgm('title');},true));}
   else if(save.bgm){/* 自動再生制限のため初回タップで開始 */}
   addEventListener('pointerdown',()=>{ensureAudio();if(save.bgm&&bgmAudio.paused&&$('movie').classList.contains('hidden'))playBgm(G.state==='playing'?'battle':'title');},{once:true});
 },450);
