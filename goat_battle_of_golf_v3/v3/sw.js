@@ -48,7 +48,7 @@ self.addEventListener("activate", (e) => {
       // fetched it again network-first: 2 x 5,900 bytes on first
       // load (server-measured). Check the cache first; on a miss
       // fetch once and store it for the shell.
-      const manUrl = new URL("assets/prefetch-manifest.json?v=144", self.registration.scope).href;
+      const manUrl = new URL("assets/prefetch-manifest.json?v=145", self.registration.scope).href;
       let manRes = await cache.match(manUrl);
       if (!manRes) {
         manRes = await fetch(manUrl);
