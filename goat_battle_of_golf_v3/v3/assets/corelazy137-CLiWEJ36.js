@@ -1,0 +1,1 @@
+import{i as e}from"./corelazy127-BKTKLY2T.js";e();
