@@ -42,13 +42,13 @@ self.addEventListener("activate", (e) => {
     // current prefetch manifest as the keep-set. Best-effort: if the
     // manifest cannot be fetched, nothing is pruned.
     try {
-      // Phase 46 perf: the manifest is versioned (?v=131, immutable
+      // Phase 46 perf: the manifest is versioned (?v=132, immutable
       // per phase) and shared with the boot shell through the asset
       // cache. Before, activate fetched it no-store and the shell
       // fetched it again network-first: 2 x 5,900 bytes on first
       // load (server-measured). Check the cache first; on a miss
       // fetch once and store it for the shell.
-      const manUrl = new URL("assets/prefetch-manifest.json?v=131", self.registration.scope).href;
+      const manUrl = new URL("assets/prefetch-manifest.json?v=132", self.registration.scope).href;
       let manRes = await cache.match(manUrl);
       if (!manRes) {
         manRes = await fetch(manUrl);
@@ -80,7 +80,7 @@ self.addEventListener("activate", (e) => {
         // activate deleted the CURRENT versioned entries
         // (main.js?v=NN, v2-data, manifest) it had just stored,
         // forcing re-download on the next visit. Keep current.
-        else if (ver !== null && ver !== "131") await cache.delete(req);
+        else if (ver !== null && ver !== "132") await cache.delete(req);
       }
     } catch { /* prune is best-effort */ }
     await self.clients.claim();
