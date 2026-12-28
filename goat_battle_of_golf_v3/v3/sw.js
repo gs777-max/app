@@ -42,13 +42,13 @@ self.addEventListener("activate", (e) => {
     // current prefetch manifest as the keep-set. Best-effort: if the
     // manifest cannot be fetched, nothing is pruned.
     try {
-      // Phase 46 perf: the manifest is versioned (?v=118, immutable
+      // Phase 46 perf: the manifest is versioned (?v=119, immutable
       // per phase) and shared with the boot shell through the asset
       // cache. Before, activate fetched it no-store and the shell
       // fetched it again network-first: 2 x 5,900 bytes on first
       // load (server-measured). Check the cache first; on a miss
       // fetch once and store it for the shell.
-      const manUrl = new URL("assets/prefetch-manifest.json?v=118", self.registration.scope).href;
+      const manUrl = new URL("assets/prefetch-manifest.json?v=119", self.registration.scope).href;
       let manRes = await cache.match(manUrl);
       if (!manRes) {
         manRes = await fetch(manUrl);
@@ -124,7 +124,7 @@ self.addEventListener("fetch", (e) => {
       // over the network (transcoder.js fetched twice, server-
       // measured). Same bytes/quality; only the race is removed.
       pending = fetch(e.request).then(async (res) => {
-        // Phase 118 fix: a cache-store failure must not fail the
+        // Phase 119 fix: a cache-store failure must not fail the
         // asset load itself (env fetch ERR_FAILED in probe while
         // the file existed and later loaded). Best-effort store.
         if (res.ok) { try { await cache.put(e.request, res.clone()); } catch { /* ignore */ } }
