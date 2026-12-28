@@ -122,7 +122,7 @@ rep("""    function caddyStop() {
       if (speechSupported) window.speechSynthesis.cancel();""")
 
 # 8. Voice settings label
-rep('日本語音声（自動最適化）', '端末の声（めたん未使用時の予備）')
+rep('日本語音声（自動最適化）', '声（パターン2）')
 
 # 9. Score JS before </body>
 rep('</body>', inject_js + '</body>')
