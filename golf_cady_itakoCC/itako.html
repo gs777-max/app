@@ -1838,34 +1838,37 @@
 
       updateCaddyUI();
 
-      // ボイスキャディー潮來: VOICEVOX:四国めたん 事前生成音声を優先再生
+      // ボイスキャディー潮來 v1.6: 事前生成音声を共有要素で再生
+      // （チャンクごとの new Audio は iOS で2つ目以降が無音になるため）
       const metanSrc = window.METAN_AUDIO && window.METAN_AUDIO['chunk:' + chunk.speech];
-      if (metanSrc && window.__voiceMode !== 'device') {
-        try {
-          if (window.__metanAudio) { window.__metanAudio.pause(); }
-          const audio = new Audio(metanSrc);
-          window.__metanAudio = audio;
-          audio.playbackRate = caddyState.rate || 1;
-          let advanced = false;
-          const advance = () => {
-            if (advanced) return;
-            advanced = true;
-            if (!caddyState.isPlaying || caddyState.isPaused) return;
-            caddyState.queueIndex++;
-            caddyState.pauseTimer = setTimeout(speakNextChunk, 280);
-          };
-          audio.onended = advance;
-          audio.onerror = () => {
-            // 音声ファイルが読めない場合は端末の声へフォールバック
-            if (!advanced && caddyState.isPlaying && !caddyState.isPaused) {
-              advanced = true;
-              window.__voiceMode = 'device';
-              speakNextChunk();
-            }
-          };
-          audio.play().catch(() => audio.onerror());
-          return;
-        } catch (e) { /* fall through to device voice */ }
+      if (metanSrc && window.__voiceMode !== 'device' && window.vcPlaySrc) {
+        let advanced = false;
+        const advance = () => {
+          if (advanced) return;
+          advanced = true;
+          if (!caddyState.isPlaying || caddyState.isPaused) return;
+          caddyState.queueIndex++;
+          caddyState.pauseTimer = setTimeout(speakNextChunk, 280);
+        };
+        const nextChunk = caddyState.queue[caddyState.queueIndex + 1];
+        if (nextChunk && window.vcPreloadNext) {
+          window.vcPreloadNext(window.METAN_AUDIO['chunk:' + nextChunk.speech]);
+        }
+        window.vcPlaySrc(metanSrc, {
+          rate: caddyState.rate || 1,
+          onended: advance,
+          onFail: () => {
+            // このチャンクだけ端末の声で読み上げて次へ（モードは変えない）
+            if (advanced || !caddyState.isPlaying || caddyState.isPaused) return;
+            if (window.vcSpeakDevice) {
+              window.vcSpeakDevice(chunk.speech, {
+                rate: caddyState.rate || 1, pitch: caddyState.pitch || 1,
+                onend: advance
+              });
+            } else advance();
+          }
+        });
+        return;
       }
 
       if (!speechSupported) {
@@ -1999,7 +2002,7 @@
     function caddyStop() {
       clearTimeout(caddyState.pauseTimer);
       clearTimeout(caddyState.fallbackTimer);
-      if (window.__metanAudio) { window.__metanAudio.pause(); window.__metanAudio = null; }
+      if (window.__metanAudio) { window.__metanAudio.pause(); }
       if (speechSupported) window.speechSynthesis.cancel();
       caddyState.isPlaying = false;
       caddyState.isPaused = false;
@@ -2108,13 +2111,100 @@
       vcToast._timer = setTimeout(() => t.classList.remove('show'), 2600);
     }
 
-    // ---- めたん音声（断片キュー） ----
+    // ---- 音声エンジン（iPhone/Android対策 v1.6） ----
+    // 原因対策: チャンクごとに new Audio() すると、iOS Safariでは
+    // 2つ目以降（タップ操作の外）が自動再生ブロックで無音になる。
+    // そのため再生要素は1つだけ作って使い回し、最初のタップで解錠する。
     let vcAudio = null;
+    let vcAudioUnlocked = false;
+    let vcPreloadAudio = null;
+    function vcGetAudio() {
+      if (vcAudio) return vcAudio;
+      vcAudio = document.createElement('audio');
+      vcAudio.preload = 'auto';
+      vcAudio.playsInline = true;
+      vcAudio.setAttribute('playsinline', '');
+      vcAudio.setAttribute('webkit-playsinline', '');
+      vcAudio.style.display = 'none';
+      document.body.appendChild(vcAudio);
+      window.__metanAudio = vcAudio;
+      return vcAudio;
+    }
+    function vcUnlockAudio() {
+      // タップの瞬間に無音を一瞬再生して、以降の連続再生を許可させる
+      try {
+        const a = vcGetAudio();
+        if (vcAudioUnlocked || (!a.paused && !a.ended)) return;
+        const prevSrc = a.getAttribute('src');
+        a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+        const pr = a.play();
+        if (pr && pr.then) pr.then(() => {
+          vcAudioUnlocked = true;
+          try { a.pause(); a.currentTime = 0; } catch (e) {}
+          if (prevSrc) a.src = prevSrc; else a.removeAttribute('src');
+        }).catch(() => {});
+      } catch (e) {}
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.getVoices();
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        }
+      } catch (e) {}
+    }
+    ['pointerdown', 'touchend', 'click'].forEach(ev =>
+      document.addEventListener(ev, vcUnlockAudio, { capture: true, passive: true }));
+    function vcPreloadNext(src) {
+      if (!src) return;
+      try {
+        if (!vcPreloadAudio) { vcPreloadAudio = new Audio(); vcPreloadAudio.preload = 'auto'; }
+        if (vcPreloadAudio.getAttribute('src') !== src) { vcPreloadAudio.src = src; vcPreloadAudio.load(); }
+      } catch (e) {}
+    }
+    // 共有要素で1ファイルを再生。失敗時は onFail を1回だけ呼ぶ（無音で飛ばさない）
+    function vcPlaySrc(src, opts) {
+      opts = opts || {};
+      const a = vcGetAudio();
+      let done = false;
+      const finish = (ok) => {
+        if (done) return;
+        done = true;
+        a.onended = null; a.onerror = null;
+        if (ok) { if (opts.onended) opts.onended(); }
+        else if (opts.onFail) opts.onFail();
+      };
+      try { a.pause(); } catch (e) {}
+      a.onended = () => finish(true);
+      a.onerror = () => finish(false);
+      a.src = src;
+      a.playbackRate = opts.rate || 1;
+      try { a.load(); } catch (e) {}
+      const pr = a.play();
+      if (pr && pr.catch) pr.catch(err => {
+        // 自動再生ブロック時は、タップ解錠を試して1回だけ再試行
+        if (err && err.name === 'NotAllowedError' && !opts._retried) {
+          vcAudioUnlocked = false;
+          vcUnlockAudio();
+          setTimeout(() => {
+            if (done) return;
+            const pr2 = a.play();
+            if (pr2 && pr2.catch) pr2.catch(() => {
+              vcToast('音が出ない場合は、画面を一度タップしてから再生してください（マナーモード解除・音量も確認）');
+              finish(false);
+            });
+          }, 120);
+        } else {
+          finish(false);
+        }
+      });
+      return a;
+    }
+    window.vcPlaySrc = vcPlaySrc;
+    window.vcPreloadNext = vcPreloadNext;
     function vcStopFragments() {
-      if (vcAudio) { try { vcAudio.pause(); } catch (e) {} vcAudio = null; }
+      if (vcAudio) { try { vcAudio.pause(); } catch (e) {} }
     }
     function vcPlayFragments(keys, fallbackText) {
-      vcStopFragments();
+      vcUnlockAudio();
       if (window.__voiceMode === 'device' || !window.METAN_AUDIO) {
         if (fallbackText) vcSpeakDevice(fallbackText);
         return;
@@ -2123,31 +2213,63 @@
       if (!srcs.length) { if (fallbackText) vcSpeakDevice(fallbackText); return; }
       let i = 0;
       const next = () => {
-        if (i >= srcs.length) { vcAudio = null; return; }
-        vcAudio = new Audio(srcs[i++]);
-        vcAudio.playbackRate = (typeof caddyState !== 'undefined' && caddyState.rate) || 1;
-        vcAudio.onended = next;
-        vcAudio.onerror = next;
-        vcAudio.play().catch(next);
+        if (i >= srcs.length) return;
+        const src = srcs[i++];
+        vcPreloadNext(srcs[i]);
+        vcPlaySrc(src, {
+          rate: (typeof caddyState !== 'undefined' && caddyState.rate) || 1,
+          onended: next,
+          onFail: () => { if (fallbackText) vcSpeakDevice(fallbackText); }
+        });
       };
       next();
     }
-    function vcSpeakDevice(text) {
-      if (!('speechSynthesis' in window)) return;
+    let vcUtterKeepAlive = null;
+    function vcSpeakDevice(text, opts) {
+      opts = opts || {};
+      if (!('speechSynthesis' in window)) { if (opts.onend) opts.onend(); return; }
       try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'ja-JP'; u.rate = 1.02; u.pitch = 1.08;
-        const voices = window.speechSynthesis.getVoices() || [];
-        const ja = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ja'));
-        const pref = ['Kyoko', 'O-ren', 'Google 日本語', 'Microsoft Nanami', 'Microsoft Haruka'];
-        for (const name of pref) {
-          const hit = ja.find(v => v.name.includes(name));
-          if (hit) { u.voice = hit; break; }
+        const synth = window.speechSynthesis;
+        const speak = () => {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'ja-JP';
+          u.rate = opts.rate || 1.02;
+          u.pitch = opts.pitch || 1.08;
+          const voices = synth.getVoices() || [];
+          const ja = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ja'));
+          const pref = ['Kyoko', 'O-ren', 'Google 日本語', 'Microsoft Nanami', 'Microsoft Haruka'];
+          for (const name of pref) {
+            const hit = ja.find(v => v.name.includes(name));
+            if (hit) { u.voice = hit; break; }
+          }
+          if (!u.voice && ja.length) u.voice = ja[0];
+          window.__vcUtter = u; // GCで消えて無音になるのを防ぐ
+          clearInterval(vcUtterKeepAlive);
+          // Android Chromeの長文停止バグ対策：再生中は定期的に resume
+          vcUtterKeepAlive = setInterval(() => {
+            try { if (synth.speaking && synth.paused) synth.resume(); } catch (e) {}
+          }, 4000);
+          const done = () => { clearInterval(vcUtterKeepAlive); if (opts.onend) opts.onend(); };
+          u.onend = done;
+          u.onerror = done;
+          synth.speak(u);
+          try { synth.resume(); } catch (e) {}
+        };
+        // cancel直後のspeakはAndroid/iOSで捨てられることがあるため少し空ける
+        if (synth.speaking || synth.pending) {
+          synth.cancel();
+          setTimeout(speak, 80);
+        } else {
+          speak();
         }
-        if (!u.voice && ja.length) u.voice = ja[0];
-        window.speechSynthesis.speak(u);
-      } catch (e) {}
+      } catch (e) { if (opts.onend) opts.onend(); }
+    }
+    window.vcSpeakDevice = vcSpeakDevice;
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.getVoices(); } catch (e) {}
+      window.speechSynthesis.onvoiceschanged = () => {
+        try { window.speechSynthesis.getVoices(); } catch (e) {}
+      };
     }
     function vcWelcome() {
       if (typeof caddyStop === 'function' && caddyState.isPlaying) caddyStop();

@@ -61,34 +61,37 @@ rep("""      updateCaddyUI();
       if (!speechSupported) {""",
     """      updateCaddyUI();
 
-      // ボイスキャディー潮來: VOICEVOX:四国めたん 事前生成音声を優先再生
+      // ボイスキャディー潮來 v1.6: 事前生成音声を共有要素で再生
+      // （チャンクごとの new Audio は iOS で2つ目以降が無音になるため）
       const metanSrc = window.METAN_AUDIO && window.METAN_AUDIO['chunk:' + chunk.speech];
-      if (metanSrc && window.__voiceMode !== 'device') {
-        try {
-          if (window.__metanAudio) { window.__metanAudio.pause(); }
-          const audio = new Audio(metanSrc);
-          window.__metanAudio = audio;
-          audio.playbackRate = caddyState.rate || 1;
-          let advanced = false;
-          const advance = () => {
-            if (advanced) return;
-            advanced = true;
-            if (!caddyState.isPlaying || caddyState.isPaused) return;
-            caddyState.queueIndex++;
-            caddyState.pauseTimer = setTimeout(speakNextChunk, 280);
-          };
-          audio.onended = advance;
-          audio.onerror = () => {
-            // 音声ファイルが読めない場合は端末の声へフォールバック
-            if (!advanced && caddyState.isPlaying && !caddyState.isPaused) {
-              advanced = true;
-              window.__voiceMode = 'device';
-              speakNextChunk();
-            }
-          };
-          audio.play().catch(() => audio.onerror());
-          return;
-        } catch (e) { /* fall through to device voice */ }
+      if (metanSrc && window.__voiceMode !== 'device' && window.vcPlaySrc) {
+        let advanced = false;
+        const advance = () => {
+          if (advanced) return;
+          advanced = true;
+          if (!caddyState.isPlaying || caddyState.isPaused) return;
+          caddyState.queueIndex++;
+          caddyState.pauseTimer = setTimeout(speakNextChunk, 280);
+        };
+        const nextChunk = caddyState.queue[caddyState.queueIndex + 1];
+        if (nextChunk && window.vcPreloadNext) {
+          window.vcPreloadNext(window.METAN_AUDIO['chunk:' + nextChunk.speech]);
+        }
+        window.vcPlaySrc(metanSrc, {
+          rate: caddyState.rate || 1,
+          onended: advance,
+          onFail: () => {
+            // このチャンクだけ端末の声で読み上げて次へ（モードは変えない）
+            if (advanced || !caddyState.isPlaying || caddyState.isPaused) return;
+            if (window.vcSpeakDevice) {
+              window.vcSpeakDevice(chunk.speech, {
+                rate: caddyState.rate || 1, pitch: caddyState.pitch || 1,
+                onend: advance
+              });
+            } else advance();
+          }
+        });
+        return;
       }
 
       if (!speechSupported) {""")
@@ -118,7 +121,7 @@ rep("""    function caddyStop() {
     """    function caddyStop() {
       clearTimeout(caddyState.pauseTimer);
       clearTimeout(caddyState.fallbackTimer);
-      if (window.__metanAudio) { window.__metanAudio.pause(); window.__metanAudio = null; }
+      if (window.__metanAudio) { window.__metanAudio.pause(); }
       if (speechSupported) window.speechSynthesis.cancel();""")
 
 # 8. Voice settings label
