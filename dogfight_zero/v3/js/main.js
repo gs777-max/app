@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EPISODES, CHARACTERS, TIMELINE, RADIO_EXTRA, CHOICES, RESULT_VARIANTS, BOSS_INTRO } from './story.js';
 import { addDetail } from './detail.js';
 
-window.__DZ_VERSION = '3.6.1';
+window.__DZ_VERSION = '3.7.0';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp = (a,b,t)=>a+(b-a)*t;
@@ -338,24 +338,123 @@ for(let i=0;i<28;i++){
   const w=rand(120,320);s.scale.set(w,w*.42,1);s.renderOrder=2;
   scene.add(s);clouds.push(s);
 }
-/* 浮遊島 */
+/* 浮遊島（v3.7.0：円錐＋円柱＋棒状の木を廃止。断面プロファイル＋ノイズ変位の岩体、
+   頂点カラーの草地・土・岩の地層・苔、広葉樹／針葉樹／岩、流れ落ちる滝と霧） */
+let fallsTex=null;
 const islands=new THREE.Group();
 {
-  const rockMat=new THREE.MeshStandardMaterial({color:0x6b5a4a,roughness:.95,flatShading:true});
-  const grassMat=new THREE.MeshStandardMaterial({color:0x4e8a4f,roughness:.9,flatShading:true});
-  const trunkMat=new THREE.MeshStandardMaterial({color:0x5a4030,roughness:.9});
-  const leafMat=new THREE.MeshStandardMaterial({color:0x2e7a44,roughness:.85,flatShading:true});
-  for(let i=0;i<14;i++){
-    const g=new THREE.Group(),a=rand(0,Math.PI*2),r=rand(340,720),s=rand(.55,1.25);
-    const rock=new THREE.Mesh(ConeG(16,30,7),rockMat);
-    rock.rotation.x=Math.PI;rock.position.y=-13;g.add(rock);
-    const top=new THREE.Mesh(CylG(17,13,5,9),grassMat);top.position.y=2;g.add(top);
-    for(let t=0;t<5;t++){const tr=new THREE.Mesh(CylG(.5,.8,5,5),trunkMat);
-      const ta=rand(0,7),trr=rand(3,12);tr.position.set(Math.cos(ta)*trr,6,Math.sin(ta)*trr);g.add(tr);
-      const lf=new THREE.Mesh(new THREE.IcosahedronGeometry(rand(2.4,4),0),leafMat);
-      lf.position.copy(tr.position);lf.position.y=10;g.add(lf);}
-    g.position.set(Math.cos(a)*r,rand(-4,64),Math.sin(a)*r-160);
-    g.scale.setScalar(s);g.userData.phase=rand(0,7);
+  const islandMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true});
+  const canopyMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9});
+  /* 共有ジオメトリを複製して単色の頂点カラーを焼き込む（材質を増やさず統合するため。
+     uvは島本体に無いので落として属性を揃える） */
+  const tint=(geo,hex)=>{const g=geo.clone();g.deleteAttribute('uv');
+    const c=new THREE.Color(hex),n=g.attributes.position.count,col=new Float32Array(n*3);
+    for(let i=0;i<n;i++){col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
+    g.setAttribute('color',new THREE.BufferAttribute(col,3));return g;};
+  /* 滝テクスチャ：縦の筋＋下端と左右のフェード。offsetを動かして流す */
+  fallsTex=(()=>{const c=document.createElement('canvas');c.width=64;c.height=256;
+    const x=c.getContext('2d');let sd=987654;const rnd=()=>{sd=(sd*1103515245+12345)&0x7fffffff;return sd/0x7fffffff;};
+    for(let i=0;i<46;i++){const px=4+rnd()*56,w=1+rnd()*3.2,a=.12+rnd()*.5;
+      const g=x.createLinearGradient(0,0,0,256);
+      g.addColorStop(0,`rgba(225,245,255,${a})`);g.addColorStop(.75,`rgba(190,228,250,${a*.8})`);
+      g.addColorStop(1,'rgba(190,228,250,0)');
+      x.fillStyle=g;x.fillRect(px,0,w,256);}
+    const side=x.createLinearGradient(0,0,64,0);
+    side.addColorStop(0,'rgba(0,0,0,1)');side.addColorStop(.25,'rgba(0,0,0,0)');
+    side.addColorStop(.75,'rgba(0,0,0,0)');side.addColorStop(1,'rgba(0,0,0,1)');
+    x.globalCompositeOperation='destination-out';x.fillStyle=side;x.fillRect(0,0,64,256);
+    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,2);
+    t.colorSpace=THREE.SRGBColorSpace;return t;})();
+  const fallsMat=new THREE.MeshBasicMaterial({map:fallsTex,transparent:true,opacity:.78,
+    depthWrite:false,side:THREE.DoubleSide});
+  const mistMat=new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:.32,depthWrite:false});
+  /* 島本体：上面の草地ドーム→崖→地層の岩体→下端の尖り、という断面プロファイルを
+     角度方向にノイズ変位させて回す（円錐の単調なシルエットを避ける） */
+  const PROFILE=[[0,5.2],[5,5.05],[9,4.75],[12.5,4.25],[15,3.45],[16.8,2.2],[17.2,.6],
+    [16,-2.2],[14.2,-5.5],[12,-9.5],[9.6,-14],[7,-18.5],[4.4,-23],[1.8,-27],[0,-29.5]];
+  const cGrassD=new THREE.Color(0x2e6631),cGrassB=new THREE.Color(0x74b354),
+    cDry=new THREE.Color(0xa9a25c),cSoil=new THREE.Color(0x6e4f33),
+    cRockL=new THREE.Color(0x776653),cRockD=new THREE.Color(0x40362c),
+    cMoss=new THREE.Color(0x4a7a3d),cTip=new THREE.Color(0x2e251c);
+  function islandBody(seed,ex,ez){
+    const seg=30,pos=[],col=[],idx=[];
+    PROFILE.forEach(([rad,y0],j)=>{
+      for(let i=0;i<=seg;i++){
+        const a=i/seg*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
+        const n=fbm(ca*1.9+seed,sa*1.9+seed+j*.38);
+        const amp=y0>2.5?.14:.4;                       /* 草地は穏やか、崖は荒く */
+        const r=rad*(1+(n-.5)*amp);
+        const y=y0+(y0<2?(fbm(ca*3.1+seed*2,sa*3.1+j*.5)-.5)*1.7:0);
+        pos.push(ca*r*ex,y,sa*r*ez);
+        const gn=fbm(ca*4+seed*3,sa*4+j*.8);
+        let c;
+        if(y>3.1){c=cGrassD.clone().lerp(cGrassB,gn);if(gn>.7)c.lerp(cDry,(gn-.7)*2.2);}
+        else if(y>1.1)c=cGrassD.clone().lerp(cSoil,(3.1-y)/2);
+        else if(y>-1.2)c=cSoil.clone().lerp(cRockL,(1.1-y)/2.3);
+        else{const strata=.5+.5*Math.sin(y*1.15+gn*4);
+          c=cRockD.clone().lerp(cRockL,strata*.75+gn*.25);
+          if(y>-7&&gn>.64)c.lerp(cMoss,(gn-.64)*1.6);   /* 上部の岩棚に苔 */
+          c.lerp(cTip,clamp((-y-8)/24,0,1)*.6);}        /* 下へ行くほど暗く */
+        col.push(c.r,c.g,c.b);
+      }});
+    const rows=PROFILE.length;
+    for(let j=0;j<rows-1;j++)for(let i=0;i<seg;i++){
+      const a=j*(seg+1)+i,b=a+seg+1;idx.push(a,b,a+1,b,b+1,a+1);}
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+    g.setIndex(idx);g.computeVertexNormals();return g;
+  }
+  const topY=rr=>5.2-Math.pow(rr/17,2)*2.8;
+  for(let i=0;i<16;i++){
+    const g=new THREE.Group(),seed=rand(0,40),ex=rand(1,1.35),ez=rand(.72,1);
+    g.add(new THREE.Mesh(islandBody(seed,ex,ez),islandMat));
+    /* 植生と岩：広葉樹（複数のかたまり）／針葉樹（段重ね）／低木／転石 */
+    const trees=6+(Math.random()*5|0);
+    for(let t=0;t<trees;t++){
+      const ta=rand(0,Math.PI*2),trr=rand(2,12.5),px=Math.cos(ta)*trr*ex,pz=Math.sin(ta)*trr*ez,py=topY(trr);
+      if(Math.random()<.45){ /* 針葉樹 */
+        const h=rand(4.5,7.5);
+        const trunk=new THREE.Mesh(tint(CylG(.22,.4,h*.35,6),0x4c3524),islandMat);
+        trunk.position.set(px,py+h*.17,pz);g.add(trunk);
+        for(let k=0;k<3;k++){const cone=new THREE.Mesh(
+          tint(ConeG(1.9-k*.48,h*.42,8),[0x24543a,0x2c6544,0x35744c][k]),islandMat);
+          cone.position.set(px,py+h*(.42+k*.24),pz);g.add(cone);}
+      }else{ /* 広葉樹 */
+        const h=rand(3,4.6);
+        const trunk=new THREE.Mesh(tint(CylG(.26,.52,h,6),0x5a4030),islandMat);
+        trunk.position.set(px,py+h/2,pz);trunk.rotation.z=rand(-.09,.09);g.add(trunk);
+        const greens=[0x2e7a44,0x3c8a4c,0x57a355,0x7ab648];
+        for(let k=0;k<3;k++){const r=rand(1.7,2.7)-(k===2?.5:0);
+          const blob=new THREE.Mesh(tint(new THREE.IcosahedronGeometry(r,1),
+            greens[(Math.random()*greens.length)|0]),canopyMat);
+          blob.position.set(px+rand(-1.1,1.1),py+h+r*.55+(k===2?1:0),pz+rand(-1.1,1.1));
+          blob.scale.y=.78;g.add(blob);}
+      }
+    }
+    for(let t=0;t<5;t++){const ta=rand(0,Math.PI*2),trr=rand(4,14);
+      const bush=new THREE.Mesh(tint(new THREE.IcosahedronGeometry(rand(.7,1.3),1),
+        Math.random()<.5?0x357a40:0x4c9448),canopyMat);
+      bush.position.set(Math.cos(ta)*trr*ex,topY(trr)+.4,Math.sin(ta)*trr*ez);
+      bush.scale.y=.65;g.add(bush);}
+    for(let t=0;t<4;t++){const ta=rand(0,Math.PI*2),trr=rand(6,14.5),r=rand(.8,1.9);
+      const rock=new THREE.Mesh(tint(new THREE.DodecahedronGeometry(r,0),
+        Math.random()<.5?0x7d6f5e:0x66584a),islandMat);
+      rock.position.set(Math.cos(ta)*trr*ex,topY(trr)+r*.3,Math.sin(ta)*trr*ez);
+      rock.rotation.set(rand(0,3),rand(0,3),rand(0,3));rock.scale.y=.7;g.add(rock);}
+    /* 滝：島の縁から雲海へ流れ落ち、下に霧が立つ（半数ほどの島） */
+    if(i%2===0){
+      const wa=rand(0,Math.PI*2),wx=Math.cos(wa)*16.4*ex,wz=Math.sin(wa)*16.4*ez;
+      const fall=new THREE.Mesh(new THREE.PlaneGeometry(rand(3,4.6),21),fallsMat);
+      fall.position.set(wx,-7.5,wz);fall.rotation.y=Math.atan2(wx,wz);g.add(fall);
+      const mist=new THREE.Sprite(mistMat);
+      mist.position.set(wx*1.04,-17,wz*1.04);mist.scale.set(15,6.5,1);g.add(mist);
+    }
+    /* 配置：戦闘の中央（敵の来る方向）を塞がないよう左右へ寄せ、従来より近く大きく */
+    const side=i%2?-1:1,x=side*rand(110,520),z=-rand(260,620);
+    const dist=Math.hypot(x,z),s=clamp(rand(1,1.7)*dist/420,.9,2.4);
+    g.position.set(x,rand(-2,86),z);
+    g.scale.setScalar(s);g.rotation.y=rand(0,Math.PI*2);g.userData.phase=rand(0,7);
     islands.add(g);
   }
 }
@@ -1447,6 +1546,7 @@ function update(dt){
   cloudMat.uniforms.uTime.value=t;
   for(const c of clouds){c.position.x+=dt*2.2;if(c.position.x>760)c.position.x=-760;}
   for(const g of islands.children){g.position.y+=Math.sin(t*.55+g.userData.phase)*dt*1.15;g.rotation.y+=dt*.012;}
+  if(fallsTex)fallsTex.offset.y=(fallsTex.offset.y-dt*.5)%1; /* v3.7.0 滝の流れ */
   sea.position.y=-26+Math.sin(t*.7)*.7;seaMat.uniforms.uTime.value=t;
   motes.position.z=(t*26)%60;
 
@@ -1980,7 +2080,7 @@ window.__dogfightZero={get state(){return G.state;},get enemies(){return G.enemi
   get lastMovie(){return lastMovieKey;},get weaponLv(){return save.weaponLv;},
   get runMode(){return G.runMode;},get runChapter(){return G.runChapter;},
   get pointer(){return G.pointer;},get hangarCraftId(){return hangar.craftId;},
-  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.6.1'};
+  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.7.0'};
 /* 出撃時の生成ヒッチをなくすため、タイトル表示中にプールを温める */
 (function prewarm(){
   const jobs=[];
