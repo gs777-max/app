@@ -82,7 +82,7 @@
       vcState.voiceMode = mode;
       window.__voiceMode = mode;
       vcSave();
-      vcToast(mode === 'metan' ? '声：めたん（若い女性）' : '声：端末の女性の声');
+      vcToast(mode === 'metan' ? '声：パターン1' : '声：パターン2');
       vcWelcome();
     }
 
