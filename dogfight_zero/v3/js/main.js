@@ -6,8 +6,10 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EPISODES, CHARACTERS, TIMELINE, RADIO_EXTRA, CHOICES, RESULT_VARIANTS, BOSS_INTRO } from './story.js';
+import { addDetail } from './detail.js';
 
-window.__DZ_VERSION = '3.5.0';
+window.__DZ_VERSION = '3.6.0';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp = (a,b,t)=>a+(b-a)*t;
@@ -696,6 +698,8 @@ function buildCraft(craft){
     case 'mech':g=buildMech(craft);break;
     default:g=buildFighter(craft);
   }
+  mergeStatic(g);
+  try{addDetail(g,craft,THREE,{M,mesh,glowMat,BoxG,SphG,CylG,ConeG,CapG,TorG,CirG});}catch(e){}
   return mergeStatic(g);
 }
 islands.children.forEach(g=>mergeStatic(g));
@@ -780,14 +784,14 @@ function initHangar(){
   const cv=$('hangar-gl');if(!cv||hangar.renderer)return;
   hangar.renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'});
   hangar.renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  hangar.renderer.toneMappingExposure=1.38;
+  hangar.renderer.toneMappingExposure=1.62;
   hangar.renderer.outputColorSpace=THREE.SRGBColorSpace;
   hangar.scene=new THREE.Scene();
   hangar.camera=new THREE.PerspectiveCamera(38,1,.1,300);
-  hangar.scene.add(new THREE.HemisphereLight(0xd6e4f8,0x4a3826,1.7));
-  const key=new THREE.DirectionalLight(0xfff0d8,3.6);key.position.set(-14,20,18);hangar.scene.add(key);
-  const rimL=new THREE.DirectionalLight(0x7dd3fc,2.2);rimL.position.set(16,8,-18);hangar.scene.add(rimL);
-  const fill=new THREE.DirectionalLight(0xffffff,1.5);fill.position.set(0,6,30);hangar.scene.add(fill);
+  hangar.scene.add(new THREE.HemisphereLight(0xe2ecfc,0x54402c,2.3));
+  const key=new THREE.DirectionalLight(0xfff0d8,4.6);key.position.set(-14,20,18);hangar.scene.add(key);
+  const rimL=new THREE.DirectionalLight(0x7dd3fc,3.0);rimL.position.set(16,8,-18);hangar.scene.add(rimL);
+  const fill=new THREE.DirectionalLight(0xffffff,2.1);fill.position.set(0,6,30);hangar.scene.add(fill);
   const under=new THREE.PointLight(0xf59e0b,90,90);under.position.set(0,-10,10);hangar.scene.add(under);
   // ターンテーブル台座＋発光リング
   const disc=new THREE.Mesh(new THREE.CircleGeometry(9.4,48),
@@ -866,7 +870,7 @@ function renderHangar(t,dt){
   }
   if(hangar.ring)hangar.ring.rotation.z+=dt*.5;
   if(hangar.ring2)hangar.ring2.rotation.z-=dt*.35;
-  if(scene.environment&&hangar.scene.environment!==scene.environment){hangar.scene.environment=scene.environment;hangar.scene.environmentIntensity=.55;}
+  if(scene.environment&&hangar.scene.environment!==scene.environment){hangar.scene.environment=scene.environment;hangar.scene.environmentIntensity=.85;}
   hangar.renderer.render(hangar.scene,hangar.camera);
 }
 
@@ -1083,6 +1087,8 @@ function spawnBoss(){
   banner(ch.bossName,2400);
   radio('AWACS',ch.radio);
   if(ch.bossLine)setTimeout(()=>{if(G.boss&&G.state==='playing')radio('無線',ch.bossLine);},4200);
+  (BOSS_INTRO[clamp(G.chapterIdx,0,4)]||[]).forEach((ln,i)=>
+    setTimeout(()=>{if(G.boss&&G.state==='playing')radio(ln[0],ln[1]);},9200+i*6500));
   playBgm('boss');noiseSe(.7,.35);se(98,.8,'sawtooth',.22,-40);
 }
 
@@ -1197,8 +1203,12 @@ function startMission(){
   ensureAudio();
   if(save.mode==='bossrush'&&G.bossRushIdx>=CHAPTERS.length)G.bossRushIdx=0;
   G.chapterIdx=save.mode==='bossrush'?G.bossRushIdx:(save.chapter||0);
-  G.runMode=save.mode;G.runChapter=G.chapterIdx;G.bossMoviePlayed=false;
+  G.runMode=save.mode;G.runChapter=G.chapterIdx;G.bossMoviePlayed=false;G._clearedBefore=[...(save.cleared||[])];
   G._survBossAt=0;G._trainBoss=false;G.storyIdx=0;G.storyTimer=7;
+  {const ci=clamp(G.chapterIdx,0,4),base=CHAPTERS[ci].lines||[],extra=RADIO_EXTRA[ci]||[];
+   G.storyLines=[];for(let i=0;i<Math.max(base.length,extra.length);i++){
+     if(base[i])G.storyLines.push(base[i]);if(extra[i])G.storyLines.push(extra[i]);}
+   for(let i=base.length;i<extra.length;i++)if(!G.storyLines.includes(extra[i]))G.storyLines.push(extra[i]);}
   applyChapterTheme();
   setPlayer(CRAFTS[save.craft||0]);
   G.state='playing';G.time=0;G.score=0;G.kills=0;G.chain=0;G.wave=0;
@@ -1216,6 +1226,9 @@ function startMission(){
   $('hud-diff').textContent=diff().id+' ×'+diff().score;
   banner(save.mode==='bossrush'?'BOSS RUSH':ch.name,2100);
   radio('AWACS','こちら管制。進路良好、敵影接近中。赤い敵弾に注意してください。');
+  if(save.mode==='story'&&CHOICES[clamp(G.chapterIdx,0,4)]){
+    const ch2=CHOICES[clamp(G.chapterIdx,0,4)][G.choiceIdx||0];
+    if(ch2&&ch2.radio)setTimeout(()=>{if(G.state==='playing')radio(ch2.radio[0],ch2.radio[1]);},5200);}
   playBgm(save.mode==='bossrush'?'boss':'battle');
   if(save.mode==='bossrush')setTimeout(()=>{if(G.state==='playing')spawnBoss();},1600);
   updateHud();updateSkillButtons();
@@ -1293,6 +1306,15 @@ function finishMission(clear,skipVerdict=false){
       save.chapter=Math.min(4,G.runChapter+1);
     }
     if(ch.epilogue)extra+='\n\n'+ch.epilogue;
+      if(G.runMode==='story'){
+        const ci=clamp(G.runChapter??0,0,4);
+        const wasCleared=(G._clearedBefore||[]).includes(ci);
+        const key=G.hp>=G.maxHp*.98?'perfect':(G.hp<G.maxHp*.3?'struggle':(G.time<150?'fast':(wasCleared?'repeat':'firstClear')));
+        const vars=RESULT_VARIANTS[key]||[];
+        if(vars.length)extra+='\n\n'+vars[(Math.random()*vars.length)|0];
+        const chc=(CHOICES[ci]||[])[G.choiceIdx||0];
+        if(chc&&chc.epilogue)extra+='\n'+chc.epilogue;
+      }
     playBgm('title');
   }
   persist();refreshTitle();
@@ -1513,10 +1535,10 @@ function update(dt){
   }
 
   /* ストーリー無線劇 */
-  if(G.runMode==='story'&&chapter().lines&&G.storyIdx<chapter().lines.length){
+  if(G.runMode==='story'&&G.storyLines&&G.storyIdx<G.storyLines.length){
     G.storyTimer-=dt;
-    if(G.storyTimer<=0){const ln=chapter().lines[G.storyIdx++];
-      radio(ln[0],ln[1]);G.storyTimer=17;}
+    if(G.storyTimer<=0){const ln=G.storyLines[G.storyIdx++];
+      radio(ln[0],ln[1]);G.storyTimer=15;}
   }
   /* 自機射撃 */
   G.fireTimer-=dt;
@@ -1822,7 +1844,9 @@ function showCollection(){
     '<h3>⚔ ボス撃破武器（現在 Lv.'+save.weaponLv+'／ATK +'+weaponAtkBonus()+'）</h3>'+
     WEAPONS.map((w,i)=>w.icon+' '+w.name+'（'+CHAPTERS[i].name+'のボス撃破で獲得・Lvアップ）').join('<br>')+
     '<h3>📖 ストーリー「蒼穹の決着」</h3>2041年、自律防空ネットワーク「天穹機構ヴァルハリス」が人類の命令を拒み、空を封鎖した。機構は自然の巨獣たちを捕らえ、制御チップを埋め込んで生体兵器として操っている。統合航空団「ゼロ隊」隊長ゼロは、AWACSスカイアイ（佐伯凪）、僚機ランス（三上蓮）、堂島整備長と共に、五つの空域で伝説の存在たちと対峙し、空を取り戻す戦いに挑む。全5章・各5話（1-1〜5-5）。<br>'+
-    CHAPTERS.map(c=>'・'+c.name+' '+c.sub+'（'+(c.episodes||[]).join('／')+'）').join('<br>')+
+    CHAPTERS.map((c,i)=>'<b>'+c.name+' '+c.sub+'</b><br>'+(EPISODES[i]||[]).map(e=>'・'+e.title+'：'+e.synopsis).join('<br>')).join('<br>')+
+    '<h3>👥 登場人物</h3>'+CHARACTERS.map(c=>'<b>'+c.name+'</b>（'+c.role+'）<br>'+c.profile).join('<br>')+
+    '<h3>🕰 年表</h3>'+TIMELINE.map(t=>'・'+t.when+'：'+t.event).join('<br>')+
     '<h3>🎯 ミッション</h3>・章をクリアして進化Lv.を上げる（現在 Lv.'+save.evolve+'）<br>・光の輪ゲートをくぐって編隊を増やす<br>・CHAINを繋いでスコア倍率を上げる<br>・ガチャ装備でATK/DEFを強化する（現在 ATK +'+save.equipAtk+'／DEF +'+save.equipDef+'）'+
     '<h3>🏆 実績</h3>'+ach.map(([n,ok])=>(ok?'✅ ':'⬜ ')+n).join('<br>')+
     '<h3>📊 記録</h3>出撃 '+save.plays+'回｜累計撃墜 '+save.kills+'｜ボス撃破 '+save.bossKills+'｜ガチャ '+save.pulls+'連｜所持アイテム '+save.items.length+'件';
@@ -1893,11 +1917,17 @@ const stepCraft=d=>{ensureAudio();
 $('craft-prev').onclick=()=>stepCraft(-1);
 $('craft-next').onclick=()=>stepCraft(1);
 function showBriefing(){
-  const ch=CHAPTERS[save.chapter||0];
+  const ci=save.chapter||0,ch=CHAPTERS[ci];
   $('brief-title').textContent=ch.name+' '+ch.sub;
-  $('brief-episodes').innerHTML=(ch.episodes||[]).map(e=>'<span>'+e+'</span>').join('');
+  $('brief-episodes').innerHTML=(EPISODES[ci]||[]).map(e=>'<div class="brief-ep"><b>'+e.title+'</b><p>'+e.synopsis+'</p></div>').join('');
   $('brief-text').textContent=ch.brief||'';
   $('brief-boss').textContent='👑 '+ch.bossName+' — '+ch.radio;
+  G.choiceIdx=0;
+  const box=$('brief-choices');
+  if(box){box.innerHTML='<div class="brief-choice-head">作戦方針を選んでください（無線と結末が変わります）</div>'+
+    (CHOICES[ci]||[]).map((c,i)=>'<button data-i="'+i+'" class="'+(i===0?'sel':'')+'"><b>'+c.label+'</b><small>'+c.desc+'</small></button>').join('');
+    box.querySelectorAll('button').forEach(b=>b.onclick=()=>{G.choiceIdx=+b.dataset.i;
+      box.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));se(660,.12,'sine',.14,220);});}
   $('briefing').classList.remove('hidden');
   $('briefing').scrollTop=0;
 }
@@ -1945,7 +1975,7 @@ window.__dogfightZero={get state(){return G.state;},get enemies(){return G.enemi
   get lastMovie(){return lastMovieKey;},get weaponLv(){return save.weaponLv;},
   get runMode(){return G.runMode;},get runChapter(){return G.runChapter;},
   get pointer(){return G.pointer;},get hangarCraftId(){return hangar.craftId;},
-  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.5.0'};
+  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.6.0'};
 /* 出撃時の生成ヒッチをなくすため、タイトル表示中にプールを温める */
 (function prewarm(){
   const jobs=[];
