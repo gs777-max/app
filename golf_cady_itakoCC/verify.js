@@ -25,8 +25,8 @@ const SHOT = process.argv[3] || '/home/hatch/workspace/golf_cady_itakoCC/verify-
     check(`[${vp.width}] title`, title === 'ボイスキャディー潮來カントリークラブ', title);
     const h1 = await page.$eval('h1', el => el.textContent.trim());
     check(`[${vp.width}] h1`, h1.includes('ボイスキャディー'), h1);
-    const smartLink = await page.$eval('a.app-card', el => el.href);
-    check(`[${vp.width}] SmartCaddie selector link`, smartLink.includes('app-golfplaycaddy.vercel.app'), smartLink);
+    const smartLink = await page.$$eval('a[href*="golfplaycaddy"]', els => els.length);
+    check(`[${vp.width}] no SmartCaddie link inside Itako site`, smartLink === 0, String(smartLink));
     const holeCards = await page.$$eval('[id^="hole-card-"]', els => els.length);
     check(`[${vp.width}] 18 hole cards`, holeCards === 18, String(holeCards));
     const chips = await page.$$eval('#vc-hole-chips .hole-chip', els => els.length);

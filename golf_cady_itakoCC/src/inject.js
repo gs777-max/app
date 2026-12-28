@@ -403,54 +403,6 @@
     const vcOrigSetTee = setTee;
     setTee = function (tee) { vcOrigSetTee(tee); vcRender(); };
 
-    // SmartCaddieは毎回更新される最新版へ（キャッシュ回避のため時刻付きリンク）
-    // トップ画面から入るときはパスワードログイン（7日間保持、コード内はSHA-256ハッシュのみ）
-    (function () {
-      const link = document.getElementById('vc-smartcaddie-link');
-      const modal = document.getElementById('vc-login-modal');
-      const input = document.getElementById('vc-login-pw');
-      const error = document.getElementById('vc-login-error');
-      const PW_HASH = '625fe74cad4600b5e8b76a9283333eb79052ae50d6af7f660feb4831d87af5d2';
-      const KEY = 'vc_sc_login_until';
-      const latestUrl = () => 'https://app-golfplaycaddy.vercel.app/?from=voice-caddie-itako&t=' + Date.now();
-      if (link) link.href = latestUrl();
-      const loggedIn = () => { try { return Number(localStorage.getItem(KEY) || 0) > Date.now(); } catch (e) { return false; } };
-      const openModal = () => {
-        modal.hidden = false; error.textContent = ''; input.value = '';
-        input.removeAttribute('aria-invalid');
-        setTimeout(() => input.focus(), 50);
-      };
-      const closeModal = () => { modal.hidden = true; if (link) link.focus(); };
-      async function tryLogin() {
-        const pw = input.value.trim();
-        let hex = '';
-        try {
-          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw));
-          hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-        } catch (e) { /* 照合不可はエラー表示に落とす */ }
-        if (hex === PW_HASH) {
-          try { localStorage.setItem(KEY, String(Date.now() + 7 * 24 * 3600 * 1000)); } catch (e) {}
-          modal.hidden = true;
-          location.href = latestUrl();
-        } else {
-          error.textContent = 'パスワードが違います。';
-          input.setAttribute('aria-invalid', 'true');
-          input.select();
-        }
-      }
-      if (link && modal) {
-        link.addEventListener('click', (ev) => {
-          if (!loggedIn()) { ev.preventDefault(); openModal(); }
-          else link.href = latestUrl();
-        });
-        document.getElementById('vc-login-submit').addEventListener('click', tryLogin);
-        document.getElementById('vc-login-cancel').addEventListener('click', closeModal);
-        input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') tryLogin(); });
-        modal.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeModal(); });
-        modal.addEventListener('click', (ev) => { if (ev.target === modal) closeModal(); });
-      }
-      window.vcScLoggedIn = loggedIn;
-    })();
 
     window.addEventListener('DOMContentLoaded', () => { vcRender(); });
     if (document.readyState !== 'loading') vcRender();
