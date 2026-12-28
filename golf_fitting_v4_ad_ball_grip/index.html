@@ -50,7 +50,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px}
     <p class="gate-sub">パスワードを入力してください</p>
     <form id="gate-form">
       <label for="gate-pw">PASSWORD</label>
-      <input id="gate-pw" type="password" autocomplete="current-password" required>
+      <input id="gate-pw" type="password" autocomplete="current-password" required aria-describedby="gate-err">
       <button class="gate-btn" id="gate-submit" type="submit">入る</button>
       <p class="gate-err" id="gate-err" role="alert"></p>
     </form>
@@ -108,22 +108,41 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:36px}
     return Array.prototype.map.call(new Uint8Array(buf),function(b){
       return ('0'+b.toString(16)).slice(-2);}).join('');
   }
+  /* v4.0.93: keep keyboard focus inside the gate while it is shown
+     (aria-modal dialog; Tab must not reach the page behind it), and
+     mark the field invalid on a wrong password like the Pro modal. */
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Tab')return;
+    var gate=$('gate-login');
+    if(!gate||gate.hidden)return;
+    var proModal=$('pw-modal');
+    if(proModal&&!proModal.hidden)return;
+    var items=['gate-pw','gate-submit'].map(function(id){return $(id);})
+      .filter(function(el){return el&&!el.disabled;});
+    if(!items.length)return;
+    e.preventDefault();
+    var idx=items.indexOf(document.activeElement);
+    if(idx===-1){(e.shiftKey?items[items.length-1]:items[0]).focus();}
+    else{items[(idx+(e.shiftKey?-1:1)+items.length)%items.length].focus();}
+  });
+  var gatePw=$('gate-pw');
+  if(gatePw)gatePw.addEventListener('input',function(){this.removeAttribute('aria-invalid');});
   var form=$('gate-form');
   if(form)form.addEventListener('submit',function(e){
     e.preventDefault();
     var btn=$('gate-submit'),err=$('gate-err'),pw=$('gate-pw');
-    err.textContent='';btn.disabled=true;
-    crypto.subtle.digest('SHA-256',new TextEncoder().encode(pw.value))
+    err.textContent='';pw.removeAttribute('aria-invalid');btn.disabled=true;
+    Promise.resolve().then(function(){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(pw.value));})
     .then(function(buf){
       btn.disabled=false;
       if(hex(buf)===HASH){
         try{localStorage.setItem(KEY,String(Date.now()+7*24*60*60*1000));}catch(e2){}
         hide('gate-login');pw.value='';
       }else{
-        err.textContent='パスワードが違います。';pw.select();
+        err.textContent='パスワードが違います。';pw.setAttribute('aria-invalid','true');pw.select();
       }
     })
-    .catch(function(){btn.disabled=false;err.textContent='確認できませんでした。もう一度試してください。';});
+    .catch(function(){btn.disabled=false;pw.setAttribute('aria-invalid','true');err.textContent='確認できませんでした。もう一度試してください。';});
   });
   var lo=$('gate-logout');
   if(lo)lo.addEventListener('click',function(){
