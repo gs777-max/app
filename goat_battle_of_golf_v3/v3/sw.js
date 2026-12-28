@@ -48,7 +48,7 @@ self.addEventListener("activate", (e) => {
       // fetched it again network-first: 2 x 5,900 bytes on first
       // load (server-measured). Check the cache first; on a miss
       // fetch once and store it for the shell.
-      const manUrl = new URL("assets/prefetch-manifest.json?v=135", self.registration.scope).href;
+      const manUrl = new URL("assets/prefetch-manifest.json?v=136", self.registration.scope).href;
       let manRes = await cache.match(manUrl);
       if (!manRes) {
         manRes = await fetch(manUrl);
@@ -80,7 +80,7 @@ self.addEventListener("activate", (e) => {
         // activate deleted the CURRENT versioned entries
         // (main.js?v=NN, v2-data, manifest) it had just stored,
         // forcing re-download on the next visit. Keep current.
-        else if (ver !== null && ver !== "135") await cache.delete(req);
+        else if (ver !== null && ver !== "136") await cache.delete(req);
       }
     } catch { /* prune is best-effort */ }
     await self.clients.claim();
@@ -133,7 +133,11 @@ self.addEventListener("fetch", (e) => {
       // import/texture), which could miss the cache and re-download
       // over the network (transcoder.js fetched twice, server-
       // measured). Same bytes/quality; only the race is removed.
-      pending = fetch(e.request).then(async (res) => {
+      // Phase 136 fix: fetch by URL, not e.request. On reload the
+      // module-script request can carry cache mode only-if-cached;
+      // after cache eviction the SW fetch then fails with
+      // ERR_CACHE_MISS (probe-measured, checks otherwise 155/155).
+      pending = fetch(e.request.url).then(async (res) => {
         // Phase 119 fix: a cache-store failure must not fail the
         // asset load itself (env fetch ERR_FAILED in probe while
         // the file existed and later loaded). Best-effort store.
