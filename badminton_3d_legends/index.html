@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  BADMINTON 3D LEGENDS v1.3.13
+  BADMINTON 3D LEGENDS v1.3.14
   単一HTMLファイル。VOLLEYBALL LEGENDS の基本機能（コートタップ・チャージ／技ドック／
   選択マーカー／ゲージ必殺技／イレギュラー／セーブ・自動保存／safe-area／Wake Lock）を
   共用し、バドミントン独自のシャトル物理・コート・キャラ・ストーリーで構築。
@@ -183,6 +183,8 @@
    Selection must not rely on colour alone: selected dock slot gets a
    Highlight outline, focus ring uses Highlight, ribbons keep their colours. */
 @media (forced-colors: active){
+  [role="progressbar"]{border:1px solid CanvasText !important}
+  [role="progressbar"]>div{background:Highlight !important;forced-color-adjust:none}
   :focus-visible{outline:3px solid Highlight !important;outline-offset:2px}
   .dock-btn.selected,.dock-slot.selected-a,.dock-slot.selected-b,.dock-slot.selected-c,
   #combo-dock .combo-chip.v142-sel{outline:4px solid Highlight !important;outline-offset:-4px}
@@ -210,7 +212,7 @@
   <div class="max-w-3xl mx-auto flex flex-col gap-3 min-h-full justify-center py-2" style="padding-bottom:calc(env(safe-area-inset-bottom,0px) + 76px)">
     <div class="flex items-center justify-between gap-2">
       <span class="chip">NEO-BROADCAST 3D</span>
-      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.3.13</span>
+      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.3.14</span>
     </div>
     <div class="text-center">
       <p class="font-sport text-emerald-300 tracking-[.35em] text-xs sm:text-sm">SKY ARENA · WIND SHRINE CUP</p>
@@ -322,7 +324,7 @@
     </div>
     <div class="broadcast-panel px-3 py-2">
       <div class="flex justify-between text-[11px] font-black"><span class="text-amber-300">必殺ゲージ</span><span id="gauge-label" class="text-slate-200">0 / 100（50で必殺・100で超必殺）</span></div>
-      <div id="gauge-track" role="progressbar" aria-label="必殺ゲージ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="gauge-fill"></div></div>
+      <div id="gauge-track" role="progressbar" aria-label="必殺ゲージ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0（50で必殺・100で超必殺）"><div id="gauge-fill"></div></div>
       <p id="hud-status" class="text-center font-black text-sm sm:text-base mt-1.5 text-white" role="status" aria-live="polite">試合開始</p>
     </div>
   </div>
@@ -426,7 +428,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-const APP_VERSION = 'v1.3.13';
+const APP_VERSION = 'v1.3.14';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const rand = (a,b)=>a+Math.random()*(b-a);
@@ -2441,7 +2443,7 @@ function updateHUD(){
   if(_hudCache.gauge!==g){ _hudCache.gauge=g;
     _hudEl('gauge-fill').style.width=g+'%';
     _hudEl('gauge-label').textContent=`${g} / 100（50で必殺・100で超必殺）`;
-    _hudEl('gauge-track').setAttribute('aria-valuenow',String(g)); }
+    const gt=_hudEl('gauge-track'); gt.setAttribute('aria-valuenow',String(g)); gt.setAttribute('aria-valuetext', g>=100?'100 超必殺が使えます':g>=50?g+' 必殺が使えます':g+'（50で必殺・100で超必殺）'); }
 }
 function addGauge(n){
   game.gauge = (saveData.irregular.gaugeMax||strongestMode)? 100: clamp(game.gauge+n,0,100);
