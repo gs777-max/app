@@ -211,6 +211,16 @@
       .app-switch { grid-template-columns:1fr; }
       .num-btn { min-width:46px; min-height:48px; }
     }
+    .vc-login-modal { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center;
+      padding:1rem; background:rgba(4,14,10,.72); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+    .vc-login-modal[hidden] { display:none; }
+    .vc-login-card { width:100%; max-width:22rem; text-align:center; border-radius:1.5rem; padding:1.5rem;
+      background:linear-gradient(160deg, rgba(20,61,42,.97), rgba(7,26,18,.97));
+      border:1px solid rgba(217,188,104,.55); box-shadow:0 30px 60px -20px rgba(0,0,0,.7); color:#f8fafc; }
+    .vc-login-input { width:100%; margin-top:.35rem; padding:.8rem 1rem; border-radius:1rem; font-size:1rem; font-weight:700;
+      background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.3); color:#fff; outline:none; }
+    .vc-login-input:focus { border-color:#d9bc68; box-shadow:0 0 0 3px rgba(217,188,104,.35); }
+    .vc-login-input[aria-invalid="true"] { border-color:#f87171; }
   </style>
 </head>
 <body class="bg-ivory text-slate-800 min-h-screen flex flex-col pb-28 sm:pb-24">
@@ -341,7 +351,7 @@
             <span class="min-w-0">
               <span class="block font-black text-base sm:text-lg leading-tight">SmartCaddie Pro <span class="text-gold-300 text-xs align-middle">最新版</span></span>
               <span class="block text-xs text-slate-300 mt-0.5">毎回更新される最新バージョンへ。地図・GPS計測・予習はこちら</span>
-              <span class="block text-[11px] font-bold text-gold-300 mt-1">タップで最新版へ切り替え →</span>
+              <span class="block text-[11px] font-bold text-gold-300 mt-1">🔑 パスワードでログインして最新版へ →</span>
             </span>
           </a>
           <button type="button" class="app-card active" onclick="document.getElementById('score-section').scrollIntoView({behavior:'smooth'})" aria-label="ボイスキャディー潮來カントリークラブ（現在のアプリ）">
@@ -352,6 +362,22 @@
               <span class="block text-[11px] font-bold text-gold-300 mt-1">タップでこのアプリへ ↓</span>
             </span>
           </button>
+        </div>
+
+        <div id="vc-login-modal" class="vc-login-modal" hidden role="dialog" aria-modal="true" aria-labelledby="vc-login-title">
+          <div class="vc-login-card">
+            <div class="text-3xl" aria-hidden="true">🛰️</div>
+            <div id="vc-login-title" class="font-serif text-xl font-black mt-1">SmartCaddie Pro ログイン</div>
+            <p class="text-xs text-slate-300 mt-1">パスワードを入力してください。一度ログインすると7日間は入力不要です。</p>
+            <label class="block text-left text-xs font-bold mt-4" for="vc-login-pw">パスワード</label>
+            <input id="vc-login-pw" type="password" autocomplete="current-password" inputmode="text"
+              class="vc-login-input" placeholder="パスワード" aria-describedby="vc-login-error" />
+            <div id="vc-login-error" class="text-xs font-bold text-red-300 mt-2 min-h-[1rem]" role="alert"></div>
+            <div class="flex gap-2 mt-3">
+              <button type="button" id="vc-login-submit" class="vc-btn-gold flex-1 px-5 py-3 text-sm">ログインして入る</button>
+              <button type="button" id="vc-login-cancel" class="px-5 py-3 rounded-2xl bg-white/10 border border-white/25 font-bold text-sm">戻る</button>
+            </div>
+          </div>
         </div>
 
         <div class="flex flex-wrap gap-2.5">
@@ -2490,9 +2516,52 @@
     setTee = function (tee) { vcOrigSetTee(tee); vcRender(); };
 
     // SmartCaddieは毎回更新される最新版へ（キャッシュ回避のため時刻付きリンク）
+    // トップ画面から入るときはパスワードログイン（7日間保持、コード内はSHA-256ハッシュのみ）
     (function () {
       const link = document.getElementById('vc-smartcaddie-link');
-      if (link) link.href = 'https://app-golfplaycaddy.vercel.app/?from=voice-caddie-itako&t=' + Date.now();
+      const modal = document.getElementById('vc-login-modal');
+      const input = document.getElementById('vc-login-pw');
+      const error = document.getElementById('vc-login-error');
+      const PW_HASH = '625fe74cad4600b5e8b76a9283333eb79052ae50d6af7f660feb4831d87af5d2';
+      const KEY = 'vc_sc_login_until';
+      const latestUrl = () => 'https://app-golfplaycaddy.vercel.app/?from=voice-caddie-itako&t=' + Date.now();
+      if (link) link.href = latestUrl();
+      const loggedIn = () => { try { return Number(localStorage.getItem(KEY) || 0) > Date.now(); } catch (e) { return false; } };
+      const openModal = () => {
+        modal.hidden = false; error.textContent = ''; input.value = '';
+        input.removeAttribute('aria-invalid');
+        setTimeout(() => input.focus(), 50);
+      };
+      const closeModal = () => { modal.hidden = true; if (link) link.focus(); };
+      async function tryLogin() {
+        const pw = input.value.trim();
+        let hex = '';
+        try {
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw));
+          hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+        } catch (e) { /* 照合不可はエラー表示に落とす */ }
+        if (hex === PW_HASH) {
+          try { localStorage.setItem(KEY, String(Date.now() + 7 * 24 * 3600 * 1000)); } catch (e) {}
+          modal.hidden = true;
+          location.href = latestUrl();
+        } else {
+          error.textContent = 'パスワードが違います。';
+          input.setAttribute('aria-invalid', 'true');
+          input.select();
+        }
+      }
+      if (link && modal) {
+        link.addEventListener('click', (ev) => {
+          if (!loggedIn()) { ev.preventDefault(); openModal(); }
+          else link.href = latestUrl();
+        });
+        document.getElementById('vc-login-submit').addEventListener('click', tryLogin);
+        document.getElementById('vc-login-cancel').addEventListener('click', closeModal);
+        input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') tryLogin(); });
+        modal.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeModal(); });
+        modal.addEventListener('click', (ev) => { if (ev.target === modal) closeModal(); });
+      }
+      window.vcScLoggedIn = loggedIn;
     })();
 
     window.addEventListener('DOMContentLoaded', () => { vcRender(); });
