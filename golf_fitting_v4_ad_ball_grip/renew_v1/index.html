@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIT LAB v4.0.92 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
+<title>FIT LAB v4.0.93 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
 <!-- v4.0.79: inline SVG favicon + theme-color so the tab/home-screen icon matches the brand and the browser no longer requests a missing /favicon.ico (404 on every load). -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B352A'/%3E%3Ccircle cx='32' cy='32' r='17' fill='%23F6F1E7'/%3E%3Ccircle cx='26' cy='26' r='2.4' fill='%23B9975B'/%3E%3Ccircle cx='35' cy='24' r='2.4' fill='%23B9975B'/%3E%3Ccircle cx='30' cy='34' r='2.4' fill='%23B9975B'/%3E%3Ccircle cx='39' cy='33' r='2.4' fill='%23B9975B'/%3E%3Ccircle cx='25' cy='40' r='2.4' fill='%23B9975B'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0B352A">
@@ -555,7 +555,7 @@ button:focus-visible,a:focus-visible,.selectable-card:focus-visible,.cat-table-w
     <p class="gate-sub">パスワードを入力してください</p>
     <form id="gate-form">
       <label for="gate-pw">PASSWORD</label>
-      <input id="gate-pw" type="password" autocomplete="current-password" required>
+      <input id="gate-pw" type="password" autocomplete="current-password" required aria-describedby="gate-err">
       <button class="gate-btn" id="gate-submit" type="submit">入る</button>
       <p class="gate-err" id="gate-err" role="alert"></p>
     </form>
@@ -568,7 +568,7 @@ button:focus-visible,a:focus-visible,.selectable-card:focus-visible,.cat-table-w
 <header class="masthead">
   <div class="wrap masthead-in">
     <div class="brand">FIT LAB <span>— Driver Fitting</span></div>
-    <div class="masthead-note">2026.12 最新版 v4.0.92 ・ <b>ヘッド63 / シャフト213 / グリップ41 / ボール36</b>を収録</div>
+    <div class="masthead-note">2026.12 最新版 v4.0.93 ・ <b>ヘッド63 / シャフト213 / グリップ41 / ボール36</b>を収録</div>
     <span class="masthead-pill">診断は無料</span>
   </div>
 </header>
@@ -577,7 +577,7 @@ button:focus-visible,a:focus-visible,.selectable-card:focus-visible,.cat-table-w
 
   <!-- ================= HERO ================= -->
   <section class="hero">
-    <div class="kicker">Driver Total Fitting v4.0.92 · Head × Shaft × Grip × Ball Physics Engine</div>
+    <div class="kicker">Driver Total Fitting v4.0.93 · Head × Shaft × Grip × Ball Physics Engine</div>
     <h1>絵を選ぶだけ。<br>あなたの振りに合う<em>ドライバー</em>を、物理で選ぶ。</h1>
     <p class="lede">計測器の数値がなくても大丈夫です。普段の球の高さと球筋を絵で選ぶだけで、<b>ヘッド×シャフト×グリップ×ボール（コンプレッション・スピン・弾道窓）</b>まで4ギア一気通貫で物理演算し、トータル最適セッティングをベスト10でお渡しします。</p>
     <div class="hero-stats">
@@ -1302,7 +1302,7 @@ button:focus-visible,a:focus-visible,.selectable-card:focus-visible,.cat-table-w
 </section>
 
 <footer>
-<b>FIT LAB — Driver Total Fitting v4.0.92 (Head × Shaft × Grip × Ball)</b><br>
+<b>FIT LAB — Driver Total Fitting v4.0.93 (Head × Shaft × Grip × Ball)</b><br>
 診断結果は目安であり、購入を保証するものではありません。シャフト・ヘッドの仕様値はメーカー公表値および仕様書の範囲に基づきます。価格は表示していません。購入・試打の前に、必ず取扱店で実打確認をしてください。<br>
 データ：2026年11月時点の各メーカー公表モデル。追加シャフトの一部は仕様書の重量帯・トルク範囲からの代表値です。<br>
 © 2026 FIT LAB<br>
@@ -5446,22 +5446,41 @@ if (saved && saved.ts) document.getElementById('save-note').textContent = '前�
     return Array.prototype.map.call(new Uint8Array(buf),function(b){
       return ('0'+b.toString(16)).slice(-2);}).join('');
   }
+  /* v4.0.93: keep keyboard focus inside the gate while it is shown
+     (aria-modal dialog; Tab must not reach the page behind it), and
+     mark the field invalid on a wrong password like the Pro modal. */
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Tab')return;
+    var gate=$('gate-login');
+    if(!gate||gate.hidden)return;
+    var proModal=$('pw-modal');
+    if(proModal&&!proModal.hidden)return;
+    var items=['gate-pw','gate-submit'].map(function(id){return $(id);})
+      .filter(function(el){return el&&!el.disabled;});
+    if(!items.length)return;
+    e.preventDefault();
+    var idx=items.indexOf(document.activeElement);
+    if(idx===-1){(e.shiftKey?items[items.length-1]:items[0]).focus();}
+    else{items[(idx+(e.shiftKey?-1:1)+items.length)%items.length].focus();}
+  });
+  var gatePw=$('gate-pw');
+  if(gatePw)gatePw.addEventListener('input',function(){this.removeAttribute('aria-invalid');});
   var form=$('gate-form');
   if(form)form.addEventListener('submit',function(e){
     e.preventDefault();
     var btn=$('gate-submit'),err=$('gate-err'),pw=$('gate-pw');
-    err.textContent='';btn.disabled=true;
-    crypto.subtle.digest('SHA-256',new TextEncoder().encode(pw.value))
+    err.textContent='';pw.removeAttribute('aria-invalid');btn.disabled=true;
+    Promise.resolve().then(function(){return crypto.subtle.digest('SHA-256',new TextEncoder().encode(pw.value));})
     .then(function(buf){
       btn.disabled=false;
       if(hex(buf)===HASH){
         try{localStorage.setItem(KEY,String(Date.now()+7*24*60*60*1000));}catch(e2){}
         hide('gate-login');pw.value='';
       }else{
-        err.textContent='パスワードが違います。';pw.select();
+        err.textContent='パスワードが違います。';pw.setAttribute('aria-invalid','true');pw.select();
       }
     })
-    .catch(function(){btn.disabled=false;err.textContent='確認できませんでした。もう一度試してください。';});
+    .catch(function(){btn.disabled=false;pw.setAttribute('aria-invalid','true');err.textContent='確認できませんでした。もう一度試してください。';});
   });
   var lo=$('gate-logout');
   if(lo)lo.addEventListener('click',function(){
