@@ -318,7 +318,7 @@
       if(!sessionStorage.getItem('v2-intro-played')){
         sessionStorage.setItem('v2-intro-played','1');
         setTimeout(function(){
-          if(shown(document.getElementById('title-screen'))) playVideo('./media/intro.mp4','イントロ動画',16000);
+          if(shown(document.getElementById('title-screen'))) playVideo('./media/intro.mp4','イントロ動画',17500);
         },900);
       }
     }catch(e){}
@@ -329,7 +329,7 @@
     var on=shown(document.getElementById('story-modal'));
     if(on&&!storyWas&&!reduced){
       storyCount++;
-      playVideo('./media/story'+((storyCount-1)%6+1)+'.mp4','ストーリー動画',12000);
+      playVideo('./media/story'+((storyCount-1)%6+1)+'.mp4','ストーリー動画',12500);
     }
     if(!on&&storyWas) closeVideo();
     storyWas=on;
