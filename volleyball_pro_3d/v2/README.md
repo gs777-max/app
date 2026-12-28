@@ -18,3 +18,15 @@ Block/Celebrate (celebrate pose per roster celebration type).
 Build scripts/textures: ~/workspace/vbcheck/v2char/ (build_athlete.py).
 
 Voice: pre-generated fixed lines in voice/ (VOICEVOX:青山龍星). Dynamic lines use device natural voice.
+
+## v2.1.16 (2026-12-28) キャラ現実化・明るく
+案A（明るい中継風リアル）＋案C（白青・清潔感）: GLB選手の輪郭発光と光沢を抑え
+肌・布らしく、ユニフォーム色を白青寄りに淡く、会場照明・背景・霧を明るく。
+見た目のみ（機能・判定・操作・セーブ・ID不変、V1不変）。
+戻し先: v2.1.15（~/workspace/vbcheck/char-real-backup-20261228/ 参照）。
+追加（同日）: ハリウッド大作風の温かい逆光、男性イケメン／女性はショートカットの美女
+（頬の血色・唇・まつ毛、明るい肌）、競技に合った格好（ユニフォーム・ラケット・膝サポーター等）。
+ストーリー表示も同方向（バレー立ち絵は目を小さく・女子ショート・明るい背景）。
+採用イメージ全38枚を3ゲームで使い分け（media/ に圧縮・遅延読込、タイトル/ハブ背景スライド）。
+イントロ動画（約13秒・6シーン）とストーリー章動画6本（各約9秒・4シーン）を
+採用画像からローカル合成（ズーム/クロスフェード/タイトル文字、スキップ可、再生不可時は従来表示）。

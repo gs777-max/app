@@ -101,14 +101,14 @@
     /* perf: pixelRatioは本体のapplyPerf/動的解像度が管理する（ここでは触らない） */
     if(!scene||!THREE) return;
     if(!scene.__v2lit){ scene.__v2lit=true;
-      try{ var hemi=new THREE.HemisphereLight(0xdfeaff,0x1a2030,0.22); scene.add(hemi); }catch(e){}
+      try{ var hemi=new THREE.HemisphereLight(0xf4faff,0xbcd4e8,0.6); scene.add(hemi); }catch(e){}
     }
     var maxAniso=renderer&&renderer.capabilities?Math.min(4,renderer.capabilities.getMaxAnisotropy()):4;
     scene.traverse(function(o){
       if(!o.isMesh||seen.has(o)) return; seen.add(o);
       var mats=Array.isArray(o.material)?o.material:[o.material];
       mats.forEach(function(m){ if(!m) return;
-        if('envMapIntensity' in m) m.envMapIntensity=Math.min(1.15,(m.envMapIntensity||1)*1.18);
+        if('envMapIntensity' in m) m.envMapIntensity=Math.min(0.8,(m.envMapIntensity||1)*0.9);
         ['map','normalMap','roughnessMap'].forEach(function(k){
           if(m[k]) m[k].anisotropy=maxAniso; });
       });
@@ -251,4 +251,81 @@
     currentVoice:function(){ return bestVoice?bestVoice.name:null; },
     engineName:function(){ return engine?'custom-api':'browser-natural'; }
   };
+})();
+
+/* ---- adopted concept media (2026-12-28): gallery slideshow + intro/story videos ----
+   Visual only. Lazy-loaded, skippable, never blocks gameplay; on any error the
+   layer removes itself and the game continues with the previous display. */
+(function(){
+  'use strict';
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function shown(node){
+    if(!node) return false;
+    if(node.classList&&node.classList.contains('hidden')) return false;
+    var s=getComputedStyle(node);
+    return s.display!=='none'&&s.visibility!=='hidden'&&+s.opacity>0.05;
+  }
+  /* title/hub background slideshow from adopted images */
+  var bg=document.createElement('div'); bg.id='v2-media-bg'; bg.setAttribute('aria-hidden','true');
+  bg.style.cssText='position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity 1.2s ease;background-size:cover;background-position:center 22%';
+  document.body.appendChild(bg);
+  var images=[], imgIdx=0;
+  function cycleBg(){
+    var on=shown(document.getElementById('title-screen'))||shown(document.getElementById('hub-screen'))||shown(document.getElementById('career-hub'));
+    if(on&&images.length){
+      var src='./media/'+images[imgIdx%images.length]; imgIdx++;
+      var pre=new Image(); pre.onload=function(){ bg.style.backgroundImage='url('+src+')'; bg.style.opacity='0.5'; };
+      pre.src=src;
+    } else bg.style.opacity='0';
+  }
+  fetch('./media/gallery.json').then(function(r){return r.json();}).then(function(m){
+    images=m.images||[]; cycleBg(); setInterval(cycleBg,6000);
+  }).catch(function(){});
+  /* video overlay (intro / story chapter), always skippable */
+  var overlay=null, timer=null;
+  function closeVideo(){
+    if(timer){clearTimeout(timer);timer=null;}
+    if(overlay){ try{overlay.querySelector('video').pause();}catch(e){} overlay.remove(); overlay=null; }
+  }
+  function playVideo(src,label,maxMs){
+    closeVideo();
+    overlay=document.createElement('div'); overlay.id='v2-media-video';
+    overlay.style.cssText='position:fixed;inset:0;z-index:90;background:#000;display:flex;align-items:center;justify-content:center';
+    var v=document.createElement('video');
+    v.src=src; v.muted=true; v.playsInline=true; v.autoplay=true; v.preload='auto';
+    v.setAttribute('playsinline',''); v.setAttribute('aria-label',label);
+    v.style.cssText='width:100%;height:100%;object-fit:cover';
+    var skip=document.createElement('button'); skip.type='button'; skip.textContent='スキップ ▶';
+    skip.style.cssText='position:absolute;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);z-index:2;padding:12px 22px;border-radius:999px;border:2px solid rgba(255,255,255,.85);background:rgba(8,16,36,.72);color:#fff;font-weight:900;font-size:16px;cursor:pointer';
+    skip.addEventListener('click',closeVideo);
+    v.addEventListener('ended',closeVideo);
+    v.addEventListener('error',closeVideo);
+    overlay.appendChild(v); overlay.appendChild(skip);
+    document.body.appendChild(overlay);
+    var p=v.play(); if(p&&p.catch)p.catch(function(){ /* autoplay blocked: keep skip visible, auto-close soon */ timer=setTimeout(closeVideo,2500); });
+    timer=setTimeout(closeVideo,maxMs);
+  }
+  window.__v2PlayMediaVideo=playVideo;
+  /* intro once per session, shortly after title appears */
+  if(!reduced){
+    try{
+      if(!sessionStorage.getItem('v2-intro-played')){
+        sessionStorage.setItem('v2-intro-played','1');
+        setTimeout(function(){
+          if(shown(document.getElementById('title-screen'))) playVideo('./media/intro.mp4','イントロ動画',16000);
+        },900);
+      }
+    }catch(e){}
+  }
+  /* story chapter video when the story modal opens (rotates story1..6) */
+  var storyWas=false, storyCount=0;
+  setInterval(function(){
+    var on=shown(document.getElementById('story-modal'));
+    if(on&&!storyWas&&!reduced){
+      storyCount++;
+      playVideo('./media/story'+((storyCount-1)%6+1)+'.mp4','ストーリー動画',12000);
+    }
+    if(!on&&storyWas) closeVideo();
+    storyWas=on;
+  },600);
 })();

@@ -1,7 +1,8 @@
 <!-- V2 VISUAL OVERHAUL (2026-12-26): visual only; function/content/save identical to V1 v1.3.13 (md5 c535c6065d6f8858ec76ade9f52ab4d0). -->
 <!DOCTYPE html>
 <!--
-  BADMINTON 3D LEGENDS v1.3.12
+  BADMINTON 3D LEGENDS v1.3.14
+/* 2026-12-28 V2キャラ現実化（案A明るい中継風＋案C白青・清潔感）: 見た目のみ。機能・判定・操作・セーブ・ID不変。 */
   単一HTMLファイル。VOLLEYBALL LEGENDS の基本機能（コートタップ・チャージ／技ドック／
   選択マーカー／ゲージ必殺技／イレギュラー／セーブ・自動保存／safe-area／Wake Lock）を
   共用し、バドミントン独自のシャトル物理・コート・キャラ・ストーリーで構築。
@@ -211,7 +212,7 @@
   <div class="max-w-3xl mx-auto flex flex-col gap-3 min-h-full justify-center py-2" style="padding-bottom:calc(env(safe-area-inset-bottom,0px) + 76px)">
     <div class="flex items-center justify-between gap-2">
       <span class="chip">NEO-BROADCAST 3D</span>
-      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.3.13</span>
+      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.3.14</span>
     </div>
     <div class="text-center">
       <p class="font-sport text-emerald-300 tracking-[.35em] text-xs sm:text-sm">SKY ARENA · WIND SHRINE CUP</p>
@@ -459,7 +460,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-const APP_VERSION = 'v1.3.13';
+const APP_VERSION = 'v1.3.14';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const rand = (a,b)=>a+Math.random()*(b-a);
@@ -1043,11 +1044,11 @@ renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=true; /* per
 let _resizeDirty=true, _frameNo=0;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.14;
+renderer.toneMappingExposure=1.24;
 container.appendChild(renderer.domElement);
 const scene=new THREE.Scene(); window.__v2scene=scene; window.__v2THREE=THREE;
-scene.background=new THREE.Color(0x081426);
-scene.fog=new THREE.Fog(0x0a1a2e, 34, 92);
+scene.background=new THREE.Color(0x9fd0f2);
+scene.fog=new THREE.Fog(0xd6ecfa, 40, 110);
 const camera=new THREE.PerspectiveCamera(52, 1, 0.1, 260);
 /* 描画演出の動的要素（visualTickで駆動。ゲーム状態には一切触れない） */
 const VIS={lanterns:[],islands:[],flags:null,dust:null,cones:[],orbShells:[],beaconRing:null,beaconPillar:null,hitGlow:null,quality:'high'};
@@ -1085,7 +1086,7 @@ function applyPerf(){
     scene.environment=VIS.envTex;
     scene.traverse(o=>{ if(o.material) o.material.needsUpdate=true; });
   }
-  renderer.toneMappingExposure = VIS.quality==='light'?1.05:1.14;
+  renderer.toneMappingExposure = VIS.quality==='light'?1.14:1.24;
   const wantShadow = saveData.perf==='high'?2048:1024;
   if(sun.shadow.mapSize.x!==wantShadow){
     sun.shadow.mapSize.set(wantShadow,wantShadow);
@@ -1376,8 +1377,8 @@ const cloudTex=(()=>{ const c=document.createElement('canvas'); c.width=256; c.h
 })();
 
 /* 照明: 主光（影）＋スポット＋リム＋暖色アクセント */
-scene.add(new THREE.HemisphereLight(0xdbeafe,0x14532d,0.62));
-const sun=new THREE.DirectionalLight(0xfff2dd,2.35);
+scene.add(new THREE.HemisphereLight(0xf2f8ff,0x9fc8a8,0.98));
+const sun=new THREE.DirectionalLight(0xfff6e8,2.75);
 sun.position.set(8,16,7); sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-12; sun.shadow.camera.right=12;
@@ -1386,7 +1387,7 @@ sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.02;
 scene.add(sun);
 const spot=new THREE.SpotLight(0xfde68a,150,60,0.72,0.55);
 spot.position.set(0,18,0); scene.add(spot); scene.add(spot.target);
-const rim=new THREE.DirectionalLight(0x67e8f9,1.15);
+const rim=new THREE.DirectionalLight(0xffe3b3,0.85); /* ハリウッド風: 温かい逆光 */
 rim.position.set(-11,7,-13); scene.add(rim);
 
 const _matCache=new Map();
@@ -1953,16 +1954,20 @@ function numberTexture(n,fg){
 }
 function buildPlayer(c){
   const root=new THREE.Group();
-  const H=c.height, B=c.build;
-  const skinMat=pbrMat(skinSet,c.skin,0.58,0);
-  const jerseyMat=pbrMat(fabricSet,c.color,0.72,0);
-  const subMat=pbrMat(fabricSet,c.sub,0.65,0);
+  const H=c.height, B=c.build*0.9; /* 現実化: 細身の自然な体型 */
+  const jerseyCol=new THREE.Color(c.color).lerp(new THREE.Color(0xdfeaf5),0.2).getHex();
+  const subCol=new THREE.Color(c.sub).lerp(new THREE.Color(0xffffff),0.28).getHex();
+  const isFemale=(c.id==='yuna'||c.id==='mio');
+  const skinCol=isFemale?new THREE.Color(c.skin).lerp(new THREE.Color(0xffffff),0.14).getHex():c.skin;
+  const skinMat=pbrMat(skinSet,skinCol,0.74,0);
+  const jerseyMat=pbrMat(fabricSet,jerseyCol,0.88,0);
+  const subMat=pbrMat(fabricSet,subCol,0.82,0);
   const shortsMat=pbrMat(fabricSet,0x151c2a,0.8,0);
-  const hairMat=pbrMat(hairSet,c.hair,0.82,0);
+  const hairMat=pbrMat(hairSet,c.hair,0.66,0);
   /* V2キャラ高度化: 陰影用に一段暗い肌/ジャージ、造形ヘルパー（関節構造は不変・低ポリ） */
-  const skinShade=pbrMat(skinSet,new THREE.Color(c.skin).multiplyScalar(0.8).getHex(),0.66,0);
-  const skinLight=pbrMat(skinSet,new THREE.Color(c.skin).lerp(new THREE.Color(0xffffff),0.18).getHex(),0.5,0);
-  const jerseyDark=pbrMat(fabricSet,new THREE.Color(c.color).multiplyScalar(0.62).getHex(),0.8,0);
+  const skinShade=pbrMat(skinSet,new THREE.Color(skinCol).multiplyScalar(0.84).getHex(),0.66,0);
+  const skinLight=pbrMat(skinSet,new THREE.Color(skinCol).lerp(new THREE.Color(0xffffff),0.22).getHex(),0.55,0);
+  const jerseyDark=pbrMat(fabricSet,new THREE.Color(jerseyCol).multiplyScalar(0.72).getHex(),0.88,0);
   const hairDark=pbrMat(hairSet,new THREE.Color(c.hair).multiplyScalar(0.55).getHex(),0.9,0);
   function ell(r,sx,sy,sz,material,x,y,z,parent,rx,ry,rz){
     const m=new THREE.Mesh(new THREE.SphereGeometry(r,11,8),material);
@@ -1979,7 +1984,7 @@ function buildPlayer(c){
   /* 骨盤＋ショーツ（裾・サイドライン） */
   const pelvis=new THREE.Mesh(new THREE.CapsuleGeometry(0.17*B,0.16,5,16),shortsMat);
   pelvis.scale.set(1.15,0.8,0.85); pelvis.castShadow=true; hips.add(pelvis);
-  const waist=new THREE.Mesh(new THREE.TorusGeometry(0.185*B,0.032,8,24),subMat);
+  const waist=new THREE.Mesh(new THREE.TorusGeometry(0.185*B,0.013,8,24),subMat);
   waist.rotation.x=Math.PI/2; waist.position.y=0.1; waist.scale.set(1.1,0.82,1); hips.add(waist);
   const torso=new THREE.Group(); torso.position.y=0.08; hips.add(torso);
   /* 胴体: ラテ造形ジャージ（肩→胸→腰→裾） */
@@ -1988,7 +1993,7 @@ function buildPlayer(c){
     [0.20*B,H*0.24],[0.215*B,H*0.32],[0.185*B,H*0.385],[0.10*B,H*0.425],[0.001,H*0.44]
   ].map(p=>new THREE.Vector2(p[0],p[1]));
   const chest=new THREE.Mesh(new THREE.LatheGeometry(profile,26),jerseyMat);
-  chest.scale.set(1.14,1,0.8); chest.castShadow=true; torso.add(chest);
+  chest.scale.set(1.03,1,0.8); chest.castShadow=true; torso.add(chest);
   /* 大胸筋・腹直筋の陰影・脇腹パネル・裾フレア・布シワ（ジャージ越しの筋肉感） */
   [-1,1].forEach(sd=>{
     ell(0.085*B,1.1,0.72,0.3,jerseyMat,sd*0.095*B,H*0.315,0.122*B,torso,0.15,sd*-0.25,sd*0.12);
@@ -1997,29 +2002,29 @@ function buildPlayer(c){
   });
   for(let i=0;i<3;i++) ell(0.052*B,1.5,0.45,0.22,jerseyDark,0,H*(0.16+i*0.045),0.142*B,torso,0.1,0,0);
   const hem=new THREE.Mesh(new THREE.CylinderGeometry(0.19*B,0.215*B,0.09,24,1,true),jerseyDark);
-  hem.position.y=-0.015; hem.scale.set(1.14,1,0.8); torso.add(hem);
+  hem.position.y=-0.015; hem.scale.set(1.03,1,0.8); torso.add(hem);
   [0.055,0.095].forEach((yy,i)=>{
     const wr=new THREE.Mesh(new THREE.TorusGeometry((0.182-i*0.008)*B,0.008,6,26,Math.PI*1.25),jerseyDark);
-    wr.rotation.x=Math.PI/2; wr.rotation.z=i*1.7+0.4; wr.position.y=yy; wr.scale.set(1.14,0.8,1); torso.add(wr);
+    wr.rotation.x=Math.PI/2; wr.rotation.z=i*1.7+0.4; wr.position.y=yy; wr.scale.set(1.03,0.8,1); torso.add(wr);
   });
   /* 胸ストライプ＋襟＋前ロゴ＋背番号 */
-  const stripe=new THREE.Mesh(new THREE.TorusGeometry(0.208*B,0.03,8,28),subMat);
-  stripe.rotation.x=Math.PI/2; stripe.position.y=H*0.27; stripe.scale.set(1.14,0.8,1); torso.add(stripe);
-  const stripe2=new THREE.Mesh(new THREE.TorusGeometry(0.2*B,0.014,8,28),subMat);
-  stripe2.rotation.x=Math.PI/2; stripe2.position.y=H*0.235; stripe2.scale.set(1.14,0.8,1); torso.add(stripe2);
-  const collar=new THREE.Mesh(new THREE.TorusGeometry(0.085*B,0.026,8,22),subMat);
+  const stripe=new THREE.Mesh(new THREE.TorusGeometry(0.208*B,0.011,8,28),subMat);
+  stripe.rotation.x=Math.PI/2; stripe.position.y=H*0.27; stripe.scale.set(1.03,0.8,1); torso.add(stripe);
+  const stripe2=new THREE.Mesh(new THREE.TorusGeometry(0.2*B,0.008,8,28),subMat);
+  stripe2.rotation.x=Math.PI/2; stripe2.position.y=H*0.235; stripe2.scale.set(1.03,0.8,1); torso.add(stripe2);
+  const collar=new THREE.Mesh(new THREE.TorusGeometry(0.085*B,0.011,8,22),subMat);
   collar.rotation.x=Math.PI/2-0.22; collar.position.y=H*0.415; torso.add(collar);
   const numHash=c.id.split('').reduce((a,ch)=>a+ch.charCodeAt(0),0)%90+1;
   const numPlane=new THREE.Mesh(new THREE.PlaneGeometry(0.24,0.24),
     new THREE.MeshBasicMaterial({map:numberTexture(numHash,
-      '#'+new THREE.Color(c.sub).getHexString()),transparent:true}));
+      '#'+new THREE.Color(subCol).getHexString()),transparent:true}));
   numPlane.position.set(0,H*0.30,-0.175*B); numPlane.rotation.y=Math.PI; torso.add(numPlane);
   const logo=new THREE.Mesh(new THREE.CircleGeometry(0.045,20),subMat);
   logo.position.set(0.09*B,H*0.335,0.163*B); torso.add(logo);
   /* 首＋頭（耳・鼻・目・眉・口） */
   const neck=cyl(0.052,0.06,0.13,skinMat,0,H*0.435,0,torso,14);
   neck.castShadow=true;
-  const headG=new THREE.Group(); headG.position.y=H*0.40; torso.add(headG);
+  const headG=new THREE.Group(); headG.position.y=H*0.40; headG.scale.setScalar(0.86); torso.add(headG); /* 現実化: 頭を小さく自然な比率へ */
   const head=new THREE.Mesh(new THREE.SphereGeometry(0.145,26,20),skinMat);
   head.position.y=0.13; head.scale.set(0.94,1.06,0.98); head.castShadow=true; headG.add(head);
   const jaw=new THREE.Mesh(new THREE.SphereGeometry(0.105,20,14),skinMat);
@@ -2029,7 +2034,7 @@ function buildPlayer(c){
     ear.position.set(sd*0.133,0.125,0); ear.scale.set(0.45,1,0.7); headG.add(ear);
     const eye=new THREE.Mesh(new THREE.SphereGeometry(0.0165,12,10),
       new THREE.MeshStandardMaterial({color:0x14100c,roughness:0.25,envMapIntensity:0.9}));
-    eye.position.set(sd*0.052,0.155,0.132); eye.scale.set(1,1.25,0.55); headG.add(eye);
+    eye.position.set(sd*0.052,0.155,0.132); eye.scale.set(0.85,0.95,0.5); headG.add(eye);
     const brow=box(0.052,0.011,0.012,hairMat,sd*0.054,0.2,0.136,headG);
     brow.rotation.z=sd*-0.14; brow.castShadow=false;
   });
@@ -2042,8 +2047,8 @@ function buildPlayer(c){
   [-1,1].forEach(sd=>{
     ell(0.045,1.0,0.72,0.62,skinLight,sd*0.082,0.105,0.1,headG,0,sd*0.5,0);
     ell(0.03,0.8,1.05,0.7,skinShade,sd*0.105,0.045,0.055,headG);
-    const white=ell(0.019,1.05,1.3,0.5,new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:0.22,envMapIntensity:0.9}),sd*0.052,0.156,0.128,headG);
-    ell(0.0105,1,1.25,0.5,new THREE.MeshStandardMaterial({color:0x2b1a10,roughness:0.18,envMapIntensity:1.0}),sd*0.052,0.156,0.141,headG);
+    const white=ell(0.019,1.05,0.95,0.5,new THREE.MeshStandardMaterial({color:0xf8fafc,roughness:0.22,envMapIntensity:0.9}),sd*0.052,0.156,0.128,headG);
+    ell(0.0105,1,1.0,0.5,new THREE.MeshStandardMaterial({color:0x2b1a10,roughness:0.18,envMapIntensity:1.0}),sd*0.052,0.156,0.141,headG);
     const hl=ell(0.0038,1,1,0.5,new THREE.MeshBasicMaterial({color:0xffffff}),sd*0.047,0.166,0.148,headG);
     hl.castShadow=false;
     const lid=ell(0.021,1.25,0.42,0.55,skinShade,sd*0.052,0.176,0.13,headG,0.35,0,sd*-0.1);
@@ -2053,21 +2058,25 @@ function buildPlayer(c){
   });
   cap(0.011,0.045,skinLight,0,0.145,0.142,headG,0.32,0,0);
   ell(0.032,1.15,0.62,0.75,skinMat,0,0.018,0.085,headG);
-  const lip=ell(0.02,1.35,0.42,0.5,mat(0xb06a5c,0.55),0,0.056,0.13,headG); lip.castShadow=false;
+  const lip=ell(0.02,1.35,0.42,0.5,mat(isFemale?0xc25e63:0xb06a5c,0.5),0,0.056,0.13,headG); lip.castShadow=false;
+  if(isFemale){ [-1,1].forEach(sd=>{ /* 美女: 頬の血色・まつ毛ライン */
+    const blush=ell(0.03,1.15,0.62,0.4,new THREE.MeshStandardMaterial({color:0xf2a49a,roughness:0.8,transparent:true,opacity:0.5}),sd*0.085,0.085,0.105,headG,0,sd*0.45,0); blush.castShadow=false;
+    const lash=ell(0.02,1.3,0.22,0.4,mat(0x1a120c,0.6),sd*0.052,0.172,0.138,headG,0.3,0,sd*-0.12); lash.castShadow=false; }); }
+  const hairStyle=isFemale?'sweep':c.hairStyle; /* 女子は全員ショートカット */
   /* 髪型（毛束テクスチャ＋造形） */
   function hairCap(r,theta,yy,sy){
     const cap=new THREE.Mesh(new THREE.SphereGeometry(r,24,16,0,Math.PI*2,0,theta),hairMat);
     cap.position.y=yy; if(sy) cap.scale.y=sy; cap.castShadow=true; headG.add(cap); return cap;
   }
-  if(c.hairStyle==='spike'){
+  if(hairStyle==='spike'){
     hairCap(0.15,Math.PI*0.5,0.145,1.02);
     for(let i=0;i<11;i++){ const a=(i/11)*Math.PI*2;
-      const s=new THREE.Mesh(new THREE.ConeGeometry(0.042,0.21,7),hairMat);
-      s.position.set(Math.cos(a)*0.085,0.31,Math.sin(a)*0.085);
+      const s=new THREE.Mesh(new THREE.ConeGeometry(0.042,0.13,7),hairMat);
+      s.position.set(Math.cos(a)*0.085,0.285,Math.sin(a)*0.085);
       s.rotation.set(Math.sin(a)*0.55,0,-Math.cos(a)*0.55); s.castShadow=true; headG.add(s); }
-    const top=new THREE.Mesh(new THREE.ConeGeometry(0.05,0.24,7),hairMat);
-    top.position.set(0.02,0.36,-0.01); top.rotation.z=-0.22; headG.add(top);
-  } else if(c.hairStyle==='ponytail'){
+    const top=new THREE.Mesh(new THREE.ConeGeometry(0.05,0.15,7),hairMat);
+    top.position.set(0.02,0.32,-0.01); top.rotation.z=-0.22; headG.add(top);
+  } else if(hairStyle==='ponytail'){
     hairCap(0.154,Math.PI*0.56,0.148,1.04);
     const tie=new THREE.Mesh(new THREE.TorusGeometry(0.045,0.018,8,18),subMat);
     tie.position.set(0,0.24,-0.13); tie.rotation.x=0.7; headG.add(tie);
@@ -2081,7 +2090,7 @@ function buildPlayer(c){
       const side=new THREE.Mesh(new THREE.CapsuleGeometry(0.03,0.12,4,8),hairMat);
       side.position.set(sd*0.125,0.1,0.03); headG.add(side);
     });
-  } else if(c.hairStyle==='bob'){
+  } else if(hairStyle==='bob'){
     hairCap(0.163,Math.PI*0.74,0.152,1.16);
     [-1,1].forEach(sd=>{
       const side=new THREE.Mesh(new THREE.CapsuleGeometry(0.045,0.16,4,10),hairMat);
@@ -2089,19 +2098,19 @@ function buildPlayer(c){
     });
     const fringe=box(0.24,0.07,0.045,hairMat,0,0.245,0.125,headG);
     fringe.rotation.x=-0.18;
-  } else if(c.hairStyle==='buzz'){
+  } else if(hairStyle==='buzz'){
     hairCap(0.151,Math.PI*0.46,0.142,1.03);
   } else {
     const cap=hairCap(0.157,Math.PI*0.58,0.152,1.05);
-    cap.rotation.z=c.hairStyle==='sweep'?-0.24:0.07;
-    if(c.hairStyle==='sweep'){
+    cap.rotation.z=hairStyle==='sweep'?-0.24:0.07;
+    if(hairStyle==='sweep'){
       for(let i=0;i<5;i++){
         const fr=new THREE.Mesh(new THREE.ConeGeometry(0.035,0.17,6),hairMat);
         fr.position.set(-0.1+i*0.05,0.24,0.115);
         fr.rotation.set(1.15,0,0.75-i*0.12); headG.add(fr);
       }
     }
-    if(c.hairStyle==='mop'){
+    if(hairStyle==='mop'){
       for(let i=0;i<6;i++){
         const fr=new THREE.Mesh(new THREE.CapsuleGeometry(0.028,0.11,4,8),hairMat);
         fr.position.set(-0.105+i*0.042,0.2,0.13);
@@ -2110,12 +2119,12 @@ function buildPlayer(c){
     }
   }
   /* 毛束の束感: キャップ縁に沿う細い毛束＋後頭部の束（髪型設定は不変） */
-  if(c.hairStyle!=='buzz'){
-    const nStrand=c.hairStyle==='bob'?16:13;
+  if(hairStyle!=='buzz'){
+    const nStrand=hairStyle==='bob'?16:13;
     for(let i=0;i<nStrand;i++){
       const a=(i/nStrand)*Math.PI*2, front=Math.sin(a)>0.55;
-      if(front&&c.hairStyle==='ponytail') continue;
-      const len=(c.hairStyle==='bob'?0.13:0.075)+((i*37)%5)*0.012;
+      if(front&&hairStyle==='ponytail') continue;
+      const len=(hairStyle==='bob'?0.13:isFemale?0.05:0.075)+((i*37)%5)*0.012;
       cap(0.0135,len,i%3?hairMat:hairDark,Math.cos(a)*0.142,0.2-len*0.32,Math.sin(a)*0.142,headG,
         Math.sin(a)*0.38,0,-Math.cos(a)*0.38);
     }
@@ -2123,7 +2132,7 @@ function buildPlayer(c){
     const hairline=new THREE.Mesh(new THREE.TorusGeometry(0.146,0.012,6,26,Math.PI*1.15),hairDark);
     hairline.rotation.x=Math.PI/2-0.32; hairline.rotation.z=Math.PI*0.92; hairline.position.y=0.185; headG.add(hairline);
   }
-  const band=new THREE.Mesh(new THREE.TorusGeometry(0.15,0.024,8,26),subMat);
+  const band=new THREE.Mesh(new THREE.TorusGeometry(0.15,0.012,8,26),subMat);
   band.rotation.x=Math.PI/2-0.18; band.position.y=0.205; headG.add(band);
   const bandStripe=new THREE.Mesh(new THREE.TorusGeometry(0.152,0.008,6,26),jerseyMat);
   bandStripe.rotation.x=Math.PI/2-0.18; bandStripe.position.y=0.19; headG.add(bandStripe);
@@ -2135,7 +2144,7 @@ function buildPlayer(c){
     const up=limb(0.062*B,H*0.17,c.skin,skinMat); sh.add(up.grp);
     const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(0.078*B,0.1,5,14),jerseyMat);
     sleeve.position.y=-0.065; sleeve.castShadow=true; up.grp.add(sleeve);
-    const sleeveTrim=new THREE.Mesh(new THREE.TorusGeometry(0.072*B,0.014,8,20),subMat);
+    const sleeveTrim=new THREE.Mesh(new THREE.TorusGeometry(0.072*B,0.008,8,20),subMat);
     sleeveTrim.rotation.x=Math.PI/2; sleeveTrim.position.y=-0.145; up.grp.add(sleeveTrim);
     ell(0.058*B,0.95,1.55,0.95,skinMat,0,-H*0.085,0.028,up.grp,0.1,0,0);
     ell(0.052*B,0.9,1.45,0.9,skinShade,0,-H*0.09,-0.032,up.grp,-0.08,0,0);
@@ -2145,7 +2154,7 @@ function buildPlayer(c){
     const fore=limb(0.052*B,H*0.16,c.skin,skinMat); up.joint.add(fore.grp);
     ell(0.047*B,0.95,1.5,0.95,skinMat,0,-H*0.055,0.014,fore.grp,0.06,0,0);
     ell(0.04*B,0.9,1.3,0.9,skinShade,side*0.02,-H*0.1,-0.012,fore.grp);
-    const wristBand=new THREE.Mesh(new THREE.CylinderGeometry(0.058*B,0.058*B,0.075,16),subMat);
+    const wristBand=new THREE.Mesh(new THREE.CylinderGeometry(0.056*B,0.056*B,0.055,16),subMat);
     wristBand.position.y=-H*0.16+0.05; fore.grp.add(wristBand);
     const hand=new THREE.Group(); fore.joint.add(hand);
     const palm=new THREE.Mesh(new THREE.SphereGeometry(0.055,14,10),skinMat);
@@ -2182,7 +2191,7 @@ function buildPlayer(c){
     const ring=new THREE.Mesh(new THREE.TorusGeometry(0.011,0.004,6,14),subMat);
     ring.rotation.x=Math.PI/2; ring.position.y=y; racket.add(ring);
   });
-  const frameMat=new THREE.MeshStandardMaterial({color:c.sub,roughness:0.3,metalness:0.55,envMapIntensity:0.8});
+  const frameMat=new THREE.MeshStandardMaterial({color:subCol,roughness:0.42,metalness:0.35,envMapIntensity:0.5});
   const frame=new THREE.Mesh(new THREE.TorusGeometry(0.155,0.0135,10,44),frameMat);
   frame.position.y=0.62; frame.scale.y=1.22; frame.castShadow=true; racket.add(frame);
   const frameInner=new THREE.Mesh(new THREE.TorusGeometry(0.144,0.006,8,44),mat(0x111827,0.4,0.5));
@@ -2209,7 +2218,7 @@ function buildPlayer(c){
     const thigh=limb(0.085*B,H*0.22,c.skin,skinMat); hip.add(thigh.grp);
     const shorts=new THREE.Mesh(new THREE.CapsuleGeometry(0.102*B,0.14,5,14),shortsMat);
     shorts.position.y=-0.1; shorts.castShadow=true; thigh.grp.add(shorts);
-    const shortsTrim=new THREE.Mesh(new THREE.TorusGeometry(0.096*B,0.013,8,20),subMat);
+    const shortsTrim=new THREE.Mesh(new THREE.TorusGeometry(0.096*B,0.008,8,20),subMat);
     shortsTrim.rotation.x=Math.PI/2; shortsTrim.position.y=-0.21; thigh.grp.add(shortsTrim);
     const sideStripe=box(0.02,0.24,0.05,subMat,side*0.1*B,-0.1,0,thigh.grp);
     sideStripe.castShadow=false;
