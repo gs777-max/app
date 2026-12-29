@@ -1,7 +1,7 @@
 <!-- V2 VISUAL OVERHAUL (2026-12-26): visual only; function/content/save identical to V1 v1.3.13 (md5 c535c6065d6f8858ec76ade9f52ab4d0). -->
 <!DOCTYPE html>
 <!--
-  BADMINTON 3D LEGENDS v1.3.14
+  BADMINTON 3D LEGENDS v1.3.17
 /* 2026-12-28 V2キャラ現実化（案A明るい中継風＋案C白青・清潔感）: 見た目のみ。機能・判定・操作・セーブ・ID不変。 */
   単一HTMLファイル。VOLLEYBALL LEGENDS の基本機能（コートタップ・チャージ／技ドック／
   選択マーカー／ゲージ必殺技／イレギュラー／セーブ・自動保存／safe-area／Wake Lock）を
@@ -214,7 +214,7 @@
   <div class="max-w-3xl mx-auto flex flex-col gap-3 min-h-full justify-center py-2" style="padding-bottom:calc(env(safe-area-inset-bottom,0px) + 76px)">
     <div class="flex items-center justify-between gap-2">
       <span class="chip">NEO-BROADCAST 3D</span>
-      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.3.16</span>
+      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.3.17</span>
     </div>
     <div class="text-center">
       <p class="font-sport text-emerald-300 tracking-[.35em] text-xs sm:text-sm">SKY ARENA · WIND SHRINE CUP</p>
@@ -462,7 +462,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-const APP_VERSION = 'v1.3.16';
+const APP_VERSION = 'v1.3.17';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const rand = (a,b)=>a+Math.random()*(b-a);
@@ -4167,5 +4167,67 @@ window.__game={ game, saveData:()=>saveData, startMatch, selectShot, registerCom
 <link rel="stylesheet" href="./v2-visual.css">
 <script>window.__V2_COLORS=['#ffd75e','#7dffd4','#ffffff','#7dd7ff'];window.__V2_NATURE={skyTop:0x2a7fd4,skyMid:0xa8dcff,skyBot:0xfff0d0,sea:0x2e7fc2,seaY:-9,mountains:14,mountain:0x4a7a6a,mountainH:14,trees:64,treeR:44,leaf:0x2e8d4e,clouds:30};</script>
 <script src="./v2-visual.js" defer></script>
+
+<!-- daily1230: ポーズ画面のダイアログ読み上げ＋フォーカス移動/復帰＋Tab閉じ込め（3ゲーム共通・v1.3.17） -->
+<script>
+(function(){
+  var PAUSE_ID='pause-modal', RESUME_ID='btn-pause-resume';
+  var modal=document.getElementById(PAUSE_ID);
+  var pauseBtn=document.getElementById('btn-pause');
+  if(!modal) return;
+  if(!modal.getAttribute('role')) modal.setAttribute('role','dialog');
+  modal.setAttribute('aria-modal','true');
+  if(!modal.getAttribute('aria-label') && !modal.getAttribute('aria-labelledby'))
+    modal.setAttribute('aria-label','ポーズメニュー');
+  function visible(el){
+    if(!el) return false;
+    var st=getComputedStyle(el);
+    return st.display!=='none' && st.visibility!=='hidden' && el.getClientRects().length>0;
+  }
+  var wasOpen=visible(modal), returnTo=null;
+  function sync(){
+    var open=visible(modal);
+    if(pauseBtn){
+      pauseBtn.setAttribute('aria-haspopup','dialog');
+      pauseBtn.setAttribute('aria-controls',PAUSE_ID);
+      pauseBtn.setAttribute('aria-expanded', open?'true':'false');
+    }
+    if(open && !wasOpen){
+      returnTo=(document.activeElement && document.activeElement!==document.body)
+        ? document.activeElement : pauseBtn;
+      var resume=document.getElementById(RESUME_ID);
+      if(resume && visible(resume)){
+        try{ resume.focus({preventScroll:true}); }catch(e){ resume.focus(); }
+      }
+    } else if(!open && wasOpen){
+      var ae=document.activeElement;
+      if((!ae || ae===document.body || modal.contains(ae)) && returnTo && visible(returnTo)){
+        try{ returnTo.focus({preventScroll:true}); }catch(e){ returnTo.focus(); }
+      }
+      returnTo=null;
+    }
+    wasOpen=open;
+  }
+  new MutationObserver(sync).observe(modal,{attributes:true,attributeFilter:['class','style','hidden']});
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Tab' || !visible(modal)) return;
+    var els=Array.prototype.slice.call(modal.querySelectorAll(
+      'button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+    )).filter(visible);
+    if(!els.length) return;
+    var first=els[0], last=els[els.length-1], ae=document.activeElement;
+    if(e.shiftKey && (ae===first || !modal.contains(ae))){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && (ae===last || !modal.contains(ae))){ e.preventDefault(); first.focus(); }
+  },true);
+  sync();
+  window.__pauseDialogState=function(){
+    return {open:visible(modal), role:modal.getAttribute('role'),
+      modal:modal.getAttribute('aria-modal'), label:modal.getAttribute('aria-label'),
+      expanded:pauseBtn?pauseBtn.getAttribute('aria-expanded'):null,
+      controls:pauseBtn?pauseBtn.getAttribute('aria-controls'):null,
+      activeId:document.activeElement?document.activeElement.id:null};
+  };
+})();
+</script>
 </body>
 </html>
