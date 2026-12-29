@@ -1,7 +1,7 @@
 <!-- V2 VISUAL OVERHAUL (2026-12-26): visual only; function/content/save identical to V1. 2026-12-28 v2.1.16 キャラ現実化（案A明るい中継風＋案C白青・清潔感）: 見た目のみ。 -->
 <!DOCTYPE html>
 <!--
-  VOLLEYBALL LEGENDS — 構成マップ（v2.1.14 時点。商業級キャラクター造形＆慣性・しなりモーション刷新＋0.2秒視認性＋390px最適化＋濃密神話シネマ強化＋全モードリアルタイム自動保存＆アプリ再起動後即再開対応＋陰陽道×気功道×波紋道 三道伝承オープンワールドRPG完全統合版（立体3D地形・パーティ追従・6感情シネマ劇場・全18章開幕＆決戦前＆撃破エピローグ・仲間会話24本・人物相関図・物語回想・統合終章「史上最強の三道伝承者」全12END）＋72必殺超演出＋v1.7.1即時ロールバック対応）
+  VOLLEYBALL LEGENDS — 構成マップ（v2.1.19 時点。商業級キャラクター造形＆慣性・しなりモーション刷新＋0.2秒視認性＋390px最適化＋濃密神話シネマ強化＋全モードリアルタイム自動保存＆アプリ再起動後即再開対応＋陰陽道×気功道×波紋道 三道伝承オープンワールドRPG完全統合版（立体3D地形・パーティ追従・6感情シネマ劇場・全18章開幕＆決戦前＆撃破エピローグ・仲間会話24本・人物相関図・物語回想・統合終章「史上最強の三道伝承者」全12END）＋72必殺超演出＋v1.7.1即時ロールバック対応）
   単一HTMLファイル。機能・コンテンツの改善はこの1ファイルを直す。
   詳細は HANDOFF.md、他AIへの依頼文は HANDOFF_TO_OTHER_AI.md を参照。
 
@@ -1267,7 +1267,7 @@ body.v215-light #v215-vignette { display: none; }
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="text-[10px] font-black tracking-[0.18em] text-[#ff8570] text-outline-dark">ROAD TO OLYMPIC</span>
-            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v2.1.18</span>
+            <span id="app-version-badge" class="px-1.5 py-0.5 text-[10px] font-mono font-black bg-gradient-to-r from-[#facc15] to-[#f59e0b] text-[#090d16] rounded-sm leading-none shadow-sm">v2.1.19</span>
           </div>
           <div class="font-sport text-[11px] sm:text-xs font-bold text-[#f6efe0] truncate text-outline-dark">3Dアリーナ中継<span class="hidden sm:inline"> ／ スローリプレイ ／ AI実況</span></div>
         </div>
@@ -3574,7 +3574,7 @@ body.v215-light #v215-vignette { display: none; }
     }
 
 
-    const APP_VERSION = 'v2.1.18';
+    const APP_VERSION = 'v2.1.19';
     const SAVE_KEY = 'vb_legends_commercial_master_v3';
     const SAVE_SLOTS_KEY = 'vb_legends_slots_v1';
     const ACTIVE_SLOT_KEY = 'vb_legends_active_slot_v1';
@@ -19543,5 +19543,67 @@ updateComboDockUI();
 <link rel="stylesheet" href="./v2-visual.css">
 <script>window.__V2_COLORS=['#ffd75e','#7dd7ff','#ffffff','#b49aff'];window.__V2_NATURE={skyTop:0x1b3a7a,skyMid:0x5f8fd0,skyBot:0xffd9a0,mountains:12,mountain:0x35507a,mountainH:11,trees:40,treeR:52,leaf:0x2e6d4e,clouds:20};</script>
 <script src="./v2-visual.js" defer></script>
+
+<!-- daily1230: ポーズ画面のダイアログ読み上げ＋フォーカス移動/復帰＋Tab閉じ込め（3ゲーム共通・v2.1.19） -->
+<script>
+(function(){
+  var PAUSE_ID='pause-modal', RESUME_ID='btn-resume';
+  var modal=document.getElementById(PAUSE_ID);
+  var pauseBtn=document.getElementById('btn-pause');
+  if(!modal) return;
+  if(!modal.getAttribute('role')) modal.setAttribute('role','dialog');
+  modal.setAttribute('aria-modal','true');
+  if(!modal.getAttribute('aria-label') && !modal.getAttribute('aria-labelledby'))
+    modal.setAttribute('aria-label','ポーズメニュー');
+  function visible(el){
+    if(!el) return false;
+    var st=getComputedStyle(el);
+    return st.display!=='none' && st.visibility!=='hidden' && el.getClientRects().length>0;
+  }
+  var wasOpen=visible(modal), returnTo=null;
+  function sync(){
+    var open=visible(modal);
+    if(pauseBtn){
+      pauseBtn.setAttribute('aria-haspopup','dialog');
+      pauseBtn.setAttribute('aria-controls',PAUSE_ID);
+      pauseBtn.setAttribute('aria-expanded', open?'true':'false');
+    }
+    if(open && !wasOpen){
+      returnTo=(document.activeElement && document.activeElement!==document.body)
+        ? document.activeElement : pauseBtn;
+      var resume=document.getElementById(RESUME_ID);
+      if(resume && visible(resume)){
+        try{ resume.focus({preventScroll:true}); }catch(e){ resume.focus(); }
+      }
+    } else if(!open && wasOpen){
+      var ae=document.activeElement;
+      if((!ae || ae===document.body || modal.contains(ae)) && returnTo && visible(returnTo)){
+        try{ returnTo.focus({preventScroll:true}); }catch(e){ returnTo.focus(); }
+      }
+      returnTo=null;
+    }
+    wasOpen=open;
+  }
+  new MutationObserver(sync).observe(modal,{attributes:true,attributeFilter:['class','style','hidden']});
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Tab' || !visible(modal)) return;
+    var els=Array.prototype.slice.call(modal.querySelectorAll(
+      'button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+    )).filter(visible);
+    if(!els.length) return;
+    var first=els[0], last=els[els.length-1], ae=document.activeElement;
+    if(e.shiftKey && (ae===first || !modal.contains(ae))){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && (ae===last || !modal.contains(ae))){ e.preventDefault(); first.focus(); }
+  },true);
+  sync();
+  window.__pauseDialogState=function(){
+    return {open:visible(modal), role:modal.getAttribute('role'),
+      modal:modal.getAttribute('aria-modal'), label:modal.getAttribute('aria-label'),
+      expanded:pauseBtn?pauseBtn.getAttribute('aria-expanded'):null,
+      controls:pauseBtn?pauseBtn.getAttribute('aria-controls'):null,
+      activeId:document.activeElement?document.activeElement.id:null};
+  };
+})();
+</script>
 </body>
 </html>
