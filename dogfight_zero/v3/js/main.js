@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EPISODES, CHARACTERS, TIMELINE, RADIO_EXTRA, CHOICES, RESULT_VARIANTS, BOSS_INTRO } from './story.js';
 import { addDetail } from './detail.js';
 
-window.__DZ_VERSION = '3.7.0';
+window.__DZ_VERSION = '3.8.0';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp = (a,b,t)=>a+(b-a)*t;
@@ -184,6 +184,7 @@ const persist=()=>{ try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}cat
 /* ============ レンダラー／シーン ============ */
 const canvas=$('gl');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.info.autoReset=false; /* ブルーム経由でも描画回数を正しく数える */
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=.92;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -1003,7 +1004,10 @@ function syncWingmen(){
   }
   wingmen.forEach((w,i)=>{w.mesh.visible=i<want;});
 }
-/* 爆発・粒子（白飛び抑制：小さく短く、色付き） */
+/* 爆発・粒子（v3.8.0 多層化：閃光＋火球＋火の粉＋火花＋破片＋煙＋衝撃波。
+   旧版は単色の球＋白い閃光だけで、撃墜が小さな橙の点にしか見えなかった。
+   全層プール再利用・動的ライトなし。煙は薄く、敵弾（renderOrder40・depthTest無効）と
+   照準枠（30）は常に前面で、視認性仕様を壊さない。白飛びは閃光を小さく短くして抑制） */
 const particleGeo=new THREE.SphereGeometry(.32,7,6);
 const MAX_PARTICLES=640;
 const particleMesh=new THREE.InstancedMesh(particleGeo,
@@ -1011,46 +1015,189 @@ const particleMesh=new THREE.InstancedMesh(particleGeo,
 particleMesh.frustumCulled=false;particleMesh.renderOrder=12;particleMesh.count=0;
 particleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 scene.add(particleMesh);
-const _m4=new THREE.Matrix4(),_q0=new THREE.Quaternion(),_s3=V3(),_col=new THREE.Color();
+/* 火花：速度方向へ伸びる細いカプセル（加算） */
+const MAX_SPARKS=320;
+const sparkMesh=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.09,1.7,3,6),
+  new THREE.MeshBasicMaterial({transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}),MAX_SPARKS);
+sparkMesh.frustumCulled=false;sparkMesh.renderOrder=15;sparkMesh.count=0;
+sparkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+scene.add(sparkMesh);
+/* 破片：暗い四面体の塊が回転しながら飛ぶ（標準材質で陰影あり） */
+const MAX_DEBRIS=160;
+const debrisMesh=new THREE.InstancedMesh(new THREE.TetrahedronGeometry(.62),
+  new THREE.MeshStandardMaterial({roughness:.92,metalness:.25,flatShading:true}),MAX_DEBRIS);
+debrisMesh.frustumCulled=false;debrisMesh.renderOrder=11;debrisMesh.count=0;
+debrisMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+scene.add(debrisMesh);
+const _m4=new THREE.Matrix4(),_q0=new THREE.Quaternion(),_s3=V3(),_col=new THREE.Color(),_col2=new THREE.Color();
+/* 決定的な疑似乱数で火球・煙テクスチャを生成（外部素材なし） */
+function fxTexture(kind){
+  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  let sd=kind==='fire'?20261230:987123;const rnd=()=>{sd=(sd*1103515245+12345)&0x7fffffff;return sd/0x7fffffff;};
+  const blobs=kind==='fire'?86:64;
+  for(let i=0;i<blobs;i++){
+    const a=rnd()*Math.PI*2,d=Math.pow(rnd(),.62)*86;
+    const px=128+Math.cos(a)*d,py=128+Math.sin(a)*d*.92,r=20+rnd()*52;
+    const g=x.createRadialGradient(px,py,1,px,py,r);
+    if(kind==='fire'){
+      const t=d/96; /* 中心は白熱、外側は橙→深紅でちぎれる */
+      const core=t<.34?'255,246,214':t<.62?'255,196,96':t<.85?'255,122,36':'214,64,18';
+      g.addColorStop(0,`rgba(${core},${.85-t*.34})`);
+      g.addColorStop(.55,`rgba(${core},${.48-t*.22})`);
+      g.addColorStop(1,'rgba(160,40,8,0)');
+    }else{
+      const v=96+Math.floor(rnd()*54); /* 灰色の濃淡、下側ほど暗く */
+      g.addColorStop(0,`rgba(${v},${v-4},${v-10},.25)`);
+      g.addColorStop(.6,`rgba(${v-18},${v-22},${v-28},.12)`);
+      g.addColorStop(1,'rgba(60,56,52,0)');
+    }
+    x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,7);x.fill();
+  }
+  /* 縁を丸く落として四角い切れ目を出さない */
+  x.globalCompositeOperation='destination-in';
+  const m=x.createRadialGradient(128,128,40,128,128,127);
+  m.addColorStop(0,'rgba(0,0,0,1)');m.addColorStop(.78,'rgba(0,0,0,.92)');m.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle=m;x.fillRect(0,0,256,256);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
 const flashTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
   const g=x.createRadialGradient(64,64,2,64,64,64);
   g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.35,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');
   x.fillStyle=g;x.fillRect(0,0,128,128);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
-const flashPool=[];
-function explode(pos,color=0xff8a2a,n=22,speed=26,life=.7,size=1){
-  if(G.particles.length>520)n=Math.min(n,6);
-  for(let i=0;i<n;i++){
-    G.particles.push({pos:pos.clone(),scale:size*rand(.6,1.7),color,
-      vel:V3(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(speed*rand(.35,1)),
-      life:life*rand(.6,1.15),maxLife:life,grav:-9});
+const fireTex=fxTexture('fire'),smokeTex=fxTexture('smoke');
+const ringGeo=new THREE.RingGeometry(.84,1,56);
+const fxPools={flash:[],fire:[],smoke:[],ring:[]};
+function acquireFx(kind){
+  let m=fxPools[kind].pop();
+  if(!m){
+    if(kind==='ring')m=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({transparent:true,opacity:0,
+      blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+    else m=new THREE.Sprite(new THREE.SpriteMaterial({
+      map:kind==='flash'?flashTex:kind==='fire'?fireTex:smokeTex,transparent:true,opacity:0,
+      blending:kind==='smoke'?THREE.NormalBlending:THREE.AdditiveBlending,depthWrite:false}));
   }
-  let flash=flashPool.pop();
-  if(!flash)flash=new THREE.Sprite(new THREE.SpriteMaterial({map:flashTex,transparent:true,opacity:.85,
-    blending:THREE.AdditiveBlending,depthWrite:false}));
-  flash.material.color.set(color);flash.material.opacity=.85;
-  flash.position.copy(pos);flash.scale.setScalar(24*size);flash.renderOrder=13;flash.visible=true;
-  scene.add(flash);
-  G.particles.push({mesh:flash,vel:null,life:.16,maxLife:.16,grav:0,isFlash:true,baseScale:24*size});
+  m.visible=true;scene.add(m);return m;
+}
+function releaseFx(p){
+  scene.remove(p.mesh);
+  const pool=fxPools[p.kind];
+  if(pool&&pool.length<48)pool.push(p.mesh);
+}
+const DEBRIS_COLORS=[0x2b2f36,0x3d3428,0x4a3a2a,0x23272e,0x55483a];
+function explode(pos,color=0xff8a2a,n=22,speed=26,life=.7,size=1){
+  const crowded=G.particles.length>520;
+  if(crowded)n=Math.min(n,6);
+  const big=size>=.9&&!crowded;
+  const q=save.quality,lite=q==='LITE',bal=q==='BALANCED';
+  /* 火の粉：白熱→色→暗い残り火へ冷めながら、抗力で失速して浮き上がる */
+  for(let i=0;i<n;i++){
+    const lf=life*rand(.7,1.5);
+    G.particles.push({kind:'ember',pos:pos.clone(),baseScale:size*rand(.7,1.9),color,
+      vel:V3(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(speed*rand(.3,1)),
+      life:lf,maxLife:lf,grav:0});
+  }
+  /* 火花：速く細く、重力で弧を描く */
+  const nSpark=crowded?3:Math.round(big?n*.75:Math.max(5,n*1.1));
+  for(let i=0;i<nSpark;i++){
+    const lf=rand(.26,.55);
+    G.particles.push({kind:'spark',pos:pos.clone(),baseScale:size*rand(.7,1.5),
+      color:Math.random()<.45?0xfff3c4:0xffb347,
+      vel:V3(rand(-1,1),rand(-1,1),rand(-1,1)).normalize().multiplyScalar(speed*rand(1.25,2.5)),
+      life:lf,maxLife:lf,grav:-15});
+  }
+  if(big){
+    /* 破片 */
+    const nDebris=clamp(Math.round(n*.38),4,lite?8:18);
+    for(let i=0;i<nDebris;i++){
+      const lf=rand(.8,1.55);
+      G.particles.push({kind:'debris',pos:pos.clone(),baseScale:size*rand(.5,1.25),
+        color:DEBRIS_COLORS[(Math.random()*DEBRIS_COLORS.length)|0],
+        vel:V3(rand(-1,1),rand(-.4,1.1),rand(-1,1)).normalize().multiplyScalar(speed*rand(.5,1.15)),
+        life:lf,maxLife:lf,grav:-23,
+        axis:V3(rand(-1,1),rand(-1,1),rand(-1,1)).normalize(),angle:rand(0,6.28),angVel:rand(4,13)});
+    }
+    /* 煙：遅れて膨らみ、上昇しながら薄れる（不透明度は低く抑える） */
+    const nSmoke=lite?3:bal?5:8;
+    for(let i=0;i<nSmoke;i++){
+      const lf=rand(1.5,2.6),mesh=acquireFx('smoke');
+      mesh.material.color.set(0x5f574f);mesh.material.opacity=0;
+      mesh.material.rotation=rand(0,6.28);
+      mesh.position.copy(pos).add(V3(rand(-1,1),rand(-.6,1),rand(-1,1)).multiplyScalar(3.6*size));
+      mesh.renderOrder=10;
+      G.particles.push({kind:'smoke',mesh,life:lf,maxLife:lf,delay:rand(0,.2),
+        vel:V3(rand(-1,1),rand(.55,1.15),rand(-1,1)).multiplyScalar(rand(2.4,5.2)),
+        baseScale:size*rand(6,9.5),peak:lite?.15:.21,rotVel:rand(-.35,.35)});
+    }
+    /* 衝撃波リング：薄く短く、ボスを覆う巨大リングにしない */
+    const ring=acquireFx('ring');
+    ring.material.color.set(color);ring.material.opacity=.34;
+    ring.position.copy(pos);ring.quaternion.copy(camera.quaternion);
+    ring.scale.setScalar(4*size);ring.renderOrder=11;
+    G.particles.push({kind:'ring',mesh:ring,life:.48,maxLife:.48,baseScale:Math.min(30*size,42),peak:.34});
+  }
+  /* 火球：中心の白熱から膨らんで冷める（大きい爆発は反対回転の2層） */
+  const nFire=big?2:1;
+  for(let i=0;i<nFire;i++){
+    const lf=big?.88:.45,mesh=acquireFx('fire');
+    mesh.material.color.set(color);mesh.material.opacity=0;
+    mesh.material.rotation=rand(0,6.28);
+    mesh.position.copy(pos);mesh.renderOrder=13;
+    G.particles.push({kind:'fire',mesh,life:lf,maxLife:lf,delay:i*.07,
+      baseScale:(big?37:17)*size*(i?.72:1),peak:big?.95:.85,rotVel:(i?-1:1)*rand(.7,1.4),color});
+  }
+  /* 閃光：旧版より小さく短く（白飛び抑制） */
+  const flash=acquireFx('flash');
+  flash.material.color.set(color);flash.material.opacity=.68;
+  flash.position.copy(pos);flash.scale.setScalar(16*size);flash.renderOrder=14;
+  G.particles.push({kind:'flash',mesh:flash,life:.12,maxLife:.12,baseScale:16*size,peak:.68});
 }
 function trail(pos,color){
-  G.particles.push({pos:pos.clone(),scale:rand(.7,1.2),color,dim:.45,
-    vel:V3(rand(-1,1),rand(-1,1),rand(6,12)),life:.32,maxLife:.32,grav:0,shrink:true});
+  const lf=.32;
+  G.particles.push({kind:'ember',pos:pos.clone(),baseScale:rand(.7,1.2),color,dim:.45,
+    vel:V3(rand(-1,1),rand(-1,1),rand(6,12)),life:lf,maxLife:lf,grav:0,shrink:true});
 }
 function syncParticles(){
-  let idx=0;
+  let ei=0,si=0,di=0;
   for(const p of G.particles){
-    if(p.isFlash||idx>=MAX_PARTICLES)continue;
-    _s3.setScalar(p.scale);
-    _m4.compose(p.pos,_q0,_s3);
-    particleMesh.setMatrixAt(idx,_m4);
-    _col.set(p.color);if(p.dim)_col.multiplyScalar(p.dim);
-    particleMesh.setColorAt(idx,_col);
-    idx++;
+    if(!p.pos)continue;
+    const k=clamp(p.life/p.maxLife,0,1);
+    if(p.kind==='spark'){
+      if(si>=MAX_SPARKS)continue;
+      _v3.copy(p.vel);const sp=_v3.length();
+      if(sp>.01)_q0.setFromUnitVectors(UP,_v3.normalize());else _q0.identity();
+      _s3.set(p.baseScale*(.4+.6*k),p.baseScale*clamp(sp/46,.5,1.9),p.baseScale*(.4+.6*k));
+      _m4.compose(p.pos,_q0,_s3);
+      sparkMesh.setMatrixAt(si,_m4);
+      _col.set(p.color).multiplyScalar(.35+.65*k);
+      sparkMesh.setColorAt(si,_col);si++;
+    }else if(p.kind==='debris'){
+      if(di>=MAX_DEBRIS)continue;
+      _q0.setFromAxisAngle(p.axis,p.angle);
+      _s3.setScalar(p.baseScale);
+      _m4.compose(p.pos,_q0,_s3);
+      debrisMesh.setMatrixAt(di,_m4);
+      debrisMesh.setColorAt(di,_col.set(p.color));di++;
+    }else{
+      if(ei>=MAX_PARTICLES)continue;
+      _q0.identity();
+      _s3.setScalar(p.baseScale*(p.shrink?k:.3+.7*k));
+      _m4.compose(p.pos,_q0,_s3);
+      particleMesh.setMatrixAt(ei,_m4);
+      _col.set(p.color);
+      if(p.dim)_col.multiplyScalar(p.dim);
+      else if(k>.72)_col.lerp(_col2.set(0xfff6dc),(k-.72)/.28*.75); /* 白熱 */
+      else _col.multiplyScalar(.3+.7*(k/.72));                        /* 冷める */
+      particleMesh.setColorAt(ei,_col);ei++;
+    }
   }
-  particleMesh.count=idx;
+  particleMesh.count=ei;sparkMesh.count=si;debrisMesh.count=di;
   particleMesh.instanceMatrix.needsUpdate=true;
+  sparkMesh.instanceMatrix.needsUpdate=true;
+  debrisMesh.instanceMatrix.needsUpdate=true;
   if(particleMesh.instanceColor)particleMesh.instanceColor.needsUpdate=true;
+  if(sparkMesh.instanceColor)sparkMesh.instanceColor.needsUpdate=true;
+  if(debrisMesh.instanceColor)debrisMesh.instanceColor.needsUpdate=true;
 }
 /* 味方弾：細い色付きビーム（白い雲にしない）。InstancedMeshで一括描画 */
 const bulletGeo=new THREE.CapsuleGeometry(.34,3.4,4,8);
@@ -1293,7 +1440,7 @@ function clearBattleEntities(){
   G.bullets.length=0;syncBullets();
   G.enemyBullets.length=0;syncEnemyBullets(0);
   for(const gt of G.gates)releaseGate(gt);G.gates.length=0;
-  for(const p of G.particles)if(p.isFlash){scene.remove(p.mesh);flashPool.push(p.mesh);}
+  for(const p of G.particles)if(p.mesh)releaseFx(p);
   G.particles.length=0;syncParticles();
   for(const b of G.beams){scene.remove(b.mesh);if(b.core)scene.remove(b.core);}G.beams.length=0;
   if(G.boss){releaseCraftMesh(bossPool,G.boss.arch,G.boss.mesh);G.boss=null;G.bossStarted=false;}
@@ -1525,13 +1672,47 @@ function animateCraft(g,t,dt){
 }
 function updateParticles(dt){
   for(let i=G.particles.length-1;i>=0;i--){
-    const p=G.particles[i];p.life-=dt;
-    if(p.isFlash){const k=Math.max(0,p.life/p.maxLife);
-      p.mesh.material.opacity=.85*k;p.mesh.scale.setScalar(p.baseScale*(1.6-k*.6));}
-    else{p.vel.y+=p.grav*dt;p.pos.addScaledVector(p.vel,dt);
-      if(p.shrink)p.scale*=Math.max(.01,1-dt*4);}
+    const p=G.particles[i];
+    if(p.delay>0){p.delay-=dt;if(p.mesh)p.mesh.material.opacity=0;continue;}
+    p.life-=dt;
+    const k=clamp(p.life/p.maxLife,0,1); /* 1→0 */
+    if(p.kind==='flash'){
+      p.mesh.material.opacity=p.peak*k;
+      p.mesh.scale.setScalar(p.baseScale*(1.7-.7*k));
+    }else if(p.kind==='fire'){
+      const grow=1-Math.pow(k,1.6);                 /* 最初に速く膨らむ */
+      p.mesh.scale.setScalar(p.baseScale*(.34+.78*grow));
+      p.mesh.material.opacity=p.peak*Math.min(1,k*3.2)*(0.25+0.75*k);
+      p.mesh.material.rotation+=p.rotVel*dt;
+      /* 白熱→橙→深紅へ冷める（色付き爆発はその色を保って暗くなる） */
+      _col.set(p.color).lerp(_col2.set(0xffffff),.68);
+      if(k>.68)_col.lerp(_col2.set(0xffffff),(k-.68)/.32*.4);
+      else _col.multiplyScalar(.3+.7*(k/.68));
+      p.mesh.material.color.copy(_col);
+      p.mesh.position.y+=dt*3.2;                    /* 炎は浮き上がる */
+    }else if(p.kind==='smoke'){
+      const age=1-k;
+      p.mesh.position.addScaledVector(p.vel,dt);
+      p.vel.multiplyScalar(Math.max(0,1-1.1*dt));p.vel.y+=dt*1.6;
+      p.mesh.scale.setScalar(p.baseScale*(1+age*1.45));
+      p.mesh.material.opacity=p.peak*Math.min(1,age*5)*Math.min(1,k*2.4);
+      p.mesh.material.rotation+=p.rotVel*dt;
+    }else if(p.kind==='ring'){
+      const age=1-k,ease=1-Math.pow(1-age,2.2);
+      p.mesh.scale.setScalar(2+p.baseScale*ease);
+      p.mesh.material.opacity=p.peak*k*k;
+      p.mesh.quaternion.copy(camera.quaternion);
+    }else{
+      if(p.kind==='ember'&&!p.shrink){
+        p.vel.multiplyScalar(Math.max(0,1-2.3*dt)); /* 抗力で失速 */
+        p.vel.y+=dt*(2+9*(1-k));                    /* 熱で浮き上がる */
+      }
+      p.vel.y+=p.grav*dt;
+      p.pos.addScaledVector(p.vel,dt);
+      if(p.kind==='debris')p.angle+=p.angVel*dt;
+    }
     if(p.life<=0){
-      if(p.isFlash){scene.remove(p.mesh);if(flashPool.length<24)flashPool.push(p.mesh);}
+      if(p.mesh)releaseFx(p);
       G.particles.splice(i,1);}
   }
   for(let i=G.beams.length-1;i>=0;i--){
@@ -1816,6 +1997,7 @@ function loop(){
       let peak=0;for(const v of arr)peak=Math.max(peak,Math.abs(v-128));
       audioLevel=peak/128;}}
   update(dt);
+  renderer.info.reset();
   if(bloom.enabled)composer.render();else renderer.render(scene,camera);
   renderHangar(G.time,rawDt);
 }
@@ -2080,7 +2262,9 @@ window.__dogfightZero={get state(){return G.state;},get enemies(){return G.enemi
   get lastMovie(){return lastMovieKey;},get weaponLv(){return save.weaponLv;},
   get runMode(){return G.runMode;},get runChapter(){return G.runChapter;},
   get pointer(){return G.pointer;},get hangarCraftId(){return hangar.craftId;},
-  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.7.0'};
+  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.8.0',
+  fx:{explode:(x,y,z,size=1.15)=>explode(V3(x,y,z),0xff8a2a,26,30,.75,size),
+    counts:()=>{const c={total:G.particles.length};for(const p of G.particles)c[p.kind]=(c[p.kind]||0)+1;return c;}}};
 /* 出撃時の生成ヒッチをなくすため、タイトル表示中にプールを温める */
 (function prewarm(){
   const jobs=[];
