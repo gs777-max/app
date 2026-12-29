@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FIT LAB v4.0.94 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
+<title>FIT LAB v4.0.95 — ドライバー総合フィッティング（ヘッド×シャフト×グリップ×ボール）</title>
 <!-- v4.0.79: inline SVG favicon + theme-color so the tab/home-screen icon matches the brand and the browser no longer requests a missing /favicon.ico (404 on every load). -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B352A'/%3E%3Ccircle cx='32' cy='32' r='17' fill='%23F6F1E7'/%3E%3Ccircle cx='26' cy='26' r='2.4' fill='%23B9975B'/%3E%3Ccircle cx='35' cy='24' r='2.4' fill='%23B9975B'/%3E%3Ccircle cx='30' cy='34' r='2.4' fill='%23B9975B'/%3E%3Ccircle cx='39' cy='33' r='2.4' fill='%23B9975B'/%3E%3Ccircle cx='25' cy='40' r='2.4' fill='%23B9975B'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0B352A">
@@ -568,7 +568,7 @@ button:focus-visible,a:focus-visible,.selectable-card:focus-visible,.cat-table-w
 <header class="masthead">
   <div class="wrap masthead-in">
     <div class="brand">FIT LAB <span>— Driver Fitting</span></div>
-    <div class="masthead-note">2026.12 最新版 v4.0.94 ・ <b>ヘッド63 / シャフト213 / グリップ41 / ボール36</b>を収録</div>
+    <div class="masthead-note">2026.12 最新版 v4.0.95 ・ <b>ヘッド63 / シャフト213 / グリップ41 / ボール36</b>を収録</div>
     <span class="masthead-pill">診断は無料</span>
   </div>
 </header>
@@ -577,7 +577,7 @@ button:focus-visible,a:focus-visible,.selectable-card:focus-visible,.cat-table-w
 
   <!-- ================= HERO ================= -->
   <section class="hero">
-    <div class="kicker">Driver Total Fitting v4.0.94 · Head × Shaft × Grip × Ball Physics Engine</div>
+    <div class="kicker">Driver Total Fitting v4.0.95 · Head × Shaft × Grip × Ball Physics Engine</div>
     <h1>絵を選ぶだけ。<br>あなたの振りに合う<em>ドライバー</em>を、物理で選ぶ。</h1>
     <p class="lede">計測器の数値がなくても大丈夫です。普段の球の高さと球筋を絵で選ぶだけで、<b>ヘッド×シャフト×グリップ×ボール（コンプレッション・スピン・弾道窓）</b>まで4ギア一気通貫で物理演算し、トータル最適セッティングをベスト10でお渡しします。</p>
     <div class="hero-stats">
@@ -1302,7 +1302,7 @@ button:focus-visible,a:focus-visible,.selectable-card:focus-visible,.cat-table-w
 </section>
 
 <footer>
-<b>FIT LAB — Driver Total Fitting v4.0.94 (Head × Shaft × Grip × Ball)</b><br>
+<b>FIT LAB — Driver Total Fitting v4.0.95 (Head × Shaft × Grip × Ball)</b><br>
 診断結果は目安であり、購入を保証するものではありません。シャフト・ヘッドの仕様値はメーカー公表値および仕様書の範囲に基づきます。価格は表示していません。購入・試打の前に、必ず取扱店で実打確認をしてください。<br>
 データ：2026年11月時点の各メーカー公表モデル。追加シャフトの一部は仕様書の重量帯・トルク範囲からの代表値です。<br>
 © 2026 FIT LAB<br>
@@ -3347,8 +3347,21 @@ button:focus-visible,a:focus-visible,.selectable-card:focus-visible,.cat-table-w
 
       const rawBs = parseFloat(document.getElementById('inp-bs').value);
       const rawCarry = parseFloat(document.getElementById('inp-Carry').value);
-      const fwKeep = parseFloat(document.getElementById('inp-fw').value) || 6;
-      const obCount = parseFloat(document.getElementById('inp-ob').value) || 1.5;
+      // v4.0.95: FWキープ0・OB0は正しい入力（下限）なのに `|| 既定値` で
+      // 平均値（6 / 1.5）に化けていた。FW0は最も散らばっている状態で
+      // need10kMoi（fw<=5）を立てるべきなのに「標準」判定になっていた
+      // （jsdomプローブ実測：軽プリセットでFW0・OB0でも10K要求度=標準）。
+      // 範囲外（FW 0〜14・OB 0〜15、入力欄のmin/maxと同じ）も無言で
+      // そのまま使われ、FW99は「優秀」として長尺判定に入っていた。
+      // 空欄（わからない）は従来どおり平均値、範囲外は平均値へ戻して
+      // バッジで知らせる。0はそのまま使う。
+      const rawFw = parseFloat(document.getElementById('inp-fw').value);
+      const rawOb = parseFloat(document.getElementById('inp-ob').value);
+      const fwKeep = (!isNaN(rawFw) && rawFw >= 0 && rawFw <= 14) ? rawFw : 6;
+      const obCount = (!isNaN(rawOb) && rawOb >= 0 && rawOb <= 15) ? rawOb : 1.5;
+      const fwObNotes = [];
+      if (!isNaN(rawFw) && (rawFw < 0 || rawFw > 14)) fwObNotes.push(`FWキープ数${rawFw}は範囲外（0〜14）のため平均値6で診断`);
+      if (!isNaN(rawOb) && (rawOb < 0 || rawOb > 15)) fwObNotes.push(`OB数${rawOb}は範囲外（0〜15）のため平均値1.5で診断`);
 
       const dplane = DPLANE_MAP[state.flightChoice];
 
@@ -3358,6 +3371,7 @@ button:focus-visible,a:focus-visible,.selectable-card:focus-visible,.cat-table-w
       const impactOffsetMm = state.impactChoice === 'center' ? 3 : 13;
       let sanityNotes = [];
       if (hsImputedNote) sanityNotes.push(hsImputedNote);
+      fwObNotes.forEach(n => sanityNotes.push(n));
       let trueSf = 1.48;
 
       if (!isNaN(rawBs) && rawBs > 30) {
