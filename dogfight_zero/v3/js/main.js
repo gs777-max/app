@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EPISODES, CHARACTERS, TIMELINE, RADIO_EXTRA, CHOICES, RESULT_VARIANTS, BOSS_INTRO } from './story.js';
 import { addDetail } from './detail.js';
 
-window.__DZ_VERSION = '3.8.1';
+window.__DZ_VERSION = '3.8.2';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp = (a,b,t)=>a+(b-a)*t;
@@ -1503,7 +1503,7 @@ function pickBossDownMovie(chapterIdx){
   return 'boss_down_'+n;
 }
 function pickEndrollMovie(){
-  return ['endroll','endroll_2','endroll_3'][(Math.random()*3)|0];
+  return ['endroll_short','endroll_2','endroll_3'][(Math.random()*3)|0];
 }
 /* ボス撃破報酬：武器を獲得しLvアップ。装備前後の差分を返す */
 function grantBossWeapon(chapterIdx){
@@ -2155,6 +2155,7 @@ function playMovie(key,done,force=false,onFail=null){
   $('movie-skip').classList.remove('hidden');
   bgmAudio.pause();
   v.onended=()=>finish(true);
+  v.ontimeupdate=()=>{if(v.currentTime>=15)finish(true);}; // 動画は最大15秒（ユーザー指示 2026-12-30）
   v.onerror=()=>finish(false);
   v._loadTimer=setTimeout(()=>{if(v.readyState<2)finish(false);},12000);
   v.muted=false;
@@ -2232,7 +2233,7 @@ $('btn-home').onclick=()=>{G.state='title';$('result').classList.add('hidden');$
 $('btn-gacha').onclick=()=>{ensureAudio();gachaInfo();$('gacha').classList.remove('hidden');};
 $('btn-collection').onclick=showCollection;
 $('btn-collection-close').onclick=()=>$('collection').classList.add('hidden');
-$('btn-trailer').onclick=()=>{ensureAudio();playMovie('intro_live',null,true,()=>playMovie('trailer',null,true));};
+$('btn-trailer').onclick=()=>{ensureAudio();playMovie('intro_live',null,true,()=>playMovie('trailer_short',null,true));};
 $('btn-bgm').onclick=()=>{save.bgm=!save.bgm;persist();refreshTitle();
   if(save.bgm){ensureAudio();playBgm('title');}else bgmAudio.pause();};
 $('btn-voice').onclick=()=>{save.voice=!save.voice;persist();refreshTitle();
@@ -2264,7 +2265,7 @@ window.__dogfightZero={get state(){return G.state;},get enemies(){return G.enemi
   get lastMovie(){return lastMovieKey;},get weaponLv(){return save.weaponLv;},
   get runMode(){return G.runMode;},get runChapter(){return G.runChapter;},
   get pointer(){return G.pointer;},get hangarCraftId(){return hangar.craftId;},
-  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.8.1',
+  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.8.2',
   fx:{explode:(x,y,z,size=1.15)=>explode(V3(x,y,z),0xff8a2a,26,30,.75,size),
     counts:()=>{const c={total:G.particles.length};for(const p of G.particles)c[p.kind]=(c[p.kind]||0)+1;return c;}}};
 /* 出撃時の生成ヒッチをなくすため、タイトル表示中にプールを温める */
@@ -2282,7 +2283,7 @@ window.__dogfightZero={get state(){return G.state;},get enemies(){return G.enemi
 setTimeout(()=>{
   $('loading').classList.add('hidden');
   if(!save.seenTrailer){save.seenTrailer=true;persist();
-    playMovie('intro_live',()=>{if(save.bgm)playBgm('title');},true,()=>playMovie('trailer',()=>{if(save.bgm)playBgm('title');},true));}
+    playMovie('intro_live',()=>{if(save.bgm)playBgm('title');},true,()=>playMovie('trailer_short',()=>{if(save.bgm)playBgm('title');},true));}
   else if(save.bgm){/* 自動再生制限のため初回タップで開始 */}
   addEventListener('pointerdown',()=>{ensureAudio();if(save.bgm&&bgmAudio.paused&&$('movie').classList.contains('hidden'))playBgm(G.state==='playing'?'battle':'title');},{once:true});
 },450);
