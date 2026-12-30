@@ -6,10 +6,10 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { EPISODES, CHARACTERS, TIMELINE, RADIO_EXTRA, CHOICES, RESULT_VARIANTS, BOSS_INTRO } from './story.js';
+import { EPISODES, CHARACTERS, TIMELINE, RADIO_EXTRA, CHOICES, RESULT_VARIANTS, BOSS_INTRO, getMission, pickBossPhaseRadio, pickResultText } from './story.js';
 import { addDetail } from './detail.js';
 
-window.__DZ_VERSION = '3.8.2';
+window.__DZ_VERSION = '3.9.0';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp = (a,b,t)=>a+(b-a)*t;
@@ -186,7 +186,7 @@ const canvas=$('gl');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.info.autoReset=false; /* ブルーム経由でも描画回数を正しく数える */
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=.92;
+renderer.toneMappingExposure=1.02;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -196,8 +196,8 @@ scene.fog=new THREE.Fog(0xc96a38,560,1500); /* v3.5.0 大気遠近：遠景を�
 const camera=new THREE.PerspectiveCamera(72,1,.1,2400);
 camera.position.set(0,14,34);
 
-const hemi=new THREE.HemisphereLight(0x8fb3e8,0x3d2c1e,.32); scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffe3b3,1.85);
+const hemi=new THREE.HemisphereLight(0x9fc0f0,0x4a3423,.42); scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe0ae,2.15);
 sun.position.set(-140,180,-260); sun.castShadow=true;
 sun.shadow.mapSize.set(512,512);
 sun.shadow.camera.left=-90; sun.shadow.camera.right=90; sun.shadow.camera.top=90; sun.shadow.camera.bottom=-90;
@@ -207,7 +207,7 @@ const rim=new THREE.DirectionalLight(0x7dd3fc,.85); rim.position.set(160,60,180)
 new RGBELoader().load('assets/hdri/qwantani_sunset_puresky_1k.hdr',tex=>{
   tex.mapping=THREE.EquirectangularReflectionMapping;
   const pm=new THREE.PMREMGenerator(renderer);
-  scene.environment=pm.fromEquirectangular(tex).texture;scene.environmentIntensity=.38;
+  scene.environment=pm.fromEquirectangular(tex).texture;scene.environmentIntensity=.5;
   tex.dispose(); pm.dispose();
 },undefined,()=>{});
 
@@ -219,7 +219,12 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:
     void main(){float h=clamp(vW.y,-1.,1.);
       vec3 c=h>0.12?mix(mid,top,smoothstep(.12,.75,h)):mix(bot,mid,smoothstep(-.25,.12,h));
       float s=max(dot(vW,sunDir),0.);
-      c+=vec3(1.,.72,.42)*pow(s,220.)*1.6+vec3(1.,.6,.3)*pow(s,10.)*.32;
+      c+=vec3(1.,.74,.44)*pow(s,260.)*2.1+vec3(1.,.62,.3)*pow(s,24.)*.5+vec3(.9,.45,.22)*pow(s,4.)*.16;
+      /* 巻雲：地平線近くの細い横縞が夕日に染まる */
+      float cir=sin(vW.y*46.+sin(atan(vW.z,vW.x)*3.)*2.4)*.5+.5;
+      cir=smoothstep(.72,.97,cir)*smoothstep(.5,.14,abs(vW.y-.2))*.16;
+      c+=vec3(1.,.66,.44)*cir*(.35+.65*pow(s,3.));
+      c=mix(c,vec3(.07,.13,.32),smoothstep(.55,.95,h)*.5); /* 天頂は深い藍 */
       /* v3.5.0 地平線ヘイズ帯：空・山・海の境界の硬い線を大気で溶かす */
       float hz=exp(-abs(h)*9.);
       c=mix(c,haze,hz*.36);
@@ -291,13 +296,13 @@ const seaMat=new THREE.ShaderMaterial({fog:false,
       vec3 vdir=normalize(cameraPosition-vW);
       float dist=length(cameraPosition-vW);
       float fres=pow(1.-max(dot(vdir,n),0.),3.);
-      vec3 c=mix(uDeep,uShallow,clamp(fres*.52+.04,0.,1.));
+      vec3 c=mix(uDeep*.82,uShallow,clamp(fres*.44+.03,0.,1.));
       c+=sin(p.x*.045+p.y*.07+t*.8)*.012;              /* うねりの明暗 */
       vec3 r=reflect(-vdir,n);
       float sd=max(dot(r,normalize(vec3(-.4,.45,-.8))),0.);
-      float sparkle=step(.965,hash(floor(p*1.7)+floor(t*2.5)));
-      c+=uSunCol*(pow(sd,90.)*.45+pow(sd,420.)*(.9+sparkle*1.4)); /* 太陽の反射路と煌めき */
-      c=mix(c,uHaze,smoothstep(280.,1050.,dist)*.78);   /* 地平線ヘイズへ溶ける */
+      float sparkle=step(.978,hash(floor(p*1.7)+floor(t*2.5)));
+      c+=uSunCol*(pow(sd,140.)*.55+pow(sd,520.)*(1.1+sparkle*1.8)); /* 太陽の反射路と煌めき */
+      c=mix(c,uHaze,smoothstep(340.,1100.,dist)*.72);   /* 地平線ヘイズへ溶ける */
       gl_FragColor=vec4(c,1.);}`});
 const sea=new THREE.Mesh(new THREE.CircleGeometry(1100,48),seaMat);
 sea.rotation.x=-Math.PI/2;sea.position.y=-26;scene.add(sea);
@@ -310,35 +315,100 @@ const cloudMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
     float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float n(vec2 p){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.-2.*f);
       return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x),u.y);}
-    float fbm(vec2 p){return n(p)*.55+n(p*2.1)*.28+n(p*4.3)*.17;}
-    void main(){vec2 p=vUv*30.+vec2(uTime*.018,uTime*.006);
-      float d=fbm(p);float d2=n(p+vec2(.55,.25))*.7+n(p*2.1+vec2(.3,.2))*.3;
-      d=d*.82+fbm(p*3.7+vec2(-uTime*.03,0.))*.18; /* v3.5.0 細部のちぎれ雲 */
-      float a=smoothstep(.44,.85,d)*.58;
-      vec3 c=mix(uCool,uWarm,clamp((d-d2)*2.6+.55,0.,1.));
-      float edge=smoothstep(0.,.16,vUv.x)*smoothstep(1.,.84,vUv.x)*smoothstep(0.,.16,vUv.y)*smoothstep(1.,.84,vUv.y);
+    float fbm(vec2 p){return n(p)*.5+n(p*2.13)*.27+n(p*4.31)*.15+n(p*8.7)*.08;}
+    void main(){
+      /* 下層（影の海）と上層（陽に染まる頭）を別速度で流し、厚みを出す */
+      vec2 p=vUv*26.+vec2(uTime*.014,uTime*.005);
+      vec2 q=vUv*13.-vec2(uTime*.007,0.);
+      float base=fbm(q+vec2(3.7,1.2));
+      float d=fbm(p+base*.9);
+      float lit=fbm(p+vec2(-.045,.03)+base*.9);       /* 太陽側へずらした密度＝明暗の差 */
+      float shade=clamp((d-lit)*3.4+.5,0.,1.);
+      float a=smoothstep(.4,.86,d*.72+base*.38)*.6;
+      vec3 shadow=uCool*.62;
+      vec3 c=mix(shadow,uWarm,shade);
+      c+=vec3(1.,.62,.34)*pow(shade,3.)*.22;          /* 雲頭の夕焼けリム */
+      float edge=smoothstep(0.,.15,vUv.x)*smoothstep(1.,.85,vUv.x)*smoothstep(0.,.15,vUv.y)*smoothstep(1.,.85,vUv.y);
       gl_FragColor=vec4(c,a*edge);}`});
 const cloudSea=new THREE.Mesh(new THREE.PlaneGeometry(1500,1500),cloudMat);
 cloudSea.rotation.x=-Math.PI/2;cloudSea.position.y=-15;cloudSea.renderOrder=1;cloudSea.matrixAutoUpdate=false;cloudSea.updateMatrix();scene.add(cloudSea);
 
-/* 雲スプライト */
-function cloudTexture(){
-  const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d');
-  for(let i=0;i<90;i++){const px=60+Math.random()*392,py=80+Math.random()*100,r=22+Math.random()*58;
-    const g=x.createRadialGradient(px,py-r*.25,2,px,py,r);
-    g.addColorStop(0,'rgba(255,244,226,.55)');g.addColorStop(.55,'rgba(255,214,178,.28)');g.addColorStop(1,'rgba(160,180,220,0)');
-    x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,7);x.fill();}
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+/* 雲：多層スプライト（影の腹／暖色の中層／白い雲頭）を3種アトラス化し、
+   InstancedBufferGeometry＋ビルボードシェーダーで全雲を1描画に一括する。
+   旧版は単層の白い塊28枚が中央を洗い流し、敵の視認性を落としていた。 */
+function cloudAtlasTexture(){
+  const c=document.createElement('canvas');c.width=512;c.height=768;const x=c.getContext('2d');
+  for(let v=0;v<3;v++){
+    let sd=4242+v*7919;const rnd=()=>{sd=(sd*1103515245+12345)&0x7fffffff;return sd/0x7fffffff;};
+    const oy=v*256,puffs=[];
+    for(let i=0;i<34;i++){ /* 雲の骨格：中央が高く縁が低い山型分布 */
+      const px=70+rnd()*372,spread=1-Math.abs(px-256)/256;
+      const py=oy+150-spread*(46+rnd()*52)+rnd()*36,r=30+rnd()*54*(0.5+spread*.7);
+      puffs.push([px,py,r]);}
+    const layer=(dy,scale,stops,alpha)=>{
+      for(const [px,py,r] of puffs){
+        const g=x.createRadialGradient(px-r*.22,py-r*.34+dy,2,px,py+dy,r*scale);
+        for(const [t,col] of stops)g.addColorStop(t,col.replace('A',String(alpha)));
+        x.fillStyle=g;x.beginPath();x.arc(px,py+dy,r*scale,0,7);x.fill();}};
+    layer(20,1.06,[[0,'rgba(88,104,148,A)'],[.6,'rgba(110,124,168,A)'],[1,'rgba(110,124,168,0)']],.5);   /* 影の腹 */
+    layer(4,1.0,[[0,'rgba(255,206,164,A)'],[.55,'rgba(248,182,146,A)'],[1,'rgba(220,160,150,0)']],.62);   /* 夕焼け中層 */
+    layer(-14,.72,[[0,'rgba(255,250,238,A)'],[.5,'rgba(255,232,200,A)'],[1,'rgba(255,220,180,0)']],.75);  /* 白い雲頭 */
+    /* 縁を楕円で柔らかく落とす（四角い切れ目防止） */
+    x.globalCompositeOperation='destination-in';
+    x.save();x.translate(256,oy+128);x.scale(1,.5);
+    const m=x.createRadialGradient(0,0,60,0,0,252);
+    m.addColorStop(0,'rgba(0,0,0,1)');m.addColorStop(.8,'rgba(0,0,0,.94)');m.addColorStop(1,'rgba(0,0,0,0)');
+    x.fillStyle=m;x.beginPath();x.arc(0,0,256,0,7);x.fill();x.restore();
+    x.globalCompositeOperation='source-over';
+  }
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
 }
-const cloudTex=cloudTexture(),clouds=[];
-const cloudMats=[.42,.58,.72].map(op=>new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:op,depthWrite:false}));
-for(let i=0;i<28;i++){
-  const s=new THREE.Sprite(cloudMats[i%3]);
-  const a=rand(0,Math.PI*2),r=rand(180,720);
-  s.position.set(Math.cos(a)*r,rand(-6,120),Math.sin(a)*r-140);
-  const w=rand(120,320);s.scale.set(w,w*.42,1);s.renderOrder=2;
-  scene.add(s);clouds.push(s);
+const cloudTex=cloudAtlasTexture();
+const CLOUD_TOTAL=56;
+const cloudGeo=new THREE.InstancedBufferGeometry();
+{
+  const plane=new THREE.PlaneGeometry(1,1);
+  cloudGeo.index=plane.index;cloudGeo.attributes.position=plane.attributes.position;
+  cloudGeo.attributes.uv=plane.attributes.uv;
+  const off=new Float32Array(CLOUD_TOTAL*3),scl=new Float32Array(CLOUD_TOTAL*2),dat=new Float32Array(CLOUD_TOTAL*3);
+  let sd=13579;const rnd=()=>{sd=(sd*1103515245+12345)&0x7fffffff;return sd/0x7fffffff;};
+  for(let i=0;i<CLOUD_TOTAL;i++){
+    /* 中央の戦闘回廊（|x|<120 かつ z>-300）には低く薄い雲だけを置き、敵を洗わない */
+    let px,pz,py,op;
+    if(i%5===4){px=(rnd()*2-1)*620;pz=-420-rnd()*330;py=30+rnd()*130;op=.34+rnd()*.2;}
+    else{const side=rnd()<.5?-1:1;px=side*(130+rnd()*560);pz=160-rnd()*880;
+      py=-12+rnd()*150;op=.4+rnd()*.26;}
+    const w=120+rnd()*210;
+    off.set([px,py,pz],i*3);scl.set([w,w*(.34+rnd()*.13)],i*2);
+    dat.set([op,i%3,rnd()<.5?1:0],i*3);
+  }
+  cloudGeo.setAttribute('aOffset',new THREE.InstancedBufferAttribute(off,3));
+  cloudGeo.setAttribute('aScale',new THREE.InstancedBufferAttribute(scl,2));
+  cloudGeo.setAttribute('aData',new THREE.InstancedBufferAttribute(dat,3));
+  cloudGeo.instanceCount=CLOUD_TOTAL;
 }
+const cloudUniforms={uTime:{value:0},uMap:{value:cloudTex},uTint:{value:new THREE.Color(0xffffff)}};
+const cloudMesh=new THREE.Mesh(cloudGeo,new THREE.ShaderMaterial({
+  uniforms:cloudUniforms,transparent:true,depthWrite:false,
+  vertexShader:`attribute vec3 aOffset;attribute vec2 aScale;attribute vec3 aData;
+    uniform float uTime;varying vec2 vUv;varying float vOp;varying float vDist;
+    void main(){
+      vec3 center=aOffset;
+      center.x=mod(center.x+uTime*2.2+760.,1520.)-760.; /* ゆっくり流れて反対側へ回る */
+      vUv=vec2(aData.z>.5?1.-uv.x:uv.x,(uv.y+aData.y)/3.);
+      vOp=aData.x;
+      vec4 mv=viewMatrix*vec4(center,1.);
+      vDist=-mv.z;
+      mv.xy+=position.xy*aScale;
+      gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`uniform sampler2D uMap;uniform vec3 uTint;
+    varying vec2 vUv;varying float vOp;varying float vDist;
+    void main(){
+      vec4 tex=texture2D(uMap,vUv);
+      float fade=smoothstep(26.,110.,vDist)*(1.-smoothstep(680.,980.,vDist)*.55);
+      gl_FragColor=vec4(tex.rgb*uTint,tex.a*vOp*fade);}`}));
+cloudMesh.frustumCulled=false;cloudMesh.renderOrder=2;scene.add(cloudMesh);
+function setCloudCount(q){cloudGeo.instanceCount=q==='ULTRA'||q==='HIGH'?CLOUD_TOTAL:q==='BALANCED'?38:24;}
 /* 浮遊島（v3.7.0：円錐＋円柱＋棒状の木を廃止。断面プロファイル＋ノイズ変位の岩体、
    頂点カラーの草地・土・岩の地層・苔、広葉樹／針葉樹／岩、流れ落ちる滝と霧） */
 let fallsTex=null;
@@ -368,7 +438,8 @@ const islands=new THREE.Group();
     t.colorSpace=THREE.SRGBColorSpace;return t;})();
   const fallsMat=new THREE.MeshBasicMaterial({map:fallsTex,transparent:true,opacity:.78,
     depthWrite:false,side:THREE.DoubleSide});
-  const mistMat=new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:.32,depthWrite:false});
+  const mistTex=cloudTex.clone();mistTex.repeat.set(1,1/3);mistTex.offset.set(0,2/3);mistTex.needsUpdate=true;
+  const mistMat=new THREE.SpriteMaterial({map:mistTex,transparent:true,opacity:.3,depthWrite:false});
   /* 島本体：上面の草地ドーム→崖→地層の岩体→下端の尖り、という断面プロファイルを
      角度方向にノイズ変位させて回す（円錐の単調なシルエットを避ける） */
   const PROFILE=[[0,5.2],[5,5.05],[9,4.75],[12.5,4.25],[15,3.45],[16.8,2.2],[17.2,.6],
@@ -492,6 +563,13 @@ function panelTexture(){
   const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');
   let seed=1234567;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
   x.fillStyle='#e2e8f0';x.fillRect(0,0,512,512);
+  for(let i=0;i<46;i++){ // 大きな迷彩パッチ（輪郭をぼかした色面）
+    const px=rnd()*512,py=rnd()*512,r=46+rnd()*96;
+    const g=x.createRadialGradient(px,py,4,px,py,r);
+    g.addColorStop(0,rnd()<.55?'rgba(52,66,88,.19)':'rgba(236,242,250,.2)');
+    g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;
+    x.save();x.translate(px,py);x.rotate(rnd()*3.14);x.scale(1.7,.62);
+    x.beginPath();x.arc(0,0,r,0,7);x.fill();x.restore();}
   for(let i=0;i<260;i++){ // 迷彩・退色の斑
     const px=rnd()*512,py=rnd()*512,r=18+rnd()*70,dark=rnd()<.5;
     const g=x.createRadialGradient(px,py,2,px,py,r);
@@ -516,16 +594,40 @@ function panelTexture(){
     const g=x.createLinearGradient(px,py,px,py+len);
     g.addColorStop(0,'rgba(34,42,56,.20)');g.addColorStop(1,'rgba(34,42,56,0)');
     x.fillStyle=g;x.fillRect(px,py,2+rnd()*3,len);}
+  x.fillStyle='rgba(30,40,58,.5)';
+  for(let i=0;i<26;i++){const px=rnd()*470,py=rnd()*500; /* ステンシル文字風の小マーク */
+    for(let k=0;k<4;k++)x.fillRect(px+k*7,py,4.4,7);}
+  x.fillStyle='rgba(24,30,44,.34)';x.fillRect(0,430,512,34); /* 歩行帯（ノースリップ） */
+  x.fillStyle='rgba(255,255,255,.16)';x.fillRect(0,430,512,3);
   const t=new THREE.CanvasTexture(c);
   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;
   t.anisotropy=4;_panelTex=t;return t;
 }
+let _scaleTex=null;
+function scaleTexture(){
+  if(_scaleTex)return _scaleTex;
+  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  x.fillStyle='#8a8a8a';x.fillRect(0,0,256,256);
+  const R=21,rowH=17;
+  for(let row=-1;row<256/rowH+1;row++){
+    for(let col=-1;col<256/(R*1.55)+1;col++){
+      const px=col*R*1.55+(row%2?R*.78:0),py=row*rowH;
+      const g=x.createRadialGradient(px,py-R*.5,2,px,py,R*1.15);
+      g.addColorStop(0,'#d8d8d8');g.addColorStop(.72,'#9a9a9a');g.addColorStop(1,'#3c3c3c');
+      x.fillStyle=g;x.beginPath();x.arc(px,py,R,0,Math.PI);x.fill();
+      x.strokeStyle='rgba(20,20,20,.55)';x.lineWidth=2;
+      x.beginPath();x.arc(px,py,R,0,Math.PI);x.stroke();}}
+  const t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,2);_scaleTex=t;return t;
+}
 function M(color,rough=.42,metal=.65,extra={}){
-  const k=color+'/'+rough+'/'+metal+'/'+(extra.emissive||0)+'/'+(extra.panel?1:0)+'/'+(extra.side||0)+'/'+(extra.opacity||1)+'/'+(extra.emissiveIntensity||0);
+  const k=color+'/'+rough+'/'+metal+'/'+(extra.emissive||0)+'/'+(extra.panel?1:0)+'/'+(extra.side||0)+'/'+(extra.opacity||1)+'/'+(extra.emissiveIntensity||0)
+    +'/'+(extra.scale?1:0)+'/'+(extra.vertexColors?1:0)+'/'+(extra.transparent?1:0)+'/'+(extra.envMapIntensity||1);
   if(!matCache.has(k)){
-    const {panel,...rest}=extra;
+    const {panel,scale,...rest}=extra;
     const opt={color,roughness:rough,metalness:metal,...rest};
-    if(panel){const t=panelTexture();opt.map=t;opt.bumpMap=t;opt.bumpScale=.14;}
+    if(panel){const t=panelTexture();opt.map=t;opt.bumpMap=t;opt.bumpScale=.16;}
+    if(scale){opt.bumpMap=scaleTexture();opt.bumpScale=.55;}
     matCache.set(k,new THREE.MeshStandardMaterial(opt));
   }
   return matCache.get(k);
@@ -535,210 +637,498 @@ function glowMat(color,op=.95){const k=color+'/'+op;
   if(!_glowCache.has(k))_glowCache.set(k,new THREE.MeshBasicMaterial({color,transparent:true,opacity:op}));
   return _glowCache.get(k);}
 function mesh(geo,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;return m;}
+const _addCache=new Map();
+function addMat(color,op=.6){const k=color+'/'+op;
+  if(!_addCache.has(k))_addCache.set(k,new THREE.MeshBasicMaterial({color,transparent:true,opacity:op,
+    blending:THREE.AdditiveBlending,depthWrite:false}));
+  return _addCache.get(k);}
 const _wingCache=new Map();
 function wingShape(len,chord,sweep,thick,mat){
   const wk=[len,chord,sweep,thick].join(',');
   if(_wingCache.has(wk))return new THREE.Mesh(_wingCache.get(wk),mat);
   const s=new THREE.Shape();
-  s.moveTo(0,chord*.5);s.lineTo(len,chord*.5-sweep);s.lineTo(len,-chord*.28-sweep);s.lineTo(0,-chord*.5);s.closePath();
-  const g=new THREE.ExtrudeGeometry(s,{depth:thick,bevelEnabled:true,bevelThickness:thick*.7,bevelSize:.12,bevelSegments:1});
+  s.moveTo(0,chord*.55);
+  s.quadraticCurveTo(len*.55,chord*.5-sweep*.42,len,chord*.34-sweep);   /* 前縁は緩く後退 */
+  s.quadraticCurveTo(len*1.01,-sweep*.72,len*.94,-chord*.16-sweep);    /* 翼端は丸く絞る */
+  s.quadraticCurveTo(len*.55,-chord*.34-sweep*.34,len*.3,-chord*.4);   /* 後縁のえぐれ */
+  s.lineTo(0,-chord*.55);s.closePath();
+  const g=new THREE.ExtrudeGeometry(s,{depth:thick,bevelEnabled:true,bevelThickness:thick*.85,bevelSize:.13,bevelSegments:1,curveSegments:7});
   g.rotateX(-Math.PI/2);_wingCache.set(wk,g);
   return new THREE.Mesh(g,mat);
 }
+
+/* ============ 断面ロフト造形 ============
+   球・円錐・箱の寄せ集めをやめ、断面（超楕円）を長手方向に繋いだ
+   ロフト面で胴体・首・尾を作る。chine（稜線）のある戦闘機断面から
+   丸い怪獣の腹まで、指数と扁平率で作り分けられる。 */
+const _loftCache=new Map();
+function loftGeo(sections,radial=20,exp=1,flatBottom=.86,uvScale=[3,4],keepSide=false){
+  const key=JSON.stringify([sections,radial,exp,flatBottom,keepSide]);
+  if(_loftCache.has(key))return _loftCache.get(key);
+  const pos=[],uv=[],idx=[],col=[];
+  sections.forEach((sec,i)=>{
+    const [z,rx,ry,yo=0,xo=0]=sec;
+    for(let j=0;j<=radial;j++){
+      const a=j/radial*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
+      const px=xo+rx*Math.sign(ca)*Math.pow(Math.abs(ca),exp);
+      let py=yo+ry*Math.sign(sa)*Math.pow(Math.abs(sa),exp);
+      if(sa<0)py=yo+(py-yo)*flatBottom;               /* 腹側を平らに */
+      pos.push(px,py,z);
+      uv.push(j/radial*uvScale[0],i/(sections.length-1)*uvScale[1]);
+      col.push(sa);                                   /* 背(+1)〜腹(-1)：頂点カラー用 */
+    }});
+  const ring=radial+1;
+  for(let i=0;i<sections.length-1;i++)for(let j=0;j<radial;j++){
+    const a=i*ring+j,b=a+ring;idx.push(a,b,a+1,b,b+1,a+1);}
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  g.setAttribute('aSide',new THREE.Float32BufferAttribute(col,1));
+  g.setIndex(idx);g.computeVertexNormals();
+  if(!keepSide)g.deleteAttribute('aSide');
+  _loftCache.set(key,g);return g;
+}
+/* ロフト面へ背〜腹のグラデーション頂点カラーを焼く（生物用） */
+function loftColored(sections,radial,exp,flatBottom,topHex,bellyHex,uvScale){
+  const g=loftGeo(sections,radial,exp,flatBottom,uvScale,true).clone();
+  const side=g.attributes.aSide,n=side.count,col=new Float32Array(n*3);
+  const top=new THREE.Color(topHex),belly=new THREE.Color(bellyHex),tmp=new THREE.Color();
+  for(let i=0;i<n;i++){
+    const t=clamp((side.getX(i)+.02)/.44,0,1);
+    tmp.copy(belly).lerp(top,Math.pow(t,1.25));
+    col.set([tmp.r,tmp.g,tmp.b],i*3);
+  }
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  g.deleteAttribute('aSide');return g;
+}
+/* 葉型フィン／羽根（背びれ・尾翼・光翼用）：付け根太く先細りの曲面形 */
+const _leafCache=new Map();
+function leafGeo(len,wid,thick){
+  const key=len+','+wid+','+thick;
+  if(_leafCache.has(key))return _leafCache.get(key);
+  const s=new THREE.Shape();
+  s.moveTo(0,0);
+  s.quadraticCurveTo(wid*.62,len*.34,wid*.16,len*.86);
+  s.quadraticCurveTo(wid*.04,len,0,len);
+  s.quadraticCurveTo(-wid*.3,len*.55,-wid*.42,len*.2);
+  s.quadraticCurveTo(-wid*.3,0,0,0);
+  const g=new THREE.ExtrudeGeometry(s,{depth:thick,bevelEnabled:true,
+    bevelThickness:thick*.6,bevelSize:thick*.5,bevelSegments:1,curveSegments:10});
+  g.translate(0,0,-thick/2);
+  _leafCache.set(key,g);return g;
+}
+/* 垂直尾翼（後退角＋丸い頂部）: shapeのxが前後方向、yが高さ */
+function finGeo(height,chord,thick){
+  const key='fin'+height+','+chord+','+thick;
+  if(_leafCache.has(key))return _leafCache.get(key);
+  const s=new THREE.Shape();
+  s.moveTo(-chord*.55,0);
+  s.quadraticCurveTo(-chord*.3,height*.72,chord*.08,height);
+  s.quadraticCurveTo(chord*.34,height,chord*.42,height*.8);
+  s.lineTo(chord*.55,0);s.closePath();
+  const g=new THREE.ExtrudeGeometry(s,{depth:thick,bevelEnabled:true,
+    bevelThickness:thick*.5,bevelSize:.07,bevelSegments:1,curveSegments:10});
+  g.translate(0,0,-thick/2);g.rotateY(Math.PI/2); /* 面をYZ平面へ（厚みはX） */
+  _leafCache.set(key,g);return g;
+}
+
 function buildFighter(c,stealth=false,prop=false){
-  const g=new THREE.Group(),body=M(c.color,.46,.62,{panel:true}),dark=M(0x232b3a,.52,.55,{panel:true}),accent=M(c.flame,.4,.4,{emissive:c.flame,emissiveIntensity:.22});
-  if(!_wingCache.has('fus')){const pts=[];for(let i=0;i<=12;i++){const t=i/12;pts.push(new THREE.Vector2(Math.max(.12,Math.sin(t*Math.PI*.92)*1.05*(1-t*.25)),(t-.5)*11));}
-    _wingCache.set('fus',new THREE.LatheGeometry(pts,18));}
-  const fus=mesh(_wingCache.get('fus'),body);fus.rotation.x=Math.PI/2;fus.scale.set(1.15,.82,1);g.add(fus);
-  const nose=mesh(ConeG(.62,3.4,14),dark,0,0,-6.6);nose.rotation.x=-Math.PI/2;g.add(nose);
-  const canopy=mesh(SphG(1.05,18,12),M(0x14344f,.12,.85,{emissive:0x0b2c47,emissiveIntensity:.5}),0,.78,-2.4);
-  canopy.scale.set(.85,.62,1.9);g.add(canopy);
-  const wl=wingShape(5.6,3.4,1.7,.16,body);wl.position.set(.7,-.1,.6);g.add(wl);
-  const wr=wingShape(5.6,3.4,1.7,.16,body);wr.scale.x=-1;wr.position.set(-.7,-.1,.6);g.add(wr);
+  const g=new THREE.Group(),body=M(c.color,.44,.62,{panel:true}),dark=M(0x232b3a,.5,.55,{panel:true}),
+    accent=M(c.flame,.38,.4,{emissive:c.flame,emissiveIntensity:.3}),
+    steel=M(0x9fb0c2,.3,.85);
+  /* 胴体：機首先端から尾部まで断面ロフト。stealthは平たく角張った断面（指数<1でchine） */
+  const FUS=[[-8.7,.04,.04,-.06],[-8.3,.2,.18,-.05],[-7.5,.4,.36,-.03],[-6.4,.57,.5,0],
+    [-5.2,.72,.62,.03],[-4,.87,.73,.06],[-2.6,1.0,.81,.07],[-1.2,1.13,.87,.05],
+    [.4,1.19,.89,0],[2,1.17,.87,-.02],[3.6,1.09,.81,-.02],[5,.97,.73,0],[6.25,.83,.63,.02]];
+  const fus=mesh(loftGeo(FUS,18,stealth?.62:.85,stealth?.62:.84),body);g.add(fus);
+  /* レドーム帯＋機首先端の色分け */
+  const radome=mesh(loftGeo([[-8.72,.045,.045,-.06],[-8.3,.21,.19,-.05],[-7.55,.41,.37,-.03]],16,.9,.9),dark);
+  g.add(radome);
+  /* キャノピー：涙滴形＋環境反射の強いガラス */
+  const canopy=mesh(SphG(1.05,18,12),M(0x1a4a6e,.07,.9,{emissive:0x0d3350,emissiveIntensity:.55,envMapIntensity:1.7}),0,.74,-2.45);
+  canopy.scale.set(.76,.6,2.05);canopy.rotation.x=.05;g.add(canopy);
+  /* 背面スパイン整形（キャノピー後方から尾翼へ流れる隆起） */
+  const spine=mesh(SphG(1,16,11),body,0,.66,1.5);spine.scale.set(.52,.38,3.4);g.add(spine);
+  const wl=wingShape(5.6,3.4,1.7,.15,body);wl.position.set(.7,-.08,.6);wl.rotation.z=.055;g.add(wl);
+  const wr=wingShape(5.6,3.4,1.7,.15,body);wr.scale.x=-1;wr.position.set(-.7,-.08,.6);wr.rotation.z=-.055;g.add(wr);
   for(const sx of[-1,1]){
-    const tip=mesh(BoxG(.28,.9,2.2),accent,sx*6.15,.25,1.15);tip.rotation.z=sx*.25;g.add(tip);
-    const tail=wingShape(2.5,1.9,.9,.13,body);tail.scale.x=sx;tail.position.set(sx*.55,.05,4.5);g.add(tail);
-    const fin=mesh(BoxG(.16,2.1,2.3),body,sx*1.05,1.05,4.4);fin.rotation.z=sx*-.28;g.add(fin);
-    const intake=mesh(BoxG(1.05,1.0,3.4),dark,sx*1.45,-.35,1.3);g.add(intake);
-    const noz=mesh(CylG(.52,.66,1.1,14),dark,sx*.62,0,5.6);noz.rotation.x=Math.PI/2;g.add(noz);
-    const flame=mesh(ConeG(.36,2.2,12),glowMat(0x2ea8e8,.78),sx*.62,0,7.1);
-    flame.rotation.x=Math.PI/2;flame.name='engine';g.add(flame);
-    for(let mi=0;mi<2;mi++){const ms=mesh(CylG(.17,.17,2.4,8),M(0xd8dee8,.4,.5),sx*(3+mi*1.7),-.55,.9);
+    /* LERX（前縁付け根の張り出し）：機首脇から主翼へ流れる三角の整形 */
+    const lerx=mesh(wingShape(1.7,3.6,.5,.09,body).geometry,body,sx*.62,.18,-1.5);
+    lerx.scale.x=sx;lerx.rotation.y=sx*.32;g.add(lerx);
+    /* 翼端ポッド（箱ではなく涙滴）＋発光チップ */
+    const tip=mesh(CapG(.17,1.7,4,10),accent,sx*6.22,.28,1.2);
+    tip.rotation.x=Math.PI/2;tip.rotation.z=sx*.1;g.add(tip);
+    const tail=wingShape(2.5,1.9,.9,.12,body);tail.scale.x=sx;tail.position.set(sx*.55,.02,4.5);tail.rotation.z=sx*.1;g.add(tail);
+    /* 垂直尾翼：後退角のある整形フィン＋アクセントキャップ */
+    const fin=mesh(finGeo(2.15,2.35,.15),body,sx*1.02,.62,4.42);
+    fin.rotation.z=sx*-.24;g.add(fin);
+    const finCap=mesh(finGeo(.44,1.15,.17),accent,sx*1.24,2.42,4.58);
+    finCap.rotation.z=sx*-.24;g.add(finCap);
+    /* インテーク：台形ダクト＋暗い吸入口＋スプリッタープレート */
+    const intake=mesh(CylG(.78,.66,3.5,4),dark,sx*1.42,-.34,1.35);
+    intake.rotation.x=Math.PI/2;intake.rotation.y=Math.PI/4;intake.scale.set(1,1,.82);g.add(intake);
+    const mouth=mesh(BoxG(.92,.8,.12),M(0x0a0f18,.7,.3),sx*1.42,-.34,-.42);g.add(mouth);
+    const splitter=mesh(BoxG(.08,.86,1.15),steel,sx*.92,-.3,-.15);g.add(splitter);
+    /* ノズル：絞れた金属筒＋内側の発光ディスク */
+    const noz=mesh(CylG(.44,.64,1.25,16),steel,sx*.62,0,5.85);noz.rotation.x=Math.PI/2;g.add(noz);
+    const nozIn=mesh(CirG(.42,16),addMat(0x9fdcff,.95),sx*.62,0,6.44);g.add(nozIn);
+    /* アフターバーナー炎：外炎（青・半透明）＋芯（白青）。味方色は赤系を使わない */
+    const flame=mesh(ConeG(.4,3.1,14),addMat(0x1e9be8,.42),sx*.62,0,7.95);
+    flame.rotation.x=Math.PI/2;flame.name='engine';flame.castShadow=false;g.add(flame);
+    const core=mesh(ConeG(.22,2.05,12),addMat(0xd8f4ff,.92),sx*.62,0,7.45);
+    core.rotation.x=Math.PI/2;core.name='engine';core.castShadow=false;g.add(core);
+    /* 主翼下ミサイル（フィン付き） */
+    for(let mi=0;mi<2;mi++){
+      const mx=sx*(3+mi*1.7);
+      const ms=mesh(CylG(.17,.17,2.4,10),M(0xd8dee8,.38,.5),mx,-.58,.9);
       ms.rotation.x=Math.PI/2;g.add(ms);
-      const mh=mesh(ConeG(.17,.6,8),accent,sx*(3+mi*1.7),-.55,-.55);mh.rotation.x=-Math.PI/2;g.add(mh);}
+      const mh=mesh(ConeG(.17,.62,10),accent,mx,-.58,-.58);mh.rotation.x=-Math.PI/2;g.add(mh);
+      for(let f=0;f<4;f++){const mf=mesh(BoxG(.04,.42,.5),dark,mx,-.58,1.95);
+        mf.rotation.z=f*Math.PI/2;mf.position.x=mx+Math.sin(f*Math.PI/2)*.2;
+        mf.position.y=-.58+Math.cos(f*Math.PI/2)*.2;g.add(mf);}
+      const pylon=mesh(BoxG(.12,.42,1.1),dark,mx,-.28,.95);g.add(pylon);
+    }
   }
   if(stealth){g.scale.set(1.25,.72,1.05);}
   if(prop){
-    const propG=new THREE.Group();propG.position.set(0,0,-8.2);propG.name='prop';
-    for(let i=0;i<3;i++){const b=mesh(BoxG(.42,4.6,.1),dark);b.position.y=0;
-      const holder=new THREE.Group();holder.rotation.z=i*Math.PI*2/3;b.position.y=2.1;holder.add(b);propG.add(holder);}
-    const disc=new THREE.Mesh(CirG(4.4,28),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.1,side:THREE.DoubleSide,depthWrite:false}));
-    propG.add(disc);g.add(propG);
+    const propG=new THREE.Group();propG.position.set(0,0,-8.35);propG.name='prop';
+    for(let i=0;i<4;i++){
+      const blade=mesh(leafGeo(4.35,.62,.09),dark,0,.55,0);
+      blade.rotation.y=.5; /* ピッチ角 */
+      const holder=new THREE.Group();holder.rotation.z=i*Math.PI/2+.4;holder.add(blade);propG.add(holder);
+      const btip=mesh(BoxG(.34,.7,.1),accent,0,4.55,0);
+      const th=new THREE.Group();th.rotation.z=i*Math.PI/2+.4;th.add(btip);propG.add(th);
+    }
+    const disc=new THREE.Mesh(CirG(4.9,36),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.07,side:THREE.DoubleSide,depthWrite:false}));
+    disc.castShadow=false;propG.add(disc);g.add(propG);
   }
   return g;
 }
 function buildHeli(c){
-  const g=new THREE.Group(),body=M(c.color,.52,.5,{panel:true}),dark=M(0x232b3a,.55,.5,{panel:true}),accent=M(c.flame,.4,.4,{emissive:c.flame,emissiveIntensity:.28});
-  const fus=mesh(SphG(2.1,18,14),body,0,0,-.6);fus.scale.set(.95,.9,1.75);g.add(fus);
-  const glass=mesh(SphG(1.55,16,12),M(0x14344f,.14,.8,{emissive:0x0b2c47,emissiveIntensity:.5}),0,.25,-2.6);
-  glass.scale.set(.9,.8,1);g.add(glass);
-  const boom=mesh(CylG(.42,.75,7,10),body,0,.45,4.6);boom.rotation.x=Math.PI/2;g.add(boom);
-  const fin=mesh(BoxG(.18,2.4,1.6),accent,0,1.1,8);g.add(fin);
-  const rotor=new THREE.Group();rotor.position.set(0,2.25,-.4);rotor.name='rotor';
-  for(let i=0;i<4;i++){const b=mesh(BoxG(11,.09,.62),dark);b.rotation.y=i*Math.PI/4;rotor.add(b);}
-  g.add(rotor);
-  const disc=new THREE.Mesh(CirG(5.6,30),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.09,side:THREE.DoubleSide,depthWrite:false}));
-  disc.rotation.x=-Math.PI/2;disc.position.copy(rotor.position);g.add(disc);
+  const g=new THREE.Group(),body=M(c.color,.5,.5,{panel:true}),dark=M(0x232b3a,.52,.5,{panel:true}),
+    accent=M(c.flame,.38,.4,{emissive:c.flame,emissiveIntensity:.32}),steel=M(0x9fb0c2,.32,.8);
+  /* 胴体〜テールブームを一本のロフトで（球＋円柱の継ぎ目を消す） */
+  const HUS=[[-4.35,.3,.34,-.15],[-3.9,1.05,1.0,-.05],[-3.1,1.62,1.5,.05],[-1.8,1.92,1.72,.12],
+    [-.2,1.95,1.75,.15],[1.2,1.72,1.55,.2],[2.4,1.18,1.08,.34],[3.8,.72,.66,.44],
+    [5.4,.5,.48,.48],[7,.36,.4,.52],[8.25,.24,.34,.58]];
+  g.add(mesh(loftGeo(HUS,20,.82,.8),body));
+  const glass=mesh(SphG(1.55,20,14),M(0x1a4a6e,.08,.9,{emissive:0x0d3350,emissiveIntensity:.55,envMapIntensity:1.7}),0,.3,-2.75);
+  glass.scale.set(.88,.78,1.02);g.add(glass);
+  /* エンジンデッキ＋排気スタック */
+  const deck=mesh(SphG(1,16,11),dark,0,1.62,.1);deck.scale.set(1.15,.55,1.9);g.add(deck);
   for(const sx of[-1,1]){
-    const pod=mesh(BoxG(1.1,1.1,3.6),dark,sx*2.5,-.7,-.4);g.add(pod);
-    for(let i=0;i<4;i++){const tube=mesh(CylG(.2,.2,.5,8),accent,sx*2.5+(i%2-.5)*.55,-.7+((i/2|0)-.5)*.55,-2.4);
+    const stack=mesh(CylG(.3,.38,1.5,12),steel,sx*1.05,1.72,1.35);
+    stack.rotation.x=Math.PI/2.25;g.add(stack);
+    const stackIn=mesh(CirG(.27,12),addMat(0x9fdcff,.8),sx*1.05,1.56,2.02);g.add(stackIn);
+  }
+  const fin=mesh(finGeo(2.05,1.55,.16),body,0,.85,7.95);g.add(fin);
+  const finCap=mesh(finGeo(.55,1.05,.18),accent,0,2.5,8.02);g.add(finCap);
+  const stab=wingShape(2.3,1.15,.35,.1,body);stab.position.set(.25,.72,6.4);g.add(stab);
+  const stab2=wingShape(2.3,1.15,.35,.1,body);stab2.scale.x=-1;stab2.position.set(-.25,.72,6.4);g.add(stab2);
+  const rotor=new THREE.Group();rotor.position.set(0,2.32,-.4);rotor.name='rotor';
+  for(let i=0;i<4;i++){
+    const blade=mesh(leafGeo(5.6,.78,.08),dark,.5,0,0);
+    blade.rotation.z=-Math.PI/2;blade.rotation.y=.16;
+    const holder=new THREE.Group();holder.rotation.y=i*Math.PI/2+.3;holder.add(blade);rotor.add(holder);
+    const btip=mesh(BoxG(.85,.1,.6),accent,5.85,0,0);
+    const th=new THREE.Group();th.rotation.y=i*Math.PI/2+.3;th.add(btip);rotor.add(th);
+  }
+  const hub=mesh(SphG(.42,12,9),steel);hub.scale.y=.7;rotor.add(hub);
+  g.add(rotor);
+  const disc=new THREE.Mesh(CirG(6.2,36),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.06,side:THREE.DoubleSide,depthWrite:false}));
+  disc.rotation.x=-Math.PI/2;disc.position.copy(rotor.position);disc.castShadow=false;g.add(disc);
+  for(const sx of[-1,1]){
+    /* スタブウィング＋ロケットポッド（筒の束） */
+    const stub=wingShape(1.9,1.5,.2,.13,dark);stub.scale.x=sx;stub.position.set(sx*1.55,-.35,-.4);g.add(stub);
+    const pod=mesh(CapG(.56,2.5,5,12),dark,sx*3.15,-.72,-.4);pod.rotation.x=Math.PI/2;g.add(pod);
+    for(let i=0;i<4;i++){const tube=mesh(CylG(.19,.19,.55,10),accent,sx*3.15+(i%2-.5)*.52,-.72+((i/2|0)-.5)*.52,-2.15);
       tube.rotation.x=Math.PI/2;g.add(tube);}
-    const skid=mesh(CylG(.11,.11,5.4,6),dark,sx*1.5,-2.3,-.4);skid.rotation.x=Math.PI/2;g.add(skid);
+    const skid=mesh(CylG(.11,.11,5.6,8),dark,sx*1.55,-2.32,-.4);skid.rotation.x=Math.PI/2;g.add(skid);
+    const skidTip=mesh(CylG(.11,.11,1.1,8),dark,sx*1.55,-2.08,-3.35);skidTip.rotation.x=Math.PI/3.1;g.add(skidTip);
   }
   return g;
 }
 function buildDragon(c,azure=false,phoenix=false){
-  const g=new THREE.Group(),body=M(new THREE.Color(c.color).lerp(new THREE.Color(0x8a97a8),.30).getHex(),.62,.25),belly=M(0x9a8a74,.8,.05),
-    accent=M(c.flame,.35,.2,{emissive:c.flame,emissiveIntensity:1.1}),dark=M(0x1c1410,.7,.1);
-  const segs=azure?16:12;
-  for(let i=0;i<segs;i++){
-    const t=i/(segs-1),r=(azure?1.05:1.55)*(1-t*.62)*(1+Math.sin(t*Math.PI)*.28);
-    const s=mesh(SphG(r,14,11),body,0,Math.sin(t*5.2)*.35,-4.6+t*11.5);
-    s.scale.set(1,.92,1.25);s.name='seg'+i;g.add(s);
-    if(!azure&&i>1&&i<segs-2){const spike=mesh(ConeG(.34,1.5,6),accent,0,r*.95+Math.sin(t*5.2)*.35,-4.6+t*11.5);
-      spike.rotation.x=-.5;g.add(spike);}
+  const g=new THREE.Group();
+  const topCol=new THREE.Color(c.color).lerp(new THREE.Color(0x8a97a8),.22);
+  const bellyCol=new THREE.Color(c.color).lerp(new THREE.Color(0xd9bd8a),.4);
+  const bodyMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,metalness:.22,
+    bumpMap:scaleTexture(),bumpScale:.6,envMapIntensity:.55});
+  const body=M(topCol.getHex(),.62,.25,{scale:true}),belly=M(bellyCol.getHex(),.82,.05),
+    accent=M(c.flame,.34,.2,{emissive:c.flame,emissiveIntensity:.82}),dark=M(0x1c1410,.72,.1),
+    bone=M(0xf2ead2,.5,.08);
+  /* 胴体：体節の球列ではなく、うねる脊柱に沿った一本のロフト面。
+     背は濃く腹は淡い頂点カラー＋鱗バンプで生き物の質感を出す */
+  const secs=[],N=30;
+  for(let i=0;i<N;i++){
+    const t=i/(N-1),r=(azure?1.02:1.52)*(1-t*.6)*(1+Math.sin(t*Math.PI)*.3)*(1-.55*Math.pow(Math.max(0,t-.86)/.14,2));
+    secs.push([-4.6+t*11.9,Math.max(r,.12),Math.max(r*.94,.11),Math.sin(t*5.2)*.34]);
+  }
+  g.add(mesh(loftColored(secs,16,.92,.8,topCol.getHex(),bellyCol.getHex(),[4,7]),bodyMat));
+  /* 背びれ列：葉型フィンを脊柱に沿って大小のリズムで */
+  if(!azure)for(let i=0;i<8;i++){
+    const t=.12+i*.1,r=(1.52)*(1-t*.6)*(1+Math.sin(t*Math.PI)*.3);
+    const fin=mesh(leafGeo(1.12-Math.abs(t-.42)*.9,.55,.13),accent,
+      0,Math.sin(t*5.2)*.34+r*.8,-4.6+t*11.9);
+    fin.rotation.x=-.52;fin.scale.x=.5;g.add(fin);
   }
   const head=new THREE.Group();head.position.set(0,.35,-5.6);head.name='head';
-  const skull=mesh(SphG(1.45,16,12),body);skull.scale.set(.95,.85,1.35);head.add(skull);
-  const snout=mesh(BoxG(1.5,.85,2.1),body,0,-.28,-1.7);head.add(snout);
-  const jaw=mesh(BoxG(1.25,.4,1.9),belly,0,-.85,-1.55);jaw.name='jaw';head.add(jaw);
+  const skull=mesh(SphG(1.45,20,15),body);skull.scale.set(.92,.84,1.32);head.add(skull);
+  /* 吻：角箱ではなく先細りのロフト（鼻筋の稜線付き） */
+  const snout=mesh(loftGeo([[.4,1.02,.78,-.18],[-.7,.88,.66,-.24],[-1.7,.7,.52,-.3],[-2.55,.48,.38,-.34]],16,.8,.78),body);
+  head.add(snout);
+  const jaw=mesh(loftGeo([[.2,.86,.34,-.78],[-1,.72,.3,-.86],[-2.2,.46,.24,-.92]],14,.85,.9),belly);
+  jaw.name='jaw';head.add(jaw);
   for(const sx of[-1,1]){
-    const eye=mesh(SphG(.27,10,8),glowMat(c.flame),sx*.82,.42,-.95);head.add(eye);
-    const horn=mesh(ConeG(.3,2.5,7),M(0xf2ead2,.55,.1),sx*.75,1.15,.75);
-    horn.rotation.set(.85,0,sx*-.4);head.add(horn);
-    for(let tI=0;tI<4;tI++){const tooth=mesh(ConeG(.11,.55,5),M(0xffffff,.4,.05),sx*(.55-tI*.06),-.72,-2.45+tI*.45);
+    const eye=mesh(SphG(.28,12,10),glowMat(c.flame),sx*.8,.44,-.95);head.add(eye);
+    const pupil=mesh(SphG(.13,9,7),dark,sx*.92,.46,-1.12);head.add(pupil);
+    /* 角：2段の湾曲（根元太く先が後方へ反る） */
+    const horn1=mesh(ConeG(.34,1.7,9),bone,sx*.72,1.15,.55);horn1.rotation.set(.72,0,sx*-.34);head.add(horn1);
+    const horn2=mesh(ConeG(.2,1.5,8),bone,sx*1.02,1.62,1.35);horn2.rotation.set(1.12,0,sx*-.42);head.add(horn2);
+    /* 頬フィン */
+    const cheek=mesh(leafGeo(1.5,.8,.1),accent,sx*.95,.15,.35);
+    cheek.rotation.set(.4,sx*.5,sx*1.85);cheek.scale.z=.6;head.add(cheek);
+    for(let tI=0;tI<5;tI++){const tooth=mesh(ConeG(.1,.58-tI*.05,6),bone,sx*(.52-tI*.05),-.74,-2.4+tI*.44);
       tooth.rotation.x=Math.PI;head.add(tooth);}
-    if(azure){const whisker=mesh(CylG(.06,.02,3.4,5),M(0xf2ead2,.6,0),sx*1.35,-.3,-2);
-      whisker.rotation.set(1.1,0,sx*1.15);head.add(whisker);}
+    for(let tI=0;tI<4;tI++){const tooth=mesh(ConeG(.08,.42,6),bone,sx*(.44-tI*.04),-.98,-2.15+tI*.44);
+      head.add(tooth);}
+    if(azure){const whisker=mesh(CylG(.055,.015,3.6,6),bone,sx*1.4,-.3,-2.1);
+      whisker.rotation.set(1.08,0,sx*1.18);head.add(whisker);}
   }
-  if(azure){const orb=mesh(SphG(.85,16,12),glowMat(0x9be7ff,.95),0,2.5,-.4);orb.name='orb';head.add(orb);
-    const ring=mesh(TorG(1.35,.09,8,28),accent,0,2.5,-.4);ring.name='orbRing';head.add(ring);}
+  if(azure){const orb=mesh(SphG(.85,18,14),glowMat(0x9be7ff,.95),0,2.5,-.4);orb.name='orb';head.add(orb);
+    const ring=mesh(TorG(1.35,.09,8,32),accent,0,2.5,-.4);ring.name='orbRing';head.add(ring);}
   g.add(head);
   if(!azure){
     for(const sx of[-1,1]){
       const wing=new THREE.Group();wing.position.set(sx*1.1,1.15,-1.8);wing.name=sx<0?'wingL':'wingR';
+      /* 翼膜：後縁を4つの scallop でえぐり、蝙蝠翼のシルエットに */
       const shape=new THREE.Shape();
-      shape.moveTo(0,0);shape.quadraticCurveTo(4.6,2.2,9.2,1.1);shape.quadraticCurveTo(7.2,-.7,5.6,-.2);
-      shape.quadraticCurveTo(4.4,-1.7,3,-.7);shape.quadraticCurveTo(1.6,-1.9,0,-1.1);shape.closePath();
-      const mem=new THREE.Mesh(new THREE.ShapeGeometry(shape,8),
-        M(c.flame,.65,.1,{side:THREE.DoubleSide,transparent:true,opacity:.92,emissive:c.flame,emissiveIntensity:.28}));
-      mem.rotation.x=-Math.PI/2.35;mem.scale.x=sx;wing.add(mem);
-      for(let f=0;f<4;f++){const bone=mesh(CylG(.13,.07,4.6+f*1.15,6),dark,sx*(2.2+f*1.55),.32,-.35+f*.22);
-        bone.rotation.z=Math.PI/2.25*sx;bone.rotation.y=sx*-.32;wing.add(bone);}
+      shape.moveTo(0,0);
+      shape.quadraticCurveTo(3.4,2.5,6.6,2.15);
+      shape.quadraticCurveTo(8.6,1.95,9.35,1.05);
+      shape.quadraticCurveTo(8.1,.15,6.9,.5);
+      shape.quadraticCurveTo(6.1,-.75,4.9,-.15);
+      shape.quadraticCurveTo(4.0,-1.45,2.8,-.7);
+      shape.quadraticCurveTo(1.7,-1.85,.7,-1.15);
+      shape.quadraticCurveTo(.25,-.6,0,0);
+      const memCol=new THREE.Color(c.flame).lerp(topCol,.7).multiplyScalar(.62);
+      const mem=new THREE.Mesh(new THREE.ShapeGeometry(shape,12),
+        M(memCol.getHex(),.62,.12,{side:THREE.DoubleSide,transparent:true,opacity:.9,
+          emissive:c.flame,emissiveIntensity:.2}));
+      mem.rotation.x=-Math.PI/2.35;mem.scale.x=sx;mem.castShadow=false;wing.add(mem);
+      /* 翼の腕骨（前縁の太い骨）＋指骨4本 */
+      const arm=mesh(CylG(.2,.1,7.6,8),dark,sx*3.6,.42,-1.15);
+      arm.rotation.z=Math.PI/2.12*sx;arm.rotation.y=sx*-.3;wing.add(arm);
+      for(let f=0;f<4;f++){const boneM=mesh(CylG(.11,.05,4.4+f*1.2,7),dark,sx*(2.1+f*1.6),.3,-.3+f*.24);
+        boneM.rotation.z=Math.PI/2.25*sx;boneM.rotation.y=sx*-.34;wing.add(boneM);}
+      const claw=mesh(ConeG(.17,1.15,7),bone,sx*1.15,.62,-2.5);
+      claw.rotation.x=-1.25;wing.add(claw);
       g.add(wing);
-      const leg=mesh(CylG(.5,.36,3.1,9),body,sx*1.55,-1.85,-1.6);leg.rotation.z=sx*.35;g.add(leg);
-      for(let cl=0;cl<3;cl++){const claw=mesh(ConeG(.17,.95,6),M(0xf2ead2,.5,.05),sx*1.95+(cl-1)*.42,-3.35,-2.15);
-        claw.rotation.x=-1.15;g.add(claw);}
+      /* 脚：太腿＋脛＋足指爪 */
+      const thigh=mesh(CapG(.58,1.7,5,11),body,sx*1.5,-1.7,-1.5);
+      thigh.rotation.z=sx*.42;thigh.rotation.x=.25;g.add(thigh);
+      const shin=mesh(CapG(.36,1.5,5,10),body,sx*2.0,-2.85,-1.85);
+      shin.rotation.x=-.3;g.add(shin);
+      for(let cl=0;cl<3;cl++){const claw2=mesh(ConeG(.16,1.0,7),bone,sx*2.05+(cl-1)*.44,-3.55,-2.3);
+        claw2.rotation.x=-1.2;g.add(claw2);}
     }
   }
-  if(phoenix){for(let i=0;i<7;i++){const tail=mesh(ConeG(.42,7.5,7),accent,(i-3)*.55,-.4,9.5);
-    tail.rotation.x=Math.PI/2.15;tail.rotation.z=(i-3)*.14;g.add(tail);}}
-  else{const tailFin=mesh(ConeG(1.15,3.4,4),accent,0,.25,7.6);tailFin.rotation.x=Math.PI/2;tailFin.scale.set(.25,1,1);g.add(tailFin);}
+  if(phoenix){for(let i=0;i<7;i++){
+    const tail=mesh(leafGeo(7.6,.95,.12),accent,(i-3)*.52,-.35,6.4);
+    tail.rotation.x=Math.PI/2.12;tail.rotation.z=(i-3)*.13;tail.scale.x=.75;g.add(tail);
+    const tipGlow=mesh(SphG(.3,10,8),glowMat(c.flame), (i-3)*1.02,-.85,12.6-Math.abs(i-3)*.7);
+    g.add(tipGlow);}}
+  else{
+    /* 尾先の矢じりフィン（上下2枚） */
+    for(const sy of[-1,1]){
+      const tailFin=mesh(leafGeo(3.1,1.5,.13),accent,0,.18,6.9);
+      tailFin.rotation.x=sy>0?.5:Math.PI-.5;tailFin.scale.x=.42;g.add(tailFin);}
+  }
   return g;
 }
 function buildKaiju(c,turtle=false){
-  const g=new THREE.Group(),body=M(c.color,.78,.12),accent=M(c.flame,.3,.15,{emissive:c.flame,emissiveIntensity:1.25}),dark=M(0x1c222c,.8,.1);
-  const torso=mesh(SphG(2.7,18,14),body,0,.2,.6);torso.scale.set(1.05,1.12,1.3);g.add(torso);
-  const belly=mesh(SphG(2.05,16,12),M(0xcfd6cf,.85,.03),0,-.55,-.9);belly.scale.set(.92,1,.95);g.add(belly);
+  const g=new THREE.Group();
+  const topCol=new THREE.Color(c.color);
+  const bellyCol=new THREE.Color(c.color).lerp(new THREE.Color(0xcdbb96),.38);
+  const bodyMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.74,metalness:.14,
+    bumpMap:scaleTexture(),bumpScale:.7});
+  const body=M(c.color,.78,.12,{scale:true}),belly=M(bellyCol.getHex(),.85,.03),
+    accent=M(c.flame,.3,.15,{emissive:c.flame,emissiveIntensity:.92}),dark=M(0x1c222c,.8,.1),
+    bone=M(0xf2ead2,.5,.06);
+  /* 胴体：卵型ロフト（胸が張り腰へ絞れる）。背〜腹グラデーション＋鱗バンプ */
+  const TORSO=[[-2.75,.7,.85,-.1],[-2.2,1.9,2.05,0],[-1.2,2.62,2.85,.12],[.2,2.9,3.1,.2],
+    [1.6,2.78,2.95,.22],[2.8,2.35,2.5,.16],[3.9,1.6,1.75,.05],[4.6,.8,.9,-.05]];
+  g.add(mesh(loftColored(TORSO,18,.9,.82,topCol.getHex(),bellyCol.getHex(),[4,5]),bodyMat));
   const head=new THREE.Group();head.position.set(0,3.1,-2.1);head.name='head';
-  const skull=mesh(SphG(1.5,16,12),body);skull.scale.set(.92,.88,1.3);head.add(skull);
-  const snout=mesh(BoxG(1.65,.95,2.2),body,0,-.35,-1.8);head.add(snout);
-  const jaw=mesh(BoxG(1.4,.42,2),M(0xcfd6cf,.85,.03),0,-1,-1.65);jaw.name='jaw';head.add(jaw);
+  const skull=mesh(SphG(1.5,20,15),body);skull.scale.set(.9,.86,1.28);head.add(skull);
+  const snout=mesh(loftGeo([[.4,1.05,.8,-.2],[-.8,.92,.68,-.28],[-1.9,.74,.54,-.34],[-2.75,.52,.4,-.38]],16,.78,.76),body);
+  head.add(snout);
+  const jaw=mesh(loftGeo([[.2,.9,.36,-.82],[-1.1,.76,.32,-.9],[-2.4,.5,.26,-.96]],14,.85,.9),belly);
+  jaw.name='jaw';head.add(jaw);
   for(const sx of[-1,1]){
-    head.add(mesh(SphG(.28,10,8),glowMat(c.flame),sx*.86,.42,-1));
-    const brow=mesh(BoxG(.85,.3,.9),dark,sx*.8,.82,-1);brow.rotation.z=sx*-.3;head.add(brow);
-    for(let tI=0;tI<5;tI++){const tooth=mesh(ConeG(.12,.6,5),M(0xffffff,.4,.05),sx*(.62-tI*.05),-.85,-2.6+tI*.42);
+    head.add(mesh(SphG(.29,12,10),glowMat(c.flame),sx*.84,.44,-1.0));
+    head.add(mesh(SphG(.14,9,7),dark,sx*.97,.46,-1.17));
+    const brow=mesh(BoxG(.9,.32,.95),dark,sx*.78,.86,-1.0);brow.rotation.z=sx*-.32;brow.rotation.x=.18;head.add(brow);
+    const cheekSpike=mesh(ConeG(.22,1.5,7),bone,sx*1.25,.1,.5);
+    cheekSpike.rotation.set(.9,0,sx*-.85);head.add(cheekSpike);
+    for(let tI=0;tI<6;tI++){const tooth=mesh(ConeG(.11,.62-tI*.04,6),bone,sx*(.6-tI*.045),-.88,-2.62+tI*.42);
       tooth.rotation.x=Math.PI;head.add(tooth);}
   }
   g.add(head);
   if(turtle){
-    const shell=mesh(SphG(3.35,20,14),M(0x55663c,.72,.18),0,1.15,1.15);
+    const shell=mesh(SphG(3.35,24,17),M(0x55663c,.7,.18,{scale:true}),0,1.15,1.15);
     shell.scale.set(1.12,.72,1.25);g.add(shell);
     for(let i=0;i<9;i++){const a=i/9*Math.PI*2;
-      const plate=mesh(CylG(1.05,1.15,.42,6),M(0x6d7f4a,.68,.2),Math.cos(a)*1.95,3.05-Math.abs(Math.cos(a))*.55,1.15+Math.sin(a)*2.25);
-      g.add(plate);}
+      const plate=mesh(CylG(1.02,1.16,.44,6),M(0x71824e,.64,.2),Math.cos(a)*1.95,3.02-Math.abs(Math.cos(a))*.55,1.15+Math.sin(a)*2.25);
+      plate.rotation.set(Math.sin(a)*.34,0,-Math.cos(a)*.34);g.add(plate);}
+    const crown=mesh(CylG(1.25,1.4,.5,6),M(0x7d8f55,.6,.22),0,3.42,1.15);g.add(crown);
     for(let i=0;i<14;i++){const a=i/14*Math.PI*2;
-      const spike=mesh(ConeG(.3,1.25,6),accent,Math.cos(a)*3.65,1.35,1.15+Math.sin(a)*4.05);
+      const spike=mesh(ConeG(.3,1.3,7),accent,Math.cos(a)*3.65,1.35,1.15+Math.sin(a)*4.05);
       spike.rotation.set(Math.sin(a)*1.1,0,-Math.cos(a)*1.1);g.add(spike);}
     for(const sx of[-1,1])for(let j=0;j<3;j++){
-      const jet=mesh(ConeG(.5,3,10),glowMat(0xff8a2a,.8),sx*2.7,-.7+j*.2,4.6);
-      jet.rotation.x=Math.PI/2;jet.name='engine';g.add(jet);}
+      const jet=mesh(ConeG(.46,3.1,12),addMat(0x2ea8e8,.55),sx*2.7,-.7+j*.2,4.7);
+      jet.rotation.x=Math.PI/2;jet.name='engine';jet.castShadow=false;g.add(jet);
+      const jetCore=mesh(ConeG(.24,2.0,10),addMat(0xd8f4ff,.9),sx*2.7,-.7+j*.2,4.35);
+      jetCore.rotation.x=Math.PI/2;jetCore.name='engine';jetCore.castShadow=false;g.add(jetCore);}
   }else{
-    for(let rI=0;rI<3;rI++)for(let i=0;i<7;i++){
-      const t=i/6,fin=mesh(ConeG(.62-t*.25,2.5-t*1.1,4),accent,(rI-1)*.85,3.15-t*2.15,-1.2+t*5.4);
-      fin.rotation.x=-.42;fin.scale.set(.34,1,1);g.add(fin);}
-    const tail=mesh(CylG(.28,1.25,8.5,10),body,0,-1.15,6.4);tail.rotation.x=Math.PI/2.12;g.add(tail);
-    for(let i=0;i<5;i++){const fin=mesh(ConeG(.42,1.5,4),accent,0,-.55+i*.12,4.4+i*1.25);
-      fin.rotation.x=-.5;fin.scale.set(.3,1,1);g.add(fin);}
+    /* 背びれ：中央列は大きな葉型、側列は小さい葉型を前傾させて並べる */
+    for(let i=0;i<8;i++){
+      const t=i/7;
+      const fin=mesh(leafGeo(2.35-t*1.2,1.0-t*.32,.15),accent,0,2.5-t*2.25,-1.5+t*5.9);
+      fin.rotation.x=-.46;fin.scale.x=.42;g.add(fin);
+      if(i<7)for(const sx of[-1,1]){
+        const fin2=mesh(leafGeo(1.4-t*.65,.7,.12),accent,sx*.92,2.1-t*1.95,-1.1+t*5.5);
+        fin2.rotation.x=-.5;fin2.rotation.z=sx*.38;fin2.scale.x=.42;g.add(fin2);}
+    }
+    /* 尾：うねりながら細るロフト＋尾びれ列 */
+    const tailSecs=[];
+    for(let i=0;i<12;i++){const t=i/11;
+      tailSecs.push([3.6+t*7.6,1.18*(1-t*.82),1.05*(1-t*.82),-.55-t*1.15+Math.sin(t*4.2)*.22]);}
+    g.add(mesh(loftColored(tailSecs,14,.92,.85,topCol.getHex(),bellyCol.getHex(),[3,6]),bodyMat));
+    for(let i=0;i<5;i++){const t=i/4;
+      const fin=mesh(leafGeo(1.55-t*.7,.8,.12),accent,0,-.1-t*1.15,4.6+i*1.55);
+      fin.rotation.x=-.55;fin.scale.x=.4;g.add(fin);}
   }
   for(const sx of[-1,1]){
-    const arm=mesh(CylG(.62,.44,4.1,10),body,sx*3.05,-.55,-.9);
-    arm.rotation.z=sx*.72;arm.rotation.x=.35;g.add(arm);
-    for(let cl=0;cl<3;cl++){const claw=mesh(ConeG(.2,1.25,6),M(0xf2ead2,.5,.05),sx*4.35+(cl-1)*.5,-2.45,-1.9);
-      claw.rotation.x=-1.2;g.add(claw);}
-    const leg=mesh(CylG(.85,.62,3.7,10),body,sx*1.65,-3.15,.9);leg.rotation.z=sx*.18;g.add(leg);
+    /* 腕：上腕＋前腕＋手＋爪（関節の角度で生き物らしく） */
+    const upper=mesh(CapG(.68,2.1,5,12),body,sx*2.95,-.15,-.95);
+    upper.rotation.z=sx*.85;upper.rotation.x=.3;g.add(upper);
+    const fore=mesh(CapG(.5,1.9,5,11),body,sx*4.05,-1.75,-1.55);
+    fore.rotation.z=sx*.28;fore.rotation.x=.55;g.add(fore);
+    const hand=mesh(SphG(.62,13,10),body,sx*4.4,-2.7,-2.05);hand.scale.set(.9,.75,1.15);g.add(hand);
+    for(let cl=0;cl<3;cl++){const claw=mesh(ConeG(.19,1.3,7),bone,sx*4.4+(cl-1)*.5,-3.0,-2.75);
+      claw.rotation.x=-1.25;g.add(claw);}
+    /* 脚：太腿＋脛 */
+    const thigh=mesh(CapG(.92,2.0,5,12),body,sx*1.72,-2.75,.85);
+    thigh.rotation.z=sx*.16;g.add(thigh);
+    const shin=mesh(CapG(.62,1.7,5,11),body,sx*1.95,-4.35,.55);
+    shin.rotation.x=.22;g.add(shin);
   }
   return g;
 }
 function buildHero(c,angel=false){
-  const g=new THREE.Group(),suit=M(c.color,.5,.35),accent=M(c.flame,.3,.3,{emissive:c.flame,emissiveIntensity:1}),
-    skin=M(0xf2c49b,.65,.02),dark=M(0x232b3a,.55,.4);
-  const torso=mesh(CapG(1.05,1.7,6,14),suit,0,.45,0);torso.rotation.x=Math.PI/2.25;g.add(torso);
-  const chest=mesh(SphG(.92,16,12),suit,0,.95,-.85);chest.scale.set(1.22,.95,1);g.add(chest);
-  const core=mesh(CylG(.42,.42,.22,20),glowMat(c.flame),0,.82,-1.72);core.rotation.x=Math.PI/2.25;g.add(core);
-  const head=new THREE.Group();head.position.set(0,1.75,-1.55);head.name='head';
-  head.add(mesh(SphG(.78,18,14),angel?M(0xf4f6fa,.35,.5):skin));
-  const helm=mesh(SphG(.84,18,12,0,Math.PI*2,0,Math.PI*.58),suit,0,.1,.08);head.add(helm);
-  const fin=mesh(BoxG(.16,1.05,1.35),accent,0,.92,.28);fin.rotation.x=.32;head.add(fin);
-  for(const sx of[-1,1])head.add(mesh(SphG(.15,9,7),glowMat(0xbdf3ff),sx*.3,.08,-.72));
-  g.add(head);
-  if(!angel){const capeShape=new THREE.Shape();capeShape.moveTo(-1.35,0);capeShape.quadraticCurveTo(0,-.8,1.35,0);
-    capeShape.quadraticCurveTo(1.9,4.8,.7,6.4);capeShape.quadraticCurveTo(0,5.7,-.7,6.4);capeShape.quadraticCurveTo(-1.9,4.8,-1.35,0);
-    const cape=new THREE.Mesh(new THREE.ShapeGeometry(capeShape,10),
-      M(0xb8232e,.8,0,{side:THREE.DoubleSide}));
-    cape.rotation.x=Math.PI/2.18;cape.position.set(0,1.15,.35);cape.name='cape';g.add(cape);}
+  const g=new THREE.Group(),suit=M(c.color,.46,.38,{panel:true}),accent=M(c.flame,.3,.3,{emissive:c.flame,emissiveIntensity:1}),
+    skin=M(0xf2c49b,.62,.02),dark=M(0x232b3a,.52,.42),gold=M(0xd9a83c,.3,.82);
+  /* 胴体：胸郭の張りから腰の絞りまでロフト */
+  const TORSO=[[1.9,.62,.55,.32],[1.1,.95,.8,.5],[.1,1.08,.92,.68],[-.8,1.16,.98,.88],[-1.55,.92,.8,1.02]];
+  const torso=mesh(loftGeo(TORSO,18,.88,.9),suit);g.add(torso);
+  for(const sx of[-1,1]){ /* 大胸筋 */
+    const pec=mesh(SphG(.62,15,11),suit,sx*.58,1.18,-1.28);pec.scale.set(1.05,.72,.55);g.add(pec);}
+  const core=mesh(CylG(.42,.42,.24,22),glowMat(c.flame),0,.82,-1.78);core.rotation.x=Math.PI/2.25;g.add(core);
+  const coreRing=mesh(TorG(.52,.09,8,26),gold,0,.82,-1.82);coreRing.rotation.x=-.17;g.add(coreRing);
+  const head=new THREE.Group();head.position.set(0,1.78,-1.6);head.name='head';
+  head.add(mesh(SphG(.78,20,15),angel?M(0xf4f6fa,.32,.5):skin));
+  const helm=mesh(SphG(.85,20,13,0,Math.PI*2,0,Math.PI*.6),suit,0,.12,.1);head.add(helm);
+  /* 頭頂フィン：葉型を前後に倒した鶏冠 */
+  const crest=mesh(leafGeo(1.65,.85,.13),accent,0,.62,.62);
+  crest.rotation.x=-1.05;crest.scale.x=.5;head.add(crest);
   for(const sx of[-1,1]){
-    const shoulder=mesh(SphG(.72,14,10),suit,sx*1.42,1.02,-.72);g.add(shoulder);
-    const arm=mesh(CapG(.4,2.25,5,10),suit,sx*1.78,.55,-1.85);
-    arm.rotation.x=Math.PI/2.15;arm.rotation.z=sx*.16;g.add(arm);
-    const fist=mesh(SphG(.52,12,9),glowMat(c.flame,.92),sx*1.95,.42,-3.55);g.add(fist);
-    const leg=mesh(CapG(.46,2.7,5,10),suit,sx*.62,-.05,2.45);
-    leg.rotation.x=Math.PI/2.05;g.add(leg);
-    const boot=mesh(ConeG(.46,1.5,10),glowMat(0x7dd3fc,.85),sx*.62,-.02,4.85);
-    boot.rotation.x=Math.PI/2;boot.name='engine';g.add(boot);
-    if(angel){const wing=new THREE.Group();wing.position.set(sx*.85,1.25,-.15);wing.name=sx<0?'wingL':'wingR';
-      for(let f=0;f<6;f++){const feather=mesh(ConeG(.5,4.8-f*.42,6),
-        M(0xf6f9ff,.45,.25,{emissive:0xffe9a8,emissiveIntensity:.3}),sx*(1.3+f*.72),.75-f*.24,.55+f*.28);
-        feather.rotation.z=sx*(1.95-f*.13);feather.scale.set(.55,1,.16);wing.add(feather);}
+    head.add(mesh(SphG(.15,10,8),glowMat(0xbdf3ff),sx*.3,.1,-.73));
+    const earFin=mesh(leafGeo(.95,.5,.09),accent,sx*.72,.28,.28);
+    earFin.rotation.set(.5,0,sx*1.9);head.add(earFin);
+  }
+  g.add(head);
+  if(!angel){
+    const capeShape=new THREE.Shape();capeShape.moveTo(-1.35,0);capeShape.quadraticCurveTo(0,-.8,1.35,0);
+    capeShape.quadraticCurveTo(1.95,3.4,1.25,5.9);
+    capeShape.quadraticCurveTo(.85,5.25,.45,6.45);capeShape.quadraticCurveTo(0,5.6,-.45,6.45);
+    capeShape.quadraticCurveTo(-.85,5.25,-1.25,5.9);
+    capeShape.quadraticCurveTo(-1.95,3.4,-1.35,0);
+    const capeGeo=new THREE.ShapeGeometry(capeShape,14);
+    { /* 肩は深紅、裾は明るい緋へグラデーション */
+      const posA=capeGeo.attributes.position,col=new Float32Array(posA.count*3);
+      const cTop=new THREE.Color(0x7e1420),cBot=new THREE.Color(0xd92b3a),tmp=new THREE.Color();
+      for(let i=0;i<posA.count;i++){
+        tmp.copy(cTop).lerp(cBot,clamp(posA.getY(i)/6.4,0,1));
+        col.set([tmp.r,tmp.g,tmp.b],i*3);}
+      capeGeo.setAttribute('color',new THREE.BufferAttribute(col,3));}
+    const cape=new THREE.Mesh(capeGeo,new THREE.MeshStandardMaterial({vertexColors:true,
+      roughness:.78,metalness:0,side:THREE.DoubleSide}));
+    cape.rotation.x=Math.PI/2.18;cape.position.set(0,1.18,.3);cape.name='cape';cape.castShadow=false;g.add(cape);
+  }
+  for(const sx of[-1,1]){
+    const shoulder=mesh(SphG(.74,16,12),suit,sx*1.45,1.05,-.72);
+    shoulder.scale.set(1,.82,1);g.add(shoulder);
+    const pauldron=mesh(SphG(.66,15,10,0,Math.PI*2,0,Math.PI*.55),gold,sx*1.48,1.2,-.72);
+    pauldron.rotation.z=sx*-.35;g.add(pauldron);
+    const upperArm=mesh(CapG(.42,1.55,5,11),suit,sx*1.72,.72,-1.55);
+    upperArm.rotation.x=Math.PI/2.3;upperArm.rotation.z=sx*.18;g.add(upperArm);
+    const foreArm=mesh(CapG(.38,1.45,5,11),dark,sx*1.9,.5,-2.7);
+    foreArm.rotation.x=Math.PI/2.12;g.add(foreArm);
+    const fist=mesh(SphG(.52,14,11),glowMat(c.flame,.92),sx*1.95,.42,-3.62);g.add(fist);
+    const fistRing=mesh(TorG(.56,.08,8,22),gold,sx*1.95,.42,-3.3);g.add(fistRing);
+    const thigh=mesh(CapG(.52,1.8,5,11),suit,sx*.62,.02,1.75);
+    thigh.rotation.x=Math.PI/2.08;g.add(thigh);
+    const shin=mesh(CapG(.42,1.7,5,11),dark,sx*.62,-.05,3.55);
+    shin.rotation.x=Math.PI/2.05;g.add(shin);
+    const bootFin=mesh(leafGeo(1.15,.55,.09),accent,sx*.62,.28,3.9);
+    bootFin.rotation.x=.75;bootFin.scale.x=.5;g.add(bootFin);
+    /* ブーツ噴射：青白い二層炎（味方色） */
+    const boot=mesh(ConeG(.42,1.9,12),addMat(0x2ea8e8,.5),sx*.62,-.02,5.15);
+    boot.rotation.x=Math.PI/2;boot.name='engine';boot.castShadow=false;g.add(boot);
+    const bootCore=mesh(ConeG(.22,1.25,10),addMat(0xd8f4ff,.92),sx*.62,-.02,4.85);
+    bootCore.rotation.x=Math.PI/2;bootCore.name='engine';bootCore.castShadow=false;g.add(bootCore);
+    if(angel){
+      const wing=new THREE.Group();wing.position.set(sx*.85,1.25,-.15);wing.name=sx<0?'wingL':'wingR';
+      const featherMat=M(0xf6f9ff,.42,.25,{emissive:0xffe9a8,emissiveIntensity:.34});
+      for(let f=0;f<7;f++){
+        const feather=mesh(leafGeo(5.0-f*.44,.95,.1),featherMat,sx*(.7+f*.62),.95-f*.3,.35+f*.3);
+        feather.rotation.z=sx*(1.92-f*.15);feather.rotation.y=sx*-.22;feather.scale.z=.55;
+        wing.add(feather);}
       g.add(wing);}
   }
-  if(angel){const halo=mesh(TorG(.95,.1,8,30),glowMat(0xffe9a8),0,3.05,-1.55);
+  if(angel){const halo=mesh(TorG(.95,.1,8,34),glowMat(0xffe9a8),0,3.08,-1.6);
     halo.rotation.x=Math.PI/2.3;halo.name='orbRing';g.add(halo);}
   return g;
 }
 function buildMech(c){
   const g=buildFighter(c,true,false);
-  const accent=M(c.flame,.3,.4,{emissive:c.flame,emissiveIntensity:1.1}),dark=M(0x232b3a,.45,.75);
+  const accent=M(c.flame,.3,.4,{emissive:c.flame,emissiveIntensity:1.1}),dark=M(0x232b3a,.44,.72,{panel:true}),
+    steel=M(0x9fb0c2,.3,.85);
   for(const sx of[-1,1]){
-    const arm=mesh(CapG(.48,2.7,5,10),dark,sx*2.15,-.35,-.6);
+    /* 肩装甲（角張ったパウルドロン） */
+    const pauldron=mesh(CylG(1.05,.8,1.15,6),dark,sx*2.15,.62,-.55);
+    pauldron.rotation.z=sx*.22;g.add(pauldron);
+    const arm=mesh(CapG(.48,2.5,5,11),dark,sx*2.3,-.4,-.7);
     arm.rotation.x=Math.PI/2.1;g.add(arm);
-    const cannon=mesh(CylG(.3,.38,3.4,10),accent,sx*2.3,-.3,-2.8);
+    const cannon=mesh(CylG(.28,.4,3.5,12),accent,sx*2.42,-.32,-2.85);
     cannon.rotation.x=Math.PI/2;g.add(cannon);
-    const leg=mesh(CapG(.55,2.8,5,10),dark,sx*1.05,-.75,3.1);
+    const muzzle=mesh(CylG(.42,.34,.6,12),steel,sx*2.42,-.32,-4.55);
+    muzzle.rotation.x=Math.PI/2;g.add(muzzle);
+    const leg=mesh(CapG(.55,2.6,5,11),dark,sx*1.05,-.8,3.0);
     leg.rotation.x=Math.PI/2.05;g.add(leg);
-    const strip=mesh(BoxG(.18,.18,7.5),accent,sx*1.28,.42,-.4);g.add(strip);
+    const shinArmor=mesh(BoxG(.95,.5,2.2),steel,sx*1.05,-.35,3.6);g.add(shinArmor);
+    /* 脚部スラスター（二層炎） */
+    const thr=mesh(ConeG(.4,2.0,12),addMat(0x2ea8e8,.5),sx*1.05,-.95,5.15);
+    thr.rotation.x=Math.PI/2;thr.name='engine';thr.castShadow=false;g.add(thr);
+    const strip=mesh(BoxG(.18,.18,7.5),accent,sx*1.3,.44,-.4);g.add(strip);
+    /* 背部アンテナ */
+    const ant=mesh(CylG(.03,.03,2.3,6),steel,sx*.85,1.55,2.6);
+    ant.rotation.x=.42;ant.rotation.z=sx*-.18;g.add(ant);
+    g.add(mesh(SphG(.11,8,7),glowMat(c.flame),sx*1.06,2.62,3.08));
   }
-  const eye=mesh(BoxG(1.25,.24,.3),glowMat(c.flame),0,.62,-4.65);g.add(eye);
+  const eye=mesh(BoxG(1.3,.26,.32),glowMat(c.flame),0,.62,-4.68);g.add(eye);
+  const visor=mesh(BoxG(1.55,.5,.5),dark,0,.88,-4.6);visor.rotation.x=.16;g.add(visor);
   return g;
 }
 const glbCache={};
@@ -802,14 +1192,41 @@ function buildCraft(craft){
   try{addDetail(g,craft,THREE,{M,mesh,glowMat,BoxG,SphG,CylG,ConeG,CapG,TorG,CirG});}catch(e){}
   return mergeStatic(g);
 }
-islands.children.forEach(g=>mergeStatic(g));
+/* 浮遊島は材質ごとに全島を1メッシュへ統合する（霧スプライトのみ個別）。
+   旧版は島ごとに統合しても16島×4材質≒64描画が残っていた。 */
+{
+  islands.updateMatrixWorld(true);
+  const byMat=new Map(),sprites=[];
+  islands.traverse(o=>{
+    if(o.isSprite){sprites.push(o);return;}
+    if(!o.isMesh)return;
+    let geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
+    geo.applyMatrix4(o.matrixWorld);
+    if(!byMat.has(o.material))byMat.set(o.material,[]);
+    byMat.get(o.material).push(geo);
+  });
+  for(const sp of sprites){const wp=new THREE.Vector3();sp.getWorldPosition(wp);
+    const ws=new THREE.Vector3();sp.getWorldScale(ws);
+    islands.remove(sp.parent===islands?sp:sp);sp.position.copy(wp);sp.scale.copy(ws);}
+  islands.clear();
+  for(const [mat,geos] of byMat){
+    const merged=geos.length===1?geos[0]:mergeGeometries(geos,false);
+    if(!merged)continue;
+    const m=new THREE.Mesh(merged,mat);
+    m.castShadow=false;m.receiveShadow=false;
+    m.matrixAutoUpdate=false;m.updateMatrix();
+    islands.add(m);
+  }
+  for(const sp of sprites)islands.add(sp);
+}
 /* 照準枠（小さく中空。敵本体を覆わない） */
 function bracketTexture(color='#ff3b30'){
   const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
-  x.strokeStyle=color;x.lineWidth=7;x.lineCap='round';
-  const L=30,P=10;
-  for(const [cx,cy,dx,dy] of [[P,P,1,1],[128-P,P,-1,1],[P,128-P,1,-1],[128-P,128-P,-1,-1]]){
-    x.beginPath();x.moveTo(cx+dx*L,cy);x.lineTo(cx,cy);x.lineTo(cx,cy+dy*L);x.stroke();}
+  const L=34,P=11;
+  for(const [w,col] of [[13,'rgba(20,4,8,.9)'],[7.5,color]]){
+    x.strokeStyle=col;x.lineWidth=w;x.lineCap='round';
+    for(const [cx,cy,dx,dy] of [[P,P,1,1],[128-P,P,-1,1],[P,128-P,1,-1],[128-P,128-P,-1,-1]]){
+      x.beginPath();x.moveTo(cx+dx*L,cy);x.lineTo(cx,cy);x.lineTo(cx,cy+dy*L);x.stroke();}}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 const bracketTex=bracketTexture();
@@ -884,14 +1301,14 @@ function initHangar(){
   const cv=$('hangar-gl');if(!cv||hangar.renderer)return;
   hangar.renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'});
   hangar.renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  hangar.renderer.toneMappingExposure=1.62;
+  hangar.renderer.toneMappingExposure=1.52;
   hangar.renderer.outputColorSpace=THREE.SRGBColorSpace;
   hangar.scene=new THREE.Scene();
   hangar.camera=new THREE.PerspectiveCamera(38,1,.1,300);
-  hangar.scene.add(new THREE.HemisphereLight(0xe2ecfc,0x54402c,2.3));
-  const key=new THREE.DirectionalLight(0xfff0d8,4.6);key.position.set(-14,20,18);hangar.scene.add(key);
+  hangar.scene.add(new THREE.HemisphereLight(0xe2ecfc,0x54402c,1.85));
+  const key=new THREE.DirectionalLight(0xfff0d8,3.7);key.position.set(-14,20,18);hangar.scene.add(key);
   const rimL=new THREE.DirectionalLight(0x7dd3fc,3.0);rimL.position.set(16,8,-18);hangar.scene.add(rimL);
-  const fill=new THREE.DirectionalLight(0xffffff,2.1);fill.position.set(0,6,30);hangar.scene.add(fill);
+  const fill=new THREE.DirectionalLight(0xffffff,2.7);fill.position.set(0,6,30);hangar.scene.add(fill);
   const under=new THREE.PointLight(0xf59e0b,90,90);under.position.set(0,-10,10);hangar.scene.add(under);
   // ターンテーブル台座＋発光リング
   const disc=new THREE.Mesh(new THREE.CircleGeometry(9.4,48),
@@ -970,9 +1387,17 @@ function renderHangar(t,dt){
   }
   if(hangar.ring)hangar.ring.rotation.z+=dt*.5;
   if(hangar.ring2)hangar.ring2.rotation.z-=dt*.35;
-  if(scene.environment&&hangar.scene.environment!==scene.environment){hangar.scene.environment=scene.environment;hangar.scene.environmentIntensity=.85;}
+  if(scene.environment&&hangar.scene.environment!==scene.environment){hangar.scene.environment=scene.environment;hangar.scene.environmentIntensity=1.12;}
   hangar.renderer.render(hangar.scene,hangar.camera);
 }
+
+/* 自機の落ち影（雲海の上に楕円の影。影マップより安く、高度感が出る） */
+const blobShadow=new THREE.Mesh(new THREE.CircleGeometry(1,28),
+  new THREE.MeshBasicMaterial({color:0x10182e,transparent:true,opacity:.3,depthWrite:false}));
+blobShadow.rotation.x=-Math.PI/2;blobShadow.position.y=-13.6;blobShadow.renderOrder=3;
+blobShadow.scale.set(13,6.5,1);scene.add(blobShadow);
+/* アフターバーナーの青い照り返し（動的ライト1灯のみ） */
+const exhaustLight=new THREE.PointLight(0x55baff,0,46,1.9);scene.add(exhaustLight);
 
 /* ============ ゲーム状態 ============ */
 const G={state:'title',time:0,score:0,kills:0,chain:0,chainTimer:0,hp:100,maxHp:100,energy:100,
@@ -999,7 +1424,8 @@ function setPlayer(craft){
 function syncWingmen(){
   const want=clamp(G.wing-1,0,5);
   while(wingmen.length<want){
-    const m=buildCraft(playerCraft);m.scale.setScalar(.7);scene.add(m);
+    const m=buildCraft(playerCraft);m.scale.setScalar(.7);
+    m.traverse(o=>{o.castShadow=false;});scene.add(m);
     wingmen.push({mesh:m,fire:rand(0,.4)});
   }
   wingmen.forEach((w,i)=>{w.mesh.visible=i<want;});
@@ -1067,7 +1493,7 @@ const flashTex=(()=>{const c=document.createElement('canvas');c.width=c.height=1
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
 const fireTex=fxTexture('fire'),smokeTex=fxTexture('smoke');
 const ringGeo=new THREE.RingGeometry(.84,1,56);
-const fxPools={flash:[],fire:[],smoke:[],ring:[]};
+const fxPools={flash:[],fire:[],smoke:[],ring:[],vapor:[]};
 function acquireFx(kind){
   let m=fxPools[kind].pop();
   if(!m){
@@ -1075,7 +1501,7 @@ function acquireFx(kind){
       blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
     else m=new THREE.Sprite(new THREE.SpriteMaterial({
       map:kind==='flash'?flashTex:kind==='fire'?fireTex:smokeTex,transparent:true,opacity:0,
-      blending:kind==='smoke'?THREE.NormalBlending:THREE.AdditiveBlending,depthWrite:false}));
+      blending:(kind==='smoke'||kind==='vapor')?THREE.NormalBlending:THREE.AdditiveBlending,depthWrite:false}));
   }
   m.visible=true;scene.add(m);return m;
 }
@@ -1152,11 +1578,76 @@ function explode(pos,color=0xff8a2a,n=22,speed=26,life=.7,size=1){
   flash.position.copy(pos);flash.scale.setScalar(16*size);flash.renderOrder=14;
   G.particles.push({kind:'flash',mesh:flash,life:.12,maxLife:.12,baseScale:16*size,peak:.68});
 }
-function trail(pos,color){
-  const lf=.32;
-  G.particles.push({kind:'ember',pos:pos.clone(),baseScale:rand(.7,1.2),color,dim:.45,
-    vel:V3(rand(-1,1),rand(-1,1),rand(6,12)),life:lf,maxLife:lf,grav:0,shrink:true});
+/* 排気ベイパー：ノズル後方へ流れ、膨らみながら薄れる水蒸気パフ（プール再利用） */
+function trail(pos,color=0xbfe6ff,spread=1){
+  if(G.particles.length>560)return;
+  const lf=rand(.34,.48),mesh=acquireFx('vapor');
+  mesh.material.color.set(color);mesh.material.opacity=0;
+  mesh.material.rotation=rand(0,6.28);
+  mesh.position.copy(pos);mesh.renderOrder=9;
+  G.particles.push({kind:'vapor',mesh,life:lf,maxLife:lf,
+    vel:V3(rand(-1,1)*spread,rand(-.6,.6)*spread,rand(13,19)),
+    baseScale:rand(1.5,2.3),peak:.3,rotVel:rand(-1.4,1.4)});
 }
+
+/* 翼端ベイパー：旋回で翼端から伸びる白い渦のリボン（左右2本・頂点アルファ）。
+   履歴点から毎フレーム帯を組み直す。頂点数52×2本で無視できる負荷。 */
+const VAPOR_N=26,VAPOR_LIFE=.55;
+const vaporRibbons=[-1,1].map(side=>{
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(VAPOR_N*2*3),3));
+  geo.setAttribute('aAlpha',new THREE.BufferAttribute(new Float32Array(VAPOR_N*2),1));
+  const idx=[];
+  for(let i=0;i<VAPOR_N-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+  geo.setIndex(idx);geo.setDrawRange(0,0);
+  const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    uniforms:{uColor:{value:new THREE.Color(0xeaf6ff)}},
+    vertexShader:`attribute float aAlpha;varying float vA;
+      void main(){vA=aAlpha;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform vec3 uColor;varying float vA;
+      void main(){gl_FragColor=vec4(uColor,vA);}`});
+  const mesh=new THREE.Mesh(geo,mat);
+  mesh.frustumCulled=false;mesh.renderOrder=9;scene.add(mesh);
+  return {side,mesh,geo,hist:[]};
+});
+const _tipOff=new THREE.Vector3(),_tan=new THREE.Vector3(),_sideV=new THREE.Vector3(),_camDir=new THREE.Vector3();
+let vaporFrame=0;
+function updateVaporRibbons(dt,t,active=true){
+  vaporFrame++;
+  const arch=playerCraft?playerCraft.arch:'fighter';
+  const tipX={dragon:8.7,phoenix:8.7,heli:5.9,hero:1.75,angel:4.6,kaiju:3.9,turtle:3.9,azure:1.25}[arch]||5.45;
+  const tipZ=(arch==='dragon'||arch==='phoenix')?-.4:1.25;
+  const bank=player?clamp(Math.abs(player.rotation.z)*1.7,0,1):0;
+  const strength=active&&save.quality!=='LITE'?.1+bank*.8:0;
+  camera.getWorldDirection(_camDir);
+  for(const rb of vaporRibbons){
+    if(active&&player&&strength>0&&(save.quality!=='BALANCED'||vaporFrame%2===0)){
+      _tipOff.set(rb.side*tipX*.84,.22,tipZ).applyEuler(player.rotation).add(player.position);
+      rb.hist.unshift({p:_tipOff.clone(),age:0,s:strength});
+      if(rb.hist.length>VAPOR_N)rb.hist.pop();
+    }
+    for(const h of rb.hist)h.age+=dt;
+    while(rb.hist.length&&rb.hist[rb.hist.length-1].age>VAPOR_LIFE)rb.hist.pop();
+    const pos=rb.geo.attributes.position,alp=rb.geo.attributes.aAlpha;
+    const n=rb.hist.length;
+    for(let i=0;i<n;i++){
+      const h=rb.hist[i];
+      const next=rb.hist[Math.min(i+1,n-1)].p,prev=rb.hist[Math.max(i-1,0)].p;
+      _tan.copy(prev).sub(next);
+      _sideV.crossVectors(_tan,_camDir);
+      if(_sideV.lengthSq()<1e-6)_sideV.set(1,0,0);else _sideV.normalize();
+      const w=.13+h.age*1.65;
+      pos.setXYZ(i*2,h.p.x+_sideV.x*w,h.p.y+_sideV.y*w,h.p.z+_sideV.z*w);
+      pos.setXYZ(i*2+1,h.p.x-_sideV.x*w,h.p.y-_sideV.y*w,h.p.z-_sideV.z*w);
+      const a=h.s*Math.pow(clamp(1-h.age/VAPOR_LIFE,0,1),1.7)*.5;
+      alp.setX(i*2,a);alp.setX(i*2+1,a);
+    }
+    rb.geo.setDrawRange(0,Math.max(0,(n-1)*6));
+    pos.needsUpdate=true;alp.needsUpdate=true;
+    rb.mesh.visible=n>1;
+  }
+}
+
 function syncParticles(){
   let ei=0,si=0,di=0;
   for(const p of G.particles){
@@ -1262,6 +1753,12 @@ function syncEnemyBullets(t){
   eRingMesh.instanceMatrix.needsUpdate=true;
 }
 const ENEMY_ARCHS=['fighter','stealth','prop','heli','mech','fighter','stealth','angel'];
+/* 敵専用パレット：暗い機体色＋マゼンタ発光で「敵」と一目で分かる。
+   味方の炎色（青白い排気）と敵弾（赤）のどちらとも混同しない色に固定する */
+const ENEMY_PALETTE={
+  fighter:{color:0x3a2b4a,flame:0xff2ea6},stealth:{color:0x241a38,flame:0xff2ea6},
+  prop:{color:0x3d3040,flame:0xff5ac8},heli:{color:0x33283e,flame:0xff2ea6},
+  mech:{color:0x2e2440,flame:0xff2ea6},angel:{color:0x4a3550,flame:0xff5ac8}};
 const enemyPool=new Map(),bossPool=new Map();
 function acquireCraftMesh(pool,arch,bracketScale){
   if(!pool.has(arch))pool.set(arch,[]);
@@ -1269,7 +1766,17 @@ function acquireCraftMesh(pool,arch,bracketScale){
   let mesh=arr.pop();
   if(!mesh){
     const base=CRAFTS.find(c=>c.arch===arch)||CRAFTS[0];
-    mesh=buildCraft(base);
+    const hostile=pool===enemyPool;
+    const craft=hostile?{...base,...ENEMY_PALETTE[arch]}:base;
+    mesh=buildCraft(craft);
+    /* 敵・ボスは影の投影対象から外す（受ける面が無く、影マップ描画の無駄） */
+    mesh.traverse(o=>{o.castShadow=false;});
+    if(hostile){
+      /* 背後のマゼンタ・グロー：白い雲の上でも輪郭が浮く */
+      const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:flashTex,color:0xff2ea6,
+        transparent:true,opacity:.44,blending:THREE.AdditiveBlending,depthWrite:false}));
+      glow.scale.set(19,14,1);glow.position.set(0,.6,2.5);glow.renderOrder=3;mesh.add(glow);
+    }
     const bracket=makeBracket(bracketScale);bracket.position.y=bracketScale>10?2:1;mesh.add(bracket);
   }
   mesh.visible=true;scene.add(mesh);return mesh;
@@ -1282,8 +1789,8 @@ function releaseCraftMesh(pool,arch,mesh){
 function spawnEnemy(bossMinion=false){
   const ch=chapter();
   const arch=ENEMY_ARCHS[(Math.random()*ENEMY_ARCHS.length)|0];
-  const mesh=acquireCraftMesh(enemyPool,arch,8.5);
-  const scale=rand(1.25,1.65);mesh.scale.setScalar(scale);
+  const mesh=acquireCraftMesh(enemyPool,arch,10);
+  const scale=rand(1.25,1.65);mesh.scale.setScalar(scale*1.18); /* 表示のみ拡大・判定は不変 */
   mesh.position.set(rand(-44,44),rand(-4,28),rand(-168,-132));
   mesh.rotation.set(0,Math.PI,0);
   const hp=(34+G.wave*5+ch.target)*diff().hp*(bossMinion?.7:1);
@@ -1313,25 +1820,27 @@ function spawnGate(){
 function releaseGate(gt){scene.remove(gt.mesh);if(gatePool.length<8)gatePool.push(gt.mesh);}
 function spawnBoss(){
   const ch=chapter();
-  const mesh=acquireCraftMesh(bossPool,ch.boss,19);
-  mesh.scale.setScalar(ch.boss==='kaiju'||ch.boss==='turtle'?2.5:2.9);
+  const mesh=acquireCraftMesh(bossPool,ch.boss,7.5);
+  /* 翼幅の大きい竜は抑え、体の小さい怪獣は大きく（390px幅・占有率30%以下） */
+  mesh.scale.setScalar({kaiju:3.35,turtle:3.2,azure:3.15,dragon:2.2,phoenix:2.2,mech:2.9}[ch.boss]||2.9);
   mesh.position.set(0,16,-175);mesh.rotation.set(0,Math.PI,0);
   if(!mesh.userData.auraRing){
-    const aura=new THREE.Mesh(new THREE.TorusGeometry(10.5,.22,8,56),
-      new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,opacity:.55,depthWrite:false}));
+    const aura=new THREE.Mesh(new THREE.TorusGeometry(6.1,.15,8,48),
+      new THREE.MeshBasicMaterial({color:0xff3860,transparent:true,opacity:.6,depthWrite:false}));
     aura.name='orbRing';aura.position.y=2;mesh.add(aura);mesh.userData.auraRing=aura;
     const core=new THREE.Mesh(new THREE.SphereGeometry(1.15,14,10),
       new THREE.MeshBasicMaterial({color:0xfff3c4}));
     core.position.set(0,2,-3.4);mesh.add(core);
   }
   const hp=ch.bossHp*diff().bossHp*(save.mode==='bossrush'?0.82:1);
-  G.boss={mesh,hp,maxHp:hp,arch:ch.boss,name:ch.bossName,fire:2.2,pattern:0,patternTimer:4,phase:rand(0,7),radius:17};
+  G.boss={mesh,hp,maxHp:hp,arch:ch.boss,name:ch.bossName,fire:2.2,pattern:0,patternTimer:4,phase:rand(0,7),radius:17,_halfRadio:false,_enrageRadio:false};
   G.bossStarted=false;G.bossIntro=2.2;
   G.enemyBullets.length=0;syncEnemyBullets(0);
   $('boss-name').textContent='👑 '+ch.bossName;
   $('boss-hud').classList.remove('hidden');
   banner(ch.bossName,2400);
   radio('AWACS',ch.radio);
+  {const _ln=pickBossPhaseRadio(clamp(G.chapterIdx,0,4),'spawn');if(_ln)setTimeout(()=>{if(G.boss&&G.state==='playing')radio(_ln[0],_ln[1]);},6000);}
   if(ch.bossLine)setTimeout(()=>{if(G.boss&&G.state==='playing')radio('無線',ch.bossLine);},4200);
   (BOSS_INTRO[clamp(G.chapterIdx,0,4)]||[]).forEach((ln,i)=>
     setTimeout(()=>{if(G.boss&&G.state==='playing')radio(ln[0],ln[1]);},9200+i*6500));
@@ -1375,7 +1884,7 @@ function useSkill(i){
   if(i===0){G.skillCd[0]=5;G.invuln=Math.max(G.invuln,1.5);
     player.position.x+= (player.position.x>=0?-22:22);
     banner('回避ブースト！',800);se(520,.35,'sine',.2,700);
-    for(let k=0;k<16;k++)trail(player.position.clone().add(V3(rand(-3,3),rand(-2,2),rand(0,5))),0x7dd3fc);
+    for(let k=0;k<16;k++)trail(player.position.clone().add(V3(rand(-3,3),rand(-2,2),rand(0,5))),0x9fdcff,2.6);
   }else if(i===1){G.skillCd[1]=9;banner('QAAM斉射！',900);se(880,.4,'square',.14,500);
     for(let k=0;k<12;k++){
       const from=player.position.clone().add(V3(rand(-5,5),rand(-1,2),-2));
@@ -1433,6 +1942,7 @@ function applyChapterTheme(){
   seaMat.uniforms.uSunCol.value.set(ch.sky).lerp(new THREE.Color(0xffffff),.5);
   skyMat.uniforms.haze.value.set(ch.fog).lerp(new THREE.Color(0xffffff),.10);
   cloudMat.uniforms.uWarm.value.set(ch.sky).lerp(new THREE.Color(0xffffff),.35);
+  cloudUniforms.uTint.value.set(ch.sky).lerp(new THREE.Color(0xffffff),.62);
   sun.color.set(ch.sky).lerp(new THREE.Color(0xffffff),.55);
 }
 function clearBattleEntities(){
@@ -1556,10 +2066,8 @@ function finishMission(clear,skipVerdict=false){
         const ci=clamp(G.runChapter??0,0,4);
         const wasCleared=(G._clearedBefore||[]).includes(ci);
         const key=G.hp>=G.maxHp*.98?'perfect':(G.hp<G.maxHp*.3?'struggle':(G.time<150?'fast':(wasCleared?'repeat':'firstClear')));
-        const vars=RESULT_VARIANTS[key]||[];
-        if(vars.length)extra+='\n\n'+vars[(Math.random()*vars.length)|0];
-        const chc=(CHOICES[ci]||[])[G.choiceIdx||0];
-        if(chc&&chc.epilogue)extra+='\n'+chc.epilogue;
+        const _rt=pickResultText(ci,G.choiceIdx||0,key);
+        if(_rt)extra+='\n\n'+_rt;
       }
     playBgm('title');
   }
@@ -1641,6 +2149,8 @@ function updateHud(){
   else hudEls.chain.classList.add('hidden');
   if(G.boss){
     hudEls.bossHp.style.transform='scaleX('+clamp(G.boss.hp/G.boss.maxHp,0,1)+')';
+    if(G.bossStarted&&!G.boss._halfRadio&&G.boss.hp<G.boss.maxHp*.5){G.boss._halfRadio=true;const _l=pickBossPhaseRadio(clamp(G.chapterIdx,0,4),'half');if(_l)radio(_l[0],_l[1]);}
+    if(G.bossStarted&&!G.boss._enrageRadio&&G.boss.hp<G.boss.maxHp*.25){G.boss._enrageRadio=true;const _l=pickBossPhaseRadio(clamp(G.chapterIdx,0,4),'enrage');if(_l)radio(_l[0],_l[1]);}
     setText(hudEls.bossDist,'DIST '+Math.round(G.boss.mesh.position.distanceTo(player.position))+'m');
     setText(hudEls.bossPhase,!G.bossStarted?'紹介中（攻撃停止）':(G.boss.hp<G.boss.maxHp*.35?'⚠ 怒り形態':''));
   }
@@ -1662,7 +2172,8 @@ function animateCraft(g,t,dt){
       case 'wingR':o.rotation.z=-Math.sin(t*5.2)*.42;break;
       case 'rotor':o.rotation.y+=dt*38;break;
       case 'prop':o.rotation.z+=dt*42;break;
-      case 'engine':o.scale.set(1,1,1+Math.sin(t*31+o.position.x)*.22);break;
+      case 'engine':{const fl=Math.sin(t*37+o.position.x*7+o.position.y*13)*.5+Math.sin(t*61+o.position.x*3)*.5;
+        o.scale.set(1+fl*.14,1+fl*.14,1+fl*.3);break;}
       case 'orb':o.position.y=2.5+Math.sin(t*2.6)*.22;break;
       case 'orbRing':o.rotation.x+=dt*1.8;o.rotation.y+=dt*2.4;break;
       case 'cape':o.rotation.x=Math.PI/2.18+Math.sin(t*4.4)*.07;break;
@@ -1697,6 +2208,13 @@ function updateParticles(dt){
       p.mesh.scale.setScalar(p.baseScale*(1+age*1.45));
       p.mesh.material.opacity=p.peak*Math.min(1,age*5)*Math.min(1,k*2.4);
       p.mesh.material.rotation+=p.rotVel*dt;
+    }else if(p.kind==='vapor'){
+      const age=1-k;
+      p.mesh.position.addScaledVector(p.vel,dt);
+      p.vel.multiplyScalar(Math.max(0,1-1.7*dt));p.vel.y+=dt*1.1;
+      p.mesh.scale.setScalar(p.baseScale*(1+age*2.6));
+      p.mesh.material.opacity=p.peak*Math.min(1,age*7)*k*k;
+      p.mesh.material.rotation+=p.rotVel*dt;
     }else if(p.kind==='ring'){
       const age=1-k,ease=1-Math.pow(1-age,2.2);
       p.mesh.scale.setScalar(2+p.baseScale*ease);
@@ -1725,8 +2243,8 @@ function updateParticles(dt){
 function update(dt){
   const t=G.time;
   cloudMat.uniforms.uTime.value=t;
-  for(const c of clouds){c.position.x+=dt*2.2;if(c.position.x>760)c.position.x=-760;}
-  for(const g of islands.children){g.position.y+=Math.sin(t*.55+g.userData.phase)*dt*1.15;g.rotation.y+=dt*.012;}
+  cloudUniforms.uTime.value=t;
+  islands.position.y=Math.sin(t*.5)*1.1;islands.rotation.y=Math.sin(t*.045)*.012;
   if(fallsTex)fallsTex.offset.y=(fallsTex.offset.y-dt*.5)%1; /* v3.7.0 滝の流れ */
   sea.position.y=-26+Math.sin(t*.7)*.7;seaMat.uniforms.uTime.value=t;
   motes.position.z=(t*26)%60;
@@ -1740,6 +2258,10 @@ function update(dt){
     }
     camera.position.lerp(_v2.set(Math.sin(titleAngle*.6)*17,8.5,27),.04);
     camera.lookAt(0,3.4,-8);
+    updateVaporRibbons(dt,t,false);
+    if(player){blobShadow.position.x=player.position.x;blobShadow.position.z=player.position.z+7;
+      exhaustLight.position.set(player.position.x,player.position.y,player.position.z+8.5);
+      exhaustLight.intensity=44+Math.sin(t*43)*12;}
     return;
   }
   if(G.state==='verdict'){
@@ -1772,9 +2294,19 @@ function update(dt){
   player.rotation.y=lerp(player.rotation.y,clamp(-vx*.006,-.4,.4),.14);
   player.visible=!(G.invuln>0&&Math.floor(t*14)%2===0&&save.mode!=='god');
   animateCraft(player,t,dt);
+  blobShadow.position.x=player.position.x;blobShadow.position.z=player.position.z+7;
+  blobShadow.material.opacity=clamp(.34-(player.position.y+6)*.006,.12,.34);
+  const bs=1+clamp(player.position.y,-8,34)*.012;blobShadow.scale.set(13*bs,6.5*bs,1);
+  exhaustLight.position.set(player.position.x,player.position.y,player.position.z+8.5);
+  exhaustLight.intensity=52+Math.sin(t*43)*14+Math.sin(t*71)*8;
+  updateVaporRibbons(dt,t);
   trailTimer-=dt;
-  if(trailTimer<=0){trailTimer=.055;
-    trail(_v2.set(player.position.x+rand(-1.4,1.4),player.position.y+rand(-.6,.2),player.position.z+5.6),playerCraft.flame);}
+  if(trailTimer<=0){trailTimer=save.quality==='LITE'?.11:.075;
+    const nz=playerCraft.arch==='hero'||playerCraft.arch==='angel'?4.6:6.1;
+    const nx=(playerCraft.arch==='heli'?2.6:.55);
+    trail(_v2.set(player.position.x-nx,player.position.y-.1,player.position.z+nz),0xa8dcff);
+    if(save.quality!=='LITE')
+      trail(_v2.set(player.position.x+nx,player.position.y-.1,player.position.z+nz),0xa8dcff);}
   const wingWant=clamp(G.wing-1,0,5);
   for(let i=0;i<wingWant&&i<wingmen.length;i++){
     const w=wingmen[i],side=i%2?1:-1,row=(i/2|0)+1;
@@ -1968,8 +2500,8 @@ function resize(){
   bloom.strength=q==='ULTRA'?.5:.38;
   renderer.shadowMap.enabled=(q==='ULTRA'||q==='HIGH');
   renderer.shadowMap.needsUpdate=true;
-  cloudSea.visible=(q==='ULTRA'||q==='HIGH');
-  clouds.forEach((c,i)=>c.visible=q==='ULTRA'||q==='HIGH'||i%2===0);
+  cloudSea.visible=(q!=='LITE');
+  setCloudCount(q);
 }
 addEventListener('resize',resize);
 function loop(){
@@ -1977,7 +2509,7 @@ function loop(){
   const rawFull=clock.getDelta();
   const rawDt=Math.min(rawFull,.12);
   frameCount++;
-  if(renderer.shadowMap.enabled&&(frameCount&1)===0)renderer.shadowMap.needsUpdate=true;
+  if(renderer.shadowMap.enabled&&(frameCount&3)===0)renderer.shadowMap.needsUpdate=true;
   /* 動的解像度（BALANCED/LITEのみ。ULTRA/HIGHは選んだ画質を維持）：
      重い場面だけ一時的に描画解像度を下げ、軽くなれば自動で戻す */
   if(save.quality==='BALANCED'||save.quality==='LITE'){
@@ -2126,11 +2658,11 @@ function showCollection(){
     '<h3>⚔ ボス撃破武器（現在 Lv.'+save.weaponLv+'／ATK +'+weaponAtkBonus()+'）</h3>'+
     WEAPONS.map((w,i)=>w.icon+' '+w.name+'（'+CHAPTERS[i].name+'のボス撃破で獲得・Lvアップ）').join('<br>')+
     '<h3>📖 ストーリー「蒼穹の決着」</h3>2041年、自律防空ネットワーク「天穹機構ヴァルハリス」が人類の命令を拒み、空を封鎖した。機構は自然の巨獣たちを捕らえ、制御チップを埋め込んで生体兵器として操っている。統合航空団「ゼロ隊」隊長ゼロは、AWACSスカイアイ（佐伯凪）、僚機ランス（三上蓮）、堂島整備長と共に、五つの空域で伝説の存在たちと対峙し、空を取り戻す戦いに挑む。全5章・各5話（1-1〜5-5）。<br>'+
-    CHAPTERS.map((c,i)=>'<b>'+c.name+' '+c.sub+'</b><br>'+(EPISODES[i]||[]).map(e=>'・'+e.title+'：'+e.synopsis).join('<br>')).join('<br>')+
+    CHAPTERS.map((c,i)=>'<b>'+c.name+' '+c.sub+'</b><br>'+(EPISODES[i]||[]).map(e=>'・'+e.title+'：'+e.synopsis+(e.quote?'「'+e.quote+'」':'')).join('<br>')).join('<br>')+
     '<h3>👥 登場人物</h3><figure class="brief-cast"><img src="assets/characters/hero-poster.webp" alt="ゼロ、佐伯凪、堂島整備長" loading="lazy"><figcaption>メインキャスト：ゼロ／佐伯凪（ショートカット美人）／堂島整備長（イケてるオヤジ）</figcaption></figure>'+
     '<div class="cast-gallery">'+
     [['hero-poster.webp','顔アップ（主役）'],['sunset-carrier.webp','夕焼けの空母'],['hero-walk.webp','英雄ウォーク'],['night-carrier.webp','夜の空母'],['carrier-deck.webp','空母デッキ'],['hangar-cast.webp','明るいハンガー'],['sunset-closeup.webp','夕焼けアップ'],['select-cast.webp','キャラ選択風'],['cast-09-last-wing.webp','夕焼けの翼'],['cast-10-hangar-laugh.webp','ハンガーの笑顔'],['cast-11-steel-wings.webp','鋼の翼'],['cast-12-last-sky.webp','最後の空へ'],['cast-13-afterburn.webp','アフターバーナー'],['cast-14-hangar-smile.webp','整備庫の三人'],['cast-15-souten.webp','蒼天の翼'],['cast-16-stealth.webp','ステルス夜行'],['cast-17-wings-dusk.webp','黄昏の翼'],['cast-18-summer.webp','夏の基地'],['cast-19-night-carrier2.webp','夜の空母II']].map(g=>'<figure><img src="assets/characters/'+g[0]+'" alt="'+g[1]+'" loading="lazy"><figcaption>'+g[1]+'</figcaption></figure>').join('')+'</div>'+
-    CHARACTERS.map(c=>(c.img?'<div class="char-card"><img src="'+c.img+'" alt="'+c.name+'" loading="lazy"><div><b>'+c.name+'</b>（'+c.role+'）<br>'+c.profile+'</div></div>':'<b>'+c.name+'</b>（'+c.role+'）<br>'+c.profile)).join('<br>')+
+    CHARACTERS.map(c=>(c.img?'<div class="char-card"><img src="'+c.img+'" alt="'+c.name+'" loading="lazy"><div><b>'+c.name+'</b>（'+c.role+'）<br>'+c.profile+(c.conflict?'<br>葛藤：'+c.conflict:'')+(c.quote?'<br>「'+c.quote+'」':'')+'</div></div>':'<b>'+c.name+'</b>（'+c.role+'）<br>'+c.profile+(c.conflict?'<br>葛藤：'+c.conflict:'')+(c.quote?'<br>「'+c.quote+'」':''))).join('<br>')+
     '<h3>🕰 年表</h3>'+TIMELINE.map(t=>'・'+t.when+'：'+t.event).join('<br>')+
     '<h3>🎯 ミッション</h3>・章をクリアして進化Lv.を上げる（現在 Lv.'+save.evolve+'）<br>・光の輪ゲートをくぐって編隊を増やす<br>・CHAINを繋いでスコア倍率を上げる<br>・ガチャ装備でATK/DEFを強化する（現在 ATK +'+save.equipAtk+'／DEF +'+save.equipDef+'）'+
     '<h3>🏆 実績</h3>'+ach.map(([n,ok])=>(ok?'✅ ':'⬜ ')+n).join('<br>')+
@@ -2207,7 +2739,10 @@ function showBriefing(){
   $('brief-title').textContent=ch.name+' '+ch.sub;
   {const casts=['night-carrier.webp','hero-walk.webp','sunset-carrier.webp','hero-poster.webp','carrier-deck.webp','hangar-cast.webp','sunset-closeup.webp','select-cast.webp','cast-09-last-wing.webp','cast-10-hangar-laugh.webp','cast-11-steel-wings.webp','cast-12-last-sky.webp','cast-13-afterburn.webp','cast-14-hangar-smile.webp','cast-15-souten.webp','cast-16-stealth.webp','cast-17-wings-dusk.webp','cast-18-summer.webp','cast-19-night-carrier2.webp'];
    const im=$('brief-cast-img'); if(im)im.src='assets/characters/'+casts[(ci*4+Math.floor(Math.random()*4))%casts.length];}
-  $('brief-episodes').innerHTML=(EPISODES[ci]||[]).map(e=>'<div class="brief-ep"><b>'+e.title+'</b><p>'+e.synopsis+'</p></div>').join('');
+  $('brief-episodes').innerHTML=(EPISODES[ci]||[]).map((e,ei)=>{const m=getMission(ci,ei);
+    return '<div class="brief-ep"><b>'+e.title+'</b>'+(e.focus?' <small>焦点：'+e.focus+'</small>':'')+'<p>'+(e.body||e.synopsis)+'</p>'+
+    (e.quote?'<p class="brief-quote">「'+e.quote+'」</p>':'')+
+    (m?'<p class="brief-mission">🎯 '+m.name+'：'+m.objective+'<br>条件：'+m.conditions.map(c=>c.kind+' '+c.value+(c.unit||'')).join('／')+'<br>報酬：'+m.reward.cr+' CR（完全達成 +'+m.reward.bonusCr+'）'+(m.reward.unlock?'／解放：'+m.reward.unlock:'')+'</p>':'')+'</div>';}).join('');
   $('brief-text').textContent=ch.brief||'';
   $('brief-boss').textContent='👑 '+ch.bossName+' — '+ch.radio;
   G.choiceIdx=0;
@@ -2265,16 +2800,16 @@ window.__dogfightZero={get state(){return G.state;},get enemies(){return G.enemi
   get lastMovie(){return lastMovieKey;},get weaponLv(){return save.weaponLv;},
   get runMode(){return G.runMode;},get runChapter(){return G.runChapter;},
   get pointer(){return G.pointer;},get hangarCraftId(){return hangar.craftId;},
-  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.8.2',
+  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.9.0',
   fx:{explode:(x,y,z,size=1.15)=>explode(V3(x,y,z),0xff8a2a,26,30,.75,size),
     counts:()=>{const c={total:G.particles.length};for(const p of G.particles)c[p.kind]=(c[p.kind]||0)+1;return c;}}};
 /* 出撃時の生成ヒッチをなくすため、タイトル表示中にプールを温める */
 (function prewarm(){
   const jobs=[];
   for(const arch of [...new Set(ENEMY_ARCHS)])
-    for(let i=0;i<2;i++)jobs.push(()=>releaseCraftMesh(enemyPool,arch,acquireCraftMesh(enemyPool,arch,8.5)));
-  jobs.push(()=>releaseCraftMesh(bossPool,chapter().boss,acquireCraftMesh(bossPool,chapter().boss,19)));
-  jobs.push(()=>{while(wingmen.length<5){const m=buildCraft(playerCraft);m.scale.setScalar(.7);m.visible=false;scene.add(m);wingmen.push({mesh:m,fire:0});}});
+    for(let i=0;i<2;i++)jobs.push(()=>releaseCraftMesh(enemyPool,arch,acquireCraftMesh(enemyPool,arch,10)));
+  jobs.push(()=>releaseCraftMesh(bossPool,chapter().boss,acquireCraftMesh(bossPool,chapter().boss,7.5)));
+  jobs.push(()=>{while(wingmen.length<5){const m=buildCraft(playerCraft);m.scale.setScalar(.7);m.visible=false;m.traverse(o=>{o.castShadow=false;});scene.add(m);wingmen.push({mesh:m,fire:0});}});
   let ji=0;
   const step=()=>{if(ji>=jobs.length)return;try{jobs[ji++]();}catch(e){}
     if(window.requestIdleCallback)requestIdleCallback(step,{timeout:400});else setTimeout(step,60);};
