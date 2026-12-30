@@ -1,7 +1,7 @@
 <!-- V2 VISUAL OVERHAUL (2026-12-26): visual only; function/content/save identical to V1 v1.3.12 (md5 d0b46c1e37e1548f0961f73436cd7436). -->
 <!DOCTYPE html>
 <!--
-  TENNIS 3D LEGENDS v1.3.22 —
+  TENNIS 3D LEGENDS v1.3.23 —
 /* 2026-12-28 V2キャラ現実化（案A明るい中継風＋案C白青・清潔感）: 見た目のみ。機能・判定・操作・セーブ・ID不変。 */
    ワンハンド操作の3Dテニスゲーム（単一HTML）
   VOLLEYBALL LEGENDS v2.1.2 の基本機能・品質（NEO-BROADCAST UI／技ドック／選択マーカー／
@@ -237,7 +237,7 @@ window.__ensurePeer=function(){ return (typeof Peer!=='undefined')?Promise.resol
       <div class="font-sport font-bold tracking-widest text-[11px] text-amber-200/90">SOUTEN CIRCUIT&nbsp;・&nbsp;3D ARENA LIVE</div>
       <div class="text-[11px] text-slate-300/90 truncate">ワンハンド操作の本格3Dテニス</div>
     </div>
-    <span id="app-version-badge" class="flex-none text-[11px] font-black bg-amber-400 text-amber-950 rounded-full px-2.5 py-1">v1.3.22</span>
+    <span id="app-version-badge" class="flex-none text-[11px] font-black bg-amber-400 text-amber-950 rounded-full px-2.5 py-1">v1.3.23</span>
   </div>
   <div class="flex-1 flex flex-col items-center justify-center text-center px-2 min-h-0">
     <div class="font-sport text-amber-200 font-bold tracking-[.35em] text-xs sm:text-sm mb-1">🎾 TENNIS</div>
@@ -505,7 +505,7 @@ window.__ensurePeer=function(){ return (typeof Peer!=='undefined')?Promise.resol
 
 <script type="module">
 import * as THREE from 'three';
-const APP_VERSION = 'v1.3.22';
+const APP_VERSION = 'v1.3.23';
 /* ================= データ =================
    キャラクターは実在の名プレーヤーへのオマージュ。実名・肖像は使わず、
    独自名＋プレースタイル／得意ショット／シルエット／ギア色／決めポーズで表現する。 */
@@ -1740,6 +1740,7 @@ function makePlayerMesh(ch, detail){
   /* リアル選手モデル（プロシージャル精密造形・外部素材なし）。
      関節グループ構造（hip/knee/sh/el/hand/headG）と寸法・判定は従来どおり。
      detail: high=試合の両選手 / mid=パートナー・島NPC（ドローコール抑制） */
+  if(!ch) ch=CHARACTERS[0]; /* owfix1231: 未定義キャラでも落とさない */
   const hi = detail!=='mid' && detail!=='low';
   const root=new THREE.Group(); const body=new THREE.Group(); root.add(body);
   const H=ch.height, B=ch.build*0.92; /* 現実化: 細身の自然な体型 */
@@ -1749,7 +1750,7 @@ function makePlayerMesh(ch, detail){
   const shirtMat=std({map:shirtTex,bumpMap:shirtTex,bumpScale:0.35,roughness:0.9});
   shirtMat.envMapIntensity=0.25;
   const accentMat=std({color:accentCol,roughness:0.72}); accentMat.envMapIntensity=0.35;
-  const isFemale=(ch.id==='rin'||ch.id==='mio');
+  const isFemale=(ch.id==='rin'||ch.id==='mio'||ch.id==='hana');
   const skinCol=isFemale?new THREE.Color(ch.skin).lerp(new THREE.Color(0xffffff),0.14).getHex():ch.skin;
   const skinMat=std({color:skinCol,map:skinTexture(skinCol),roughness:0.68});
   skinMat.envMapIntensity=0.3;
@@ -3731,8 +3732,11 @@ function buildOpenWorld(){
     owTargetRing.rotation.x=-Math.PI/2; owTargetRing.position.y=0.07; owTargetRing.visible=false;
     owGroup.add(owTargetRing);
     /* NPC */
-    owNpcMeshes=OW_NPCS.map(n=>{
-      const ch=CHARACTERS.find(c=>c.id===n.id); const mesh=makePlayerMesh(ch,'mid');
+    owNpcMeshes=OW_NPCS.map((n,ni)=>{
+      /* owfix1231: CHARACTERSに無いNPC（sora/hana/kai）は見た目だけ差し替えた代替定義で生成 */
+      const ch=CHARACTERS.find(c=>c.id===n.id)||Object.assign({},CHARACTERS[ni%CHARACTERS.length],
+        {id:n.id,color:[0x0ea5e9,0xec4899,0x14b8a6][ni%3],accent:0xffffff,height:0.98,build:0.95});
+      const mesh=makePlayerMesh(ch,'mid');
       mesh.pos.set(n.x,0,n.z); mesh.root.position.set(n.x,0,n.z);
       mesh.root.rotation.y=n.z<0?0:Math.PI; setPose(mesh,'ready');
       owGroup.add(mesh.root); return mesh; });
