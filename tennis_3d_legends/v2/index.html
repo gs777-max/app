@@ -1,7 +1,7 @@
 <!-- V2 VISUAL OVERHAUL (2026-12-26): visual only; function/content/save identical to V1 v1.3.12 (md5 d0b46c1e37e1548f0961f73436cd7436). -->
 <!DOCTYPE html>
 <!--
-  TENNIS 3D LEGENDS v1.3.18 —
+  TENNIS 3D LEGENDS v1.3.20 —
 /* 2026-12-28 V2キャラ現実化（案A明るい中継風＋案C白青・清潔感）: 見た目のみ。機能・判定・操作・セーブ・ID不変。 */
    ワンハンド操作の3Dテニスゲーム（単一HTML）
   VOLLEYBALL LEGENDS v2.1.2 の基本機能・品質（NEO-BROADCAST UI／技ドック／選択マーカー／
@@ -237,7 +237,7 @@ window.__ensurePeer=function(){ return (typeof Peer!=='undefined')?Promise.resol
       <div class="font-sport font-bold tracking-widest text-[11px] text-amber-200/90">SOUTEN CIRCUIT&nbsp;・&nbsp;3D ARENA LIVE</div>
       <div class="text-[11px] text-slate-300/90 truncate">ワンハンド操作の本格3Dテニス</div>
     </div>
-    <span id="app-version-badge" class="flex-none text-[11px] font-black bg-amber-400 text-amber-950 rounded-full px-2.5 py-1">v1.3.18</span>
+    <span id="app-version-badge" class="flex-none text-[11px] font-black bg-amber-400 text-amber-950 rounded-full px-2.5 py-1">v1.3.20</span>
   </div>
   <div class="flex-1 flex flex-col items-center justify-center text-center px-2 min-h-0">
     <div class="font-sport text-amber-200 font-bold tracking-[.35em] text-xs sm:text-sm mb-1">🎾 TENNIS</div>
@@ -505,7 +505,7 @@ window.__ensurePeer=function(){ return (typeof Peer!=='undefined')?Promise.resol
 
 <script type="module">
 import * as THREE from 'three';
-const APP_VERSION = 'v1.3.18';
+const APP_VERSION = 'v1.3.20';
 /* ================= データ =================
    キャラクターは実在の名プレーヤーへのオマージュ。実名・肖像は使わず、
    独自名＋プレースタイル／得意ショット／シルエット／ギア色／決めポーズで表現する。 */
@@ -4446,14 +4446,15 @@ if(saveData.autoBoot&&(saveData.liveSession||saveData.openWorld.visited)){
       // libraries/fonts) so even the first visit works offline next time.
       setTimeout(function(){
         if(!('caches' in window)) return;
-        caches.open('tn-legends-v1.3.6').then(function(c){
-          performance.getEntriesByType('resource').forEach(function(r){
-            if(!/^https?:/.test(r.name) || /\.(mp3|mp4|webp)($|\?)/.test(r.name)) return;
-            c.match(r.name).then(function(hit){
-              if(!hit) c.add(new Request(r.name,{mode:'cors'})).catch(function(){});
-            }).catch(function(){});
-          });
-        }).catch(function(){});
+        // daily1231: ask the SW to store these in its own current cache.
+        // (Hardcoding a cache name here went stale on every version bump
+        // and left old CDN entries that could win caches.match().)
+        var urls = performance.getEntriesByType('resource')
+          .map(function(r){ return r.name; })
+          .filter(function(u){ return /^https?:/.test(u) && !/\.(mp3|mp4|webp)($|\?)/.test(u); });
+        var send = function(sw){ if(sw) sw.postMessage({type:'warm-cache', urls:urls}); };
+        if(navigator.serviceWorker.controller) send(navigator.serviceWorker.controller);
+        else navigator.serviceWorker.ready.then(function(reg){ send(reg.active); }).catch(function(){});
       },9000);
     }).catch(function(){});
   });
@@ -4498,10 +4499,10 @@ if(saveData.autoBoot&&(saveData.liveSession||saveData.openWorld.visited)){
 })();
 </script>
 <link rel="stylesheet" href="./v2-visual.css">
-<script>window.__V2_COLORS=['#eaff8a','#7dd7ff','#ffffff','#ffd75e'];window.__V2_NATURE={skyTop:0x2a86e0,skyMid:0xbfe4ff,skyBot:0xfff4dc,sea:0x3a90cc,seaY:-7,mountains:14,mountain:0x5a7a9a,mountainH:13,trees:60,treeR:48,leaf:0x35914e,clouds:28};</script>
+<script>window.__V2_COLORS=['#eaff8a','#7dd7ff','#ffffff','#ffd75e'];window.__V2_NATURE={skyTop:0x2a86e0,skyMid:0xbfe4ff,skyBot:0xfff4dc,sea:0x3a90cc,seaY:-7,mountains:20,mountain:0x5a7a9a,mountainH:13,trees:110,treeR:48,leaf:0x35914e,clouds:44};</script>
 <script src="./v2-visual.js" defer></script>
 
-<!-- daily1230: ポーズ画面のダイアログ読み上げ＋フォーカス移動/復帰＋Tab閉じ込め（3ゲーム共通・v1.3.18） -->
+<!-- daily1230: ポーズ画面のダイアログ読み上げ＋フォーカス移動/復帰＋Tab閉じ込め（3ゲーム共通・v1.3.19） -->
 <script>
 (function(){
   var PAUSE_ID='pause-menu', RESUME_ID='btn-pause-resume';
