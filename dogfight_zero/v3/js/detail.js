@@ -44,8 +44,8 @@ export function addDetail(group, craft, THREE, helpers) {
   const glow     = glowMat(flame, 0.95);
   const glowSoft = glowMat(flame, 0.5);
   const light = M(0xf2f5f9, 0.38, 0.3);    // 白帯・番号帯用
-  const dark  = M(0x141a24, 0.55, 0.55);   // フレーム・暗部
-  const steel = M(0xaeb9c8, 0.28, 0.85);   // 金属部
+  const dark  = M(0x232b3a, 0.5, 0.55, { panel: true }); // 本体darkと同材質（統合）
+  const steel = M(0x9fb0c2, 0.3, 0.85);    // 本体steelと同材質（統合）
   const gold  = M(0xd9a83c, 0.32, 0.8, { emissive: 0x6a4300, emissiveIntensity: 0.25 });
   const bone  = M(0xf2ead2, 0.55, 0.08);   // 爪・角・牙
   const belly = M(0xe6dcc4, 0.8, 0.02);    // 腹部・鱗の明部
@@ -67,17 +67,17 @@ export function addDetail(group, craft, THREE, helpers) {
   const B   = (w, h, d, mat, x, y, z, rx = 0, ry = 0, rz = 0) =>
     add(BoxG(w, h, d), mat, x, y, z, rx, ry, rz);
   const S   = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) =>
-    add(SphG(r, 14, 10), mat, x, y, z, rx, ry, rz, sx, sy, sz);
+    add(SphG(r, 10, 8), mat, x, y, z, rx, ry, rz, sx, sy, sz);
   const C   = (rt, rb, len, mat, x, y, z, rx = 0, ry = 0, rz = 0, seg = 12) =>
     add(CylG(rt, rb, len, seg), mat, x, y, z, rx, ry, rz);
   const K   = (r, len, mat, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1, seg = 10) =>
     add(ConeG(r, len, seg), mat, x, y, z, rx, ry, rz, sx, sy, sz);
   const T   = (r, tube, mat, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) =>
-    add(TorG(r, tube, 8, 28), mat, x, y, z, rx, ry, rz, sx, sy, sz);
+    add(TorG(r, tube, 6, 18), mat, x, y, z, rx, ry, rz, sx, sy, sz);
   const CAP = (r, len, mat, x, y, z, rx = 0, ry = 0, rz = 0) =>
     add(CapG(r, len, 4, 12), mat, x, y, z, rx, ry, rz);
   const D   = (r, mat, x, y, z, rx = 0, ry = 0, rz = 0) =>
-    add(CirG(r, 24), mat, x, y, z, rx, ry, rz);
+    add(CirG(r, 20), mat, x, y, z, rx, ry, rz);
   /* 2点を結ぶ細い棒（フレーム・血管ライン・ワイパー等） */
   function bar(x1, y1, z1, x2, y2, z2, r, mat) {
     const a = new THREE.Vector3(x1, y1, z1);
@@ -115,15 +115,15 @@ export function addDetail(group, craft, THREE, helpers) {
     B(0.08, 0.07, 2.3, dark, 0, 1.35, -2.4, 0.03);
 
     /* 機首帯 + 胴体の機体番号風 白帯/アクセント帯 */
-    T(prop ? 0.66 : 0.52, 0.07, light, 0, 0, prop ? -5.05 : -5.55);
-    T(0.72, 0.07, light, 0, 0, 2.8, 0, 0, 0, 1.12, 0.8, 1);
-    T(0.68, 0.05, accent, 0, 0, 3.18, 0, 0, 0, 1.12, 0.8, 1);
+    T(prop ? 0.7 : 0.62, 0.04, bodyLight, 0, 0, prop ? -5.05 : -5.55, 0, 0, 0, 1.1, 0.96, 1);
+    T(0.96, 0.055, light, 0, -0.01, 2.8, 0, 0, 0, 1.17, 0.89, 1);
+    T(0.93, 0.045, accent, 0, -0.01, 3.2, 0, 0, 0, 1.17, 0.89, 1);
 
     for (const sx of [-1, 1]) {
       /* 主翼前縁スラット風ライン2本 + 翼上面の白帯 */
       B(5.85, 0.06, 0.14, light, sx * 3.5, 0.2, -0.18, 0, -sx * 0.295, 0);
       B(5.5, 0.05, 0.1, dark, sx * 3.45, 0.21, 0.42, 0, -sx * 0.295, 0);
-      B(0.55, 0.06, 2.3, light, sx * 5.15, 0.2, 1.62, 0, -sx * 0.1, 0);
+      B(0.42, 0.05, 2.1, light, sx * 5.15, 0.2, 1.62, 0, -sx * 0.1, 0);
       /* 翼端ランチャー（レール上のミサイル） */
       C(0.15, 0.15, 2.7, light, sx * 6.48, -0.02, 1.45, Math.PI / 2);
       K(0.15, 0.65, accent, sx * 6.48, -0.02, -0.2, -Math.PI / 2);
@@ -136,7 +136,7 @@ export function addDetail(group, craft, THREE, helpers) {
         B(0.18, 0.4, 0.9, dark, sx * 0.78, 0.18, -4.7);
       } else {
         /* エンジンノズル内側の発光リング + インテーク上縁ハイライト */
-        T(0.43, 0.07, glow, sx * 0.62, 0, 6.16);
+        T(0.43, 0.07, glow, sx * 0.62, 0, 6.42);
         B(1.18, 0.13, 0.14, light, sx * 1.45, 0.22, -0.42);
       }
     }
@@ -164,6 +164,35 @@ export function addDetail(group, craft, THREE, helpers) {
     B(0.09, 0.6, 0.75, dark, 0, 0.98, 1.65, 0.35);
     B(0.17, 0.07, 3.2, accent, 0, 0.67, 1.35, 0.055);
     if (prop) S(0.42, bodyDark, 0, 0.85, -0.55, 0.8, 0.75, 1.4); // ヘッドレスト整形
+
+    /* === 追加造形（断面の説得力・後方視点の情報量） === */
+    for (const sx of [-1, 1]) {
+      /* キャノピー側面レール＋風防ワイパー風フレーム */
+      bar(sx * 0.72, 0.62, -4.05, sx * 0.78, 0.72, -0.85, 0.055, dark);
+      /* 胴体側面の編隊灯ストリップ（スライムライト） */
+      B(0.06, 0.16, 2.6, glowSoft, sx * 1.14, 0.28, 0.9);
+      B(0.06, 0.14, 1.7, glowSoft, sx * 0.98, 0.3, -3.1);
+      /* 主翼フェンス＋エルロン/フラップのヒンジライン */
+      B(0.07, 0.42, 1.9, bodyDark, sx * 3.6, 0.32, 1.05, 0, -sx * 0.18, 0);
+      B(4.6, 0.05, 0.09, dark, sx * 3.7, 0.24, 1.95, 0, -sx * 0.24, 0);
+      /* 垂直尾翼の方向舵ライン＋尾翼上面の白帯 */
+      B(0.06, 1.5, 0.1, dark, sx * 1.42, 1.55, 5.15, 0.1, 0, -sx * 0.24);
+      /* ノズルペタル（放射状の小板6枚で排気口の機械感） */
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * Math.PI * 2;
+        B(0.16, 0.3, 0.5, steel, sx * 0.62 + Math.cos(a) * 0.5, Math.sin(a) * 0.5, 6.3,
+          0, 0, a + Math.PI / 2);
+      }
+      /* 機首側面の迎角センサー＋機関砲口 */
+      K(0.09, 0.55, steel, sx * 0.66, 0.12, -6.9, -Math.PI / 2, 0, sx * 0.3);
+      C(0.09, 0.09, 0.7, dark, sx * 0.95, -0.42, -3.6, Math.PI / 2);
+    }
+    /* HUDガラス＋計器盤の隆起（キャノピー内） */
+    B(0.62, 0.5, 0.06, glowCyan, 0, 1.02, -3.95, -0.32);
+    B(1.05, 0.34, 0.8, dark, 0, 0.62, -3.85, 0.25);
+    /* 給油口＋背部ビーコン */
+    D(0.3, dark, 0, 1.02, 0.35, -Math.PI / 2 + 0.12);
+    S(0.11, glow, 0, 1.12, 2.6);
   }
 
   /* ==========================================================
@@ -199,11 +228,11 @@ export function addDetail(group, craft, THREE, helpers) {
     K(0.16, 0.45, accent, 3.3, -0.62, -0.6, Math.PI);
     /* エンジン排気口（左右）+ 発光する内側 */
     for (const sx of [-1, 1]) {
-      C(0.3, 0.36, 1.15, dark, sx * 1.18, 1.62, 0.95, Math.PI / 2 + 0.18);
-      D(0.26, glowSoft, sx * 1.18, 1.52, 1.54);
+      C(0.3, 0.36, 1.15, dark, sx * 1.05, 1.74, 1.3, Math.PI / 2 + 0.18);
+      D(0.26, glowSoft, sx * 1.05, 1.58, 2.05);
       /* ポッド側面の発光ストライプ + 編隊灯 */
-      B(0.07, 0.3, 3.3, glow, sx * 3.07, -0.55, -0.4);
-      S(0.13, sx < 0 ? glowRed : glowGreen, sx * 3.02, -0.05, -2.15);
+      B(0.07, 0.3, 3.3, glow, sx * 3.74, -0.62, -0.4);
+      S(0.13, sx < 0 ? glowRed : glowGreen, sx * 3.72, -0.1, -2.0);
       /* スキッド支柱（前後） */
       bar(sx * 1.25, -1.35, -1.9, sx * 1.5, -2.28, -1.9, 0.07, dark);
       bar(sx * 1.35, -1.25, 1.15, sx * 1.5, -2.28, 1.15, 0.07, dark);
@@ -212,8 +241,19 @@ export function addDetail(group, craft, THREE, helpers) {
     C(0.42, 0.78, 0.8, bodyDark, 0, 1.92, -0.4);
     S(0.36, accent, 0, 2.32, -0.4, 1, 0.65, 1);
     /* テールブームの白帯リング2本 */
-    T(0.68, 0.055, light, 0, 0.45, 3.0);
-    T(0.58, 0.055, accent, 0, 0.45, 5.0);
+    T(0.97, 0.05, light, 0, 0.38, 3.0, 0, 0, 0, 1, 0.92, 1);
+    T(0.6, 0.05, accent, 0, 0.47, 5.0, 0, 0, 0, 1, 0.94, 1);
+    /* ドア輪郭＋窓枠の追加ライン（胴体側面の情報量） */
+    for (const sx of [-1, 1]) {
+      B(0.06, 1.7, 0.09, dark, sx * 1.86, 0.05, -1.15);
+      B(0.06, 1.7, 0.09, dark, sx * 1.8, 0.05, 0.75);
+      B(0.06, 0.09, 1.95, dark, sx * 1.88, 0.92, -0.2);
+      B(0.06, 0.5, 1.5, glowSoft, sx * 1.9, -0.62, -0.2);   // 側面の発光帯
+      bar(sx * 1.55, -2.3, -3.1, sx * 1.55, -2.3, 2.3, 0.045, steel); // スキッド補強
+    }
+    /* テールフィン先端の発光キャップ＋ブーム下面アンテナ */
+    S(0.16, glow, 0, 3.28, 8.1);
+    K(0.14, 0.8, dark, 0, -0.35, 4.6, Math.PI - 0.4, 0, 0, 0.4, 1, 1);
     /* ワイヤーカッター（上下） */
     K(0.16, 0.75, dark, 0, 1.72, -3.15, -0.5, 0, 0, 0.4, 1, 1);
     K(0.16, 0.7, dark, 0, -1.72, -2.9, Math.PI - 0.5, 0, 0, 0.4, 1, 1);
@@ -235,8 +275,8 @@ export function addDetail(group, craft, THREE, helpers) {
     const ringN = azure ? 7 : 6;
     for (let i = 1; i <= ringN; i++) {
       const t = i / (ringN + 1);
-      const mat = i % 2 ? belly : (phoenix ? gold : accentSoft);
-      T(segR(t) * 1.02, 0.07, mat, 0, segY(t), segZ(t), 0, 0, 0, 1, 0.92, 1);
+      const mat = i % 2 ? bodyDark : (phoenix ? gold : accentSoft);
+      T(segR(t) * 1.01, 0.05, mat, 0, segY(t), segZ(t), 0, 0, 0, 1, 0.92, 1);
     }
     /* 背中の鱗板・鬣状フィン列（扁平コーンを後傾） */
     const plateN = azure ? 6 : 5;
@@ -261,6 +301,22 @@ export function addDetail(group, craft, THREE, helpers) {
     /* 胸腹部の発光鱗板2枚（正面・下方からの視認性） */
     S(0.55, accentSoft, 0, -1.08, -3.4, 1.15, 0.38, 1.25);
     S(0.55, accentSoft, 0, -1.16, -2.05, 1.15, 0.38, 1.25);
+    /* 腹板の重なり：扁平な鱗板を腹側に列で（節の段差を腹にも） */
+    for (let i = 0; i < 6; i++) {
+      const t = 0.14 + i * 0.13;
+      S(segR(t) * 0.62, i % 2 ? bodyDark : accentSoft,
+        0, segY(t) - segR(t) * 0.82, segZ(t), 1.05, 0.34, 0.85);
+    }
+    /* 体側の鱗スポット列（発光ドットで側面の輪郭を拾う） */
+    for (const sx of [-1, 1]) {
+      for (let i = 0; i < 4; i++) {
+        const t = 0.2 + i * 0.19;
+        S(0.17, glowSoft, sx * segR(t) * 0.98, segY(t) + segR(t) * 0.32, segZ(t));
+      }
+      /* 顎の棘＋首の側フィン */
+      K(0.15, 0.95, bone, sx * 1.02, -0.55, -5.15, 0.9, 0, sx * 0.75);
+      K(0.5, 1.6, accent, sx * 1.35, 0.55, -3.7, 0.65, 0, sx * 1.0, 0.32, 1, 1, 6);
+    }
 
     if (!azure) {
       /* 翼膜の血管風ライン: 前縁2分割 + 膜内1本（左右）+ 翼爪 */
@@ -335,16 +391,22 @@ export function addDetail(group, craft, THREE, helpers) {
       }
       /* 首の皺リング + 腹部の皺2本 + 甲羅後部の発光ベント3個 */
       T(1.32, 0.1, bodyDark, 0, 2.5, -1.85, 0.55, 0, 0, 1, 0.92, 1);
-      T(2.28, 0.1, bodyDark, 0, 0.2, -1.65, 0, 0, 0, 1, 1.05, 1);
-      T(2.72, 0.11, bodyDark, 0, 0.2, -0.35, 0, 0, 0, 1, 1.05, 1);
+      T(2.56, 0.1, bodyDark, 0, 0.12, -1.65, 0, 0, 0, 1, 1.07, 1);
+      T(2.96, 0.11, bodyDark, 0, 0.18, -0.35, 0, 0, 0, 1, 1.07, 1);
       S(0.34, glow, -1.25, 1.25, 5.12, 1, 1, 0.45);
       S(0.38, glow, 0, 1.25, 5.36, 1, 1, 0.45);
       S(0.34, glow, 1.25, 1.25, 5.12, 1, 1, 0.45);
+      /* 甲羅側面の発光ライン＋首の側棘 */
+      for (const sx of [-1, 1]) {
+        bar(sx * 3.55, 1.7, -1.6, sx * 3.75, 1.5, 1.15, 0.07, glowSoft);
+        bar(sx * 3.75, 1.5, 1.15, sx * 3.45, 1.6, 3.9, 0.07, glowSoft);
+        K(0.24, 1.3, bone, sx * 1.35, 2.3, -1.7, 0.7, 0, sx * 0.8);
+      }
     } else {
       /* 皮膚の皺: 胴体リング3本 + 太腿の隆起 */
-      T(2.28, 0.1, bodyDark, 0, 0.2, -1.65, 0, 0, 0, 1, 1.05, 1);
-      T(2.72, 0.11, bodyDark, 0, 0.2, -0.35, 0, 0, 0, 1, 1.05, 1);
-      T(2.78, 0.11, bodyDark, 0, 0.2, 0.95, 0, 0, 0, 1, 1.05, 1);
+      T(2.56, 0.1, bodyDark, 0, 0.12, -1.65, 0, 0, 0, 1, 1.07, 1);
+      T(2.96, 0.11, bodyDark, 0, 0.18, -0.35, 0, 0, 0, 1, 1.07, 1);
+      T(2.92, 0.11, bodyDark, 0, 0.2, 0.95, 0, 0, 0, 1, 1.07, 1);
       for (const sx of [-1, 1]) S(0.9, bodyDark, sx * 1.95, -2.55, 0.75, 0.75, 1.1, 1.15);
       /* 背びれの発光コア列（中央6個）+ 側列ドット4個 */
       for (let i = 0; i < 6; i++) {
@@ -357,6 +419,20 @@ export function addDetail(group, craft, THREE, helpers) {
       /* 胸部発光コア + 金環（正面の目印） */
       S(0.56, glow, 0, -0.25, -2.72, 1, 1.3, 0.38);
       T(0.74, 0.08, accent, 0, -0.25, -2.78, 0, 0, 0, 1, 1.18, 1);
+      /* 胸板の重なり＋腹の発光亀裂（正面の迫力） */
+      for (let i = 0; i < 3; i++) {
+        S(1.15 - i * 0.18, bodyDark, 0, 0.85 - i * 1.05, -2.35 + i * 0.34, 1.35, 0.42, 0.6);
+      }
+      bar(0, 1.5, -2.62, 0.3, 0.2, -2.95, 0.06, glow);
+      bar(0.3, 0.2, -2.95, -0.25, -1.1, -2.6, 0.06, glow);
+      /* 上腕の筋肉隆起＋背中の側棘列 */
+      for (const sx of [-1, 1]) {
+        S(0.78, bodyDark, sx * 3.35, 0.35, -1.15, 0.85, 1.0, 1.1);
+        for (let i = 0; i < 3; i++) {
+          K(0.3, 1.25 - i * 0.22, accent, sx * 1.7, 2.2 - i * 0.85, -0.4 + i * 1.7,
+            -0.45, 0, sx * 0.55, 0.4, 1, 1, 6);
+        }
+      }
       /* 尾の節リング3本 + 尾先スパイク */
       T(0.88, 0.08, bodyDark, 0, -1.22, 5.6, -0.09);
       T(0.67, 0.07, bodyDark, 0, -1.06, 7.4, -0.09);
@@ -383,8 +459,8 @@ export function addDetail(group, craft, THREE, helpers) {
 
     for (const sx of [-1, 1]) {
       /* 肩アーマー大型化（金パウルドロン + 縁リング） */
-      S(0.96, gold, sx * 1.58, 1.28, -0.72, 1.12, 0.62, 1.12);
-      T(0.8, 0.09, accent, sx * 1.58, 1.08, -1.02);
+      S(0.7, gold, sx * 1.56, 1.24, -0.72, 1.05, 0.55, 1.05);
+      T(0.62, 0.08, accent, sx * 1.56, 1.06, -1.02);
       /* グローブ色分け: 手首カフ + 前腕ガード */
       T(0.5, 0.13, gold, sx * 1.9, 0.45, -2.95);
       S(0.55, bodyLight, sx * 1.82, 0.92, -2.15, 0.85, 0.42, 1.55);
@@ -400,6 +476,14 @@ export function addDetail(group, craft, THREE, helpers) {
     B(0.58, 0.18, 0.5, glow, 0, -0.52, 0.98);
     for (const sx of [-1, 1]) B(0.34, 0.5, 0.62, bodyDark, sx * 1.12, 0.5, 0.95);
 
+    /* 腹筋の分割＋脇腹ライン */
+    for (let i = 0; i < 3; i++) B(1.05 - i * 0.14, 0.09, 0.09, gold, 0, 0.08 - i * 0.34, -1.06 + i * 0.16, -0.14);
+    for (const sx of [-1, 1]) {
+      bar(sx * 0.95, 1.15, -1.15, sx * 0.82, -0.15, -0.55, 0.05, gold);
+      /* 太腿・脛の装甲ライン＋拳の発光リング補助 */
+      B(0.09, 0.09, 1.7, accent, sx * 0.98, 0.34, 1.9);
+      T(0.47, 0.07, glow, sx * 1.95, 0.42, -3.95);
+    }
     /* 頭部: バイザー帯 + 頭頂フィンの発光縁 */
     B(1.08, 0.2, 0.16, dark, 0, 2.04, -2.16, 0.25);
     B(0.2, 0.13, 1.25, glow, 0, 3.08, -1.22, 0.32);
@@ -460,6 +544,12 @@ export function addDetail(group, craft, THREE, helpers) {
       S(0.12, sx < 0 ? glowRed : glowGreen, sx * 6.32, 0.82, 1.15);
     }
 
+    /* 胸部ベント＋腰部スラスター脇の発光ライン */
+    for (const sx of [-1, 1]) {
+      for (let i = 0; i < 3; i++) B(0.55, 0.09, 0.08, glow, sx * 0.72, 0.32 - i * 0.24, -3.35, 0.2);
+      B(0.12, 0.12, 2.2, glow, sx * 1.62, -0.55, 3.4);
+      T(0.5, 0.09, steel, sx * 2.42, -0.32, -4.85);
+    }
     /* 背部バックパック + 後面発光ベント2個 */
     B(1.7, 0.75, 2.5, dark, 0, 1.02, 2.75, 0.06);
     for (const sx of [-1, 1]) B(0.28, 0.5, 0.12, glow, sx * 0.45, 1.05, 4.03);
