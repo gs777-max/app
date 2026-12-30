@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  BADMINTON 3D LEGENDS v1.3.15
+  BADMINTON 3D LEGENDS v1.3.16
   単一HTMLファイル。VOLLEYBALL LEGENDS の基本機能（コートタップ・チャージ／技ドック／
   選択マーカー／ゲージ必殺技／イレギュラー／セーブ・自動保存／safe-area／Wake Lock）を
   共用し、バドミントン独自のシャトル物理・コート・キャラ・ストーリーで構築。
@@ -212,7 +212,7 @@
   <div class="max-w-3xl mx-auto flex flex-col gap-3 min-h-full justify-center py-2" style="padding-bottom:calc(env(safe-area-inset-bottom,0px) + 76px)">
     <div class="flex items-center justify-between gap-2">
       <span class="chip">NEO-BROADCAST 3D</span>
-      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.3.15</span>
+      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.3.16</span>
     </div>
     <div class="text-center">
       <p class="font-sport text-emerald-300 tracking-[.35em] text-xs sm:text-sm">SKY ARENA · WIND SHRINE CUP</p>
@@ -428,7 +428,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-const APP_VERSION = 'v1.3.15';
+const APP_VERSION = 'v1.3.16';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const rand = (a,b)=>a+Math.random()*(b-a);
@@ -3579,14 +3579,15 @@ window.__game={ game, saveData:()=>saveData, startMatch, selectShot, registerCom
       // libraries/fonts) so even the first visit works offline next time.
       setTimeout(function(){
         if(!('caches' in window)) return;
-        caches.open('bd-legends-v1.3.12').then(function(c){
-          performance.getEntriesByType('resource').forEach(function(r){
-            if(!/^https?:/.test(r.name) || /\.mp3($|\?)/.test(r.name)) return;
-            c.match(r.name).then(function(hit){
-              if(!hit) c.add(new Request(r.name,{mode:'cors'})).catch(function(){});
-            }).catch(function(){});
-          });
-        }).catch(function(){});
+        // daily1231: ask the SW to store these in its own current cache.
+        // (Hardcoding a cache name here went stale on every version bump
+        // and left old CDN entries that could win caches.match().)
+        var urls = performance.getEntriesByType('resource')
+          .map(function(r){ return r.name; })
+          .filter(function(u){ return /^https?:/.test(u) && !/\.mp3($|\?)/.test(u); });
+        var send = function(sw){ if(sw) sw.postMessage({type:'warm-cache', urls:urls}); };
+        if(navigator.serviceWorker.controller) send(navigator.serviceWorker.controller);
+        else navigator.serviceWorker.ready.then(function(reg){ send(reg.active); }).catch(function(){});
       },3000);
     }).catch(function(){});
   });

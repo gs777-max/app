@@ -120,7 +120,7 @@ window.__ultraSpeak=speakNatural;
 var spoken={};
 function watchDialogue(){
   var nodes=document.querySelectorAll(
-    '#ow-dialogue-text,#ow-cinema-text,#story-text,#story-body,#dialogue-text,.ow-dialogue-text');
+    '#ow-dialog-text,#ow-dialogue-text,#ow-cinema-text,#story-text,#story-body,#dialogue-text,.ow-dialogue-text');
   nodes.forEach(function(n){
     if(n.__ultraWatched) return; n.__ultraWatched=true;
     var last='';
@@ -143,10 +143,53 @@ owGrade.style.cssText='position:fixed;inset:0;z-index:2;pointer-events:none;opac
 document.body.appendChild(owGrade);
 setInterval(function(){
   var ow=document.getElementById('ow-screen')||document.getElementById('openworld-screen')||
-         document.getElementById('ow-hud')||document.getElementById('ow-cinema-overlay');
+         document.getElementById('ow-hud')||document.getElementById('ow-layer')||document.getElementById('ow-cinema-overlay');
   var on=false;
   if(ow){ var s=getComputedStyle(ow);
     on=s.display!=='none'&&s.visibility!=='hidden'&&!ow.classList.contains('hidden'); }
   owGrade.style.opacity=on?'1':'0';
 },900);
+})();
+/* ultra1230 stage2: open-world greeting in natural Japanese + voice */
+(function(){
+'use strict';
+var LINES={
+ volleyball:'ねえ、今日のコート、すごく気持ちいいね。思いっきり跳んでいこう。',
+ badminton:'風のオーブを3つ集めると、鳥居の向こうのボスに挑めるよ。合わせ地点の赤い輪を見て打つと、気持ちよく決まるから試してみて。',
+ tennis:'ねえ、合わせ地点の金色リング、見えてる？ 白いリングと重なった瞬間に打つと、すごく気持ちよく決まるよ'};
+var chip=document.createElement('div');
+chip.id='ultra-ow-greeting'; chip.setAttribute('aria-live','polite');
+chip.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:56;'+
+ 'max-width:560px;margin:0 auto;padding:12px 16px;border-radius:16px;background:rgba(8,20,40,.82);color:#fff;'+
+ 'font-size:15px;line-height:1.55;font-weight:700;opacity:0;pointer-events:none;transition:opacity .4s;'+
+ 'box-shadow:0 10px 30px rgba(0,0,0,.35);border:1px solid rgba(255,215,94,.5)';
+document.body.appendChild(chip);
+var was=false, hideTimer=null;
+setInterval(function(){
+  var ow=document.getElementById('ow-screen')||document.getElementById('openworld-screen')||
+         document.getElementById('ow-hud')||document.getElementById('ow-layer')||document.getElementById('ow-cinema-overlay');
+  var on=false;
+  if(ow){ var s=getComputedStyle(ow);
+    on=s.display!=='none'&&s.visibility!=='hidden'&&!ow.classList.contains('hidden'); }
+  if(on&&!was){
+    var line=LINES[window.__ULTRA_GAME]||LINES.volleyball;
+    chip.textContent=line; chip.style.opacity='1';
+    if(window.__ultraSpeak) window.__ultraSpeak(line);
+    if(hideTimer) clearTimeout(hideTimer);
+    hideTimer=setTimeout(function(){ chip.style.opacity='0'; },7000);
+  }
+  if(!on&&was) chip.style.opacity='0';
+  was=on;
+},900);
+})();
+/* ultra1230 visual: let the real-photo gallery show through title/hub */
+(function(){
+  var st=document.createElement('style');
+  st.textContent=
+   '#v2-media-bg{opacity:.62 !important;filter:saturate(1.08) brightness(1.05)}'+
+   '#title-screen,#hub-screen,#career-hub{background:linear-gradient(180deg,rgba(6,14,34,.55),rgba(6,14,34,.78)) !important}'+
+   '#story-portrait-box,#story-portrait-box-2,#ow-cinema-portrait{border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.45)}'+
+   '#story-modal .story-choice-btn{border-radius:12px}'+
+   '#title-screen .broadcast-panel,#career-hub .broadcast-panel{background:rgba(10,18,40,.72) !important}';
+  document.head.appendChild(st);
 })();
