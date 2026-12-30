@@ -269,6 +269,8 @@
   function shown(node){
     if(!node) return false;
     if(node.classList&&node.classList.contains('hidden')) return false;
+    /* owfix1231: 隠れた親の中の要素（ow-screen内のow-hud等）を表示中と誤判定しない */
+    if(!node.getClientRects||!node.getClientRects().length) return false;
     var s=getComputedStyle(node);
     return s.display!=='none'&&s.visibility!=='hidden'&&+s.opacity>0.05;
   }
@@ -276,7 +278,7 @@
   var bg=document.createElement('div'); bg.id='v2-media-bg'; bg.setAttribute('aria-hidden','true');
   bg.style.cssText='position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity 1.2s ease;background-size:cover;background-position:center 22%';
   document.body.appendChild(bg);
-  var images=[], imgIdx=0;
+  var images=[], imgIdx=0, bgLoading=false;
   function bgOn(){
     var base=shown(document.getElementById('title-screen'))||shown(document.getElementById('hub-screen'))||shown(document.getElementById('career-hub'));
     if(!base) return false;
@@ -285,16 +287,21 @@
     for(var i=0;i<blockers.length;i++) if(shown(document.getElementById(blockers[i]))) return false;
     return true;
   }
-  function cycleBg(){
+  function cycleBg(force){
     var on=bgOn();
     if(on&&images.length){
+      /* owfix1231: 読込済み画像があれば即再表示（OW退出後に背景が戻らない対策） */
+      if(!force&&bg.style.backgroundImage){ bg.style.opacity='0.62'; return; }
+      if(bgLoading) return; bgLoading=true;
       var src='./media/'+images[imgIdx%images.length]; imgIdx++;
-      var pre=new Image(); pre.onload=function(){ bg.style.backgroundImage='url('+src+')'; bg.style.opacity='0.62'; };
+      var pre=new Image();
+      pre.onload=function(){ bgLoading=false; if(bgOn()){ bg.style.backgroundImage='url('+src+')'; bg.style.opacity='0.62'; } };
+      pre.onerror=function(){ bgLoading=false; };
       pre.src=src;
     } else bg.style.opacity='0';
   }
   function loadGallery(){ fetch('./media/gallery.json').then(function(r){return r.json();}).then(function(m){
-    images=m.images||[]; cycleBg(); setInterval(cycleBg,9000);
+    images=m.images||[]; cycleBg(); setInterval(function(){ cycleBg(true); },9000);
     /* bgfix1231: 試合開始で即座に人物背景を消し、ハブ復帰で再表示 */
     setInterval(function(){ var on=bgOn(); if(!on){ if(bg.style.opacity!=='0') bg.style.opacity='0'; } else if(images.length&&bg.style.opacity==='0') cycleBg(); },400);
   }).catch(function(){}); }
