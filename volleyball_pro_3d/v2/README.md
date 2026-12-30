@@ -36,3 +36,5 @@ Voice: pre-generated fixed lines in voice/ (VOICEVOX:青山龍星). Dynamic line
 
 ## v2.1.20 (2026-12-30) 実写風・人が動く動画
 人が実際に動く実写風動画へ差し替え（イントロ/章ごと区間違い/優勝エンディング、各15秒以内、バレーユニフォームのみ）。静止画動画全廃。機能・判定・操作・セーブ・ID不変、V1不変。戻し先: v2.1.19（~/workspace/vbcheck/realvideo1230-backup/）。
+
+- ultra1230 stage1: 起動高速化（フォント非ブロッキング/preconnect/modulepreload/BGM・ギャラリー遅延）、テニス・バドのラリー熱/クリーンヒット/CPU駆け引き、実写風ポートレート、質感リアル化。

@@ -1,7 +1,7 @@
 <!-- V2 VISUAL OVERHAUL (2026-12-26): visual only; function/content/save identical to V1 v1.3.13 (md5 c535c6065d6f8858ec76ade9f52ab4d0). -->
 <!DOCTYPE html>
 <!--
-  BADMINTON 3D LEGENDS v1.3.18
+  BADMINTON 3D LEGENDS v1.3.19
 /* 2026-12-28 V2キャラ現実化（案A明るい中継風＋案C白青・清潔感）: 見た目のみ。機能・判定・操作・セーブ・ID不変。 */
   単一HTMLファイル。VOLLEYBALL LEGENDS の基本機能（コートタップ・チャージ／技ドック／
   選択マーカー／ゲージ必殺技／イレギュラー／セーブ・自動保存／safe-area／Wake Lock）を
@@ -33,7 +33,7 @@
 <link rel="modulepreload" href="https://esm.sh/three@0.164.1" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Noto+Sans+JP:wght@500;700;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Noto+Sans+JP:wght@500;700;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media=\'all\'"><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Noto+Sans+JP:wght@500;700;900&family=Oswald:wght@600;700&display=swap" rel="stylesheet"></noscript>
 <script type="importmap">
 { "imports": { "three": "https://esm.sh/three@0.164.1", "three/addons/": "https://esm.sh/three@0.164.1/examples/jsm/" } }
 </script>
@@ -214,7 +214,7 @@
   <div class="max-w-3xl mx-auto flex flex-col gap-3 min-h-full justify-center py-2" style="padding-bottom:calc(env(safe-area-inset-bottom,0px) + 76px)">
     <div class="flex items-center justify-between gap-2">
       <span class="chip">NEO-BROADCAST 3D</span>
-      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.3.18</span>
+      <span id="app-version-badge" class="chip" aria-label="バージョン">v1.3.19</span>
     </div>
     <div class="text-center">
       <p class="font-sport text-emerald-300 tracking-[.35em] text-xs sm:text-sm">SKY ARENA · WIND SHRINE CUP</p>
@@ -462,7 +462,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-const APP_VERSION = 'v1.3.18';
+const APP_VERSION = 'v1.3.19';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const rand = (a,b)=>a+Math.random()*(b-a);
@@ -2910,8 +2910,8 @@ if(shot.cost){ game.gauge=strongestMode?100:clamp(game.gauge-Math.min(shot.cost,
   const outChance = saveData.tacticId==='defense'?0.015:shot.kind==='smash'?0.05:0.03;
   const willOut=!strongestMode && Math.random()<outChance &&!shot.special;
   setStatus(`${heroName()}「${shot.name}」！`);
-  addGauge(shot.gauge||0);
-  const doLaunch=()=>launchShot(shot,true,{quality:shot.quality+styleBonus+tacticBonus+(strongestMode?0.55:0)+(saveData.format==='doubles'?0.08:0),out:willOut});
+  addGauge((shot.gauge||0)+Math.min(6,Math.floor(game.rally/3))); /* ultra1230 ラリー熱 */
+  const doLaunch=()=>launchShot(shot,true,{quality:shot.quality+styleBonus+tacticBonus+(strongestMode?0.55:0)+(saveData.format==='doubles'?0.08:0)+(game.rally>=8?0.08:0),out:willOut});
  if(partnerActor){ partnerActor.swingT=0; partnerActor.swingKind=shot.kind; partnerActor.target.set(clamp(-playerActor.pos.x*0.7,-2.4,2.4),0,2.1);}
   if(shot.hold){ setStatus('ためて…フェイント！'); setTimeout(()=>{ if(!game.paused) doLaunch(); },300); }
   else if(shot.special && !reducedMotion){ setTimeout(()=>{ if(!game.paused) doLaunch(); },shot.super?430:330); }
@@ -3574,11 +3574,14 @@ updateShuttleMarkers();
 /* ================= オープンワールド（風社スカイワールド） ================= */
 const OW_ORIGIN=new THREE.Vector3(70,0,0);
 const OW_NPCS=[
- {id:'mio',char:'mio',x:-6,z:-4,name:'白瀬ミオ',line:'風のオーブを3つ集めると、鳥居の向こうのボスへ挑めるよ。合わせ地点の赤い輪を見て打つのがコツ。'},
- {id:'ren',char:'ren',x:6,z:-2,name:'紫苑レン',line:'ドックをタップすれば、その技が「選択中」になって次に打てる球で実行される。ためて、待って、裏をかくんだ。'},
- {id:'yuna',char:'yuna',x:0,z:-9,name:'霧島ユナ',line:'シャトルが小さい？ 今は光る軌跡と落下テザー、着弾ビーコンで追えるはず。フットワークで合わせ地点へ！'},
+ {id:'mio',char:'mio',x:-6,z:-4,name:'白瀬ミオ',line:'風のオーブを3つ集めると、鳥居の向こうのボスに挑めるよ。合わせ地点の赤い輪を見て打つと、気持ちよく決まるから試してみて。'},
+ {id:'ren',char:'ren',x:6,z:-2,name:'紫苑レン',line:'技ドックをタップすると、その技が選択中になって、次の打球で実行されるんだ。ためて、待って、相手の裏をかこう。'},
+ {id:'yuna',char:'yuna',x:0,z:-9,name:'霧島ユナ',line:'シャトルが小さいって？ 光る軌跡と落下テザー、着弾ビーコンがあるから大丈夫。フットワークで合わせ地点へ入ってね。'},
+ {id:'sora',char:'sora',x:-16,z:6,name:'蒼井ソラ',line:'西の展望台まで来たんだね。ここから見る雲海、最高だよ。ラリーが続くほどゲージが溜まるから、粘るほど必殺に近づくよ。'},
+ {id:'hana',char:'yuna',x:16,z:8,name:'花宮ハナ',line:'東の花畑へようこそ。バドミントンウェアで走り回るの、気持ちいいでしょう。相手が寄ったら空いた側へドロップを落としてみて。'},
+ {id:'kai',char:'kaito',x:2,z:17,name:'海野カイ',line:'南の泉だよ。水の音を聞きながら素振りすると、スマッシュのタイミングが掴みやすくなるんだ。'},
 ];
-const OW_ORBS=[{id:'orb1',x:-8,z:3},{id:'orb2',x:8,z:4},{id:'orb3',x:0,z:-12}];
+const OW_ORBS=[{id:'orb1',x:-14,z:2},{id:'orb2',x:14,z:5},{id:'orb3',x:0,z:-16}];
 let owGroup=null, owNpcActors=[], owOrbMeshes=[];
 function owState(){
  if(!saveData.openWorld) saveData.openWorld={x:0,z:6,chapter:1,orbs:[],talked:[],bossCleared:false};
@@ -3589,10 +3592,10 @@ function buildOpenWorld(){
  if(owGroup) return;
  owGroup=new THREE.Group(); owGroup.position.copy(OW_ORIGIN); scene.add(owGroup);
  /* 浮島: 岩錐＋芝上面＋石畳広場＋参道 */
- const rock=new THREE.Mesh(new THREE.CylinderGeometry(15,3.2,7.5,28),
+ const rock=new THREE.Mesh(new THREE.CylinderGeometry(22,4.5,8.5,32),
    pbrMat(stoneSet,0x93a3b5,0.95,0));
  rock.position.y=-4.1; owGroup.add(rock);
- const island=new THREE.Mesh(new THREE.CylinderGeometry(15,14.2,1.1,40),
+ const island=new THREE.Mesh(new THREE.CylinderGeometry(22,21,1.1,48),
    pbrMat(grassSet,0xffffff,0.95,0));
  island.position.y=-0.55; island.receiveShadow=true; owGroup.add(island);
  const plaza=new THREE.Mesh(new THREE.CircleGeometry(6,40),
@@ -3617,7 +3620,7 @@ function buildOpenWorld(){
  box(0.42,0.95,0.42,toriiM,0,6.5,-13,owGroup);
  /* 松＋石灯籠＋提灯 */
  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;
-  const tx=Math.cos(a)*12.5, tz=Math.sin(a)*12.5;
+  const tx=Math.cos(a)*19.5, tz=Math.sin(a)*19.5;
   cyl(0.13,0.2,1.5,mat(0x5b3a1e,0.9),tx,0.75,tz,owGroup,8);
   [[0,2.35,0,1.25],[-0.75,1.95,0.25,0.85],[0.75,2.05,-0.2,0.95]].forEach(o=>{
     const fol=new THREE.Mesh(new THREE.SphereGeometry(o[3],16,12),
@@ -3643,7 +3646,7 @@ function buildOpenWorld(){
   m.position.set(b[0],4.3,-12.8); owGroup.add(m);
  });
  OW_NPCS.forEach(n=>{
-  const c=CHARACTERS.find(x=>x.id===n.char); const a=buildPlayer(c);
+  const c=CHARACTERS.find(x=>x.id===n.char)||CHARACTERS[0]; const a=buildPlayer(c);
   a.pos.set(OW_ORIGIN.x+n.x,0,n.z); a.target.copy(a.pos); a.root.position.copy(a.pos);
   scene.add(a.root); owNpcActors.push(a);});
  OW_ORBS.forEach(o=>{
@@ -3677,7 +3680,7 @@ function renderOW(){
  $('ow-orbs').textContent='風のオーブ '+st.orbs.length+'/3';
  $('ow-quest').textContent=st.bossCleared?'風神杯ボス撃破済み。自由に探索できる。':
   st.orbs.length>=3?'オーブが揃った！ 鳥居（奥）のボスマッチへ挑もう。':
-  'NPCと話し、風のオーブを3つ集めよう（会話 '+st.talked.length+'/3）。';
+  'NPCと話し、風のオーブを3つ集めよう（会話 '+st.talked.length+'/'+OW_NPCS.length+'）。';
  const near=owNear();
  $('ow-prompt').textContent=near?('近く：'+near.label+'（「調べる」）'):'';
  OW_ORBS.forEach((o,i)=>{ if(owOrbMeshes[i]) owOrbMeshes[i].visible=!st.orbs.includes(o.id); });
@@ -3720,8 +3723,8 @@ function owDialog(speaker,text){
 function moveOW(dx,dz){
  if(!game.owActive) return;
  const st=owState();
- st.x=clamp(st.x+dx*1.6,-13,13); st.z=clamp(st.z+dz*1.6,-13.5,13);
- if(Math.hypot(st.x,st.z)>13.8){ const k=13.8/Math.hypot(st.x,st.z); st.x*=k; st.z*=k; }
+ st.x=clamp(st.x+dx*1.9,-20,20); st.z=clamp(st.z+dz*1.9,-20,20);
+ if(Math.hypot(st.x,st.z)>20.5){ const k=20.5/Math.hypot(st.x,st.z); st.x*=k; st.z*=k; }
  playerActor.target.set(OW_ORIGIN.x+st.x,0,st.z);
  playerActor.root.rotation.y=Math.atan2(dx,dz)+Math.PI;
  owCamera(); renderOW(); saveOpenWorld();
@@ -3871,7 +3874,7 @@ window.__game={ game, saveData:()=>saveData, startMatch, selectShot, registerCom
   var enabled=true;
   try{ var s=localStorage.getItem('badminton_bgm_mix_v1'); if(s!==null) enabled=(s==='1'); }catch(e){}
   var idx=0, cur=null, nxt=null, started=false, fading=false, duckUntil=0;
-  function mk(){ var a=new Audio(); a.preload='auto'; a.volume=0; return a; }
+  function mk(){ var a=new Audio(); a.preload='none'; a.volume=0; return a; }
   cur=mk(); nxt=mk();
   function targetVol(){ return Date.now()<duckUntil ? 0.06 : BASE_VOL; }
   function fadeTo(a,to,dur,done){
@@ -4115,13 +4118,13 @@ window.__game={ game, saveData:()=>saveData, startMatch, selectShot, registerCom
         if(!('caches' in window)) return;
         caches.open('sports-v2-bd-3').then(function(c){
           performance.getEntriesByType('resource').forEach(function(r){
-            if(!/^https?:/.test(r.name) || /\.mp3($|\?)/.test(r.name)) return;
+            if(!/^https?:/.test(r.name) || /\.(mp3|mp4|webp)($|\?)/.test(r.name)) return;
             c.match(r.name).then(function(hit){
               if(!hit) c.add(new Request(r.name,{mode:'cors'})).catch(function(){});
             }).catch(function(){});
           });
         }).catch(function(){});
-      },3000);
+      },9000);
     }).catch(function(){});
   });
 })();
@@ -4168,7 +4171,7 @@ window.__game={ game, saveData:()=>saveData, startMatch, selectShot, registerCom
 <script>window.__V2_COLORS=['#ffd75e','#7dffd4','#ffffff','#7dd7ff'];window.__V2_NATURE={skyTop:0x2a7fd4,skyMid:0xa8dcff,skyBot:0xfff0d0,sea:0x2e7fc2,seaY:-9,mountains:14,mountain:0x4a7a6a,mountainH:14,trees:64,treeR:44,leaf:0x2e8d4e,clouds:30};</script>
 <script src="./v2-visual.js" defer></script>
 
-<!-- daily1230: ポーズ画面のダイアログ読み上げ＋フォーカス移動/復帰＋Tab閉じ込め（3ゲーム共通・v1.3.18） -->
+<!-- daily1230: ポーズ画面のダイアログ読み上げ＋フォーカス移動/復帰＋Tab閉じ込め（3ゲーム共通・v1.3.19） -->
 <script>
 (function(){
   var PAUSE_ID='pause-modal', RESUME_ID='btn-pause-resume';
@@ -4229,5 +4232,8 @@ window.__game={ game, saveData:()=>saveData, startMatch, selectShot, registerCom
   };
 })();
 </script>
+<!-- ultra1230: リアル立ち絵・自然会話音声・ラリー熱・質感調整（V2のみ） -->
+<script>window.__ULTRA_GAME='badminton';</script>
+<script src="./v2-ultra.js" defer></script>
 </body>
 </html>

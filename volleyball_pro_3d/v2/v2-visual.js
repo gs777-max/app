@@ -219,7 +219,8 @@
   else setTimeout(loadVoiceManifest,1200);
   function playLine(text){
     if(!voiceLines||!voiceLines[text]) return false;
-    try{ if(curAudio){curAudio.pause();} curAudio=new Audio('./voice/'+voiceLines[text]);
+    try{ if(!curAudio){curAudio=new Audio(); curAudio.preload='auto';}
+      curAudio.pause(); curAudio.src='./voice/'+voiceLines[text];
       curAudio.volume=0.95; var p=curAudio.play(); if(p&&p.catch)p.catch(function(){});
       return true; }catch(e){ return false; }
   }
@@ -278,9 +279,12 @@
       pre.src=src;
     } else bg.style.opacity='0';
   }
-  fetch('./media/gallery.json').then(function(r){return r.json();}).then(function(m){
-    images=m.images||[]; cycleBg(); setInterval(cycleBg,6000);
-  }).catch(function(){});
+  function loadGallery(){ fetch('./media/gallery.json').then(function(r){return r.json();}).then(function(m){
+    images=m.images||[]; cycleBg(); setInterval(cycleBg,9000);
+  }).catch(function(){}); }
+  /* ultra1230: 背景画像は起動を邪魔しないようアイドル時に読む */
+  if(window.requestIdleCallback) requestIdleCallback(loadGallery,{timeout:6000});
+  else setTimeout(loadGallery,2500);
   /* video overlay (intro / story chapter), always skippable */
   var overlay=null, timer=null;
   function closeVideo(){
@@ -313,7 +317,7 @@
         sessionStorage.setItem('v2-intro-played','1');
         setTimeout(function(){
           if(shown(document.getElementById('title-screen'))) playVideo('./media/intro.mp4','イントロ動画',15200);
-        },900);
+        },2600);
       }
     }catch(e){}
   }
