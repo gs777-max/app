@@ -186,7 +186,7 @@ setInterval(function(){
 (function(){
   var st=document.createElement('style');
   st.textContent=
-   '#v2-media-bg{opacity:.62 !important;filter:saturate(1.08) brightness(1.05)}'+
+   '#v2-media-bg{filter:saturate(1.08) brightness(1.05)}'+
    '#title-screen,#hub-screen,#career-hub{background:linear-gradient(180deg,rgba(6,14,34,.55),rgba(6,14,34,.78)) !important}'+
    '#story-portrait-box,#story-portrait-box-2,#ow-cinema-portrait{border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.45)}'+
    '#story-modal .story-choice-btn{border-radius:12px}'+
