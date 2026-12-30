@@ -10,7 +10,13 @@
 // On activate, entries from legacy per-phase caches are migrated into
 // the asset cache before deletion, and stale hashed JS chunks that
 // are no longer in the prefetch manifest are pruned.
-const ASSET_CACHE = "goatv3-assets-v1";
+// Phase 295 fix: chunk filenames were kept stable across phases
+// while their contents changed, and this worker served JS
+// cache-first, so a returning device could run old chunks with a
+// new main.js and never start. New cache name + no JS migration
+// below forces fresh code; hashed chunk names now change with
+// content again. Textures/models still migrate (no re-download).
+const ASSET_CACHE = "goatv3-assets-v2";
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
@@ -25,6 +31,7 @@ self.addEventListener("activate", (e) => {
         for (const req of await old.keys()) {
           const u = new URL(req.url);
           if (u.pathname.endsWith("/") || u.pathname.endsWith(".html")) continue;
+          if (u.pathname.endsWith(".js") || u.searchParams.has("v")) continue;
           if (!(await cache.match(req))) {
             const res = await old.match(req);
             if (res) await cache.put(req, res);
@@ -48,7 +55,7 @@ self.addEventListener("activate", (e) => {
       // fetched it again network-first: 2 x 5,900 bytes on first
       // load (server-measured). Check the cache first; on a miss
       // fetch once and store it for the shell.
-      const manUrl = new URL("assets/prefetch-manifest.json?v=145", self.registration.scope).href;
+      const manUrl = new URL("assets/prefetch-manifest.json?v=161", self.registration.scope).href;
       let manRes = await cache.match(manUrl);
       if (!manRes) {
         manRes = await fetch(manUrl);
@@ -57,7 +64,7 @@ self.addEventListener("activate", (e) => {
       const man = await manRes.json();
       // Phase 129 perf: keep current lazy chunks too (see vite
       // config); pruning them forced re-download after each update.
-      const keep = new Set([...(man.chunks || []), ...(man.webgpu || []), ...(man.lazy || [])]
+      const keep = new Set([...(man.chunks || []), ...(man.webgpu || []), ...(man.webgl || []), ...(man.lazy || [])]
         .map((p) => new URL(p, self.registration.scope).href));
       // Phase 128 perf: prune every hashed JS chunk not in the
       // current manifest keep-set (lazy/corelazy/post/particle/
@@ -80,7 +87,7 @@ self.addEventListener("activate", (e) => {
         // activate deleted the CURRENT versioned entries
         // (main.js?v=NN, v2-data, manifest) it had just stored,
         // forcing re-download on the next visit. Keep current.
-        else if (ver !== null && ver !== "144") await cache.delete(req);
+        else if (ver !== null && ver !== "161" && ver !== "298") await cache.delete(req);
       }
     } catch { /* prune is best-effort */ }
     await self.clients.claim();
