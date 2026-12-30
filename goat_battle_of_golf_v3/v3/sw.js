@@ -87,7 +87,7 @@ self.addEventListener("activate", (e) => {
         // activate deleted the CURRENT versioned entries
         // (main.js?v=NN, v2-data, manifest) it had just stored,
         // forcing re-download on the next visit. Keep current.
-        else if (ver !== null && ver !== "161" && ver !== "298") await cache.delete(req);
+        else if (ver !== null && ver !== "161" && ver !== "299") await cache.delete(req);
       }
     } catch { /* prune is best-effort */ }
     await self.clients.claim();
