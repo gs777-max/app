@@ -273,16 +273,26 @@
   bg.style.cssText='position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity 1.2s ease;background-size:cover;background-position:center 22%';
   document.body.appendChild(bg);
   var images=[], imgIdx=0;
+  function bgOn(){
+    var base=shown(document.getElementById('title-screen'))||shown(document.getElementById('hub-screen'))||shown(document.getElementById('career-hub'));
+    if(!base) return false;
+    /* bgfix1231: 試合/OW/ストーリー/結果では人物背景を出さない */
+    var blockers=['hud-layer','ow-layer','ow-hud','ow-screen','ow-dialog','ow-campaign-modal','ow-explore-hud','ow-dialog-modal','ow-chronicle-modal','ow-cinema-overlay','story-modal','result-modal','result-screen'];
+    for(var i=0;i<blockers.length;i++) if(shown(document.getElementById(blockers[i]))) return false;
+    return true;
+  }
   function cycleBg(){
-    var on=shown(document.getElementById('title-screen'))||shown(document.getElementById('hub-screen'))||shown(document.getElementById('career-hub'));
+    var on=bgOn();
     if(on&&images.length){
       var src='./media/'+images[imgIdx%images.length]; imgIdx++;
-      var pre=new Image(); pre.onload=function(){ bg.style.backgroundImage='url('+src+')'; bg.style.opacity='0.5'; };
+      var pre=new Image(); pre.onload=function(){ bg.style.backgroundImage='url('+src+')'; bg.style.opacity='0.62'; };
       pre.src=src;
     } else bg.style.opacity='0';
   }
   function loadGallery(){ fetch('./media/gallery.json').then(function(r){return r.json();}).then(function(m){
     images=m.images||[]; cycleBg(); setInterval(cycleBg,9000);
+    /* bgfix1231: 試合開始で即座に人物背景を消し、ハブ復帰で再表示 */
+    setInterval(function(){ var on=bgOn(); if(!on){ if(bg.style.opacity!=='0') bg.style.opacity='0'; } else if(images.length&&bg.style.opacity==='0') cycleBg(); },400);
   }).catch(function(){}); }
   /* ultra1230: 背景画像は起動を邪魔しないようアイドル時に読む */
   if(window.requestIdleCallback) requestIdleCallback(loadGallery,{timeout:6000});
