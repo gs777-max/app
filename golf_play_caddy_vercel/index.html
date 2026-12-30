@@ -1367,6 +1367,7 @@
 
     /* サブコース選択カード */
     .subcourse-card {
+      width: 100%; font: inherit; text-align: left; /* v24.88 button化に伴う見た目維持 */
       background: #fbf7ec;
       border: 1.5px solid var(--border-subtle);
       border-radius: 12px;
@@ -1377,6 +1378,7 @@
       cursor: pointer;
       transition: all 0.2s;
     }
+    .subcourse-card:focus-visible, .tee-option-card:focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; } /* v24.88 キーボード選択時のフォーカス枠 */
     .subcourse-card:hover, .subcourse-card.selected {
       border-color: var(--accent-green);
       background: rgba(228, 87, 46, 0.10);
@@ -1395,6 +1397,7 @@
 
     /* ティー選択カード群 */
     .tee-option-card {
+      width: 100%; font: inherit; text-align: left; /* v24.88 button化に伴う見た目維持 */
       border-radius: 10px;
       padding: 10px 12px;
       display: flex;
@@ -4652,8 +4655,11 @@
       ];
 
       subCourses.forEach(sc => {
-        const card = document.createElement('div');
+        const card = document.createElement('button'); /* v24.88 キーボード・読み上げで選択可能に */
+        card.type = 'button';
         card.className = `subcourse-card ${wizardTempSubCourse.id === sc.id ? 'selected' : ''}`;
+        card.setAttribute('aria-pressed', wizardTempSubCourse.id === sc.id ? 'true' : 'false');
+        card.setAttribute('aria-label', `${sc.name} ${sc.desc} を選択してティー選択へ`);
         card.innerHTML = `
           <div>
             <div class="subcourse-card-title">${sc.name}</div>
@@ -4661,9 +4667,13 @@
           </div>
           <div style="font-size:16px; color:var(--accent-green);">➔</div>
         `;
-        card.onclick = () => {
+        card.onclick = (ev) => {
           wizardTempSubCourse = sc;
           gotoWizardStep(3); // 自動でSTEP 3へ遷移
+          if (ev && ev.detail === 0) { /* v24.88 キーボード選択時は選択中ティーへフォーカスを引き継ぐ */
+            const sel = document.querySelector('#tee-options-container .tee-option-card.selected');
+            if (sel) sel.focus();
+          }
         };
         container.appendChild(card);
       });
@@ -4674,7 +4684,7 @@
     let wizardRatingsCache = {};
     function ensureWizardRatings() {
       const cid = wizardTempCourse && wizardTempCourse.id;
-      if (!cid || wizardRatingsCache[cid]) return;
+      if (!cid || cid in wizardRatingsCache) return; /* v24.88 null（レートなし）も取得済みとして扱い再取得・再描画ループを止める */
       wizardRatingsCache[cid] = 'loading';
       vkvGetCloudData(cid).then(data => {
         wizardRatingsCache[cid] = (data && data.ratings) ? data.ratings : null;
@@ -4696,6 +4706,7 @@
     function renderTeeOptions() {
       const container = document.getElementById('tee-options-container');
       if (!container) return;
+      const focusedTeeId = container.contains(document.activeElement) ? document.activeElement.dataset.teeId : null; /* v24.88 再描画（レート取得完了含む）でフォーカスを失わない */
       container.innerHTML = '';
       ensureWizardRatings();
       const ratingRow = wizardRatingRow();
@@ -4714,8 +4725,12 @@
           teeDesc = `総距離 ${Number(r.yards).toLocaleString()}y (コースレート ${r.rating} / スロープ ${r.slope})`;
           if (t.id === 'gold' && TEE_RATING_KEY[t.id] === 'Green') teeName = 'グリーン / フロントティー';
         }
-        const card = document.createElement('div');
+        const card = document.createElement('button'); /* v24.88 キーボード・読み上げで選択可能に */
+        card.type = 'button';
         card.className = `tee-option-card tee-${t.id} ${isSelected ? 'selected' : ''}`;
+        card.dataset.teeId = t.id;
+        card.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        card.setAttribute('aria-label', `${teeName} ${teeDesc}${isSelected ? '（選択中）' : ''}`);
         card.innerHTML = `
           <div style="display:flex; align-items:center; gap:10px;">
             <div class="tee-color-circle" style="background:${t.color}; border-color:${t.border}; color:${t.textColor};">
@@ -4730,9 +4745,13 @@
             ${isSelected ? '✔ 選択中' : '選択'}
           </div>
         `;
-        card.onclick = () => {
+        card.onclick = (ev) => {
           wizardTempTeeType = t.id;
           renderTeeOptions();
+          if (ev && ev.detail === 0) { /* v24.88 再描画でフォーカスを失わないよう同じティーへ戻す */
+            const sel = document.querySelector(`#tee-options-container .tee-option-card[data-tee-id="${t.id}"]`);
+            if (sel) sel.focus();
+          }
         };
         container.appendChild(card);
       });
@@ -4742,6 +4761,7 @@
         distNote.innerText = '総距離はコースにより異なります。';
         container.appendChild(distNote);
       }
+      if (focusedTeeId) { const f = container.querySelector(`.tee-option-card[data-tee-id="${focusedTeeId}"]`); if (f) f.focus(); }
       if (!goldAvailable) {
         const note = document.createElement('div');
         note.style.cssText = 'font-size:11px; color:var(--text-sub); padding:6px 2px; line-height:1.6;';
