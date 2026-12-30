@@ -95,6 +95,9 @@ const inflight = new Map();
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
+  // Phase 259 V10: trailer mp4 streams natively (Range); SW bypass
+  // avoids a 16MB cache entry and range mishandling. Lazy on tap.
+  if (url.pathname.endsWith(".mp4")) return;
   const isHtml = url.pathname.endsWith("/") || url.pathname.endsWith(".html");
   if (isHtml) {
     e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
