@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   SEAT WARS ― 満員電車椅子取合戦 (単一ファイル版)
-  Version: 1.5.11
+  Version: 1.5.12
   Created: 20261107
   Three.js (CDN) によるブラウザ3D FPS。音楽は Internet Archive API から情景に合うクラシックをランダム再生。
   v1.1.0 (20261107): 路線・乗車駅セレクト、十字キー/Enter操作、スマホのタッチ操作（ジョイスティック/視点ドラッグ/ボタン）を復活。
@@ -26,6 +26,7 @@
   v1.5.8 (20261215): おみくじ結果の空白修正 — スタート画面でおみくじを引くと「？」の枠が空白のままになり、運勢の結果（大吉など）と効果文が出勤前に読めなかった（結果はプレイ中HUDにだけ表示されていた）。引いた直後に枠へ運勢の大字と効果文を表示するようにした。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.9 (20261219): ノッチ端末のsafe-area対応 — viewport-fit=cover を付け、HUD（現在駅・目的・実況・スキルバー・天気/おみくじチップ）・タッチボタン・スタート/結果画面の余白を safe-area-inset 分だけ内側へ寄せた。ノッチやホームインジケータのある端末で表示やボタンが欠けたり重なったりしない。safe-areaのない端末では従来と完全同一。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.10 (20261223): 横向きスマホのHUD重なり解消 — 高さ500px以下の画面（スマホ横向き）では、目的ストリップと実況がタッチボタン群の裏に隠れて読めなかった。低高さ専用にHUDを再配置（目的は上部中央へ、実況・スキルバーは左下へ幅を絞り、ボタン群は右下へ詰めて高さを圧縮。タップ領域は44px以上を維持）し、駅名・天気・おみくじも小型化した。縦向き・デスクトップでは従来と完全同一。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
+  v1.5.12 (20261231): 中断・再開の安全性と結果画面の磨き込み — タブ切り替えやウィンドウを離れたときに十字キーの押しっぱなしが残って勝手に歩き続ける問題、復帰直後の長いフレーム時間を低FPSと誤判定して解像度を落とす問題、背景タブでBGM・走行音が鳴り続ける問題を修正し、戻ったときに音も再開するようにした。結果画面（ゲームオーバー／到着）は上下に警告ストライプと成績パネルを付け、再開ボタンへ自動でフォーカスして読み上げ対象（alertdialog）にした。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
   v1.5.11 (20261227): アクセシビリティ改善 — 中央の警告表示（パリィ・譲席・眠気）は毎フレーム同じ文を書き直していたため、画面読み上げが同じ警告を繰り返し読み上げ続け、無駄なDOM更新も発生していた。文が変わったときだけ更新するようにし、実況・目的も同じ文の再設定を止めた。選択中のスキルボタンは色だけで示していたのを下線バーでも示し、スキル／育成タイプの選択状態を aria-pressed で読み上げにも伝え、おみくじ結果も読み上げ対象にした。Windowsの強制カラー（ハイコントラスト）ではHUD・ボタンの枠と選択表示が消えないよう専用指定を追加。ゲームバランス・操作ルール・RUSH HOUR OPSデザインは不変。
 -->
 <html lang="ja">
@@ -163,7 +164,12 @@
   #gameover h2,#win h2{font-size:32px;font-weight:900;letter-spacing:.04em;margin:0 0 10px;color:var(--paper);}
   #gameover h2{color:var(--red);}
   #win h2{color:var(--yel);}
-  #gameover p,#win p{max-width:640px;line-height:1.8;font-size:14.5px;color:var(--muted);white-space:pre-line;}
+  #gameover p,#win p{max-width:640px;line-height:1.8;font-size:14.5px;color:var(--muted);white-space:pre-line;background:var(--panel);border:1px solid var(--line2);border-top:3px solid var(--yel);padding:16px 20px;margin:0 0 22px;}
+  /* v1.5.12: 結果画面を運行ボードらしく上下の警告ストライプで締め、再開ボタンを大きく */
+  #gameover::before,#win::before,#gameover::after,#win::after{content:"";position:absolute;left:0;right:0;height:6px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#0a0e14 14px 28px);}
+  #gameover::before,#win::before{top:0;}
+  #gameover::after,#win::after{bottom:0;}
+  #gameover button,#win button{min-height:52px;padding:14px 28px;font-size:16px;font-weight:900;}
   kbd{background:#0a0e14;border:1px solid var(--line2);border-bottom:2px solid #000;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700;color:var(--yel);font-family:inherit;}
   select{font-family:inherit;}
   @media (max-width:640px){
@@ -230,7 +236,7 @@
   <div id="skillbar"></div>
   <div id="touchBtns" style="display:none">
     <div style="display:flex;gap:8px"><button id="tbWake" style="flex:1">起きる</button><button id="tbYield" style="flex:1">席を譲る</button></div>
-    <div style="display:flex;gap:8px"><button id="tbQ" style="flex:1" aria-pressed="true">すり抜け</button><button id="tbE" style="flex:1" aria-pressed="false">加速</button><button id="tbF" style="flex:1" aria-pressed="false">結界</button><button id="tbR2" style="flex:1" aria-pressed="false">心眼</button></div>
+    <div style="display:flex;gap:8px"><button id="tbQ" class="sel" style="flex:1" aria-pressed="true">すり抜け</button><button id="tbE" style="flex:1" aria-pressed="false">加速</button><button id="tbF" style="flex:1" aria-pressed="false">結界</button><button id="tbR2" style="flex:1" aria-pressed="false">心眼</button></div>
     <div style="display:flex;gap:8px"><button id="tbL" style="width:74px">◀ 避ける</button><button id="tbAction" style="flex:1">決定</button><button id="tbR" style="width:74px">避ける ▶</button></div>
   </div>
   <div id="joyBase" style="display:none;position:fixed;width:128px;height:128px;border:2px solid rgba(255,200,0,.55);border-radius:50%;z-index:24;pointer-events:none;transform:translate(-50%,-50%);background:rgba(255,200,0,.05);box-shadow:0 0 0 6px rgba(255,200,0,.06)"></div>
@@ -242,7 +248,7 @@
     <header class="mast">
       <div class="eyebrow">TOKYO COMMUTER BATTLE<span class="eyebrow-ja">通勤サバイバル</span></div>
       <h1>SEAT WARS</h1>
-      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.11</span></div>
+      <div class="mast-sub"><span class="jp-title">満員電車椅子取合戦</span><span class="ver-chip" id="verLabel">ver 1.5.12</span></div>
       <p class="lede">朝の首都圏。座席は、戦場だ。一人称視点でホームの陣取りから乗車ダッシュ、下車予測の心理戦、そして着席防衛戦を戦い抜き、目的地まで生き延びろ。画面にゲージはない。視界の揺れ・心音・赤い視界が、あなたの状態を物語る。</p>
     </header>
     <section class="howto">
@@ -299,13 +305,13 @@
   </div>
   <div class="hazard bottom"></div>
 </div>
-<div class="screen" id="gameover">
+<div class="screen" id="gameover" role="alertdialog" aria-modal="true" aria-labelledby="goTitle">
   <h2 id="goTitle">貧血ブラックアウト</h2><p id="goText"></p>
-  <button onclick="location.reload()">もう一度出勤する</button>
+  <button id="btnRetry" onclick="location.reload()">もう一度出勤する</button>
 </div>
-<div class="screen" id="win">
-  <h2>🏆 到着 ― 出勤成功</h2><p id="winText"></p>
-  <button onclick="location.reload()">次の朝へ</button>
+<div class="screen" id="win" role="alertdialog" aria-modal="true" aria-labelledby="winTitle">
+  <h2 id="winTitle">🏆 到着 ― 出勤成功</h2><p id="winText"></p>
+  <button id="btnNext" onclick="location.reload()">次の朝へ</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
 <script>
@@ -353,6 +359,7 @@ fetch("https://api.open-meteo.com/v1/forecast?latitude=35.6812&longitude=139.767
  .catch(()=>{$("weather").textContent="天気API未接続（平常運行）";});
 /* ================= BGM: Internet Archive dynamic loading + WebAudio fallback ================= */
 const bgmAudio=new Audio();bgmAudio.loop=true;bgmAudio.volume=0.5;let bgmMode="",synthTimer=null;
+let _bgPaused=false,_noiseWas=false,_synthWas=false; /* v1.5.12: 背景タブで止めた音を復帰時に再開するための記録 */
 const TRACKS={
  dash:{q:"Rossini William Tell Overture finale",label:"ロッシーニ『ウィリアム・テル序曲』"},
  tension:{q:"Verdi Requiem Dies Irae",label:"ヴェルディ『レクイエム』"},
@@ -380,8 +387,9 @@ function startSynth(kind){ /* generative fallback when the archive is unreachabl
 async function playBGM(kind){
   if(bgmMode===kind)return;bgmMode=kind;stopSynth();
   try{const url=await fetchArchiveTrack(TRACKS[kind].q);
-    if(url){bgmAudio.src=url;await bgmAudio.play();announce("♪ "+TRACKS[kind].label,3);return;}}catch(e){}
+    if(url){bgmAudio.src=url;if(document.hidden){_bgPaused=true;return;}await bgmAudio.play();announce("♪ "+TRACKS[kind].label,3);return;}}catch(e){}
   try{bgmAudio.pause();}catch(e){}
+  if(document.hidden){_synthWas=true;return;}
   startSynth(kind);announce("♪ "+TRACKS[kind].label+"（生成音）",3);}
 /* ================= WebAudio: heartbeat & train noise ================= */
 let ACtx=null;function AC(){if(!ACtx){try{ACtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
@@ -450,7 +458,8 @@ dl.shadow.camera.left=-22;dl.shadow.camera.right=22;dl.shadow.camera.top=16;dl.s
 /* 適応品質: FPSが低い端末では解像度を段階的に下げて操作性を守る */
 const _qRatios=[Math.min(window.devicePixelRatio||1,2),1.5,1.25,1];let _qLevel=0,_qT=0,_qF=0;
 renderer.setPixelRatio(_qRatios[0]);
-function adaptQuality(rawDt){_qT+=rawDt;_qF++;if(_qT<2)return;const fps=_qF/_qT;_qT=0;_qF=0;
+function adaptQuality(rawDt){if(rawDt>0.5){_qT=0;_qF=0;return;} /* v1.5.12: タブ復帰直後の長い間隔を低FPSと誤判定しない */
+_qT+=rawDt;_qF++;if(_qT<2)return;const fps=_qF/_qT;_qT=0;_qF=0;
 if(fps<24&&_qLevel<3){_qLevel++;renderer.setPixelRatio(_qRatios[_qLevel]);}
 else if(fps>50&&_qLevel>0){_qLevel--;renderer.setPixelRatio(_qRatios[_qLevel]);}}
 const MAT=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r===undefined?0.85:r,metalness:m||0.02});
@@ -881,6 +890,28 @@ function bindTap(id,fn){const el=$(id);if(!el)return;let lt=0;
 bindTap("tbL",()=>doParry(-1));bindTap("tbR",()=>doParry(1));bindTap("tbWake",()=>wakeTap());
 bindTap("tbYield",()=>{if(G.elderEvent)giveSeat();});bindTap("tbAction",()=>doAction());
 bindTap("tbQ",()=>useSkill(0));bindTap("tbE",()=>useSkill(1));bindTap("tbF",()=>useSkill(2));bindTap("tbR2",()=>useSkill(3));
+/* v1.5.12: 中断・再開の安全性。タブ切り替えやウィンドウを離れると keyup/touchend を
+   取りこぼして十字キーの押しっぱなしが残り、戻ったときに勝手に歩き続けていた。
+   入力をすべて解放し、背景ではBGM・生成音・走行音を止めて、復帰時に再開する。 */
+function _releaseInputs(){for(const k in keys)keys[k]=false;_mdrag=null;
+  joy.id=null;joy.active=false;joy.dx=0;joy.dy=0;lookT.id=null;
+  const jb=$("joyBase"),jk=$("joyKnob");if(jb)jb.style.display="none";if(jk)jk.style.display="none";}
+addEventListener("blur",_releaseInputs);
+addEventListener("pagehide",_releaseInputs);
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){_releaseInputs();
+    if(G.started&&!G.over){
+      if(synthTimer){_synthWas=true;stopSynth();}
+      if(!bgmAudio.paused){_bgPaused=true;try{bgmAudio.pause();}catch(e){}}
+      if(rumbleMaster){_noiseWas=true;trainNoise(false);}
+    }
+  }else if(G.started&&!G.over){
+    if(_synthWas)startSynth(bgmMode||"calm");
+    else if(_bgPaused){try{const pr=bgmAudio.play();if(pr&&pr.catch)pr.catch(()=>{});}catch(e){}}
+    if(_noiseWas)trainNoise(true);
+    _bgPaused=false;_noiseWas=false;_synthWas=false;
+  }
+});
 /* ================= Skills （通勤武術） ================= */
 const CD={q:0,e:0,f:0,r:0};const stats=()=>STATS[buildType];
 function skillReady(k){return CD[k]<=0;}
@@ -923,13 +954,15 @@ n.stagger=1;n.stagSX=dx>=0?1:-1;n.stagSZ=dz>=0?1:-1;
 if(G.shield>0){announce("鞄結界が接触を防いだ",1.2);return;}
 hurtSAN(2+Math.random()*3,"乗客と接触――「チッ」という舌打ちが聞こえた");
 player.vx+=dx*1.4;player.vz+=dz*1.4;return;}}}
-function gameOver(t,txt){if(G.over)return;G.over=true;trainNoise(false);try{bgmAudio.pause();}catch(e){}
+function gameOver(t,txt){if(G.over)return;G.over=true;stopSynth();trainNoise(false);try{bgmAudio.pause();}catch(e){}
 $("goTitle").textContent=t;$("goText").textContent=txt+"\n到達: "+LINES[lineIdx].stations[G.stationIdx]+" / 着席時間 "+Math.floor(G.seatedTime)+"秒 / パリィ "+G.parries+"回 / 席を譲った "+G.gaveSeat+"回";
-$("gameover").style.display="flex";document.exitPointerLock&&document.exitPointerLock();}
+$("gameover").style.display="flex";document.exitPointerLock&&document.exitPointerLock();
+_releaseInputs();const _rb=$("btnRetry");if(_rb)_rb.focus();}
 function winGame(){if(G.over)return;G.over=true;G.won=true;trainNoise(false);
 const rank=G.seatedTime>150?"S":G.seatedTime>90?"A":G.seatedTime>40?"B":"C";
 $("winText").textContent=LINES[lineIdx].name+"で目的地に到着！ 通勤ランク 着席 "+Math.floor(G.seatedTime)+"秒 / 立ち "+Math.floor(G.standingTime)+"秒 / 人徳（隠し） "+Math.floor(G.karma)+" / 奇跡 "+G.miracles+"回 / パリィ "+G.parries+"回";
-$("win").style.display="flex";document.exitPointerLock&&document.exitPointerLock();}
+$("win").style.display="flex";document.exitPointerLock&&document.exitPointerLock();
+_releaseInputs();const _nb=$("btnNext");if(_nb)_nb.focus();}
 /* ================= Seat claiming / giving / miracles ================= */
 function nearestFreeSeat(maxD){let best=null,bd=maxD||2.2;
 for(const s of seats){if(s.takenBy)continue;const wx=s.x+train.position.x;
