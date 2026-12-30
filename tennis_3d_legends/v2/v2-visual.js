@@ -318,7 +318,7 @@
       if(!sessionStorage.getItem('v2-intro-played')){
         sessionStorage.setItem('v2-intro-played','1');
         setTimeout(function(){
-          if(shown(document.getElementById('title-screen'))) playVideo('./media/intro.mp4','イントロ動画',17500);
+          if(shown(document.getElementById('title-screen'))) playVideo('./media/intro.mp4','イントロ動画',15200);
         },900);
       }
     }catch(e){}
@@ -329,9 +329,18 @@
     var on=shown(document.getElementById('story-modal'));
     if(on&&!storyWas&&!reduced){
       storyCount++;
-      playVideo('./media/story'+((storyCount-1)%6+1)+'.mp4','ストーリー動画',12500);
+      playVideo('./media/story'+((storyCount-1)%6+1)+'.mp4','ストーリー動画',10800);
     }
     if(!on&&storyWas) closeVideo();
     storyWas=on;
+  },600);
+
+  /* ending video when the result screen appears (unique champion cut, <=15s) */
+  var resultWas=false;
+  setInterval(function(){
+    var on=shown(document.getElementById('result-screen'));
+    if(on&&!resultWas&&!reduced) playVideo('./media/ending.mp4','エンディング動画',12800);
+    if(!on&&resultWas) closeVideo();
+    resultWas=on;
   },600);
 })();
