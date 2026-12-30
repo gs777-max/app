@@ -37,3 +37,5 @@ Voice: pre-generated fixed lines in voice/ (VOICEVOX:四国めたん). Dynamic l
 静止画動画を全廃し動画なしで直接進む形へ（人が動くバドミントン動画は未制作、他競技映像で代用しない）。機能・判定・操作・セーブ・ID不変、V1不変。戻し先: v1.3.17（~/workspace/vbcheck/realvideo1230-backup/）。
 
 - ultra1230 stage1: 起動高速化（フォント非ブロッキング/preconnect/modulepreload/BGM・ギャラリー遅延）、テニス・バドのラリー熱/クリーンヒット/CPU駆け引き、実写風ポートレート、質感リアル化。
+
+- ultra1230 stage2: OW NPC追加・島拡大・自然な日本語会話文、VOICEVOX四国めたん事前生成音声（共有再生要素+タップ解錠）、景観強化。

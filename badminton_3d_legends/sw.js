@@ -2,7 +2,7 @@
 // always win online; cache-first static assets; stale-while-revalidate
 // for CDN/fonts. Old caches with this game's prefix are deleted on
 // activate. Range requests (audio streaming) bypass the cache.
-const CACHE = 'bd-legends-v1.3.15';
+const CACHE = 'bd-legends-v1.3.16';
 const PREFIX = 'bd-legends-';
 const PRECACHE = ['./', './index.html', './manifest.json',
   './icons/icon-192.png', './icons/icon-512.png',
@@ -15,7 +15,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
     .then((keys) => Promise.all(keys
-      .filter((k) => k.startsWith(PREFIX) && k !== CACHE)
+      .filter((k) => (k.startsWith(PREFIX) && k !== CACHE) || k === 'bd-legends-v1.3.12')
       .map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
@@ -49,4 +49,15 @@ self.addEventListener('fetch', (e) => {
     const net = fetch(req).then((res) => putCache(req, res)).catch(() => hit);
     return hit || net;
   }));
+});
+
+// daily1231: page sends URLs it already loaded; store them in the current
+// cache so the first visit also works offline next time.
+self.addEventListener('message', (e) => {
+  const d = e.data;
+  if (!d || d.type !== 'warm-cache' || !Array.isArray(d.urls)) return;
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(
+    d.urls.slice(0, 80).map((u) => c.match(u)
+      .then((hit) => hit || c.add(new Request(u, { mode: 'cors' })))
+      .catch(() => {})))));
 });
