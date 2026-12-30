@@ -40,3 +40,6 @@ Voice: pre-generated fixed lines in voice/ (VOICEVOX:青山龍星). Dynamic line
 - ultra1230 stage1: 起動高速化（フォント非ブロッキング/preconnect/modulepreload/BGM・ギャラリー遅延）、テニス・バドのラリー熱/クリーンヒット/CPU駆け引き、実写風ポートレート、質感リアル化。
 
 - ultra1230 stage2: OW NPC追加・島拡大・自然な日本語会話文、VOICEVOX四国めたん事前生成音声（共有再生要素+タップ解錠）、景観強化。
+
+## v2.1.26 (2026-12-31) OW残バグ修正
+背景表示判定で隠れた親の中の要素を表示中と誤判定しないよう修正し、OW退出後にタイトル/ハブ背景が即再表示されるようにした（試合・OW・ストーリー・結果では出さない条件は維持）。機能・判定・操作・セーブ・ID不変、V1不変。戻し先: v2.1.25（~/workspace/vbcheck/owfix1231-backup/）。
