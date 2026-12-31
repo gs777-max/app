@@ -16,7 +16,7 @@
 // new main.js and never start. New cache name + no JS migration
 // below forces fresh code; hashed chunk names now change with
 // content again. Textures/models still migrate (no re-download).
-const ASSET_CACHE = "goatv3-assets-v2";
+const ASSET_CACHE = "goatv3-assets-v3"; // phase298: bumped so stale JS from phase<=297 is never served
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
@@ -87,7 +87,7 @@ self.addEventListener("activate", (e) => {
         // activate deleted the CURRENT versioned entries
         // (main.js?v=NN, v2-data, manifest) it had just stored,
         // forcing re-download on the next visit. Keep current.
-        else if (ver !== null && ver !== "161" && ver !== "300") await cache.delete(req);
+        else if (ver !== null && ver !== "161" && ver !== "301") await cache.delete(req);
       }
     } catch { /* prune is best-effort */ }
     await self.clients.claim();
@@ -107,7 +107,7 @@ self.addEventListener("fetch", (e) => {
   if (url.pathname.endsWith(".mp4")) return;
   const isHtml = url.pathname.endsWith("/") || url.pathname.endsWith(".html");
   if (isHtml) {
-    e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+    e.respondWith(fetch(e.request.url, { cache: "no-store" }).catch(() => caches.match(e.request))); // phase298: HTML never from HTTP cache
     return;
   }
   // JSON (prefetch manifest) changes between phases at the same URL:
