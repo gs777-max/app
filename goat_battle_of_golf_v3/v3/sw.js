@@ -16,7 +16,7 @@
 // new main.js and never start. New cache name + no JS migration
 // below forces fresh code; hashed chunk names now change with
 // content again. Textures/models still migrate (no re-download).
-const ASSET_CACHE = "goatv3-assets-v4"; // phase298: bumped so stale JS from phase<=297 is never served
+const ASSET_CACHE = "goatv3-assets-v5"; // phase298: bumped so stale JS from phase<=297 is never served
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
