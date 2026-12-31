@@ -530,7 +530,11 @@
               <optgroup label="南アフリカ（男子）">
                 <option value="potgieter">アルドリッチ・ポットギータ</option>
               </optgroup>
+              <optgroup label="スウェーデン（男子）">
+                <option value="aberg">ルドヴィグ・オーバーグ</option>
+              </optgroup>
             </select>
+            <p id="preset-applied-status" role="status" aria-live="polite" class="text-[11px] font-bold text-[#ff7a33] mt-1 empty:hidden"></p>
             <p class="input-hint">選ぶとドライバーの初期値（ヘッドスピード・アタック角・ロフト）が入ります。数値はTrackMan公表値が基準で、一部は推定です。適用時はロフト自動連動がOFFになります。</p>
           </div>
         
@@ -4072,7 +4076,14 @@
       mickelson: { club: '1W', chs: 53.0, aoa: -1.0, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 11.4, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false },
       scott: { club: '1W', chs: 54.1, aoa: 0.8, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 11.5, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false },
       fleetwood: { club: '1W', chs: 51.8, aoa: -1.0, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 12.8, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false },
-      inamori: { club: '1W', chs: 45.5, aoa: 0.0, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 12.6, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false }
+      inamori: { club: '1W', chs: 45.5, aoa: 0.0, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 12.6, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false },
+      // 追加プリセット (2027-01-01): ルドヴィグ・オーバーグ (スウェーデン)。
+      // 出典: PGA TOUR 公式選手スタッツ Club Head Speed 120.0 mph (=53.7 m/s)、
+      // Golfing Focus (ShotLink集計) 平均キャリー 301.2y・平均トータル 310.1y。
+      // 公表キャリーがあるため (推定) は付けない。AoA の公表値が取れないため
+      // +1.0°と仮定し、dynamicLoft 12.3°でモデルキャリー 301.2y (誤差 0.0y、
+      // 打出角 10.4°・スピン 2428rpm) に校正。物理計算の変更なし。
+      aberg: { club: '1W', chs: 53.7, aoa: 1.0, clubPath: 0.0, faceAngle: 0.0, dynamicLoft: 12.3, dynamicLie: 56.0, impactOffset: 0.0, impactHeight: 0.0, autoCoupleLoft: false }
     };
 
     document.querySelectorAll('[data-preset]').forEach(btn => {
@@ -4099,6 +4110,7 @@
     document.getElementById('sel-player-preset')?.addEventListener('change', (e) => {
       const cfg = PRESET_CONFIGS[e.target.value];
       if (!cfg) return;
+      const appliedLabel = e.target.selectedOptions?.[0]?.textContent?.trim() || '';
       Object.assign(state, cfg);
       activePresetSnapshot = null;
       clearIdealUndo(); // プリセット適用後は理想値 undo を無効化 (2026-12-18)
@@ -4110,6 +4122,9 @@
       // 適用後は選択を戻す (2026-12-17: 値が残ると同じ選手を再選択しても
       // change が発火せず、数値をいじった後にプリセットへ戻せなかった)
       e.target.value = '';
+      // 選択が戻ると誰を適用したか分からなくなるため、適用結果を残す (2027-01-01)
+      const status = document.getElementById('preset-applied-status');
+      if (status && appliedLabel) status.textContent = `適用しました: ${appliedLabel}（ヘッドスピード ${cfg.chs.toFixed(1)} m/s）`;
     });
 
     // 9-Point Quick Strike Matrix Buttons
