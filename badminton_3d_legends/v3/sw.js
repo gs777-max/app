@@ -2,9 +2,9 @@
 // always win online; cache-first static assets; stale-while-revalidate
 // for CDN/fonts. Old caches with this game's prefix are deleted on
 // activate. Range requests (audio streaming) bypass the cache.
-const CACHE = 'sports-v3-bd-2';
+const CACHE = 'sports-v3-bd-3';
 const PREFIX = 'sports-v3-bd-';
-const PRECACHE = ['./', './index.html', './manifest.json', './v2-visual.css', './v2-visual.js', './v2-ultra.js',
+const PRECACHE = ['./', './index.html', './manifest.json', './v2-visual.css', './v2-visual.js', './v2-ultra.js', './v3-visual.js', './assets3/tex_mat_green.webp', './assets3/tex_acrylic_blue.webp', './assets3/tex_wood.webp', './assets3/tex_grass.webp', './assets3/tex_stone.webp',
   './icons/icon-192.png', './icons/icon-512.png',
   './icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
