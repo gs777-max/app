@@ -6,10 +6,10 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { EPISODES, CHARACTERS, TIMELINE, RADIO_EXTRA, CHOICES, RESULT_VARIANTS, BOSS_INTRO, getMission, pickBossPhaseRadio, pickResultText } from './story.js';
+import { EPISODES, CHARACTERS, TIMELINE, RADIO_EXTRA, CHOICES, RESULT_VARIANTS, BOSS_INTRO, getMission, MISSION_CONDITION_KINDS, pickBossPhaseRadio, pickResultText } from './story.js';
 import { addDetail } from './detail.js';
 
-window.__DZ_VERSION = '3.9.0';
+window.__DZ_VERSION = '3.10.0';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp = (a,b,t)=>a+(b-a)*t;
@@ -1880,6 +1880,9 @@ function killEnemy(e,idx){
 }
 function useSkill(i){
   if(G.state!=='playing'||G.skillCd[i]>0)return;
+  if(G.missionStats){const st=G.missionStats;
+    st.skillRun=st.lastSkill===i?st.skillRun+1:1;st.lastSkill=i;
+    st.maxSkillRun=Math.max(st.maxSkillRun,st.skillRun);}
   const costs=[0,0,0,0];
   if(i===0){G.skillCd[0]=5;G.invuln=Math.max(G.invuln,1.5);
     player.position.x+= (player.position.x>=0?-22:22);
@@ -1955,11 +1958,83 @@ function clearBattleEntities(){
   for(const b of G.beams){scene.remove(b.mesh);if(b.core)scene.remove(b.core);}G.beams.length=0;
   if(G.boss){releaseCraftMesh(bossPool,G.boss.arch,G.boss.mesh);G.boss=null;G.bossStarted=false;}
 }
+
+/* ============ ミッション条件の実判定（v3.10.0） ============
+   v3.9.0までは各話ミッションの条件はブリーフィング表示のみで、戦闘中に
+   進み具合が見えず結果にも反映されなかった。ストーリー出撃では章の最終話
+   ミッション（x-5）を今回の作戦目標として固定し、全条件種別を実測値で
+   判定する。HUD左下の目標トラッカーに現在値／目標値を常時表示し、結果
+   画面で達成・未達を明示、全条件達成で完全達成ボーナス（bonusCr）を払う。
+   クリア／失敗そのもの（ボス撃破・自機大破）は従来通りで、条件未達でも
+   章進行は止めない（評価と報酬で差が付く）。
+   計測の定義（推測で達成にしない）:
+   - 撃墜数=G.kills / 通過ゲート=光の輪ゲート通過回数 / 記録・生存=出撃経過秒
+   - 制限時間=出撃経過秒（超過した時点で未達が確定し以後戻らない）
+   - 僚機HP・護衛対象HP=編隊耐久%（編隊数と自機HPから算出、最低値を保持）
+   - 低空制限=自機高度の最大値（高度換算はHUD表示と同一式）
+   - 戦術変化=同じ必殺技の最大連続使用回数
+   - ボスHP到達=ボス残HP%（撃破で0%）/ 節点破壊=ボス撃破で全節点停止とみなす
+     のではなく、撃墜目標到達までの節点制圧進捗＋ボス撃破で完了とする
+   - 指定部位のみ・巻き添え禁止=自動照準が敵・ボス以外を狙わない射撃規律
+     として維持中を表示し、クリア時に達成とする（別ヒットボックスは無い） */
+function formationIntegrity(){
+  return clamp(Math.round(100*((Math.max(G.wing,1)-1)+clamp(G.hp/Math.max(G.maxHp,1),0,1))/2),0,100);
+}
+function playerAltitude(){ return player?Math.round((player.position.y+14)*4):0; }
+function evalCondition(c){
+  const st=G.missionStats||{};
+  const label=(MISSION_CONDITION_KINDS[c.kind]||{}).label||c.kind;
+  const v=c.value;
+  switch(c.kind){
+    case 'kills': return {label,now:G.kills+'/'+v+'体',ok:G.kills>=v,prog:clamp(G.kills/v,0,1)};
+    case 'reachGate': return {label,now:(st.gates||0)+'/'+v+'か所',ok:(st.gates||0)>=v,prog:clamp((st.gates||0)/v,0,1)};
+    case 'scanSec': case 'surviveSec': return {label,now:Math.floor(G.time)+'/'+v+'秒',ok:G.time>=v,prog:clamp(G.time/v,0,1)};
+    case 'timeLimitSec': {const left=Math.max(0,Math.ceil(v-G.time));
+      return {label,now:G.time<=v?'残り'+left+'秒':'超過',ok:G.time<=v,prog:clamp(1-G.time/v,0,1)};}
+    case 'wingmanHpMin': case 'escortHpMin': {const cur=formationIntegrity();
+      const low=Math.min(st.minIntegrity??100,cur);
+      return {label,now:'最低'+low+'%（目標'+v+'%以上）',ok:low>=v,prog:clamp(low/Math.max(v,1),0,1)};}
+    case 'maxAltitude': {const peak=st.maxAlt||0;
+      return {label,now:'最高'+peak+'（上限'+v+'）',ok:peak<=v,prog:peak<=v?1:0};}
+    case 'varyTactics': {const run=st.maxSkillRun||0;
+      return {label,now:'同技連続 最大'+run+'回（'+v+'回まで）',ok:run<=v,prog:run<=v?1:0};}
+    case 'bossHpRate': {const rate=G.boss?Math.ceil(100*G.boss.hp/G.boss.maxHp):((st.bossDown||0)>0?0:100);
+      return {label,now:'残HP '+rate+'%（目標'+v+'%以下）',ok:rate<=v,prog:clamp(1-rate/100,0,1)};}
+    case 'nodes': {const done=(st.bossDown||0)>0?v:Math.min(v-1,Math.floor(clamp(G.kills/Math.max(chapter().target,1),0,1)*v));
+      return {label,now:done+'/'+v+'か所',ok:done>=v,prog:clamp(done/v,0,1)};}
+    case 'targetOnly': return {label,now:v+'のみ照準・維持中',ok:true,prog:1};
+    case 'noCollateral': return {label,now:v+'へ射撃なし・維持中',ok:true,prog:1};
+    default: return {label,now:String(v),ok:false,prog:0};
+  }
+}
+function missionEvaluation(){
+  if(!G.mission)return null;
+  const rows=G.mission.conditions.map(c=>({...evalCondition(c),kind:c.kind}));
+  const met=rows.filter(r=>r.ok).length;
+  return {mission:G.mission,rows,met,total:rows.length,complete:met===rows.length,
+    rank:met===rows.length?'S':(met>=rows.length-1?'A':'B')};
+}
+function updateObjectiveHud(){
+  const el=$('objective');if(!el)return;
+  if(!G.mission||G.state!=='playing'){el.classList.add('hidden');return;}
+  const ev=missionEvaluation();
+  const html='<div class="obj-head">🎯 '+G.mission.id+' '+G.mission.name.split('：')[1]+
+    '<span>'+ev.met+'/'+ev.total+'</span></div>'+
+    ev.rows.map(r=>'<div class="obj-row '+(r.ok?'ok':'')+'"><b>'+(r.ok?'✓':'…')+'</b>'+
+      '<span>'+r.label+'</span><em>'+r.now+'</em>'+
+      '<i><u style="transform:scaleX('+r.prog.toFixed(3)+')"></u></i></div>').join('');
+  if(el._html!==html){el._html=html;el.innerHTML=html;}
+  el.classList.remove('hidden');
+}
+
 function startMission(){
   ensureAudio();
   if(save.mode==='bossrush'&&G.bossRushIdx>=CHAPTERS.length)G.bossRushIdx=0;
   G.chapterIdx=save.mode==='bossrush'?G.bossRushIdx:(save.chapter||0);
   G.runMode=save.mode;G.runChapter=G.chapterIdx;G.bossMoviePlayed=false;G._clearedBefore=[...(save.cleared||[])];
+  G.mission=save.mode==='story'?getMission(clamp(G.chapterIdx,0,4),4):null;
+  G.missionStats={gates:0,minIntegrity:100,maxAlt:0,skillRun:0,lastSkill:-1,maxSkillRun:0,bossDown:0};
+  G._missionBonusPaid=false;
   G._survBossAt=0;G._trainBoss=false;G.storyIdx=0;G.storyTimer=7;
   {const ci=clamp(G.chapterIdx,0,4),base=CHAPTERS[ci].lines||[],extra=RADIO_EXTRA[ci]||[];
    G.storyLines=[];for(let i=0;i<Math.max(base.length,extra.length);i++){
@@ -1976,6 +2051,7 @@ function startMission(){
   $('title').classList.add('hidden');$('result').classList.add('hidden');$('pause').classList.add('hidden');$('verdict').className='hidden';
   $('hud').classList.remove('hidden');$('skills').classList.remove('hidden');
   $('boss-hud').classList.add('hidden');
+  updateObjectiveHud();
   const ch=chapter();
   $('hud-mission').textContent=(save.mode==='story'?ch.name+' '+ch.sub:
     MODES.find(m=>m.id===save.mode).name+'｜'+ch.name);
@@ -2049,11 +2125,15 @@ function finishMission(clear,skipVerdict=false){
     return;
   }
   G.state='result';
+  {const _o=$('objective');if(_o)_o.classList.add('hidden');}
   $('hud').classList.add('hidden');$('skills').classList.add('hidden');$('boss-hud').classList.add('hidden');
   const ch=CHAPTERS[clamp(G.runChapter??G.chapterIdx,0,4)];
   let reward=0,extra='';
+  const _ev=missionEvaluation();
   if(clear){
     reward=Math.round((900+G.kills*45+G.score*.12)*diff().score);
+    if(_ev&&_ev.complete&&!G._missionBonusPaid){
+      G._missionBonusPaid=true;reward+=_ev.mission.reward.bonusCr;}
     save.cr+=reward;
     if(G.runMode==='story'){
       if(!save.cleared.includes(G.runChapter))save.cleared.push(G.runChapter);
@@ -2075,7 +2155,11 @@ function finishMission(clear,skipVerdict=false){
   $('result-title').textContent=clear?'🏆 MISSION CLEAR':'💥 MISSION FAILED';
   $('result-text').textContent=
     ch.name+' '+ch.sub+'\nSCORE '+G.score.toLocaleString()+'｜撃墜 '+G.kills+'｜編隊 '+G.wing+
-    (clear?'\n報酬 +'+reward.toLocaleString()+' CR（無料通貨）':'\nガチャで装備を強化して再挑戦しよう。')+extra;
+    (clear?'\n報酬 +'+reward.toLocaleString()+' CR（無料通貨）':'\nガチャで装備を強化して再挑戦しよう。')+
+    (_ev?'\n\n🎯 作戦目標 '+_ev.mission.id+'「'+_ev.mission.name+'」 評価 '+_ev.rank+'（条件 '+_ev.met+'/'+_ev.total+' 達成）\n'+
+      _ev.rows.map(r=>(r.ok?'✓ ':'✗ ')+r.label+'：'+r.now).join('\n')+
+      (clear&&_ev.complete?'\n完全達成ボーナス +'+_ev.mission.reward.bonusCr.toLocaleString()+' CR を含む':'')+
+      (clear&&_ev.complete&&_ev.mission.successRadio?'\n\n'+_ev.mission.successRadio.map(l=>'📻 '+l[0]+'「'+l[1]+'」').join('\n'):''):'')+extra;
   $('result').classList.remove('hidden');
 }
 function bossDefeated(){
@@ -2087,6 +2171,7 @@ function bossDefeated(){
   releaseCraftMesh(bossPool,G.boss.arch,G.boss.mesh);G.boss=null;G.bossStarted=false;
   $('boss-hud').classList.add('hidden');
   save.bossKills++;G.score+=Math.round(3000*diff().score);save.cr+=700;
+  if(G.missionStats)G.missionStats.bossDown++;
   radio('AWACS','伝説の存在を撃破！ 空が、晴れていく……！');
   const grant=grantBossWeapon(defeatedChapter);
   persist();
@@ -2157,6 +2242,10 @@ function updateHud(){
   let warn=false;
   for(const b of G.enemyBullets)if(b.pos.distanceToSquared(player.position)<900){warn=true;break;}
   hudEls.warn.classList.toggle('hidden',!warn||G.state!=='playing');
+  if(G.missionStats&&G.state==='playing'){
+    G.missionStats.minIntegrity=Math.min(G.missionStats.minIntegrity,formationIntegrity());
+    G.missionStats.maxAlt=Math.max(G.missionStats.maxAlt,playerAltitude());}
+  updateObjectiveHud();
 }
 
 /* ============ 更新ループ ============ */
@@ -2472,6 +2561,7 @@ function update(dt){
     const gt=G.gates[i];gt.life-=dt;gt.mesh.position.z+=34*dt;gt.mesh.rotation.z+=dt*.8;
     if(gt.mesh.position.distanceToSquared(player.position)<130){
       G.wing=Math.min(6,G.wing+1);syncWingmen();banner('編隊 +1 → '+G.wing,1200);
+      if(G.missionStats)G.missionStats.gates++;
       se(880,.35,'sine',.2,440);releaseGate(gt);G.gates.splice(i,1);continue;
     }
     if(gt.life<=0||gt.mesh.position.z>30){releaseGate(gt);G.gates.splice(i,1);}
@@ -2742,7 +2832,7 @@ function showBriefing(){
   $('brief-episodes').innerHTML=(EPISODES[ci]||[]).map((e,ei)=>{const m=getMission(ci,ei);
     return '<div class="brief-ep"><b>'+e.title+'</b>'+(e.focus?' <small>焦点：'+e.focus+'</small>':'')+'<p>'+(e.body||e.synopsis)+'</p>'+
     (e.quote?'<p class="brief-quote">「'+e.quote+'」</p>':'')+
-    (m?'<p class="brief-mission">🎯 '+m.name+'：'+m.objective+'<br>条件：'+m.conditions.map(c=>c.kind+' '+c.value+(c.unit||'')).join('／')+'<br>報酬：'+m.reward.cr+' CR（完全達成 +'+m.reward.bonusCr+'）'+(m.reward.unlock?'／解放：'+m.reward.unlock:'')+'</p>':'')+'</div>';}).join('');
+    (m?'<p class="brief-mission">🎯 '+m.name+'：'+m.objective+'<br>条件：'+m.conditions.map(c=>((MISSION_CONDITION_KINDS[c.kind]||{}).label||c.kind)+' '+c.value+(c.unit||'')).join('／')+'<br>報酬：'+m.reward.cr+' CR（完全達成 +'+m.reward.bonusCr+'）'+(m.reward.unlock?'／解放：'+m.reward.unlock:'')+'</p>':'')+'</div>';}).join('');
   $('brief-text').textContent=ch.brief||'';
   $('brief-boss').textContent='👑 '+ch.bossName+' — '+ch.radio;
   G.choiceIdx=0;
@@ -2799,8 +2889,10 @@ window.__dogfightZero={get state(){return G.state;},get enemies(){return G.enemi
   get triangles(){return renderer.info.render.triangles;},
   get lastMovie(){return lastMovieKey;},get weaponLv(){return save.weaponLv;},
   get runMode(){return G.runMode;},get runChapter(){return G.runChapter;},
+  get mission(){return G.mission?{id:G.mission.id,name:G.mission.name}:null;},
+  get missionEval(){const e=missionEvaluation();return e?{met:e.met,total:e.total,complete:e.complete,rank:e.rank,rows:e.rows.map(r=>({kind:r.kind,label:r.label,now:r.now,ok:r.ok}))}:null;},
   get pointer(){return G.pointer;},get hangarCraftId(){return hangar.craftId;},
-  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.9.0',
+  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.10.0',
   fx:{explode:(x,y,z,size=1.15)=>explode(V3(x,y,z),0xff8a2a,26,30,.75,size),
     counts:()=>{const c={total:G.particles.length};for(const p of G.particles)c[p.kind]=(c[p.kind]||0)+1;return c;}}};
 /* 出撃時の生成ヒッチをなくすため、タイトル表示中にプールを温める */
