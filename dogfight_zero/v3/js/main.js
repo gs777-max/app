@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EPISODES, CHARACTERS, TIMELINE, RADIO_EXTRA, CHOICES, RESULT_VARIANTS, BOSS_INTRO, getMission, MISSION_CONDITION_KINDS, pickBossPhaseRadio, pickResultText } from './story.js';
 import { addDetail } from './detail.js';
 
-window.__DZ_VERSION = '3.10.0';
+window.__DZ_VERSION = '3.11.0';
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp = (a,b,t)=>a+(b-a)*t;
@@ -1172,7 +1172,76 @@ function mergeStatic(root){
   root.userData.anim=anim;
   return root;
 }
-function buildCraft(craft){
+/* 敵専用造形（v3.11.0）：通常敵が味方機体の色替えに見える問題への対応。
+   鋭いカナード／背部ブレードフィン／翼前縁のマゼンタ発光ライン／機首の単眼
+   センサーコア／尾部の鉤爪状フィンを arch ごとに足し、シルエットで敵と分かる
+   ようにする。静的パーツとして mergeStatic で統合するため描画回数は増えない。
+   ボス（bossPool）・自機・僚機には付けない。 */
+function addHostileDetail(g,arch){
+  const dark=M(0x1a1226,.42,.7,{panel:true}),steel=M(0x3a3049,.35,.8),
+    glow=glowMat(0xff2ea6),edge=M(0xff2ea6,.3,.3,{emissive:0xff2ea6,emissiveIntensity:1.6});
+  const eye=(x,y,z,r)=>{ /* 単眼センサーコア：暗い輪＋マゼンタの瞳 */
+    g.add(mesh(TorG(r*1.55,r*.3,8,24),dark,x,y,z));
+    g.add(mesh(SphG(r,14,11),glow,x,y,z-.06));
+    g.add(mesh(SphG(r*.42,10,8),M(0x14081c,.4,.4),x,y,z-r*.82));};
+  const claw=(x,y,z,len,rz)=>{const f=mesh(leafGeo(len,len*.36,.1),dark,x,y,z);
+    f.rotation.set(1.22,0,rz);g.add(f);
+    const tip=mesh(leafGeo(len*.42,len*.2,.11),edge,x+Math.sin(rz)*len*.1,y-len*.32,z+len*.72);
+    tip.rotation.set(1.22,0,rz);g.add(tip);};
+  if(arch==='fighter'||arch==='stealth'||arch==='prop'){
+    eye(0,arch==='prop'?.95:-.02,arch==='prop'?-6.1:-7.45,arch==='prop'?.3:.36);
+    for(const sx of[-1,1]){
+      /* 鋭いカナード（前進角気味に張り出す） */
+      const can=wingShape(2.7,1.45,.95,.1,dark);
+      can.scale.x=sx;can.position.set(sx*.5,.02,-4.35);can.rotation.z=sx*.2;g.add(can);
+      const canEdge=mesh(BoxG(2.5,.09,.15),edge,sx*1.85,.32,-4.95);
+      canEdge.rotation.y=sx*-.34;canEdge.rotation.z=sx*.2;g.add(canEdge);
+      /* 主翼前縁のマゼンタ発光ライン */
+      const strip=mesh(BoxG(4.7,.09,.17),edge,sx*3.25,.06,-.62);
+      strip.rotation.y=sx*-.4;strip.rotation.z=sx*.055;g.add(strip);
+      /* 尾部の鉤爪状フィン */
+      claw(sx*1.2,-.2,5.35,2.3,sx*.55);
+    }
+    /* 背部ブレードフィン＋マゼンタの刃先 */
+    g.add(mesh(finGeo(2.55,3.3,.16),dark,0,.7,1.75));
+    g.add(mesh(finGeo(.72,1.5,.18),edge,0,2.92,2.12));
+  }else if(arch==='heli'){
+    eye(0,.3,-4.05,.44);
+    for(const sx of[-1,1]){
+      const blade=mesh(leafGeo(2.7,1.0,.1),dark,sx*1.9,.95,.75);
+      blade.rotation.z=sx*-1.12;blade.rotation.y=sx*-.25;g.add(blade);
+      const strip=mesh(BoxG(1.9,.09,.16),edge,sx*2.55,-.22,-1.28);
+      strip.rotation.y=sx*-.18;g.add(strip);
+      claw(sx*.55,.15,7.55,1.9,sx*.7);
+    }
+    g.add(mesh(finGeo(1.6,2.7,.14),dark,0,.95,4.35));
+    g.add(mesh(finGeo(.5,1.15,.16),edge,0,2.28,4.62));
+  }else if(arch==='mech'){
+    eye(0,.62,-5.0,.42);
+    for(const sx of[-1,1]){
+      const blade=mesh(leafGeo(3.1,1.05,.12),dark,sx*2.3,1.35,-.1);
+      blade.rotation.z=sx*-.52;blade.rotation.y=sx*-.2;g.add(blade);
+      const strip=mesh(BoxG(.15,.15,3.3),edge,sx*2.44,.12,-2.35);g.add(strip);
+      const back=mesh(finGeo(2.35,2.2,.14),dark,sx*.82,.95,2.45);
+      back.rotation.z=sx*-.3;g.add(back);
+      g.add(mesh(finGeo(.62,1.1,.16),edge,sx*1.28,3.0,2.62));
+      claw(sx*1.05,-1.15,4.55,2.0,sx*.45);
+    }
+  }else if(arch==='angel'){
+    eye(0,1.88,-2.4,.3);
+    const halo=mesh(TorG(1.18,.07,8,36),edge,0,3.08,-1.6);
+    halo.rotation.x=Math.PI/2.3;g.add(halo);
+    for(const sx of[-1,1]){
+      const horn=mesh(ConeG(.16,1.25,8),dark,sx*.58,2.72,-1.72);
+      horn.rotation.z=sx*-.52;horn.rotation.x=.3;g.add(horn);
+      const strip=mesh(BoxG(4.3,.1,.15),edge,sx*3.35,2.0,-.15);
+      strip.rotation.z=sx*.3;strip.rotation.y=sx*-.18;g.add(strip);
+      claw(sx*.62,.05,4.35,2.1,sx*.5);
+    }
+    g.add(mesh(finGeo(1.9,2.0,.13),dark,0,1.15,1.15));
+  }
+}
+function buildCraft(craft,hostile=false){
   let g;
   switch(craft.arch){
     case 'stealth':g=buildFighter(craft,true);break;
@@ -1190,6 +1259,7 @@ function buildCraft(craft){
   }
   mergeStatic(g);
   try{addDetail(g,craft,THREE,{M,mesh,glowMat,BoxG,SphG,CylG,ConeG,CapG,TorG,CirG});}catch(e){}
+  if(hostile)try{addHostileDetail(g,craft.arch);}catch(e){}
   return mergeStatic(g);
 }
 /* 浮遊島は材質ごとに全島を1メッシュへ統合する（霧スプライトのみ個別）。
@@ -1590,6 +1660,28 @@ function trail(pos,color=0xbfe6ff,spread=1){
     baseScale:rand(1.5,2.3),peak:.3,rotVel:rand(-1.4,1.4)});
 }
 
+/* 損傷トレイル（v3.11.0）：HPが半分以下になった通常敵から薄い煙と火花を引く。
+   既存の煙スプライト／火の粉プールを再利用し、動的ライトは足さない。
+   不透明度は最大0.16に抑え、敵本体と赤い敵弾（最前面）を覆わない。 */
+function damageTrail(pos){
+  if(G.particles.length>560)return;
+  const lite=save.quality==='LITE';
+  const lf=rand(.85,1.25),mesh=acquireFx('smoke');
+  mesh.material.color.set(0x3f3833);mesh.material.opacity=0;
+  mesh.material.rotation=rand(0,6.28);
+  mesh.position.copy(pos).add(V3(rand(-1.1,1.1),rand(.2,1.4),rand(-3.4,-1.6)));
+  mesh.renderOrder=10;
+  G.particles.push({kind:'smoke',mesh,life:lf,maxLife:lf,delay:0,
+    vel:V3(rand(-.8,.8),rand(1.6,2.6),rand(-8,-5)),
+    baseScale:rand(2.1,3.1),peak:lite?.1:.16,rotVel:rand(-.5,.5)});
+  if(!lite&&Math.random()<.55){
+    const sf=rand(.28,.45);
+    G.particles.push({kind:'ember',pos:pos.clone().add(V3(rand(-1,1),rand(0,1),rand(-2.6,-1.2))),
+      baseScale:rand(.55,.95),color:0xffb347,
+      vel:V3(rand(-3,3),rand(-1,2.5),rand(-11,-6)),life:sf,maxLife:sf,grav:-7});
+  }
+}
+
 /* 翼端ベイパー：旋回で翼端から伸びる白い渦のリボン（左右2本・頂点アルファ）。
    履歴点から毎フレーム帯を組み直す。頂点数52×2本で無視できる負荷。 */
 const VAPOR_N=26,VAPOR_LIFE=.55;
@@ -1768,7 +1860,7 @@ function acquireCraftMesh(pool,arch,bracketScale){
     const base=CRAFTS.find(c=>c.arch===arch)||CRAFTS[0];
     const hostile=pool===enemyPool;
     const craft=hostile?{...base,...ENEMY_PALETTE[arch]}:base;
-    mesh=buildCraft(craft);
+    mesh=buildCraft(craft,hostile);
     /* 敵・ボスは影の投影対象から外す（受ける面が無く、影マップ描画の無駄） */
     mesh.traverse(o=>{o.castShadow=false;});
     if(hostile){
@@ -2468,6 +2560,10 @@ function update(dt){
     e.mesh.position.y+=Math.cos(t*2.1+e.phase)*dt*3.4;
     e.mesh.rotation.z=Math.sin(t*2+e.phase)*.35;
     animateCraft(e.mesh,t+e.phase,dt);
+    if(e.hp<e.maxHp*.5){ /* 損傷表現：煙・火花のトレイル（上限管理はdamageTrail側） */
+      e.smokeT=(e.smokeT||0)-dt;
+      if(e.smokeT<=0){e.smokeT=save.quality==='LITE'?.24:.12;damageTrail(e.mesh.position);}
+    }
     e.fire-=dt;
     if(e.fire<=0&&e.mesh.position.z>-185&&e.mesh.position.z<-28){
       e.fire=rand(1.15,2.1)*diff().fire;
@@ -2892,7 +2988,7 @@ window.__dogfightZero={get state(){return G.state;},get enemies(){return G.enemi
   get mission(){return G.mission?{id:G.mission.id,name:G.mission.name}:null;},
   get missionEval(){const e=missionEvaluation();return e?{met:e.met,total:e.total,complete:e.complete,rank:e.rank,rows:e.rows.map(r=>({kind:r.kind,label:r.label,now:r.now,ok:r.ok}))}:null;},
   get pointer(){return G.pointer;},get hangarCraftId(){return hangar.craftId;},
-  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.10.0',
+  start:startMission,skill:useSkill,spawnBoss,finishMission,version:'3.11.0',
   fx:{explode:(x,y,z,size=1.15)=>explode(V3(x,y,z),0xff8a2a,26,30,.75,size),
     counts:()=>{const c={total:G.particles.length};for(const p of G.particles)c[p.kind]=(c[p.kind]||0)+1;return c;}}};
 /* 出撃時の生成ヒッチをなくすため、タイトル表示中にプールを温める */
