@@ -16,7 +16,7 @@
 // new main.js and never start. New cache name + no JS migration
 // below forces fresh code; hashed chunk names now change with
 // content again. Textures/models still migrate (no re-download).
-const ASSET_CACHE = "goatv3-assets-v6"; // phase298: bumped so stale JS from phase<=297 is never served
+const ASSET_CACHE = "goatv3-assets-v7"; // phase298: bumped so stale JS from phase<=297 is never served
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
@@ -55,7 +55,7 @@ self.addEventListener("activate", (e) => {
       // fetched it again network-first: 2 x 5,900 bytes on first
       // load (server-measured). Check the cache first; on a miss
       // fetch once and store it for the shell.
-      const manUrl = new URL("assets/prefetch-manifest.json?v=304", self.registration.scope).href;
+      const manUrl = new URL("assets/prefetch-manifest.json?v=305", self.registration.scope).href;
       let manRes = await cache.match(manUrl);
       if (!manRes) {
         manRes = await fetch(manUrl);
@@ -87,7 +87,7 @@ self.addEventListener("activate", (e) => {
         // activate deleted the CURRENT versioned entries
         // (main.js?v=NN, v2-data, manifest) it had just stored,
         // forcing re-download on the next visit. Keep current.
-        else if (ver !== null && ver !== "304") await cache.delete(req);
+        else if (ver !== null && ver !== "305") await cache.delete(req);
       }
     } catch { /* prune is best-effort */ }
     await self.clients.claim();
