@@ -19,7 +19,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-v0.png">
   <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-v0-512.png">
-  <title>AIボイス — 日常ではなす相棒 (v3.9.56)</title>
+  <title>AIボイス — 日常ではなす相棒 (v3.9.57)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -727,7 +727,7 @@
       <div class="partner-list" id="partner-list"></div>
     </section>
 
-    <p class="fineprint">AIボイス v3.9.56 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで<span class="nb">処理されます</span>。 <a href="https://muse.ai/s/patan8-12gan-qing-boisu-fxr6xcxmxdxq4xlxbxp/yZAqgKV4NhxX9dJYUSJX1mTix101J2GV_OQZSSqd3Ow" target="_blank" rel="noopener">ベータ版</a> <a href="./sakura.html">サクラと会話</a> <a href="./metan.html">めたんと会話</a></p>
+    <p class="fineprint">AIボイス v3.9.57 — 音声は Google Gemini Live API を使います。会話の内容はあなたの端末と接続先のサービスで<span class="nb">処理されます</span>。 <a href="https://muse.ai/s/patan8-12gan-qing-boisu-fxr6xcxmxdxq4xlxbxp/yZAqgKV4NhxX9dJYUSJX1mTix101J2GV_OQZSSqd3Ow" target="_blank" rel="noopener">ベータ版</a> <a href="./sakura.html">サクラと会話</a> <a href="./metan.html">めたんと会話</a></p>
   </main>
 
   <!-- 親指ドック -->
@@ -1517,13 +1517,23 @@
       const box = document.getElementById('partner-list');
       if (!box) return;
       const keys = Object.keys(appState.characters).filter(k => CHAR_CATEGORY_OF[k] === catKey);
+      // v3.9.57: 長いカード説明が「相談／相手」のように語中で折れていたため、意味の区切りでだけ折れるようにする。文言は不変。
+      const DESC_BREAKS = {
+        '人生経験豊かな相談相手': '<span class="nb">人生経験豊かな</span><wbr><span class="nb">相談相手</span>',
+        'ベテランツアーキャディ': '<span class="nb">ベテラン</span><wbr><span class="nb">ツアーキャディ</span>',
+        '伝説の米ツアーチャンピオン': '<span class="nb">伝説の米ツアー</span><wbr><span class="nb">チャンピオン</span>',
+        '天才ゴルフレッスンプロ': '<span class="nb">天才ゴルフ</span><wbr><span class="nb">レッスンプロ</span>',
+        'ゴルフ実況アナウンサー': '<span class="nb">ゴルフ実況</span><wbr><span class="nb">アナウンサー</span>',
+        '天才エンジニアの大御所': '<span class="nb">天才エンジニアの</span><wbr><span class="nb">大御所</span>'
+      };
+      const descHtml = desc => (desc || '').split('・').map(part => DESC_BREAKS[part] || part).join('・');
       let html = keys.map(k => {
         const c = appState.characters[k];
         const on = k === appState.selectedChar;
         const img = c.photoKey
           ? `<img data-photo-key="${c.photoKey}" alt="${c.name}の写真" loading="lazy" decoding="async">`
           : `<img src="${c.image || ''}" alt="${c.name}の写真" loading="lazy" decoding="async">`;
-        return `<button class="char-card${on ? ' active' : ''}" data-char="${k}" aria-pressed="${on}"><span class="char-photo-wrap">${img}<span class="selected-badge">選択中</span></span><span class="char-name">${c.name}</span><span class="char-desc">${c.desc || ''}</span><span class="char-tags"><span class="voice-tag">声: ${c.voice}</span></span></button>`;
+        return `<button class="char-card${on ? ' active' : ''}" data-char="${k}" aria-pressed="${on}"><span class="char-photo-wrap">${img}<span class="selected-badge">選択中</span></span><span class="char-name">${c.name}</span><span class="char-desc">${descHtml(c.desc)}</span><span class="char-tags"><span class="voice-tag">声: ${c.voice}</span></span></button>`;
       }).join('');
       box.innerHTML = html;
       box.querySelectorAll('.char-card[data-char]').forEach(btn => {
@@ -4049,7 +4059,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      logMessage('AIボイス v3.9.56 を起動しました', 'info');
+      logMessage('AIボイス v3.9.57 を起動しました', 'info');
       checkAuth();
       startSpectrumVisualizer();
       updateEmotionMeters('joy');
