@@ -1380,6 +1380,7 @@
     }
     .subcourse-card:focus-visible, .tee-option-card:focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; } /* v24.88 キーボード選択時のフォーカス枠 */
     #course-candidates-container .btn-main:focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; } /* v24.89 STEP1候補「次へ」のフォーカス枠 */
+    #preset-course-chips .btn-sub:focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; } /* v24.90 STEP1主要コースチップのフォーカス枠 */
     .subcourse-card:hover, .subcourse-card.selected {
       border-color: var(--accent-green);
       background: rgba(228, 87, 46, 0.10);
@@ -6366,16 +6367,22 @@
 
       chips.forEach(c => {
         const btn = document.createElement('button');
+        btn.type = 'button'; /* v24.90 読み上げ名に正式名・都道府県・Parを含める（見た目・遷移は不変） */
         btn.className = 'btn-sub';
         btn.style.fontSize = '10.5px';
         btn.style.padding = '3px 7px';
         btn.innerText = c.label;
-        btn.onclick = () => {
-          const found = NATIONWIDE_COURSES.find(item => item.id === c.id);
+        const found = NATIONWIDE_COURSES.find(item => item.id === c.id);
+        if (found) btn.setAttribute('aria-label', `${found.name}（${found.pref} / Par ${found.par || 72}）を選択してコース組み合わせへ`);
+        btn.onclick = (ev) => {
           if (found) {
             wizardTempCourse = found;
             wizardTempSubCourse = found.subCourses ? found.subCourses[0] : { id: 'out_in', name: 'OUT ➔ IN' };
             gotoWizardStep(2);
+            if (ev && ev.detail === 0) { /* v24.90 キーボード選択時はSTEP2の選択中カードへフォーカスを引き継ぐ */
+              const sel = document.querySelector('#subcourse-options-container .subcourse-card.selected') || document.querySelector('#subcourse-options-container .subcourse-card');
+              if (sel) sel.focus();
+            }
           }
         };
         container.appendChild(btn);
