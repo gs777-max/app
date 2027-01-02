@@ -4932,12 +4932,130 @@
     /* ==========================================================
        11. ボイスキャディ音声案内 (Web Speech API)
     ========================================================== */
-    function speakVoiceCaddieGuide() {
-      if (!('speechSynthesis' in window)) {
+
+    /* ★ v24.91: 音声が出ない問題の対策（iPhone/Android実機で無音になる既知パターンの回避）
+       1) 無音の主因は cancel() 直後の speak() が端末に破棄されること。
+          再生中でないときは cancel しない。再生中を止めたときは少し待ってから話す。
+       2) 長い一文は途中で止まる端末があるため、文ごとに分けて順に読み上げる。
+       3) 日本語の声を明示選択し、開始しなかったら1回だけ自動で再試行する。
+       4) 失敗したら無音のままにせず画面に理由を出す。再生中はボタンが停止ボタンになる。 */
+    let voiceSpeechSeq = 0;
+    let voiceSpeechActiveId = 0;
+    let voiceSpeechBtnId = null;
+    let voiceSpeechKeepAlive = null;
+    function pickJapaneseVoice() {
+      try {
+        const vs = window.speechSynthesis.getVoices() || [];
+        return vs.find(v => /^ja([-_]|$)/i.test(v.lang || '') && /female|kyoko|o-ren|haruka|nanami|ayumi|mizuki/i.test(v.name || ''))
+          || vs.find(v => /^ja([-_]|$)/i.test(v.lang || ''))
+          || null;
+      } catch (e) { return null; }
+    }
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.getVoices(); } catch (e) {}
+      try { window.speechSynthesis.addEventListener('voiceschanged', () => { pickJapaneseVoice(); }); } catch (e) {}
+    }
+    function splitSpeechChunks(text) {
+      const out = [];
+      String(text || '').split('。').forEach(part => {
+        let t = part.trim();
+        if (!t) return;
+        while (t.length > 64) {
+          let cut = t.lastIndexOf('、', 64);
+          if (cut < 24) cut = 64;
+          out.push(t.slice(0, cut + 1).trim());
+          t = t.slice(cut + 1).trim();
+        }
+        if (t) out.push(t + '。');
+      });
+      return out.length ? out : [String(text || '')];
+    }
+    function setVoiceSpeechButton(btnId, speaking) {
+      const btn = btnId ? document.getElementById(btnId) : null;
+      if (!btn) return;
+      btn.classList.toggle('active', !!speaking);
+      btn.setAttribute('aria-pressed', speaking ? 'true' : 'false');
+      const label = btn.querySelector('.tool-label');
+      if (label) label.textContent = speaking ? '停止' : '音声';
+      else if (btn.id === 'greenon-comment-speak') btn.textContent = speaking ? '⏹' : '🔊';
+    }
+    function finishVoiceSpeech(id) {
+      if (id !== voiceSpeechActiveId) return;
+      voiceSpeechActiveId = 0;
+      if (voiceSpeechKeepAlive) { clearInterval(voiceSpeechKeepAlive); voiceSpeechKeepAlive = null; }
+      setVoiceSpeechButton(voiceSpeechBtnId, false);
+      voiceSpeechBtnId = null;
+    }
+    function isJapaneseSpeechActive() { return voiceSpeechActiveId !== 0; }
+    function stopJapaneseSpeech() {
+      voiceSpeechSeq++;
+      const id = voiceSpeechActiveId;
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+      if (id) finishVoiceSpeech(id);
+      else { setVoiceSpeechButton(voiceSpeechBtnId, false); voiceSpeechBtnId = null; }
+    }
+    function speakJapanese(text, btnId) {
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
         showCalibrationToast('お使いの端末は音声合成に対応していません');
+        return false;
+      }
+      const synth = window.speechSynthesis;
+      const id = ++voiceSpeechSeq;
+      voiceSpeechActiveId = id;
+      voiceSpeechBtnId = btnId || null;
+      setVoiceSpeechButton(btnId, true);
+      const chunks = splitSpeechChunks(text);
+      let started = false;
+      let retries = 0;
+      const wasBusy = !!(synth.speaking || synth.pending || synth.paused);
+      if (wasBusy) { try { synth.cancel(); } catch (e) {} }
+      try { synth.resume(); } catch (e) {}
+      const attempt = () => {
+        if (id !== voiceSpeechActiveId) return;
+        const voice = pickJapaneseVoice();
+        chunks.forEach((chunk, i) => {
+          const ut = new SpeechSynthesisUtterance(chunk);
+          ut.lang = 'ja-JP';
+          try { if (voice) ut.voice = voice; } catch (e) { /* 声の指定で失敗しても読み上げ自体は止めない */ }
+          ut.rate = 1.05;
+          ut.pitch = 1.0;
+          ut.volume = 1.0;
+          ut.onstart = () => { if (id === voiceSpeechActiveId) started = true; };
+          ut.onend = () => { if (i === chunks.length - 1) finishVoiceSpeech(id); };
+          ut.onerror = (ev) => {
+            const err = ev && ev.error ? String(ev.error) : '';
+            if (id !== voiceSpeechActiveId) return;
+            if (err === 'canceled' || err === 'interrupted') return;
+            if (!started && retries < 1) { retries++; setTimeout(attempt, 250); return; }
+            finishVoiceSpeech(id);
+            showCalibrationToast('音声を再生できませんでした。端末の音量とマナーモードを確認して、もう一度押してください');
+          };
+          synth.speak(ut);
+        });
+        if (voiceSpeechKeepAlive) clearInterval(voiceSpeechKeepAlive);
+        voiceSpeechKeepAlive = setInterval(() => {
+          if (id !== voiceSpeechActiveId) { clearInterval(voiceSpeechKeepAlive); voiceSpeechKeepAlive = null; return; }
+          try { if (synth.paused) synth.resume(); } catch (e) {}
+        }, 4000);
+        setTimeout(() => {
+          if (id !== voiceSpeechActiveId || started) return;
+          if (synth.speaking || synth.pending) { started = true; return; }
+          if (retries < 1) { retries++; attempt(); return; }
+          finishVoiceSpeech(id);
+          showCalibrationToast('音声が開始しませんでした。端末の音量とマナーモードを確認して、もう一度押してください');
+        }, 1200);
+      };
+      // cancel 直後の speak は破棄される端末があるため、止めた直後だけ間を置く
+      if (wasBusy) setTimeout(attempt, 250); else attempt();
+      return true;
+    }
+
+    function speakVoiceCaddieGuide() {
+      if (isJapaneseSpeechActive()) {
+        stopJapaneseSpeech();
+        showCalibrationToast('音声案内を止めました');
         return;
       }
-      window.speechSynthesis.cancel();
 
       const hole = holeList[currentHoleIndex];
       if (!hole) return;
@@ -4948,12 +5066,9 @@
       //   位置データ未取得であることだけを案内する。
       if (hole.placeholder) {
         const text = `第${hole.h}ホールは位置データ未取得のため、距離と番手の音声案内はできません。`;
-        const ut = new SpeechSynthesisUtterance(text);
-        ut.lang = 'ja-JP';
-        ut.rate = 1.05;
-        ut.pitch = 1.0;
-        window.speechSynthesis.speak(ut);
-        showCalibrationToast(`🗣️ 音声案内中: ${text.slice(0, 24)}...`);
+        if (speakJapanese(text, 'btn-voice-guide')) {
+          showCalibrationToast(`🗣️ 音声案内中: ${text.slice(0, 24)}...`);
+        }
         return;
       }
 
@@ -5000,18 +5115,9 @@
         text += `番手プランは、${parts.join('。')}です。`;
       }
 
-      const ut = new SpeechSynthesisUtterance(text);
-      ut.lang = 'ja-JP';
-      ut.rate = 1.05;
-      ut.pitch = 1.0;
-      window.speechSynthesis.speak(ut);
-
-      const btn = document.getElementById('btn-voice-guide');
-      if (btn) {
-        btn.classList.add('active');
-        setTimeout(() => btn.classList.remove('active'), 5000);
+      if (speakJapanese(text, 'btn-voice-guide')) {
+        showCalibrationToast(`🗣️ 音声案内中: ${text.slice(0, 24)}...`);
       }
-      showCalibrationToast(`🗣️ 音声案内中: ${text.slice(0, 24)}...`);
     }
 
     /* ==========================================================
@@ -8388,18 +8494,8 @@
     function speakGreenOnComment() {
       const comment = currentGreenOnComment();
       if (!comment) return;
-      if (!('speechSynthesis' in window)) {
-        if (typeof showCalibrationToast === 'function') showCalibrationToast('このブラウザは音声読み上げに対応していません');
-        return;
-      }
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(comment);
-        u.lang = 'ja-JP';
-        window.speechSynthesis.speak(u);
-      } catch (e) {
-        if (typeof showCalibrationToast === 'function') showCalibrationToast('音声読み上げを開始できませんでした');
-      }
+      if (isJapaneseSpeechActive()) { stopJapaneseSpeech(); return; }
+      speakJapanese(comment, 'greenon-comment-speak');
     }
 
     function applyHole(idx, opts = {}) {
